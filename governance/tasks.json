@@ -46,8 +46,10 @@
       "worktree": "/mnt/game/kimi-wt/client/command-port",
       "owner": "fl-cmd",
       "model": "StepFun/deepseek-v4.1-flash",
-      "status": "in_progress",
-      "dependsOn": []
+      "status": "verified",
+      "dependsOn": [],
+      "commit": "merged",
+      "mergeStatus": "merged to main; commands.dart exported"
     }
   ]
 }

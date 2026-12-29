@@ -1,5 +1,5 @@
 export PATH := /home/simooo/.local/bin:/home/simooo/.local/node/bin:/mnt/ci-cache/tools/flutter/bin:$(PATH)
-export TMPDIR := /mnt/game/kimi-build/tmp
+export TMPDIR := /tmp
 export PUB_CACHE := /mnt/ci-cache/kimi-pub-cache
 export GRADLE_USER_HOME := /mnt/game/kimi-build/gradle
 export PUB_HOSTED_URL := https://mirrors.tuna.tsinghua.edu.cn/dart-pub
