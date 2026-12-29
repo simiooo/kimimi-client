@@ -22,8 +22,10 @@
       "worktree": "/mnt/game/kimi-wt/client/protocol-composer",
       "owner": "fl-protocol",
       "model": "StepFun/deepseek-v4.1-flash",
-      "status": "in_progress",
-      "dependsOn": []
+      "status": "verified",
+      "dependsOn": [],
+      "commit": "2d66d11",
+      "mergeStatus": "merged to main; barrel exported"
     }
   ]
 }
