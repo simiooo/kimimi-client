@@ -48,8 +48,19 @@
       "model": "StepFun/deepseek-v4.1-flash",
       "status": "verified",
       "dependsOn": [],
-      "commit": "merged",
+      "commit": "d319d3d",
       "mergeStatus": "merged to main; commands.dart exported"
+    },
+    {
+      "id": "FL-R1",
+      "title": "Streaming conversation reducer, folded UiTimelineEntry, optimistic state machine and context usage",
+      "branch": "feat/chat-domain",
+      "worktree": "/mnt/game/kimi-wt/client/chat-domain",
+      "owner": "fl-chat-domain",
+      "model": "StepFun/deepseek-v4.1-flash",
+      "status": "verified",
+      "commit": "67bb552",
+      "mergeStatus": "merged to main"
     }
   ]
 }

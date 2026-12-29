@@ -28,10 +28,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -84,6 +84,11 @@ jobs:
           cd packages/kimi_protocol && dart test && cd ../..
           flutter analyze
           flutter test
+
+      - name: Accept Android SDK licenses and install platform 37
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-37" || true
 
       - name: Build Android release APKs (arm64 / armeabi-v7a / x86_64 / universal)
         shell: bash
