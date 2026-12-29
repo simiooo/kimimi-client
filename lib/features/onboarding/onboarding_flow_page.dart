@@ -1,0 +1,1332 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme/kimi_theme.dart';
+import '../../app/ui/kimimi_ui_kit.dart';
+import '../auth/domain/invite_link.dart';
+import '../hosts/domain/host_import_parser.dart';
+import 'onboarding_models.dart';
+import 'onboarding_prefs_store.dart';
+
+enum OnboardingConnectMethod { scan, paste, manual }
+
+/// 三幕首次使用引导：本地自由探索预览，仅在最后一幕确认连接时写入一次。
+class OnboardingFlowPage extends StatefulWidget {
+  const OnboardingFlowPage({
+    super.key,
+    required this.onConnect,
+    this.onSkip,
+    this.onDone,
+    this.onInviteLink,
+    this.readClipboard,
+    this.onScanQr,
+    this.probeConnection,
+    this.prefsStore,
+    this.pageTransitionDuration = const Duration(milliseconds: 360),
+  });
+
+  final OnboardingConnectCallback onConnect;
+  final VoidCallback? onSkip;
+  final VoidCallback? onDone;
+  final void Function(String baseUrl, String code)? onInviteLink;
+  final Future<String?> Function()? readClipboard;
+  final Future<String?> Function(BuildContext context)? onScanQr;
+  final Future<bool> Function(OnboardingConnectDraft draft)? probeConnection;
+  final OnboardingPrefsStore? prefsStore;
+  final Duration pageTransitionDuration;
+
+  @override
+  State<OnboardingFlowPage> createState() => _OnboardingFlowPageState();
+}
+
+class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
+  static const String _connectFailedHint = '暂时连不上，检查一下网络后再试';
+  static const String _unrecognizedHint = '没认出这段内容';
+
+  final PageController _pageController = PageController();
+  final TextEditingController _addressController = TextEditingController();
+  final TextEditingController _nicknameController = TextEditingController();
+  final TextEditingController _keyController = TextEditingController();
+  late final OnboardingPrefsStore _prefsStore;
+
+  int _step = 0;
+  int? _selectedCapability;
+  OnboardingConnectMethod _method = OnboardingConnectMethod.manual;
+  String _mode = 'gateway';
+  bool _showAdvanced = false;
+  bool _connecting = false;
+  bool _finished = false;
+  bool _completionWritten = false;
+  String? _errorMessage;
+  ParsedInviteLink? _invite;
+
+  @override
+  void initState() {
+    super.initState();
+    _prefsStore = widget.prefsStore ?? InMemoryOnboardingPrefsStore();
+    _addressController.addListener(_onFieldChanged);
+    _nicknameController.addListener(_onFieldChanged);
+  }
+
+  @override
+  void dispose() {
+    _addressController.removeListener(_onFieldChanged);
+    _nicknameController.removeListener(_onFieldChanged);
+    _addressController.dispose();
+    _nicknameController.dispose();
+    _keyController.dispose();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _onFieldChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  bool get _reduceMotion =>
+      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+  String? _normalizeRaw(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty || trimmed.contains(' ')) return null;
+    if (trimmed.contains('://')) {
+      try {
+        return normalizeBaseUrl(trimmed);
+      } on FormatException {
+        return null;
+      }
+    }
+    if (trimmed.length < 4) return null;
+    try {
+      return normalizeBaseUrl('http://$trimmed');
+    } on FormatException {
+      return null;
+    }
+  }
+
+  String? get _normalizedAddress => _normalizeRaw(_addressController.text);
+
+  String get _displayNickname {
+    final nickname = _nicknameController.text.trim();
+    return nickname.isEmpty ? '我的电脑' : nickname;
+  }
+
+  String? _trimmedOrNull(String value) {
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  OnboardingConnectDraft? _currentDraft() {
+    final invite = _invite;
+    if (invite != null) {
+      return OnboardingConnectDraft(
+        baseUrl: invite.baseUrl ?? '',
+        nickname: _displayNickname,
+        mode: _mode,
+        isInvite: true,
+        inviteCode: invite.code,
+        accessKey: _trimmedOrNull(_keyController.text),
+      );
+    }
+    final baseUrl = _normalizedAddress;
+    if (baseUrl == null) return null;
+    return OnboardingConnectDraft(
+      baseUrl: baseUrl,
+      nickname: _displayNickname,
+      mode: _mode,
+      isInvite: false,
+      accessKey: _trimmedOrNull(_keyController.text),
+    );
+  }
+
+  void _goToStep(int next) {
+    if (next == _step || next < 0 || next > 2) return;
+    setState(() {
+      _step = next;
+      _errorMessage = null;
+    });
+    if (!_pageController.hasClients) return;
+    final duration = _reduceMotion
+        ? Duration.zero
+        : widget.pageTransitionDuration;
+    if (duration <= Duration.zero) {
+      _pageController.jumpToPage(next);
+    } else {
+      _pageController.animateToPage(
+        next,
+        duration: duration,
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  Future<void> _markCompleted() async {
+    if (_completionWritten) return;
+    _completionWritten = true;
+    try {
+      await _prefsStore.setCompleted();
+    } catch (_) {
+      // 本地设置写入失败不应阻断引导完成。
+    }
+  }
+
+  Future<void> _handleSkip() async {
+    if (widget.onSkip != null) {
+      widget.onSkip!();
+      return;
+    }
+    await _markCompleted();
+    if (!mounted) return;
+    widget.onDone?.call();
+  }
+
+  Future<String?> _readClipboardText() async {
+    try {
+      if (widget.readClipboard != null) return await widget.readClipboard!();
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      return data?.text;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool _looksLikeInvite(String raw) {
+    final lower = raw.toLowerCase();
+    if (lower.startsWith('kimiapp://') || lower.startsWith('kimi-gateway://')) {
+      return true;
+    }
+    if (lower.startsWith('{')) return true;
+    if (lower.contains('://')) return false;
+    if (raw.contains(' ') || raw.contains('/')) return false;
+    if (raw.contains('.') || raw.contains(':')) return false;
+    return RegExp(r'^[A-Za-z0-9_\-]{4,}$').hasMatch(raw);
+  }
+
+  void _applyRawInput(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return;
+    if (_looksLikeInvite(trimmed)) {
+      ParsedInviteLink parsed;
+      try {
+        parsed = parseInviteLink(trimmed);
+      } on FormatException {
+        setState(() => _errorMessage = _unrecognizedHint);
+        return;
+      }
+      final baseUrl = parsed.baseUrl;
+      if (baseUrl != null && baseUrl.isNotEmpty) {
+        _addressController.text = baseUrl;
+      }
+      setState(() {
+        _invite = parsed;
+        _errorMessage = null;
+      });
+      _goToStep(2);
+      return;
+    }
+    if (_normalizeRaw(trimmed) == null) {
+      setState(() {
+        _invite = null;
+        _errorMessage = _unrecognizedHint;
+      });
+      return;
+    }
+    setState(() {
+      _invite = null;
+      _errorMessage = null;
+      _method = OnboardingConnectMethod.manual;
+    });
+    _addressController.text = trimmed;
+    _goToStep(2);
+  }
+
+  Future<void> _pasteFromClipboard() async {
+    final text = await _readClipboardText();
+    if (!mounted) return;
+    if (text == null || text.trim().isEmpty) return;
+    _applyRawInput(text);
+  }
+
+  Future<void> _scan() async {
+    if (_connecting) return;
+    String? raw;
+    try {
+      raw = await widget.onScanQr?.call(context);
+    } catch (_) {
+      raw = null;
+    }
+    if (!mounted || raw == null || raw.trim().isEmpty) return;
+    _applyRawInput(raw);
+  }
+
+  void _onMethodChanged(OnboardingConnectMethod method) {
+    if (method == _method) return;
+    setState(() {
+      _method = method;
+      _invite = null;
+      _errorMessage = null;
+    });
+  }
+
+  void _toggleCapability(int index) {
+    setState(() {
+      _selectedCapability = _selectedCapability == index ? null : index;
+    });
+  }
+
+  Future<void> _handleAcceptInvite() async {
+    final invite = _invite;
+    final handler = widget.onInviteLink;
+    if (invite == null || handler == null || _connecting || _finished) return;
+    _connecting = true;
+    setState(() => _errorMessage = null);
+    await _markCompleted();
+    if (!mounted) return;
+    _connecting = false;
+    _finished = true;
+    setState(() {});
+    handler(invite.baseUrl ?? '', invite.code);
+  }
+
+  Future<void> _handleConnect() async {
+    if (_connecting || _finished) return;
+    final draft = _currentDraft();
+    if (draft == null || draft.baseUrl.isEmpty) return;
+    _connecting = true;
+    setState(() => _errorMessage = null);
+    try {
+      final probe = widget.probeConnection;
+      if (probe != null) {
+        bool reachable = false;
+        try {
+          reachable = await probe(draft);
+        } catch (_) {
+          reachable = false;
+        }
+        if (!mounted) return;
+        if (!reachable) {
+          setState(() {
+            _connecting = false;
+            _errorMessage = _connectFailedHint;
+          });
+          return;
+        }
+      }
+      bool ok = false;
+      try {
+        ok = await widget.onConnect(draft);
+      } catch (_) {
+        ok = false;
+      }
+      if (!mounted) return;
+      if (!ok) {
+        setState(() {
+          _connecting = false;
+          _errorMessage = _connectFailedHint;
+        });
+        return;
+      }
+      await _markCompleted();
+      if (!mounted) return;
+      _finished = true;
+      setState(() => _connecting = false);
+      widget.onDone?.call();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _connecting = false;
+        _errorMessage = _connectFailedHint;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      backgroundColor: theme.colorScheme.surface,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(context),
+            Expanded(
+              child: PageView(
+                controller: _pageController,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  _buildIntroStep(context),
+                  _buildCapabilitiesStep(context),
+                  _buildConnectStep(context),
+                ],
+              ),
+            ),
+            _buildProgress(context),
+            _buildBottomBar(context),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          children: [
+            if (_step > 0)
+              IconButton(
+                key: const ValueKey('onboarding_back'),
+                icon: const Icon(Icons.arrow_back_rounded, size: 22),
+                tooltip: '返回',
+                onPressed: _connecting ? null : () => _goToStep(_step - 1),
+              )
+            else
+              const SizedBox(width: 48),
+            const Spacer(),
+            if (_step < 2)
+              TextButton(
+                key: const ValueKey('onboarding_skip'),
+                onPressed: _handleSkip,
+                child: const Text('跳过'),
+              )
+            else
+              const SizedBox(width: 48, height: 44),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProgress(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < 3; i++)
+            AnimatedContainer(
+              key: ValueKey('onboarding_progress_$i'),
+              duration: _reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: i == _step ? 24 : 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: i == _step ? scheme.primary : tokens.borderStrong,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomBar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: switch (_step) {
+        0 => _buildIntroActions(context),
+        1 => _primaryButton(
+          key: const ValueKey('onboarding_next'),
+          label: '继续',
+          icon: Icons.arrow_forward_rounded,
+          onPressed: () => _goToStep(2),
+        ),
+        _ => _buildConnectAction(context),
+      },
+    );
+  }
+
+  Widget _primaryButton({
+    Key? key,
+    required String label,
+    IconData? icon,
+    Widget? leading,
+    VoidCallback? onPressed,
+  }) {
+    final tokens = KimiTokens.of(context);
+    return SizedBox(
+      height: 52,
+      child: FilledButton(
+        key: key,
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          shape: const StadiumBorder(),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          textStyle: TextStyle(
+            fontSize: tokens.fontLg,
+            fontWeight: FontWeight.w600,
+            fontFamilyFallback: kimiFontFallback,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (leading != null) ...[leading, const SizedBox(width: 8)],
+            Text(label),
+            if (icon != null) ...[
+              const SizedBox(width: 6),
+              Icon(icon, size: 20),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIntroActions(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _primaryButton(
+            key: const ValueKey('onboarding_start'),
+            label: '开始',
+            icon: Icons.arrow_forward_rounded,
+            onPressed: () => _goToStep(1),
+          ),
+        ),
+        const SizedBox(width: 12),
+        IconPillAction(
+          key: const ValueKey('onboarding_paste_entry'),
+          icon: Icons.content_paste_rounded,
+          tooltip: '粘贴邀请链接',
+          onTap: _connecting ? null : _pasteFromClipboard,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildConnectAction(BuildContext context) {
+    final invite = _invite;
+    final inviteAction = invite != null && widget.onInviteLink != null;
+    final draft = _currentDraft();
+    final hasDraft =
+        inviteAction || (draft != null && draft.baseUrl.isNotEmpty);
+    final enabled = !_connecting && !_finished && hasDraft;
+    final label = inviteAction ? '接受邀请' : (_connecting ? '连接中…' : '连接');
+    return _primaryButton(
+      key: const ValueKey('onboarding_primary_action'),
+      label: label,
+      icon: inviteAction ? Icons.arrow_forward_rounded : Icons.bolt_rounded,
+      leading: _connecting
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
+            )
+          : null,
+      onPressed: enabled
+          ? () {
+              if (inviteAction) {
+                _handleAcceptInvite();
+              } else {
+                _handleConnect();
+              }
+            }
+          : null,
+    );
+  }
+
+  Widget _buildIntroStep(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final heroSize = (constraints.maxWidth * 0.56).clamp(120.0, 236.0);
+        return SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: constraints.maxHeight.isFinite
+                  ? math.max(0, constraints.maxHeight)
+                  : 0,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                StaggerIn(
+                  index: 0,
+                  child: SizedBox(
+                    width: heroSize,
+                    height: heroSize,
+                    child: CustomPaint(
+                      painter: _HeroVisualPainter(
+                        primary: theme.colorScheme.primary,
+                        secondary: tokens.thinking,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 28),
+                StaggerIn(
+                  index: 1,
+                  child: Text(
+                    '灵感，接着聊',
+                    key: const ValueKey('onboarding_title'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      color: tokens.textPrimary,
+                      fontFamilyFallback: kimiFontFallback,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                StaggerIn(
+                  index: 2,
+                  child: Text(
+                    '随时连上你的电脑',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: tokens.fontLg,
+                      color: tokens.textSecondary,
+                      fontFamilyFallback: kimiFontFallback,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCapabilitiesStep(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      child: RhythmBentoGrid(
+        featuredIndices: const {0},
+        spacing: 12,
+        aspectRatio: 1.1,
+        children: [
+          _CapabilityCard(
+            key: const ValueKey('capability_0'),
+            icon: Icons.people_alt_outlined,
+            label: '一起写',
+            featured: true,
+            selected: _selectedCapability == 0,
+            onTap: () => _toggleCapability(0),
+            trailing: _AvatarDots(
+              colors: tokens.collaboratorColors.take(3).toList(),
+            ),
+          ),
+          _CapabilityCard(
+            key: const ValueKey('capability_1'),
+            icon: Icons.bolt_outlined,
+            label: '随手续',
+            selected: _selectedCapability == 1,
+            onTap: () => _toggleCapability(1),
+            trailing: const StatusBreathDot(animate: false),
+          ),
+          _CapabilityCard(
+            key: const ValueKey('capability_2'),
+            icon: Icons.photo_library_outlined,
+            label: '看图看稿',
+            selected: _selectedCapability == 2,
+            onTap: () => _toggleCapability(2),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConnectStep(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final hasPreview =
+        _invite != null ||
+        (_method == OnboardingConnectMethod.manual &&
+            _normalizedAddress != null);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, top: 4, bottom: 14),
+            child: Text(
+              '连上电脑',
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                color: tokens.textPrimary,
+                fontFamilyFallback: kimiFontFallback,
+              ),
+            ),
+          ),
+          SpringSegmented<OnboardingConnectMethod>(
+            selected: _method,
+            onChanged: _onMethodChanged,
+            compact: true,
+            options: const [
+              SegmentOption(
+                value: OnboardingConnectMethod.scan,
+                label: '扫码',
+                icon: Icons.qr_code_scanner,
+              ),
+              SegmentOption(
+                value: OnboardingConnectMethod.paste,
+                label: '粘贴邀请',
+                icon: Icons.content_paste_go,
+              ),
+              SegmentOption(
+                value: OnboardingConnectMethod.manual,
+                label: '手动输入',
+                icon: Icons.keyboard_alt_outlined,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          AnimatedSwitcher(
+            duration: _reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 240),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: KeyedSubtree(
+              key: ValueKey(_method),
+              child: _buildMethodBody(context),
+            ),
+          ),
+          if (_invite != null) ...[
+            const SizedBox(height: 16),
+            _buildInvitePreviewCard(context),
+          ] else if (_method == OnboardingConnectMethod.manual &&
+              _normalizedAddress != null) ...[
+            const SizedBox(height: 16),
+            _buildDevicePreviewCard(context),
+          ],
+          if (_errorMessage != null && !hasPreview) ...[
+            const SizedBox(height: 12),
+            Text(
+              _errorMessage!,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: tokens.fontSm,
+                color: tokens.danger,
+                fontFamilyFallback: kimiFontFallback,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMethodBody(BuildContext context) {
+    return switch (_method) {
+      OnboardingConnectMethod.scan => _buildScanBody(context),
+      OnboardingConnectMethod.paste => _buildPasteBody(context),
+      OnboardingConnectMethod.manual => _buildManualBody(context),
+    };
+  }
+
+  Widget _buildScanBody(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(tokens.radiusXl + 4),
+        border: Border.all(color: tokens.borderSubtle),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 112,
+            height: 112,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: tokens.bgElevated,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: tokens.borderStrong, width: 1.5),
+            ),
+            child: Icon(
+              Icons.qr_code_2_rounded,
+              size: 60,
+              color: tokens.textTertiary,
+            ),
+          ),
+          const SizedBox(height: 18),
+          PressableScale(
+            onTap: _connecting ? null : _scan,
+            borderRadius: BorderRadius.circular(22),
+            child: Material(
+              color: scheme.primary,
+              shape: const StadiumBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.qr_code_scanner_rounded,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '扫一扫',
+                        style: TextStyle(
+                          fontSize: tokens.fontBase,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                          fontFamilyFallback: kimiFontFallback,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPasteBody(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return PressableScale(
+      key: const ValueKey('onboarding_paste_box'),
+      onTap: _connecting ? null : _pasteFromClipboard,
+      borderRadius: BorderRadius.circular(tokens.radiusXl + 4),
+      child: Container(
+        height: 132,
+        decoration: BoxDecoration(
+          color: Color.alphaBlend(
+            scheme.primary.withValues(alpha: 0.06),
+            tokens.bgSurface,
+          ),
+          borderRadius: BorderRadius.circular(tokens.radiusXl + 4),
+          border: Border.all(color: scheme.primary.withValues(alpha: 0.3)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.content_paste_rounded, size: 34, color: scheme.primary),
+            const SizedBox(height: 10),
+            Text(
+              '粘贴链接或邀请码',
+              style: TextStyle(
+                fontSize: tokens.fontSm,
+                color: tokens.textSecondary,
+                fontFamilyFallback: kimiFontFallback,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildManualBody(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          key: const ValueKey('onboarding_address_field'),
+          controller: _addressController,
+          enabled: !_connecting,
+          autocorrect: false,
+          textInputAction: TextInputAction.done,
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.computer_outlined, size: 20),
+            hintText: '电脑地址，例如 192.168.1.8:18800',
+          ),
+        ),
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: IconPillAction(
+            key: const ValueKey('onboarding_advanced_toggle'),
+            icon: _showAdvanced
+                ? Icons.expand_less_rounded
+                : Icons.tune_rounded,
+            label: '更多',
+            selected: _showAdvanced,
+            tooltip: '更多选项',
+            onTap: () => setState(() => _showAdvanced = !_showAdvanced),
+          ),
+        ),
+        FluidExpand(
+          expanded: _showAdvanced,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  key: const ValueKey('onboarding_nickname_field'),
+                  controller: _nicknameController,
+                  enabled: !_connecting,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.badge_outlined, size: 20),
+                    hintText: '昵称（可选）',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  key: const ValueKey('onboarding_key_field'),
+                  controller: _keyController,
+                  enabled: !_connecting,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.lock_outline, size: 20),
+                    hintText: '连接密钥（可选）',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SpringSegmented<String>(
+                  selected: _mode,
+                  compact: true,
+                  height: 40,
+                  options: const [
+                    SegmentOption(value: 'gateway', label: '协同'),
+                    SegmentOption(value: 'direct', label: '直连'),
+                  ],
+                  onChanged: (value) => setState(() => _mode = value),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _previewShell({required Widget child, Key? key}) {
+    final tokens = KimiTokens.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      key: key,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          scheme.primary.withValues(alpha: 0.08),
+          tokens.bgSurface,
+        ),
+        borderRadius: BorderRadius.circular(tokens.radiusXl + 4),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.25)),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _previewError(BuildContext context) {
+    if (_errorMessage == null) return const SizedBox.shrink();
+    final tokens = KimiTokens.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Text(
+        _errorMessage!,
+        key: const ValueKey('onboarding_error'),
+        style: TextStyle(
+          fontSize: tokens.fontSm,
+          color: tokens.danger,
+          fontFamilyFallback: kimiFontFallback,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDevicePreviewCard(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final baseUrl = _normalizedAddress;
+    if (baseUrl == null) return const SizedBox.shrink();
+    final displayAddress = baseUrl.replaceFirst(RegExp(r'^https?://'), '');
+    return _previewShell(
+      key: const ValueKey('onboarding_device_preview'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [scheme.primary, tokens.thinking],
+                  ),
+                ),
+                child: const Icon(
+                  Icons.computer_rounded,
+                  size: 24,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _displayNickname,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: tokens.fontLg,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.textPrimary,
+                        fontFamilyFallback: kimiFontFallback,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      displayAddress,
+                      key: const ValueKey('onboarding_preview_address'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: tokens.fontSm,
+                        color: tokens.textSecondary,
+                        fontFamilyFallback: kimiMonoFontFallback,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const StatusBreathDot(),
+            ],
+          ),
+          _previewError(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInvitePreviewCard(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final invite = _invite!;
+    final baseUrl = invite.baseUrl ?? '';
+    final displayAddress = baseUrl.isEmpty
+        ? null
+        : baseUrl.replaceFirst(RegExp(r'^https?://'), '');
+    return _previewShell(
+      key: const ValueKey('onboarding_invite_preview'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [scheme.primary, tokens.thinking],
+                  ),
+                ),
+                child: const Icon(
+                  Icons.computer_rounded,
+                  size: 24,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '收到一份邀请',
+                      style: TextStyle(
+                        fontSize: tokens.fontLg,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.textPrimary,
+                        fontFamilyFallback: kimiFontFallback,
+                      ),
+                    ),
+                    if (displayAddress != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        displayAddress,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: tokens.fontSm,
+                          color: tokens.textSecondary,
+                          fontFamilyFallback: kimiMonoFontFallback,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const StatusBreathDot(),
+            ],
+          ),
+          _previewError(context),
+        ],
+      ),
+    );
+  }
+}
+
+class _CapabilityCard extends StatelessWidget {
+  const _CapabilityCard({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.featured = false,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool featured;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(tokens.radiusXl + 4);
+    final iconBadge = Container(
+      width: featured ? 44 : 36,
+      height: featured ? 44 : 36,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: selected ? scheme.primary : tokens.brandSoft,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(
+        icon,
+        size: featured ? 22 : 18,
+        color: selected ? Colors.white : scheme.primary,
+      ),
+    );
+    final title = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: featured ? 20 : tokens.fontLg,
+        fontWeight: FontWeight.w700,
+        color: tokens.textPrimary,
+        fontFamilyFallback: kimiFontFallback,
+      ),
+    );
+    final content = featured
+        ? Row(
+            children: [
+              iconBadge,
+              const SizedBox(width: 12),
+              Expanded(child: title),
+              ?trailing,
+              if (selected) const SizedBox(width: 22),
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              iconBadge,
+              const Spacer(),
+              Row(
+                children: [
+                  Expanded(child: title),
+                  ?trailing,
+                ],
+              ),
+            ],
+          );
+    return PressableScale(
+      onTap: onTap,
+      borderRadius: radius,
+      child: Container(
+        padding: EdgeInsets.all(featured ? 18 : 14),
+        decoration: BoxDecoration(
+          color: selected ? tokens.brandSoft : tokens.bgElevated,
+          borderRadius: radius,
+          border: Border.all(
+            color: selected ? scheme.primary : tokens.borderSubtle,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Stack(
+          children: [
+            Positioned.fill(child: content),
+            if (selected)
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Icon(
+                  Icons.check_circle_rounded,
+                  size: 20,
+                  color: scheme.primary,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AvatarDots extends StatelessWidget {
+  const _AvatarDots({required this.colors});
+
+  final List<Color> colors;
+
+  @override
+  Widget build(BuildContext context) {
+    const dotSize = 26.0;
+    const overlap = 12.0;
+    final width = colors.isEmpty
+        ? dotSize
+        : dotSize + overlap * (colors.length - 1);
+    return SizedBox(
+      width: width,
+      height: dotSize,
+      child: Stack(
+        children: [
+          for (var i = colors.length - 1; i >= 0; i--)
+            Positioned(
+              left: i * overlap,
+              child: Container(
+                width: dotSize,
+                height: dotSize,
+                decoration: BoxDecoration(
+                  color: colors[i],
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroVisualPainter extends CustomPainter {
+  const _HeroVisualPainter({required this.primary, required this.secondary});
+
+  final Color primary;
+  final Color secondary;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.shortestSide / 2;
+
+    final glow = Paint()
+      ..shader = RadialGradient(
+        colors: [primary.withValues(alpha: 0.22), primary.withValues(alpha: 0)],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawCircle(center, radius, glow);
+
+    final bigSide = size.shortestSide * 0.54;
+    canvas.save();
+    canvas.translate(
+      center.dx - size.width * 0.12,
+      center.dy - size.height * 0.12,
+    );
+    canvas.rotate(-0.2);
+    final bigRect = Rect.fromCenter(
+      center: Offset.zero,
+      width: bigSide,
+      height: bigSide,
+    );
+    final bigPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          primary.withValues(alpha: 0.92),
+          primary.withValues(alpha: 0.5),
+        ],
+      ).createShader(bigRect);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(bigRect, Radius.circular(bigSide * 0.28)),
+      bigPaint,
+    );
+    canvas.restore();
+
+    final midSide = size.shortestSide * 0.42;
+    canvas.save();
+    canvas.translate(
+      center.dx + size.width * 0.14,
+      center.dy + size.height * 0.14,
+    );
+    canvas.rotate(0.28);
+    final midRect = Rect.fromCenter(
+      center: Offset.zero,
+      width: midSide,
+      height: midSide,
+    );
+    final midPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          secondary.withValues(alpha: 0.75),
+          secondary.withValues(alpha: 0.28),
+        ],
+      ).createShader(midRect);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(midRect, Radius.circular(midSide * 0.3)),
+      midPaint,
+    );
+    canvas.restore();
+
+    final dotRadius = size.shortestSide * 0.11;
+    final dotOffset = Offset(
+      center.dx - size.width * 0.22,
+      center.dy + size.height * 0.2,
+    );
+    canvas.drawCircle(
+      dotOffset,
+      dotRadius,
+      Paint()..color = Colors.white.withValues(alpha: 0.85),
+    );
+    canvas.drawCircle(dotOffset, dotRadius * 0.48, Paint()..color = primary);
+
+    canvas.drawCircle(
+      Offset(center.dx + size.width * 0.24, center.dy - size.height * 0.22),
+      dotRadius * 0.42,
+      Paint()..color = secondary.withValues(alpha: 0.8),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeroVisualPainter oldDelegate) {
+    return oldDelegate.primary != primary || oldDelegate.secondary != secondary;
+  }
+}
