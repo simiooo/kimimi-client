@@ -38,7 +38,7 @@ class CommandTransportBridge {
 
   final HostApiClient client;
   final String baseUrl;
-  final String Function()? accessTokenProvider;
+  final String? Function()? accessTokenProvider;
   final Dio _rawDio;
 
   Future<TransportResponse> call(
@@ -64,6 +64,8 @@ class CommandTransportBridge {
     });
     if (bearer != null && bearer!.isNotEmpty) {
       extra[HostApiClient.extraAuthTokenOverride] = bearer;
+    } else if (_isPublicAuthPath(path)) {
+      extra[HostApiClient.extraSkipAuth] = true;
     }
 
     try {
@@ -175,4 +177,20 @@ class CommandTransportBridge {
       'Download did not return bytes (status=${resp.statusCode})',
     );
   }
+}
+
+bool _isPublicAuthPath(String path) {
+  final uriPath = Uri.tryParse(path)?.path ?? path;
+  const publicSuffixes = <String>[
+    '/auth/login',
+    '/auth/bootstrap',
+    '/auth/refresh',
+    '/auth/register',
+    '/auth/pair',
+    '/auth/pairing',
+  ];
+  for (final suffix in publicSuffixes) {
+    if (uriPath.endsWith(suffix) || uriPath.contains('$suffix/')) return true;
+  }
+  return false;
 }
