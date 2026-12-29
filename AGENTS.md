@@ -32,6 +32,12 @@
 4. **取消与资源**：并发共享 GET 合并不共享外部 `CancelToken`（内部独立 token，引用计数归零才取消）；订阅句柄（`SubscriptionHandle`）与 `StreamSubscription`/`Timer` 都在 `dispose`/`ref.onDispose` 配对清理；全局 drift DB 实例绝不随单个 Host 移除而 close。
 5. **双命令适配**：UI 只调 `SessionCommandPort`，由 `GatewayCommandAdapter` / `DirectKapCommandAdapter` 分别映射 Gateway 自定义接口与上游原生接口；**绝不把 `{mode, turn_id, base_queue_rev}` 等 Gateway 自定义字段直接发给裸上游**（上游 Zod 非 strict 会静默剥离导致全量克隆等错执行）。
 
+## 产品交互与文案红线（用户新增产品要求，最高优先级之一）
+- **去技术黑话**：普通用户可见文案与 hint 中禁止出现 `Host`、`Gateway`、`Token`、`baseUrl`、`URL`、`ACL`、`CRDT`、`上游` 等技术词；用「电脑/设备」「连接地址」「连接密钥」「本机网络」等人话与图标表达。
+- **少文案、图标化与 UI 节奏**：用图标、图形、空间和动效引导而非成段解释；列表遵循「重复模式 + 偶尔的差异」（Bento 强调卡与常规卡交替）。优先复用 `lib/app/ui/kimimi_ui_kit.dart`（`PressableScale`、`SpringSegmented`、`IconPillAction`、`RhythmBentoGrid`、`FluidExpand`、`StatusBreathDot`、`StaggerIn`、`GentleSheet`）。
+- **减少真实写入**：每屏探索/筛选/排序/预览先在本地完成，只在流程末尾一次确认写入；把手动连接的长链路表单收敛为「扫码/粘贴/手动极简输入 → 本地预览设备卡 → 一次连接」。
+- **首启流程**：首次启动进入 `lib/features/onboarding/` 的 `OnboardingFlowPage`（完成状态持久化在本地设置表），完成后默认落在聚合收件箱（用户最该处理的待审批与运行中会话）。
+
 ## 测试与汇报
 - 提交前跑 `dart format` 覆盖改动文件、`flutter analyze`（相关范围或全仓）与 `flutter test`（或纯 Dart 包 `dart test`）。
 - 子代理汇报严格 4 项：① 改动文件清单；② 实跑命令与真实结果（贴关键输出，未通过如实报）；③ 契约/接口修订建议；④ 阻塞或风险。
