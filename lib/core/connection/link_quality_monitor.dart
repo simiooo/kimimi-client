@@ -71,7 +71,7 @@ class LinkQualityMonitor implements LinkQualityProvider {
   int _lastChangeMs = 0;
   int? _firstGoodCandidateMs;
   final StreamController<LinkQuality> _controller =
-      StreamController<LinkQuality>.broadcast();
+      StreamController<LinkQuality>.broadcast(sync: true);
   bool _disposed = false;
 
   @override
