@@ -26,6 +26,16 @@
       "dependsOn": [],
       "commit": "2d66d11",
       "mergeStatus": "merged to main; barrel exported"
+    },
+    {
+      "id": "CL-A1",
+      "title": "Dio host client: singleflight refresh, 42901 cooldown, idempotent retry, in-flight GET dedupe",
+      "branch": "feat/core-api",
+      "worktree": "/mnt/game/kimi-wt/client/core-api",
+      "owner": "fl-api",
+      "model": "StepFun/deepseek-v4.1-flash",
+      "status": "in_progress",
+      "dependsOn": []
     }
   ]
 }
