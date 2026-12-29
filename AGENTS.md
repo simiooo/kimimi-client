@@ -45,3 +45,4 @@
 
 ## 子代理模型与并发约束（用户指定）
 - 子代理主用 **StepFun 国际版 DeepSeek**：调用 `Agent` 时**省略 `model` 参数**（自动绑定 `StepFun/deepseek-v4.1-flash`）。若 StepFun 不可用，新开子代理传 `model: "Alibaba/deepseek-v4.1-flash-1214"`（阿里 CN DeepSeek V4.1 Flash 1214；`resume` 不能换模型）。
+- 首版暂不依赖 `pdfrx`（其 `pdfium_dart` 原生构建钩子需要宿主机 clang 并下载 PDFium 二进制；且 PLAN §7.6 首版只做 MD/图片/源码三类一等预览）。后续加 PDF 预览须先配置 clang 与 PDFium 国内镜像再评估。

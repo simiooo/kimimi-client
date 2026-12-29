@@ -1,0 +1,16 @@
+name: kimi_protocol
+description: Shared wire models, CRDT composer helpers and command port for kimi-client.
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  yjs_dart: ^1.1.15
+  crypto: ^3.0.0
+  ulid: ^2.0.0
+
+dev_dependencies:
+  test: ^1.24.0
+  lints: ^5.0.0
