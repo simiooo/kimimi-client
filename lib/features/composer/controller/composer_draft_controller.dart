@@ -3,6 +3,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show TextEditingValue;
 import 'package:kimi_protocol/kimi_protocol.dart';
@@ -1177,12 +1179,14 @@ class ComposerDraftController extends ChangeNotifier {
       attId: attId,
       editId: editId,
     );
-    final updated = _copyRow(
-      row,
-      editedLocalPath: relPath,
-      updatedAtMs: _nowMs(),
+    final updated = _rowWithFreshUploadIdentity(
+      _copyRow(row, editedLocalPath: relPath, updatedAtMs: _nowMs()),
+      editId,
     );
+    await _clearSharedUpstreamFileId(attId);
     _localRows[attId] = updated;
+    _attachmentProgress.remove(attId);
+    _attachmentErrors.remove(attId);
     await _attachmentRepo.upsertAttachment(updated.toCompanion(false));
     _refreshFromDocState();
     notifyListeners();
@@ -1199,20 +1203,23 @@ class ComposerDraftController extends ChangeNotifier {
     final row = _localRows[attId];
     if (row == null) return;
     final target = _scope;
+    final editId = Ulid().toString();
     final relPath = await _fileStore.saveEditedBytes(
       bytes: pngBytes,
       hostId: target.hostId,
       ownerUserKey: target.ownerUserKey,
       scopeKey: target.scopeKey,
       attId: attId,
-      editId: Ulid().toString(),
+      editId: editId,
     );
-    final updated = _copyRow(
-      row,
-      editedLocalPath: relPath,
-      updatedAtMs: _nowMs(),
+    final updated = _rowWithFreshUploadIdentity(
+      _copyRow(row, editedLocalPath: relPath, updatedAtMs: _nowMs()),
+      editId,
     );
+    await _clearSharedUpstreamFileId(attId);
     _localRows[attId] = updated;
+    _attachmentProgress.remove(attId);
+    _attachmentErrors.remove(attId);
     await _attachmentRepo.upsertAttachment(updated.toCompanion(false));
     _refreshFromDocState();
     notifyListeners();
@@ -1225,12 +1232,15 @@ class ComposerDraftController extends ChangeNotifier {
     if (_disposed) return;
     final row = _localRows[attId];
     if (row == null) return;
-    final updated = _copyRow(
-      row,
-      clearEditedLocalPath: true,
-      updatedAtMs: _nowMs(),
+    final nonce = Ulid().toString();
+    final updated = _rowWithFreshUploadIdentity(
+      _copyRow(row, clearEditedLocalPath: true, updatedAtMs: _nowMs()),
+      nonce,
     );
+    await _clearSharedUpstreamFileId(attId);
     _localRows[attId] = updated;
+    _attachmentProgress.remove(attId);
+    _attachmentErrors.remove(attId);
     await _attachmentRepo.upsertAttachment(updated.toCompanion(false));
     _refreshFromDocState();
     notifyListeners();
@@ -1270,6 +1280,30 @@ class ComposerDraftController extends ChangeNotifier {
     _refreshFromDocState();
     notifyListeners();
     await flush();
+  }
+
+  DraftAttachmentFileRow _rowWithFreshUploadIdentity(
+    DraftAttachmentFileRow row,
+    String nonce,
+  ) {
+    return row.copyWith(
+      clientFileId: 'cf_${row.attId}_$nonce',
+      uploadState: AttachmentUploadStates.localOnly,
+      upstreamFileId: Value<String?>(null),
+      updatedAtMs: _nowMs(),
+    );
+  }
+
+  Future<void> _clearSharedUpstreamFileId(String attId) async {
+    final map = composerAttachments(_doc);
+    final raw = map.get(attId);
+    if (raw == null) return;
+    final shared = _decodeSharedJson(attId, raw);
+    if (shared['upstream_file_id'] == null) return;
+    shared.remove('upstream_file_id');
+    _doc.transact((tr) {
+      map.set(attId, jsonEncode(shared));
+    }, _localOrigin);
   }
 
   DraftAttachmentFileRow _copyRow(
