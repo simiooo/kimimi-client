@@ -16,14 +16,12 @@ on:
         type: boolean
         default: true
 
+concurrency:
+  group: release-${{ github.ref_name }}-${{ inputs.version || 'tag' }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
-
-env:
-  PUB_HOSTED_URL: https://mirrors.tuna.tsinghua.edu.cn/dart-pub
-  FLUTTER_STORAGE_BASE_URL: https://mirrors.cloud.tencent.com/flutter
-  GOPROXY: https://goproxy.cn,direct
-  NPM_CONFIG_REGISTRY: https://registry.npmmirror.com
 
 jobs:
   build-android-and-release:
@@ -38,28 +36,17 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Cache Flutter SDK cache directory
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/flutter/bin/cache
-          key: flutter-sdk-cache-3.50.4-linux-x64-v1
+      - name: Setup Gradle (caches wrapper and dependency caches)
+        uses: gradle/actions/setup-gradle@v4
 
-      - name: Cache Gradle
-        uses: actions/cache@v4
+      - name: Setup Flutter (with SDK and pub caches)
+        uses: subosito/flutter-action@v2.24.0
         with:
-          path: ~/.gradle/caches
-          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-${{ runner.os }}-
-
-      - name: Install Flutter 3.50.4 from China mirror
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "${{ runner.temp }}"
-          curl -fL --retry 3 -o flutter_3.50.4.tar.xz https://mirrors.cloud.tencent.com/flutter/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.4-stable.tar.xz
-          tar -xJf flutter_3.50.4.tar.xz
-          echo "${{ runner.temp }}/flutter/bin" >> "$GITHUB_PATH"
-          "$PWD/flutter/bin/flutter" config --no-analytics
+          channel: stable
+          flutter-version: "3.50.4"
+          architecture: x64
+          cache: true
+          pub-cache: "true"
 
       - name: Precache and pub get
         run: |
@@ -104,8 +91,8 @@ jobs:
           set -euo pipefail
           VERSION="${{ steps.meta.outputs.version }}"
           BUILD_NUMBER="${{ github.run_number }}"
-          flutter build apk --release --split-per-abi --build-name="$VERSION" --build-number="$BUILD_NUMBER"
           flutter build apk --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          flutter build apk --release --split-per-abi --build-name="$VERSION" --build-number="$BUILD_NUMBER"
           mkdir -p dist
           out="build/app/outputs/flutter-apk"
           cp "$out/app-arm64-v8a-release.apk" "dist/kimimi-client_${VERSION}_android-arm64-v8a.apk"
@@ -129,8 +116,8 @@ jobs:
           校验：下载 SHA256SUMS.txt 后执行 sha256sum -c SHA256SUMS.txt。
 
           ### 说明
-          - 内部测试包使用 debug 签名直接签发，安装后可直接运行（非 Play 商店上架签名）。若设备已有同 applicationId 不同签名的安装，请先卸载旧版（注意本地未同步草稿）。
-          - 当前为早期阶段构建：包含已合入的协议模型与本地持久化层，完整会话协同 UI 仍在按里程碑合入。请勿用于正式生产会话。
+          - 内部测试包使用 debug 签名直接签发，安装后可直接运行（非 Play 商店上架签名）。若设备已有同 applicationId 不同签名的安装，请先确认本地无未同步草稿后卸载旧版再装。
+          - 当前为开发阶段构建，各里程碑功能随版本逐步合入。
 
           ### 连接地址
           应用内添加 Host 时填你的 kimimi-gateway 地址（局域网或 HTTPS 域名）或直连 kap-server 地址（直连模式请在可信网络使用）。

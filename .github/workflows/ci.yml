@@ -7,14 +7,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
-
-env:
-  PUB_HOSTED_URL: https://mirrors.tuna.tsinghua.edu.cn/dart-pub
-  FLUTTER_STORAGE_BASE_URL: https://mirrors.cloud.tencent.com/flutter
-  GOPROXY: https://goproxy.cn,direct
-  NPM_CONFIG_REGISTRY: https://registry.npmmirror.com
 
 jobs:
   analyze-and-test:
@@ -23,30 +21,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - name: Setup Flutter (with SDK and pub caches)
+        uses: subosito/flutter-action@v2.24.0
         with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Cache Flutter SDK cache directory
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/flutter/bin/cache
-          key: flutter-sdk-cache-3.50.4-linux-x64-v1
-
-      - name: Install Flutter 3.50.4 from China mirror
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "${{ runner.temp }}"
-          curl -fL --retry 3 -o flutter_3.50.4.tar.xz https://mirrors.cloud.tencent.com/flutter/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.4-stable.tar.xz
-          tar -xJf flutter_3.50.4.tar.xz
-          echo "${{ runner.temp }}/flutter/bin" >> "$GITHUB_PATH"
-          "$PWD/flutter/bin/flutter" config --no-analytics
-
-      - name: Precache Flutter artifacts
-        run: flutter precache --android --linux
+          channel: stable
+          flutter-version: "3.50.4"
+          architecture: x64
+          cache: true
+          pub-cache: "true"
 
       - name: Pub get
         run: |
