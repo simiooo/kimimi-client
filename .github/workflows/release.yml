@@ -90,20 +90,18 @@ jobs:
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "platforms;android-37" || true
 
-      - name: Build Android release APKs (arm64 / armeabi-v7a / x86_64 / universal)
+      - name: Build Android release APKs (arm64-v8a / armeabi-v7a / x86_64)
         shell: bash
         run: |
           set -euo pipefail
           VERSION="${{ steps.meta.outputs.version }}"
           BUILD_NUMBER="${{ github.run_number }}"
-          flutter build apk --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
           flutter build apk --release --split-per-abi --build-name="$VERSION" --build-number="$BUILD_NUMBER"
           mkdir -p dist
           out="build/app/outputs/flutter-apk"
           cp "$out/app-arm64-v8a-release.apk" "dist/kimimi-client_${VERSION}_android-arm64-v8a.apk"
           cp "$out/app-armeabi-v7a-release.apk" "dist/kimimi-client_${VERSION}_android-armeabi-v7a.apk"
           cp "$out/app-x86_64-release.apk" "dist/kimimi-client_${VERSION}_android-x86_64.apk"
-          cp "$out/app-release.apk" "dist/kimimi-client_${VERSION}_android-universal.apk"
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
           ls -lh dist/*.apk dist/SHA256SUMS.txt
 
@@ -115,7 +113,7 @@ jobs:
 
           ### 下载与安装
           - 现代安卓手机/平板（推荐）：kimimi-client_${VERSION}_android-arm64-v8a.apk
-          - 不确定 CPU 架构：kimimi-client_${VERSION}_android-universal.apk
+          - 不确定 CPU 架构：现代手机/平板基本都选 arm64-v8a（可先在设备上查看 ABI 后安装）
           - 老旧 32 位设备：armeabi-v7a；模拟器/桌面 x86 平板：x86_64
 
           校验：下载 SHA256SUMS.txt 后执行 sha256sum -c SHA256SUMS.txt。

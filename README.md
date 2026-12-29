@@ -20,7 +20,6 @@ Kimi CLI 远程协同客户端（Flutter 手机 / 平板端）。它连接宿主
 
 2. **下载并安装 APK**：
    - 现代安卓手机 / 平板（推荐）：下载 `kimimi-client_<版本>_android-arm64-v8a.apk`
-   - 不确定处理器架构：下载 `kimimi-client_<版本>_android-universal.apk`
    - 模拟器或 x86 平板：下载 `..._android-x86_64.apk`
    - 可用 Release 里的 `SHA256SUMS.txt` 校验安装包完整性。当前内测包使用 debug 密钥直接签名，安卓系统提示「未知来源应用」时允许本次安装即可；若覆盖安装提示签名冲突，请确认本机没有未发送草稿后先卸载旧版再安装。
 
@@ -110,7 +109,7 @@ flutter test
 2. 如果手机在外地 / 蜂窝网络：帮我用 HTTPS 反向代理（Nginx/Caddy，开启 WS Upgrade 支持，参考方案配置 `proxy_buffering off` 与长 `proxy_read_timeout`）或安全的隧道/内网穿透域名对外提供 HTTPS 入口；**不要把无 TLS 的 18800 明文 HTTP 直接映射到公网**，也不要用 frp 把上游 58627 暴露出去。
 
 ### 第 3 步：下载并在 Android 设备安装 `kimimi-client` APK
-1. 从 `https://api.github.com/repos/simiooo/kimimi-client/releases` 获取最新 Release 资产列表，下载适合我设备的 APK（真机优先 `android-arm64-v8a.apk`，不确定用 `android-universal.apk`）以及 `SHA256SUMS.txt`。
+1. 从 `https://api.github.com/repos/simiooo/kimimi-client/releases` 获取最新 Release 资产列表，下载适合我设备的 APK（真机优先 `android-arm64-v8a.apk`）以及 `SHA256SUMS.txt`。
 2. 执行 sha256 校验（`sha256sum -c` 或 `shasum -a 256` 对比一致）后再安装。
 3. 若我通过 USB 连着手机/模拟器且开了调试：用 `adb devices` 确认设备在线后执行 `adb install -r <apk路径>`。若报签名冲突（`INSTALL_FAILED_UPDATE_INCOMPATIBLE`），**先停下来问我确认该手机本地没有未发送草稿**（卸载会删掉本机草稿 SQLite），我同意后再卸载重装。若没有连 adb 设备，把 APK 文件路径或 Release 下载链接给我，告诉我手机上点安装的步骤。
 
@@ -130,5 +129,5 @@ flutter test
 ## 四、GitHub Actions CI 与发包说明
 
 - 推送 `main` 自动运行 `CI`：使用 `subosito/flutter-action`（带 Flutter SDK 与 pub 缓存）执行 `packages/kimi_protocol` 纯 Dart 分析与测试、`flutter analyze` 和 `flutter test`。
-- 推 tag `v...` 或在 Actions 手动运行 `Release`：先跑测试门禁，再用 `gradle/actions/setup-gradle` 缓存构建 Android Release APK（`arm64-v8a`、`armeabi-v7a`、`x86_64` 和 `universal`），自动发布到 GitHub Releases 并附 `SHA256SUMS.txt`。
+- 推 tag `v...` 或在 Actions 手动运行 `Release`：先跑测试门禁，再用 `gradle/actions/setup-gradle` 缓存构建 Android Release APK（`arm64-v8a`、`armeabi-v7a` 和 `x86_64`），自动发布到 GitHub Releases 并附 `SHA256SUMS.txt`。
 - Android 构建配置：`compileSdk = 37`（适配新版 AndroidX 插件要求），已启用 core library desugaring 支持本地通知插件。
