@@ -328,6 +328,18 @@ void main() {
     expect(port.compactCalls.single['sessionId'], 's_direct');
     expect(port.compactCalls.single['instruction'], '总结一下');
 
+    await controller.controlGoal('pause');
+    expect(port.agentConfigPatches.last.goalControl, 'pause');
+
+    final goalResult = await controller.submitBuiltinAction(
+      'goal',
+      '完成全量验收',
+      request,
+    );
+    expect(goalResult.isSuccess, isTrue);
+    expect(port.agentConfigPatches.last.goalObjective, '完成全量验收');
+    expect(port.sentPrompts, hasLength(1));
+
     final unknown = await controller.submitBuiltinAction('hack', '', request);
     expect(unknown.isSuccess, isFalse);
   });

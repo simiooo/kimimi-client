@@ -499,6 +499,13 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
               }),
         );
       },
+      onGoalControl: (action) {
+        unawaited(
+          controller.controlGoal(action).catchError((Object error) {
+            _showSnack('目标操作失败：${_describeError(error)}');
+          }),
+        );
+      },
       onLoadContextItems: controller.loadContextItems,
       onRespondInteraction: controller.respondInteraction,
       onOpenQueue: () => unawaited(_openQueue(context, controller)),
@@ -540,6 +547,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     final sid = controller.sessionId;
     return ComposerBar(
       draftController: draft,
+      mentionDataSource: HostMentionDataSource(client: controller.apiClient),
       onSubmit: controller.submitPrompt,
       onBuiltinAction: controller.submitBuiltinAction,
       onStop: () {

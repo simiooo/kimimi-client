@@ -1091,28 +1091,12 @@ class SessionWorkspaceController extends ChangeNotifier {
           if (objective.isEmpty) {
             return ComposerSubmitResult.failure('请先写下目标内容');
           }
-          final send = await deps.commandPort.sendPrompt(
-            SendPromptInput(
-              sessionId: sid,
-              promptId: request.promptId,
-              agentId: _activeAgentId,
-              payloadSource: PayloadSource.fixedPayload,
-              delivery: request.delivery,
-              content: <Map<String, dynamic>>[
-                <String, dynamic>{'type': 'text', 'text': '/goal $objective'},
-              ],
-              metadata: <String, dynamic>{
-                'builtin_action': <String, dynamic>{
-                  'action': 'goal',
-                  'draft_arg': objective,
-                },
-              },
-            ),
+          await deps.commandPort.setAgentConfig(
+            sessionId: sid,
+            agentId: _activeAgentId,
+            patch: AgentConfigPatch(goalObjective: objective),
           );
-          if (!send.submitted) {
-            return ComposerSubmitResult.failure('设置目标失败，请重试');
-          }
-          return ComposerSubmitResult.success(jobId: send.jobId);
+          return ComposerSubmitResult.success();
         default:
           return ComposerSubmitResult.failure('暂不支持该命令');
       }
@@ -1124,6 +1108,16 @@ class SessionWorkspaceController extends ChangeNotifier {
   void _patchState(String agentId, ConversationState next) {
     _statesByAgent[agentId] = next;
     if (agentId == _activeAgentId) _notify();
+  }
+
+  Future<void> controlGoal(String action) async {
+    final sid = _sessionId;
+    if (sid == null) return;
+    await deps.commandPort.setAgentConfig(
+      sessionId: sid,
+      agentId: _activeAgentId,
+      patch: AgentConfigPatch(goalControl: action),
+    );
   }
 
   Future<void> updatePermissionMode(String mode) async {

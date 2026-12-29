@@ -398,6 +398,8 @@ class AgentConfigPatch {
     this.permissionMode,
     this.planMode,
     this.swarmMode,
+    this.goalControl,
+    this.goalObjective,
     this.expectedFieldRev,
   });
 
@@ -409,12 +411,18 @@ class AgentConfigPatch {
   final bool? planMode;
   final bool? swarmMode;
 
+  /// `'pause' | 'resume' | 'cancel' | 'edit'`（上游 `goal_control`）。
+  final String? goalControl;
+
+  /// 目标文本（上游 `goal_objective`）。
+  final String? goalObjective;
+
   /// 仅 Gateway 的 `POST /sessions/{session_id}/profile` 支持字段级期望版本。
   final Map<String, int>? expectedFieldRev;
 
   /// 组装上游 / Gateway 共用的 `agent_config` 对象（字段名查上游
   /// `sessionAgentConfigPartialSchema`：`model`/`thinking`/`permission_mode`/
-  /// `plan_mode`/`swarm_mode`）。
+  /// `plan_mode`/`swarm_mode`/`goal_control`/`goal_objective`）。
   Map<String, dynamic> toAgentConfigJson() {
     return <String, dynamic>{
       if (model != null) 'model': model,
@@ -422,6 +430,8 @@ class AgentConfigPatch {
       if (permissionMode != null) 'permission_mode': permissionMode,
       if (planMode != null) 'plan_mode': planMode,
       if (swarmMode != null) 'swarm_mode': swarmMode,
+      if (goalControl != null) 'goal_control': goalControl,
+      if (goalObjective != null) 'goal_objective': goalObjective,
     };
   }
 

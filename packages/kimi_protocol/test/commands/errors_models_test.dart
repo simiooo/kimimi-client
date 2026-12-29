@@ -310,6 +310,20 @@ void main() {
       expect(unchanged.skills, isNotNull);
     });
 
+    test('AgentConfigPatch goal control and objective fields', () {
+      const patch = AgentConfigPatch(goalControl: 'pause');
+      expect(patch.toGatewayBody(), <String, dynamic>{
+        'agent_config': <String, dynamic>{'goal_control': 'pause'},
+      });
+      expect(patch.toUpstreamProfileBody(), <String, dynamic>{
+        'agent_config': <String, dynamic>{'goal_control': 'pause'},
+      });
+      const create = AgentConfigPatch(goalObjective: 'ship it');
+      expect(create.toAgentConfigJson(), <String, dynamic>{
+        'goal_objective': 'ship it',
+      });
+    });
+
     test('AgentConfigPatch gateway vs upstream bodies', () {
       const patch = AgentConfigPatch(
         model: 'model-x',
