@@ -40,7 +40,7 @@
 - **Dart pub**：`PUB_HOSTED_URL=https://mirrors.tuna.tsinghua.edu.cn/dart-pub`（已实测元数据与 tar 包归档全部走 TUNA 国内域名下载成功；不要用 `pub.flutter-io.cn`（归档指向 525 故障域）或腾讯云 dart-pub（`archive_url` 回指 `pub.dev`））。Makefile 已强制导出。
 - **Flutter SDK/engine**：`FLUTTER_STORAGE_BASE_URL=https://mirrors.cloud.tencent.com/flutter`（实测腾讯云完整可用，`flutter precache` 3.8s 通过；`storage.flutter-io.cn` 当前返回 525）。`pubspec.yaml` 里**不要使用 git 依赖**（避免跨境 git clone），只使用 hosted 版本依赖。
 - **npm**：`https://registry.npmmirror.com`（已写 `~/.npmrc` 与仓库 `.npmrc`）；Go 工具脚本用 `GOPROXY=https://goproxy.cn,direct`。
-- **Android / Gradle / Maven（安装 Android SDK 后启用）**：`settings.gradle` / `build.gradle` 仓库列表**首位**放阿里云镜像 `https://maven.aliyun.com/repository/google` 与 `https://maven.aliyun.com/repository/public`，`gradle-wrapper.properties` 的 distributionUrl 改用腾讯镜像 `https://mirrors.cloud.tencent.com/gradle/gradle-<ver>-bin.zip`。
+- **Android / Gradle / Maven**：受控仓库文件（`android/`）保持官方标准源（`google()`、`mavenCentral()`、官方 `services.gradle.org` wrapper），供 GitHub Actions 高速构建；**本机构建的国内 Maven 镜像统一由机器级 init 脚本 `/mnt/game/kimi-build/gradle/init.d/china-mirrors.gradle` 负责**（`env-client.sh` 已把 `GRADLE_USER_HOME` 指向 `/mnt/game/kimi-build/gradle`，本地运行 Gradle 自动加载阿里云镜像，不把国内 URL 写进受控仓库文件）。
 - **Docker 基础镜像**：统一经国内镜像前缀（默认 `docker.m.daocloud.io`），容器内 apt 源改 `mirrors.tuna.tsinghua.edu.cn`、npm 源改 `registry.npmmirror.com`、pub 源设 TUNA。
 
 ## 子代理模型与并发约束（用户指定）
