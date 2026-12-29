@@ -139,7 +139,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
       await _refreshStats();
     } catch (error) {
       if (!mounted) return;
-      _showSnack('清理缓存失败：$error');
+      _showSnack('清理缓存失败，请稍后重试');
     } finally {
       if (mounted) setState(() => _clearing = false);
     }
@@ -154,7 +154,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _loadingCounts = false);
-      _showSnack('读取未同步资产失败：$error');
+      _showSnack('读取未发送内容失败，请稍后重试');
       return;
     }
     if (!mounted) return;
@@ -176,13 +176,13 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
       await _refreshStats();
     } catch (error) {
       if (!mounted) return;
-      _showSnack('重置本机数据失败：$error');
+      _showSnack('重置失败，请稍后重试');
     } finally {
       if (mounted) setState(() => _resetting = false);
     }
   }
 
-  String get _scopeLabel => widget.hostId == null ? '清理范围：全部主机' : '清理范围：仅当前主机';
+  String get _scopeLabel => widget.hostId == null ? '清理范围：全部电脑' : '清理范围：当前电脑';
 
   @override
   Widget build(BuildContext context) {
@@ -252,7 +252,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
               SizedBox(width: tokens.space2),
               Expanded(
                 child: Text(
-                  '用户资产（受保护）',
+                  '你的草稿与未发送内容',
                   style: TextStyle(
                     fontSize: tokens.fontLg,
                     fontWeight: FontWeight.w600,
@@ -264,7 +264,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
           ),
           SizedBox(height: tokens.space2),
           Text(
-            '草稿、附件母本、待发送队列与个人设置永远不会被缓存清理删除。',
+            '清理缓存不会影响这些',
             style: TextStyle(
               fontSize: tokens.fontSm,
               color: tokens.textSecondary,
@@ -273,23 +273,23 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
           SizedBox(height: tokens.space3),
           if (_statsError != null)
             Text(
-              '统计加载失败：$_statsError',
+              '统计加载失败，请稍后重试',
               style: TextStyle(fontSize: tokens.fontSm, color: tokens.danger),
             )
           else ...[
             _StatRow(
-              label: '本地草稿数',
+              label: '未发送草稿',
               value: _loadingStats ? '读取中…' : '${_unsyncedDrafts ?? '--'}',
               valueKey: const ValueKey('cache-unsynced-drafts-value'),
             ),
             _StatRow(
-              label: '未发送队列条数',
+              label: '待发送消息',
               value: _loadingStats ? '读取中…' : '${_pendingOutbox ?? '--'}',
               valueKey: const ValueKey('cache-pending-outbox-value'),
             ),
             if (widget.database != null)
               _StatRow(
-                label: '本地附件母本数',
+                label: '本地附件',
                 value: _loadingStats ? '读取中…' : '${_attachmentCount ?? '--'}',
                 valueKey: const ValueKey('cache-attachments-value'),
               ),
@@ -320,7 +320,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
               SizedBox(width: tokens.space2),
               Expanded(
                 child: Text(
-                  '可重建缓存',
+                  '临时缓存',
                   style: TextStyle(
                     fontSize: tokens.fontLg,
                     fontWeight: FontWeight.w600,
@@ -332,8 +332,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
           ),
           SizedBox(height: tokens.space2),
           Text(
-            '清理项目、会话与轮次缓存后，下次进入会自动从服务器重新拉取，'
-            '不会影响任何未发送草稿与待发消息。',
+            '清理后下次会自动重新加载，不影响草稿与待发送消息。',
             style: TextStyle(
               fontSize: tokens.fontSm,
               color: tokens.textSecondary,
@@ -384,7 +383,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
                       ),
                     )
                   : const Icon(Icons.cleaning_services_outlined),
-              label: Text(_clearing ? '清理中…' : '清理可重建缓存'),
+              label: Text(_clearing ? '清理中…' : '清理缓存'),
             ),
           ),
         ],
@@ -409,7 +408,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
               SizedBox(width: tokens.space2),
               Expanded(
                 child: Text(
-                  '危险操作',
+                  '重置本机全部数据',
                   style: TextStyle(
                     fontSize: tokens.fontLg,
                     fontWeight: FontWeight.w600,
@@ -421,7 +420,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
           ),
           SizedBox(height: tokens.space2),
           Text(
-            '重置会永久删除本机全部草稿、附件母本、待发送队列、缓存与主机配置，'
+            '将永久删除本机全部草稿、附件、待发送消息、缓存与已添加的电脑，'
             '且无法恢复。',
             style: TextStyle(
               fontSize: tokens.fontSm,
@@ -453,7 +452,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
               label: Text(
                 _resetting
                     ? '正在重置…'
-                    : (_loadingCounts ? '正在读取未同步数据…' : '重置本机全部数据'),
+                    : (_loadingCounts ? '正在读取数据…' : '重置本机全部数据'),
               ),
             ),
           ),

@@ -160,7 +160,7 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
     if (_saving) return;
     final root = _rootPath?.trim() ?? '';
     if (root.isEmpty) {
-      setState(() => _formError = '请选择主目录');
+      setState(() => _formError = '请选择默认文件夹');
       return;
     }
     setState(() {
@@ -242,14 +242,14 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                   controller: _nameController,
                   decoration: const InputDecoration(
                     labelText: '项目名称（可选）',
-                    hintText: '留空则使用主目录名称',
+                    hintText: '留空则使用文件夹名称',
                     border: OutlineInputBorder(),
                   ),
                   onChanged: (_) => setState(_markChanged),
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  '主目录',
+                  '默认文件夹',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -274,7 +274,7 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                       Expanded(
                         child: Text(
                           _rootPath == null || _rootPath!.isEmpty
-                              ? '未选择主目录'
+                              ? '未选择文件夹'
                               : _rootPath!,
                           key: const Key('project-root-path'),
                           maxLines: 2,
@@ -286,7 +286,7 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                       OutlinedButton(
                         key: const Key('pick-root-button'),
                         onPressed: _pickRoot,
-                        child: const Text('选择宿主文件夹'),
+                        child: const Text('选择文件夹'),
                       ),
                     ],
                   ),
@@ -296,7 +296,7 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                   children: [
                     Expanded(
                       child: Text(
-                        '附加目录（${_additionalDirs.length}）',
+                        '其他文件夹（${_additionalDirs.length}）',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -305,55 +305,65 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                if (_additionalDirs.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      '暂无附加目录',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                for (var i = 0; i < _additionalDirs.length; i++)
-                  Container(
-                    key: ValueKey('additional-dir-$i'),
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: scheme.outlineVariant),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(KimiLucideIcons.folder, size: 18),
-                        const SizedBox(width: 8),
-                        Expanded(
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_additionalDirs.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
                           child: Text(
-                            _additionalDirs[i],
-                            key: ValueKey('additional-dir-path-$i'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyMedium,
+                            '暂无其他文件夹',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
-                        TextButton(
-                          key: ValueKey('set-primary-$i'),
-                          onPressed: () => _promoteToPrimary(i),
-                          child: const Text('设为主目录'),
+                      for (var i = 0; i < _additionalDirs.length; i++)
+                        Container(
+                          key: ValueKey('additional-dir-$i'),
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: scheme.outlineVariant),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(KimiLucideIcons.folder, size: 18),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _additionalDirs[i],
+                                  key: ValueKey('additional-dir-path-$i'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                              ),
+                              TextButton(
+                                key: ValueKey('set-primary-$i'),
+                                onPressed: () => _promoteToPrimary(i),
+                                child: const Text('设默认'),
+                              ),
+                              IconButton(
+                                key: ValueKey('remove-additional-$i'),
+                                tooltip: '移除文件夹',
+                                icon: const Icon(KimiLucideIcons.x, size: 18),
+                                onPressed: () => _removeAdditionalDir(i),
+                              ),
+                            ],
+                          ),
                         ),
-                        IconButton(
-                          key: ValueKey('remove-additional-$i'),
-                          tooltip: '删除目录',
-                          icon: const Icon(KimiLucideIcons.x, size: 18),
-                          onPressed: () => _removeAdditionalDir(i),
-                        ),
-                      ],
-                    ),
+                    ],
                   ),
+                ),
                 const SizedBox(height: 4),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -361,13 +371,13 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                     key: const Key('add-additional-dir-button'),
                     onPressed: _addAdditionalDir,
                     icon: const Icon(KimiLucideIcons.plus, size: 16),
-                    label: const Text('添加附加文件夹'),
+                    label: const Text('添加文件夹'),
                   ),
                 ),
                 if (_isEdit) ...[
                   const SizedBox(height: 16),
                   Text(
-                    '修改主目录只影响新项目默认位置，已存在会话的工作目录保持不变',
+                    '修改默认文件夹只影响新会话，已有会话的工作目录保持不变',
                     key: const Key('primary-dir-notice'),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,

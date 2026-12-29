@@ -23,14 +23,14 @@ String? validateDirectoryName(String raw) {
 String pickerErrorText(Object error) {
   if (error is ProjectsApiException) {
     if (error.isPathForbidden || error.code == 42007) {
-      return '该目录不在允许访问范围内（${error.code == 42007 ? 42007 : error.code}）';
+      return '该文件夹不在可访问范围内';
     }
-    if (error.isNotFound) return '目录不存在（${error.code}）';
+    if (error.isNotFound) return '文件夹不存在';
     final msg = error.msg.trim();
-    return msg.isEmpty ? '加载目录失败（${error.code}）' : msg;
+    return msg.isEmpty ? '加载文件夹失败' : msg;
   }
   final text = projectsErrorText(error);
-  return text.isEmpty ? '加载目录失败' : text;
+  return text.isEmpty ? '加载文件夹失败' : text;
 }
 
 /// 弹出宿主目录选择 BottomSheet，返回选中的绝对路径或 null（取消）。
@@ -216,7 +216,7 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
             children: [
               Expanded(
                 child: Text(
-                  '选择宿主文件夹',
+                  '选择文件夹',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -258,7 +258,7 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
                 key: const Key('picker-home-button'),
                 onPressed: () => _load(_homePath),
                 icon: const Icon(KimiLucideIcons.home, size: 16),
-                label: const Text('回到允许根目录'),
+                label: const Text('回到起始位置'),
               ),
             ],
           ),
@@ -309,7 +309,7 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
     }
     final result = _result;
     if (result == null) {
-      return const Center(child: Text('暂无目录'));
+      return const Center(child: Text('暂无文件夹'));
     }
     final entries = result.entries;
     return ListView(
@@ -408,7 +408,7 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
               key: const Key('picker-manual-field'),
               controller: _manualController,
               decoration: InputDecoration(
-                hintText: '输入绝对路径',
+                hintText: '输入完整路径',
                 border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
                   key: const Key('picker-manual-go'),

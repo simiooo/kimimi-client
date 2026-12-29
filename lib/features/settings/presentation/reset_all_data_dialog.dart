@@ -47,10 +47,10 @@ class _ResetAllDataDialogState extends State<ResetAllDataDialog> {
     final hasUnsynced = widget.unsyncedDrafts > 0 || widget.pendingOutbox > 0;
     final warningText = hasUnsynced
         ? '本机还有 ${widget.unsyncedDrafts} 份未发送草稿、'
-              '${widget.pendingOutbox} 条待发送队列消息。'
+              '${widget.pendingOutbox} 条待发送消息。'
               '重置将永久删除这些数据且无法恢复！'
-        : '当前没有未同步的草稿或消息；重置仍会永久清空本机所有草稿、'
-              '附件、主机配置与本地数据，且无法恢复！';
+        : '当前没有未发送的草稿或消息；重置仍会永久清空本机所有草稿、'
+              '附件、已添加的电脑与本地数据，且无法恢复！';
     return AlertDialog(
       title: Row(
         children: [
@@ -105,7 +105,7 @@ class _ResetAllDataDialogState extends State<ResetAllDataDialog> {
             ),
             SizedBox(height: tokens.space2),
             Text(
-              '重置后将清除本机全部草稿、附件、待发送队列与主机配置。',
+              '重置后将清除本机全部草稿、附件、待发送消息与已添加的电脑。',
               style: TextStyle(
                 fontSize: tokens.fontXs,
                 color: tokens.textTertiary,

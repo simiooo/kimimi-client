@@ -65,7 +65,7 @@ void main() {
       expect(find.text('新建项目'), findsOneWidget);
       await tester.tap(find.byKey(const Key('save-project-button')));
       await tester.pump();
-      expect(find.text('请选择主目录'), findsOneWidget);
+      expect(find.text('请选择默认文件夹'), findsOneWidget);
       expect(dataSource.createCalls, 0);
 
       await _pickRootCurrent(tester);
@@ -84,7 +84,7 @@ void main() {
       await _pickAdditional(tester, '/home/u/projects/extra1');
       expect(find.text('该目录已在列表中'), findsOneWidget);
       expect(find.byKey(const ValueKey('additional-dir-1')), findsNothing);
-      expect(find.text('附加目录（1）'), findsOneWidget);
+      expect(find.text('其他文件夹（1）'), findsOneWidget);
     });
 
     testWidgets('重复添加主目录也提示已在列表中', (tester) async {
@@ -216,7 +216,7 @@ void main() {
         ),
       );
       expect(find.text('编辑项目'), findsOneWidget);
-      expect(find.text('修改主目录只影响新项目默认位置，已存在会话的工作目录保持不变'), findsOneWidget);
+      expect(find.text('修改默认文件夹只影响新会话，已有会话的工作目录保持不变'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('set-primary-0')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('save-project-button')));
@@ -260,6 +260,38 @@ void main() {
       expect(update.name, 'Renamed');
       expect(update.additionalDirs, isEmpty);
       expect(update.idempotencyKey, isNotNull);
+    });
+
+    testWidgets('本地调整默认文件夹与移除文件夹不写库，保存时才提交一次', (tester) async {
+      final dataSource = _dirSource()
+        ..projects = [
+          const ProjectItem(
+            workspaceId: 'ws1',
+            name: 'Alpha',
+            root: '/home/u/projects',
+            additionalDirs: ['/home/u/projects/extra1'],
+            myRole: 'owner',
+            claimed: true,
+            isMember: true,
+          ),
+        ];
+      await tester.pumpWidget(
+        _wrapEditor(
+          dataSource: dataSource,
+          project: dataSource.projects.single,
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('set-primary-0')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('remove-additional-0')));
+      await tester.pump();
+      expect(dataSource.setPrimaryCalls, isEmpty);
+      expect(dataSource.updateCalls, 0);
+      await tester.tap(find.byKey(const Key('save-project-button')));
+      await tester.pumpAndSettle();
+      expect(dataSource.setPrimaryCalls, hasLength(1));
+      final update = dataSource.updateArgs.single;
+      expect(update.additionalDirs, isEmpty);
     });
 
     testWidgets('编辑模式保存失败回滚表单并显示错误', (tester) async {

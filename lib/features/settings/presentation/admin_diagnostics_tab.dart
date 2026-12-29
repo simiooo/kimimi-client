@@ -200,8 +200,7 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '向 Gateway 发送 :resubscribe，强制重订阅该会话并重发快照，'
-            '用于单个会话卡顿时原地恢复。',
+            '强制该会话重新订阅并重发快照，用于单个会话卡顿时原地恢复。',
             style: TextStyle(
               fontSize: tokens.fontSm,
               color: tokens.textSecondary,
@@ -243,8 +242,8 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
             enabled: !_resubscribing,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
-              labelText: '会话 ID（session_id）',
-              hintText: '输入要重订阅的 session_id',
+              labelText: '会话 ID',
+              hintText: '输入要恢复的会话 ID',
               border: OutlineInputBorder(),
               isDense: true,
             ),
@@ -297,8 +296,8 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '生成脱敏诊断包（summary / 配置脱敏 / 进程状态 / 指标 / 连接台账 / '
-            '治理事件 / 日志 tail 等），有效期 10 分钟；5 分钟内最多导出 2 次。',
+            '生成脱敏诊断包（概要、配置、运行状态、指标、连接记录、事件与日志片段），'
+            '有效期 10 分钟；5 分钟内最多导出 2 次。',
             style: TextStyle(
               fontSize: tokens.fontSm,
               color: tokens.textSecondary,
@@ -430,7 +429,7 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
         },
         title: const Text('按需实时诊断流'),
         subtitle: Text(
-          _liveDiag ? '实时诊断流已开启（每秒/每周期上报网关指标）' : '开启后仅在当前页面订阅实时网关指标，关闭或离开页面即停止',
+          _liveDiag ? '实时诊断已开启（持续上报运行指标）' : '仅在当前页面接收实时指标，离开即停止',
           style: TextStyle(
             fontSize: tokens.fontXs,
             color: tokens.textSecondary,

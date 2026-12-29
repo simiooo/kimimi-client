@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/kimi_theme.dart';
 import '../../sessions/presentation/kimi_lucide_icons.dart';
 
 import '../application/projects_providers.dart';
@@ -80,9 +81,9 @@ class _AddProjectMemberDialogState extends State<AddProjectMemberDialog> {
               border: OutlineInputBorder(),
             ),
             items: const [
-              DropdownMenuItem(value: 'viewer', child: Text('viewer')),
-              DropdownMenuItem(value: 'editor', child: Text('editor')),
-              DropdownMenuItem(value: 'owner', child: Text('owner')),
+              DropdownMenuItem(value: 'viewer', child: Text('只读')),
+              DropdownMenuItem(value: 'editor', child: Text('可编辑')),
+              DropdownMenuItem(value: 'owner', child: Text('所有者')),
             ],
             onChanged: (value) {
               if (value != null) setState(() => _role = value);
@@ -116,6 +117,9 @@ class _AddProjectMemberDialogState extends State<AddProjectMemberDialog> {
 }
 
 /// 项目成员与加入申请页（两个 Tab）。
+///
+/// 成员角色调整与移除都先在本地暂存，底部出现「保存 N 项更改」浮动条后一次
+/// 批量提交；本地先校验至少保留一位所有者，不满足时禁止保存并提示。
 class ProjectMembersPage extends ConsumerStatefulWidget {
   const ProjectMembersPage({
     super.key,
@@ -137,9 +141,10 @@ class ProjectMembersPage extends ConsumerStatefulWidget {
 }
 
 class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
-  List<ProjectMemberItem> _members = const <ProjectMemberItem>[];
+  List<ProjectMemberItem> _serverMembers = const <ProjectMemberItem>[];
   List<JoinRequestItem> _requests = const <JoinRequestItem>[];
-  final Set<String> _updatingUserIds = <String>{};
+  final Map<String, String> _pendingRoles = <String, String>{};
+  final Set<String> _pendingRemovals = <String>{};
   final Set<String> _decidingRequestIds = <String>{};
 
   bool _membersLoading = true;
@@ -147,10 +152,54 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
   bool _requestsLoading = false;
   String? _requestsError;
   bool _requestsLoaded = false;
+  bool _saving = false;
 
   bool get _canManage => widget.canManage ?? widget.project.isOwnerOrAdmin;
 
   String get _workspaceId => widget.project.workspaceId;
+
+  List<ProjectMemberItem> get _effectiveMembers {
+    final result = <ProjectMemberItem>[];
+    for (final member in _serverMembers) {
+      if (_pendingRemovals.contains(member.userId)) continue;
+      final pendingRole = _pendingRoles[member.userId];
+      result.add(
+        pendingRole == null ? member : member.copyWith(role: pendingRole),
+      );
+    }
+    return result;
+  }
+
+  List<MapEntry<String, String>> get _changedRoles {
+    final entries = <MapEntry<String, String>>[];
+    for (final entry in _pendingRoles.entries) {
+      if (_pendingRemovals.contains(entry.key)) continue;
+      final index = _serverMembers.indexWhere((m) => m.userId == entry.key);
+      if (index < 0) continue;
+      if (_serverMembers[index].role != entry.value) {
+        entries.add(entry);
+      }
+    }
+    return entries;
+  }
+
+  List<String> get _effectiveRemovals {
+    return [
+      for (final userId in _pendingRemovals)
+        if (_serverMembers.any((m) => m.userId == userId)) userId,
+    ];
+  }
+
+  int get _pendingCount => _changedRoles.length + _effectiveRemovals.length;
+
+  bool get _hasPending => _pendingCount > 0;
+
+  bool get _hasOwnerRemaining {
+    final all = _effectiveMembers;
+    return all.any((m) => m.role == 'owner');
+  }
+
+  bool get _ownerMissing => _hasPending && !_hasOwnerRemaining;
 
   @override
   void initState() {
@@ -176,7 +225,9 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
           .listMembers(_workspaceId);
       if (!mounted) return;
       setState(() {
-        _members = members;
+        _serverMembers = members;
+        _pendingRoles.clear();
+        _pendingRemovals.clear();
         _membersLoading = false;
         _membersError = null;
       });
@@ -223,77 +274,124 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _changeRole(ProjectMemberItem member, String newRole) async {
-    if (_updatingUserIds.contains(member.userId)) return;
-    if (newRole == member.role) return;
-    final index = _members.indexWhere((m) => m.userId == member.userId);
+  void _changeRole(ProjectMemberItem member, String newRole) {
+    if (_saving) return;
+    final index = _serverMembers.indexWhere((m) => m.userId == member.userId);
     if (index < 0) return;
+    final serverRole = _serverMembers[index].role;
     setState(() {
-      _updatingUserIds.add(member.userId);
-      final updated = List<ProjectMemberItem>.of(_members);
-      updated[index] = member.copyWith(role: newRole);
-      _members = updated;
+      if (newRole == serverRole) {
+        _pendingRoles.remove(member.userId);
+      } else {
+        _pendingRoles[member.userId] = newRole;
+      }
     });
-    try {
-      final updated = await ref
-          .read(projectsDataSourceProvider)
-          .putMember(_workspaceId, member.userId, newRole);
-      if (!mounted) return;
-      setState(() {
-        _updatingUserIds.remove(member.userId);
-        final currentIndex = _members.indexWhere(
-          (m) => m.userId == member.userId,
+  }
+
+  void _removeMember(ProjectMemberItem member) {
+    if (_saving) return;
+    setState(() {
+      _pendingRemovals.add(member.userId);
+      _pendingRoles.remove(member.userId);
+    });
+  }
+
+  void _discardChanges() {
+    if (_saving) return;
+    setState(() {
+      _pendingRoles.clear();
+      _pendingRemovals.clear();
+    });
+  }
+
+  Future<void> _saveChanges() async {
+    if (_saving || !_hasPending || _ownerMissing) return;
+    setState(() => _saving = true);
+    final dataSource = ref.read(projectsDataSourceProvider);
+    final roleChanges = _changedRoles;
+    final removals = _effectiveRemovals;
+    final failures = <String>[];
+    var successCount = 0;
+
+    for (final entry in roleChanges) {
+      final original = _serverMembers.firstWhere((m) => m.userId == entry.key);
+      try {
+        final updated = await dataSource.putMember(
+          _workspaceId,
+          entry.key,
+          entry.value,
         );
-        if (currentIndex >= 0) {
-          final list = List<ProjectMemberItem>.of(_members);
-          list[currentIndex] = updated.copyWith(
+        if (!mounted) return;
+        final list = List<ProjectMemberItem>.of(_serverMembers);
+        final idx = list.indexWhere((m) => m.userId == entry.key);
+        if (idx >= 0) {
+          list[idx] = updated.copyWith(
             username: updated.username.isEmpty
-                ? member.username
+                ? original.username
                 : updated.username,
             displayName: updated.displayName.isEmpty
-                ? member.displayName
+                ? original.displayName
                 : updated.displayName,
           );
-          _members = list;
+          _serverMembers = list;
         }
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _updatingUserIds.remove(member.userId);
-        final currentIndex = _members.indexWhere(
-          (m) => m.userId == member.userId,
-        );
-        if (currentIndex >= 0) {
-          final list = List<ProjectMemberItem>.of(_members);
-          list[currentIndex] = member;
-          _members = list;
-        }
-      });
-      _showSnack(_memberErrorText(error));
+        _pendingRoles.remove(entry.key);
+        successCount++;
+      } catch (error) {
+        failures.add(_memberErrorText(error));
+      }
+    }
+
+    for (final userId in removals) {
+      try {
+        await dataSource.removeMember(_workspaceId, userId);
+        if (!mounted) return;
+        _serverMembers = _serverMembers
+            .where((m) => m.userId != userId)
+            .toList(growable: false);
+        _pendingRemovals.remove(userId);
+        successCount++;
+      } catch (error) {
+        failures.add(_memberErrorText(error));
+      }
+    }
+
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (failures.isNotEmpty) {
+      _showSnack(failures.first);
+    } else if (successCount > 0) {
+      _showSnack('已保存更改');
     }
   }
 
-  Future<void> _removeMember(ProjectMemberItem member) async {
-    if (_updatingUserIds.contains(member.userId)) return;
-    setState(() => _updatingUserIds.add(member.userId));
-    try {
-      await ref
-          .read(projectsDataSourceProvider)
-          .removeMember(_workspaceId, member.userId);
+  Future<void> _handleLeaveWithPending() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('还有未保存的更改'),
+        content: const Text('离开后，这些成员更改将不会保留。'),
+        actions: [
+          TextButton(
+            key: const ValueKey('keep-editing-button'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('继续编辑'),
+          ),
+          FilledButton(
+            key: const ValueKey('discard-and-leave-button'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('放弃更改'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || discard != true) return;
+    _discardChanges();
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      setState(() {
-        _updatingUserIds.remove(member.userId);
-        _members = _members
-            .where((m) => m.userId != member.userId)
-            .toList(growable: false);
-      });
-      _showSnack('已移除成员');
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _updatingUserIds.remove(member.userId));
-      _showSnack(_memberErrorText(error));
-    }
+      Navigator.of(context).pop();
+    });
   }
 
   Future<void> _addMember() async {
@@ -359,32 +457,87 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return DefaultTabController(
-      length: 2,
-      initialIndex: widget.initialTab.index,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            widget.project.displayName.isEmpty
-                ? '成员管理'
-                : '${widget.project.displayName} · 成员',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          bottom: const TabBar(
-            tabs: [
-              Tab(key: Key('members-tab'), text: '成员'),
-              Tab(key: Key('join-requests-tab'), text: '加入申请'),
-            ],
-          ),
-        ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: TabBarView(
-              children: [_buildMembersTab(theme), _buildRequestsTab(theme)],
+    final tokens = KimiTokens.of(context);
+    return PopScope(
+      canPop: !_hasPending,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleLeaveWithPending();
+      },
+      child: DefaultTabController(
+        length: 2,
+        initialIndex: widget.initialTab.index,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(
+              widget.project.displayName.isEmpty
+                  ? '成员'
+                  : '${widget.project.displayName} · 成员',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            bottom: const TabBar(
+              tabs: [
+                Tab(key: Key('members-tab'), text: '成员'),
+                Tab(key: Key('join-requests-tab'), text: '加入申请'),
+              ],
             ),
           ),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: TabBarView(
+                children: [_buildMembersTab(theme), _buildRequestsTab(theme)],
+              ),
+            ),
+          ),
+          bottomNavigationBar: _hasPending
+              ? SafeArea(
+                  top: false,
+                  child: Container(
+                    key: const ValueKey('members-pending-bar'),
+                    padding: EdgeInsets.fromLTRB(
+                      tokens.space4,
+                      tokens.space2,
+                      tokens.space4,
+                      tokens.space3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tokens.bgCanvas,
+                      border: Border(
+                        top: BorderSide(color: tokens.borderSubtle),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        TextButton(
+                          key: const ValueKey('discard-members-button'),
+                          onPressed: _saving ? null : _discardChanges,
+                          child: const Text('撤销'),
+                        ),
+                        SizedBox(width: tokens.space2),
+                        Expanded(
+                          child: FilledButton(
+                            key: const ValueKey('save-members-button'),
+                            onPressed: (_saving || _ownerMissing)
+                                ? null
+                                : _saveChanges,
+                            child: _saving
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text('保存 $_pendingCount 项更改'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : null,
         ),
       ),
     );
@@ -405,6 +558,8 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
         ),
       );
     }
+    final members = _effectiveMembers;
+    final tokens = KimiTokens.of(context);
     return RefreshIndicator(
       onRefresh: () => _loadMembers(showLoading: false),
       child: ListView(
@@ -418,13 +573,51 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                 alignment: Alignment.centerLeft,
                 child: FilledButton.tonalIcon(
                   key: const Key('add-member-button'),
-                  onPressed: _addMember,
+                  onPressed: _saving ? null : _addMember,
                   icon: const Icon(KimiLucideIcons.userPlus, size: 16),
                   label: const Text('添加成员'),
                 ),
               ),
             ),
-          if (_members.isEmpty)
+          if (_ownerMissing)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Container(
+                key: const ValueKey('members-owner-warning'),
+                padding: EdgeInsets.symmetric(
+                  horizontal: tokens.space3,
+                  vertical: tokens.space2,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.danger.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(tokens.radiusMd),
+                  border: Border.all(
+                    color: tokens.danger.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      KimiLucideIcons.shieldAlert,
+                      size: 16,
+                      color: tokens.danger,
+                    ),
+                    SizedBox(width: tokens.space2),
+                    Expanded(
+                      child: Text(
+                        '至少需要保留一位项目所有者',
+                        style: TextStyle(
+                          fontSize: tokens.fontSm,
+                          color: tokens.danger,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (members.isEmpty)
             Padding(
               padding: const EdgeInsets.all(32),
               child: Center(
@@ -435,7 +628,40 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                 ),
               ),
             ),
-          for (final member in _members) _buildMemberRow(theme, member),
+          for (final member in members) _buildMemberRow(theme, member),
+          if (_pendingRemovals.isNotEmpty)
+            for (final userId in _pendingRemovals)
+              if (_serverMembers.any((m) => m.userId == userId))
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    key: ValueKey('member-pending-remove-$userId'),
+                    children: [
+                      Icon(
+                        Icons.remove_circle_outline,
+                        size: 16,
+                        color: tokens.danger,
+                      ),
+                      SizedBox(width: tokens.space2),
+                      Expanded(
+                        child: Text(
+                          '待移除：'
+                          '${_serverMembers.firstWhere((m) => m.userId == userId).effectiveName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: tokens.fontSm,
+                            color: tokens.textSecondary,
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
         ],
       ),
     );
@@ -443,7 +669,8 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
 
   Widget _buildMemberRow(ThemeData theme, ProjectMemberItem member) {
     final scheme = theme.colorScheme;
-    final updating = _updatingUserIds.contains(member.userId);
+    final tokens = KimiTokens.of(context);
+    final hasRoleChange = _pendingRoles.containsKey(member.userId);
     final roles = <String>[
       'viewer',
       'editor',
@@ -456,80 +683,123 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
       member.userId,
     ];
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Row(
-        key: ValueKey('member-row-${member.userId}'),
-        children: [
-          CircleAvatar(
-            radius: 18,
-            child: Text(
-              member.initial,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        decoration: BoxDecoration(
+          color: hasRoleChange
+              ? Color.alphaBlend(
+                  scheme.primary.withValues(alpha: 0.06),
+                  scheme.surface,
+                )
+              : scheme.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: hasRoleChange
+                ? scheme.primary.withValues(alpha: 0.5)
+                : scheme.outlineVariant.withValues(alpha: 0.6),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  member.effectiveName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitleParts.join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (_canManage)
-            DropdownButton<String>(
-              key: ValueKey('member-role-${member.userId}'),
-              value: member.role,
-              isDense: true,
-              underline: const SizedBox.shrink(),
-              items: [
-                for (final role in roles)
-                  DropdownMenuItem<String>(
-                    value: role,
-                    child: Text(role, style: theme.textTheme.bodySmall),
-                  ),
-              ],
-              onChanged: updating
-                  ? null
-                  : (value) {
-                      if (value != null) _changeRole(member, value);
-                    },
-            )
-          else
-            Container(
-              key: ValueKey('member-role-chip-${member.userId}'),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          key: ValueKey('member-row-${member.userId}'),
+          children: [
+            CircleAvatar(
+              radius: 18,
+              child: Text(
+                member.initial,
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-              child: Text(member.role, style: theme.textTheme.labelSmall),
             ),
-          if (_canManage)
-            IconButton(
-              key: ValueKey('remove-member-${member.userId}'),
-              tooltip: '移除成员',
-              onPressed: updating ? null : () => _removeMember(member),
-              icon: const Icon(KimiLucideIcons.x, size: 18),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          member.effectiveName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (_ownerMissing && hasRoleChange) ...[
+                        SizedBox(width: tokens.space1),
+                        Container(
+                          key: ValueKey('member-owner-dot-${member.userId}'),
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: tokens.danger,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitleParts.join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
-        ],
+            const SizedBox(width: 8),
+            if (_canManage)
+              DropdownButton<String>(
+                key: ValueKey('member-role-${member.userId}'),
+                value: member.role,
+                isDense: true,
+                underline: const SizedBox.shrink(),
+                items: [
+                  for (final role in roles)
+                    DropdownMenuItem<String>(
+                      value: role,
+                      child: Text(
+                        roleLabelZh(role),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                ],
+                onChanged: _saving
+                    ? null
+                    : (value) {
+                        if (value != null) _changeRole(member, value);
+                      },
+              )
+            else
+              Container(
+                key: ValueKey('member-role-chip-${member.userId}'),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  roleLabelZh(member.role),
+                  style: theme.textTheme.labelSmall,
+                ),
+              ),
+            if (_canManage)
+              IconButton(
+                key: ValueKey('remove-member-${member.userId}'),
+                tooltip: '移除成员',
+                onPressed: _saving ? null : () => _removeMember(member),
+                icon: const Icon(KimiLucideIcons.x, size: 18),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -614,7 +884,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    request.requestedRole,
+                    roleLabelZh(request.requestedRole),
                     style: theme.textTheme.labelSmall,
                   ),
                 ),

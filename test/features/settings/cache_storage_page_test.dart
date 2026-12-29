@@ -144,7 +144,7 @@ void main() {
       );
       await pumpFrames(tester);
 
-      expect(find.text('清理范围：全部主机'), findsOneWidget);
+      expect(find.text('清理范围：全部电脑'), findsOneWidget);
       expect(
         tester
             .widget<Text>(
@@ -212,7 +212,7 @@ void main() {
     );
     await pumpFrames(tester);
 
-    expect(find.text('清理范围：仅当前主机'), findsOneWidget);
+    expect(find.text('清理范围：当前电脑'), findsOneWidget);
     await scrollToAndTap(
       tester,
       find.byKey(const ValueKey('clear-cache-button')),
@@ -265,7 +265,7 @@ void main() {
       await pumpFrames(tester);
 
       expect(find.byType(ResetAllDataDialog), findsOneWidget);
-      expect(find.textContaining('本机还有 2 份未发送草稿、1 条待发送队列消息'), findsOneWidget);
+      expect(find.textContaining('本机还有 2 份未发送草稿、1 条待发送消息'), findsOneWidget);
       expect(find.textContaining('重置将永久删除这些数据且无法恢复'), findsOneWidget);
 
       final confirmFinder = find.byKey(const ValueKey('reset-confirm-button'));
@@ -347,7 +347,7 @@ void main() {
     );
     await pumpFrames(tester);
 
-    expect(find.textContaining('当前没有未同步的草稿或消息'), findsOneWidget);
+    expect(find.textContaining('当前没有未发送的草稿或消息'), findsOneWidget);
     expect(find.textContaining('重置仍会永久清空本机所有草稿'), findsOneWidget);
     expect(
       buttonEnabled(tester, const ValueKey('reset-confirm-button')),

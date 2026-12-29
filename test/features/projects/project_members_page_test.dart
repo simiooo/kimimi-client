@@ -88,10 +88,10 @@ void main() {
       expect(find.byType(DropdownButton<String>), findsNothing);
       expect(find.byKey(const ValueKey('remove-member-u1')), findsNothing);
       expect(find.byKey(const ValueKey('member-role-chip-u1')), findsOneWidget);
-      expect(find.text('owner'), findsOneWidget);
+      expect(find.text('所有者'), findsOneWidget);
     });
 
-    testWidgets('owner 切换成员角色调用 putMember 并更新显示', (tester) async {
+    testWidgets('owner 暂存成员角色变化，点底部保存才批量提交', (tester) async {
       final dataSource = FakeProjectsDataSource()
         ..members = const [
           ProjectMemberItem(
@@ -111,7 +111,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('member-role-u2')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('editor').last);
+      await tester.tap(find.text('可编辑').last);
+      await tester.pumpAndSettle();
+      expect(dataSource.putMemberCalls, isEmpty);
+      expect(find.byKey(const ValueKey('members-pending-bar')), findsOneWidget);
+      expect(find.text('保存 1 项更改'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('save-members-button')));
       await tester.pumpAndSettle();
       expect(dataSource.putMemberCalls.single.workspaceId, 'ws1');
       expect(dataSource.putMemberCalls.single.userId, 'u2');
@@ -120,9 +125,21 @@ void main() {
         find.byKey(const ValueKey('member-role-u2')),
       );
       expect(dropdown.value, 'editor');
+      expect(find.byKey(const ValueKey('members-pending-bar')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('member-role-u1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('可编辑').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('member-role-u2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('所有者').last);
+      await tester.pumpAndSettle();
+      expect(dataSource.putMemberCalls, hasLength(1));
+      expect(find.text('保存 2 项更改'), findsOneWidget);
     });
 
-    testWidgets('最后 owner 冲突错误显示 Snackbar 且角色回滚未变', (tester) async {
+    testWidgets('降级最后 owner 本地拦截禁止保存，撤销后恢复原角色', (tester) async {
       final dataSource = FakeProjectsDataSource()
         ..members = const [
           ProjectMemberItem(
@@ -131,27 +148,39 @@ void main() {
             username: 'alice',
             role: 'owner',
           ),
-        ]
-        ..putMemberErrors['u1'] = const ProjectsApiException(
-          code: 42003,
-          msg: 'cannot remove or demote the last project owner',
-          details: {'reason': 'LAST_OWNER'},
-        );
+        ];
       await tester.pumpWidget(_wrapMembers(dataSource));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('member-role-u1')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('editor').last);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('可编辑').last);
+      await tester.pumpAndSettle();
       expect(find.text('至少需要保留一位项目所有者'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('members-owner-warning')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('member-owner-dot-u1')), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('save-members-button')),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(dataSource.putMemberCalls, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('discard-members-button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('members-pending-bar')), findsNothing);
       final dropdown = tester.widget<DropdownButton<String>>(
         find.byKey(const ValueKey('member-role-u1')),
       );
       expect(dropdown.value, 'owner');
+      expect(dataSource.putMemberCalls, isEmpty);
     });
 
-    testWidgets('移除成员成功从列表移除；失败保留并提示', (tester) async {
+    testWidgets('移除成员本地暂存，点保存才删除；保存失败保留待移除项', (tester) async {
       final dataSource = FakeProjectsDataSource()
         ..members = const [
           ProjectMemberItem(
@@ -171,12 +200,37 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('remove-member-u2')));
       await tester.pumpAndSettle();
+      expect(dataSource.removeMemberCalls, isEmpty);
+      expect(find.byKey(const ValueKey('member-row-u2')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('member-pending-remove-u2')),
+        findsOneWidget,
+      );
+      expect(find.text('保存 1 项更改'), findsOneWidget);
+
+      dataSource.removeMemberError = const ProjectsApiException(
+        code: 50001,
+        msg: 'remove failed',
+      );
+      await tester.tap(find.byKey(const ValueKey('save-members-button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(dataSource.removeMemberCalls.single.userId, 'u2');
+      expect(
+        find.byKey(const ValueKey('member-pending-remove-u2')),
+        findsOneWidget,
+      );
+
+      dataSource.removeMemberError = null;
+      await tester.tap(find.byKey(const ValueKey('save-members-button')));
+      await tester.pumpAndSettle();
+      expect(dataSource.removeMemberCalls, hasLength(2));
       expect(find.text('bob'), findsNothing);
       expect(find.byKey(const ValueKey('member-row-u2')), findsNothing);
+      expect(find.byKey(const ValueKey('members-pending-bar')), findsNothing);
     });
 
-    testWidgets('移除最后 owner 失败保留成员并显示 Snackbar', (tester) async {
+    testWidgets('移除最后 owner 本地拦截，不发起删除请求并可撤销', (tester) async {
       final dataSource = FakeProjectsDataSource()
         ..members = const [
           ProjectMemberItem(
@@ -185,19 +239,78 @@ void main() {
             username: 'alice',
             role: 'owner',
           ),
-        ]
-        ..removeMemberError = const ProjectsApiException(
-          code: 42003,
-          msg: 'cannot remove or demote the last project owner',
-          details: {'reason': 'LAST_OWNER'},
-        );
+        ];
       await tester.pumpWidget(_wrapMembers(dataSource));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('remove-member-u1')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('至少需要保留一位项目所有者'), findsOneWidget);
+      expect(dataSource.removeMemberCalls, isEmpty);
+      expect(
+        find.byKey(const ValueKey('member-pending-remove-u1')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('save-members-button')),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.byKey(const ValueKey('discard-members-button')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('member-row-u1')), findsOneWidget);
+      expect(dataSource.removeMemberCalls, isEmpty);
+    });
+
+    testWidgets('修改 2 个成员角色中间 0 次写入，点保存后批量提交 2 次', (tester) async {
+      final dataSource = FakeProjectsDataSource()
+        ..members = const [
+          ProjectMemberItem(
+            workspaceId: 'ws1',
+            userId: 'u1',
+            username: 'alice',
+            role: 'owner',
+          ),
+          ProjectMemberItem(
+            workspaceId: 'ws1',
+            userId: 'u2',
+            username: 'bob',
+            role: 'viewer',
+          ),
+          ProjectMemberItem(
+            workspaceId: 'ws1',
+            userId: 'u3',
+            username: 'carol',
+            role: 'viewer',
+          ),
+        ];
+      await tester.pumpWidget(_wrapMembers(dataSource));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('member-role-u2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('可编辑').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('member-role-u3')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('可编辑').last);
+      await tester.pumpAndSettle();
+      expect(dataSource.putMemberCalls, isEmpty);
+      expect(find.text('保存 2 项更改'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('save-members-button')));
+      await tester.pumpAndSettle();
+      expect(dataSource.putMemberCalls, hasLength(2));
+      expect(dataSource.putMemberCalls.map((c) => c.userId).toSet(), {
+        'u2',
+        'u3',
+      });
+      expect(
+        dataSource.putMemberCalls.every((c) => c.role == 'editor'),
+        isTrue,
+      );
+      expect(find.byKey(const ValueKey('members-pending-bar')), findsNothing);
     });
 
     testWidgets('添加成员对话框：空输入校验；合法输入调用 putMember 并刷新列表', (tester) async {
@@ -228,6 +341,76 @@ void main() {
       expect(dataSource.putMemberCalls.single.userId, 'newuser');
       expect(dataSource.putMemberCalls.single.role, 'viewer');
       expect(find.byKey(const ValueKey('member-row-newuser')), findsOneWidget);
+    });
+  });
+
+  group('ProjectMembersPage 未保存更改离开保护', () {
+    testWidgets('离开时弹出确认，放弃更改后离开且不写入；重新进入恢复原角色', (tester) async {
+      final dataSource = FakeProjectsDataSource()
+        ..members = const [
+          ProjectMemberItem(
+            workspaceId: 'ws1',
+            userId: 'u1',
+            username: 'alice',
+            role: 'owner',
+          ),
+          ProjectMemberItem(
+            workspaceId: 'ws1',
+            userId: 'u2',
+            username: 'bob',
+            role: 'viewer',
+          ),
+        ];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [projectsDataSourceProvider.overrideWithValue(dataSource)],
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    key: const Key('open-members'),
+                    onPressed: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ProjectMembersPage(project: _project()),
+                      ),
+                    ),
+                    child: const Text('打开'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('open-members')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('member-role-u2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('可编辑').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('members-pending-bar')), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('还有未保存的更改'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('keep-editing-button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('members-pending-bar')), findsOneWidget);
+      expect(find.byKey(const Key('add-member-button')), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('discard-and-leave-button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('add-member-button')), findsNothing);
+      expect(dataSource.putMemberCalls, isEmpty);
+
+      await tester.tap(find.byKey(const Key('open-members')));
+      await tester.pumpAndSettle();
+      final dropdown = tester.widget<DropdownButton<String>>(
+        find.byKey(const ValueKey('member-role-u2')),
+      );
+      expect(dropdown.value, 'viewer');
     });
   });
 
@@ -270,7 +453,7 @@ void main() {
       expect(find.byKey(const ValueKey('join-request-req2')), findsNothing);
       expect(find.text('bob'), findsOneWidget);
       expect(find.text('请让我加入'), findsOneWidget);
-      expect(find.text('editor'), findsOneWidget);
+      expect(find.text('可编辑'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('approve-request-req1')));
       await tester.pumpAndSettle();

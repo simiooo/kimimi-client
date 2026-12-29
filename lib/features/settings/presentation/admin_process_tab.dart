@@ -538,7 +538,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
               runSpacing: tokens.space1,
               children: [
                 Text(
-                  '上游 WS：${upstream['ws_connected'] == true ? '已连接' : '未连接'}',
+                  '电脑端连接：${upstream['ws_connected'] == true ? '已连接' : '未连接'}',
                   style: TextStyle(
                     fontSize: tokens.fontSm,
                     color: tokens.textSecondary,
@@ -546,7 +546,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                 ),
                 if (upstream['server_version'] != null)
                   Text(
-                    '上游版本：${upstream['server_version']}',
+                    '电脑端版本：${upstream['server_version']}',
                     style: TextStyle(
                       fontSize: tokens.fontSm,
                       color: tokens.textSecondary,
@@ -554,7 +554,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                   ),
                 if (asJsonInt(upstream['rtt_ms']) != null)
                   Text(
-                    '上游 RTT：${asJsonInt(upstream['rtt_ms'])} ms',
+                    '延迟：${asJsonInt(upstream['rtt_ms'])} ms',
                     style: TextStyle(
                       fontSize: tokens.fontSm,
                       color: tokens.textSecondary,
@@ -568,15 +568,15 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
             spacing: tokens.space2,
             runSpacing: tokens.space2,
             children: [
-              AdminProbeBadge(name: 'Startup', state: startup),
-              AdminProbeBadge(name: 'Liveness', state: liveness),
-              AdminProbeBadge(name: 'Readiness', state: readiness),
+              AdminProbeBadge(name: '启动检查', state: startup),
+              AdminProbeBadge(name: '存活检查', state: liveness),
+              AdminProbeBadge(name: '就绪检查', state: readiness),
             ],
           ),
           if (_isExternal) ...[
             SizedBox(height: tokens.space3),
             Text(
-              '当前 CLI 由外部托管，无法通过网关启停，请通过对应的 systemd/Docker 重启。',
+              '当前服务由外部托管，无法在此启停，请通过 systemd / Docker 重启。',
               style: TextStyle(fontSize: tokens.fontSm, color: tokens.warning),
             ),
           ],
@@ -882,7 +882,7 @@ class _StopProcessDialogState extends State<_StopProcessDialog> {
   Widget build(BuildContext context) {
     final parsed = _parsed;
     return AlertDialog(
-      title: const Text('停止 CLI 进程'),
+      title: const Text('停止服务进程'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../domain/settings_formatters.dart';
 
 /// 管理页统一分区卡片（官方简洁风）。
 class AdminSectionCard extends StatelessWidget {
@@ -255,7 +256,7 @@ class AdminProbeBadge extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           Text(
-            '$name $normalized',
+            '$name ${probeStateLabel(state)}',
             style: TextStyle(
               fontSize: tokens.fontXs,
               color: tokens.textPrimary,

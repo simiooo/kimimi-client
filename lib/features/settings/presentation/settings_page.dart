@@ -118,11 +118,13 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   String get _roleLabel {
-    switch (widget.systemRole) {
+    switch ((widget.systemRole ?? '').trim().toLowerCase()) {
       case 'admin':
         return '管理员';
       case 'member':
         return '成员';
+      case 'owner':
+        return '所有者';
       default:
         return '访客';
     }
@@ -172,7 +174,7 @@ class _SettingsPageState extends State<SettingsPage> {
           .push<void>(MaterialPageRoute<void>(builder: builder));
       return;
     }
-    _showSnack('缓存管理页面尚未配置');
+    _showSnack('存储页面尚未配置');
   }
 
   void _openGatewayAdmin() {
@@ -201,7 +203,7 @@ class _SettingsPageState extends State<SettingsPage> {
       );
       return;
     }
-    _showSnack('网关管理页面尚未配置数据源');
+    _showSnack('管理页面尚未配置数据源');
   }
 
   void _handleChangePassword() {
@@ -209,7 +211,7 @@ class _SettingsPageState extends State<SettingsPage> {
       widget.onChangePassword!.call();
       return;
     }
-    _showSnack('请在账号登录页或管理员后台修改密码');
+    _showSnack('请在登录页修改密码');
   }
 
   Future<void> _confirmLogout() async {
@@ -296,17 +298,26 @@ class _SettingsPageState extends State<SettingsPage> {
                           child: SegmentedButton<ThemeMode>(
                             key: const ValueKey('theme-mode-segmented'),
                             showSelectedIcon: false,
+                            style: SegmentedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                            ),
                             segments: const [
                               ButtonSegment<ThemeMode>(
                                 value: ThemeMode.system,
-                                label: Text('跟随系统'),
+                                icon: Icon(
+                                  Icons.brightness_auto_outlined,
+                                  size: 16,
+                                ),
+                                label: Text('系统'),
                               ),
                               ButtonSegment<ThemeMode>(
                                 value: ThemeMode.light,
+                                icon: Icon(Icons.light_mode_outlined, size: 16),
                                 label: Text('浅色'),
                               ),
                               ButtonSegment<ThemeMode>(
                                 value: ThemeMode.dark,
+                                icon: Icon(Icons.dark_mode_outlined, size: 16),
                                 label: Text('深色'),
                               ),
                             ],
@@ -324,7 +335,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 SizedBox(height: tokens.space5),
-                _SectionLabel('连接与诊断'),
+                _SectionLabel('连接与设备'),
                 SizedBox(height: tokens.space2),
                 _GroupCard(
                   child: Column(
@@ -332,8 +343,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       ListTile(
                         key: const ValueKey('connection-diagnostics-tile'),
                         leading: const Icon(Icons.network_check_outlined),
-                        title: const Text('连接诊断与弱网状态'),
-                        subtitle: const Text('查看 RTT、重连次数与网络质量诊断'),
+                        title: const Text('连接状态'),
+                        subtitle: const Text('查看延迟与网络波动'),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: _openConnectionDiagnostics,
                       ),
@@ -344,8 +355,8 @@ class _SettingsPageState extends State<SettingsPage> {
                           leading: const Icon(
                             Icons.admin_panel_settings_outlined,
                           ),
-                          title: const Text('网关管理与诊断'),
-                          subtitle: const Text('进程控制、连接台账、治理事件与诊断包'),
+                          title: const Text('连接与设备维护'),
+                          subtitle: const Text('运行状态、连接记录与诊断'),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: _openGatewayAdmin,
                         ),
@@ -361,7 +372,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     key: const ValueKey('cache-storage-tile'),
                     leading: const Icon(Icons.storage_outlined),
                     title: const Text('存储与缓存'),
-                    subtitle: const Text('清理可重建缓存（不删除草稿与待发消息）'),
+                    subtitle: const Text('清理临时缓存，不影响草稿与待发送消息'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: _openCacheStorage,
                   ),
@@ -387,7 +398,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           '退出当前账号',
                           style: TextStyle(color: tokens.danger),
                         ),
-                        subtitle: const Text('不会删除本机草稿与未发送消息'),
+                        subtitle: const Text('不会删除草稿与未发送消息'),
                         onTap: _confirmLogout,
                       ),
                     ],
@@ -486,7 +497,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text(
                   widget.hostName?.trim().isNotEmpty == true
                       ? widget.hostName!.trim()
-                      : '未配置主机',
+                      : '未添加电脑',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -536,7 +547,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     if (widget.gatewayVersion?.trim().isNotEmpty == true)
                       Text(
-                        'Gateway ${widget.gatewayVersion!.trim()}',
+                        '版本 ${widget.gatewayVersion!.trim()}',
                         style: TextStyle(
                           fontSize: tokens.fontXs,
                           color: tokens.textTertiary,

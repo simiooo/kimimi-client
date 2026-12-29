@@ -123,7 +123,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
     if (_refreshingProbes) return;
     final callback = widget.onRefreshProbes;
     if (callback == null) {
-      setState(() => _probeMessage = '未配置连接测试回调');
+      setState(() => _probeMessage = '当前不可刷新');
       return;
     }
     setState(() {
@@ -133,10 +133,10 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
     try {
       await callback();
       if (!mounted) return;
-      setState(() => _probeMessage = '连接测试完成');
+      setState(() => _probeMessage = '刷新完成');
     } catch (error) {
       if (!mounted) return;
-      setState(() => _probeMessage = '连接测试失败：$error');
+      setState(() => _probeMessage = '刷新失败，请稍后重试');
     } finally {
       if (mounted) setState(() => _refreshingProbes = false);
     }
@@ -181,7 +181,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
     final connectedAt = snapshot.connectedSinceMs ?? snapshot.lastConnectedAtMs;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('连接诊断')),
+      appBar: AppBar(title: const Text('连接状态')),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -218,7 +218,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
                         SizedBox(width: tokens.space2),
                         Expanded(
                           child: Text(
-                            '当前网络较弱或上游繁忙，已自动切换低频同步与保守超时策略',
+                            '网络较弱或电脑端响应较慢，已自动改用更省流量的同步方式',
                             style: TextStyle(
                               fontSize: tokens.fontSm,
                               color: tokens.warning,
@@ -285,7 +285,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
                                 ),
                               )
                             : const Icon(Icons.speed_outlined),
-                        label: const Text('测试连接/刷新'),
+                        label: Text(_refreshingProbes ? '刷新中…' : '刷新状态'),
                       ),
                     ),
                   ],
@@ -369,7 +369,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
                 if (widget.gatewayInstanceId?.trim().isNotEmpty == true) ...[
                   SizedBox(height: tokens.space1),
                   Text(
-                    '实例 ${widget.gatewayInstanceId!.trim()}',
+                    '设备标识 ${widget.gatewayInstanceId!.trim()}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -404,7 +404,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '连接指标',
+            '连接详情',
             style: TextStyle(
               fontSize: tokens.fontLg,
               fontWeight: FontWeight.w600,
@@ -413,7 +413,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
           ),
           SizedBox(height: tokens.space2),
           _MetricRow(
-            label: '往返延迟（RTT）',
+            label: '延迟',
             value: formatRtt(rtt),
             valueKey: const ValueKey('rtt-value'),
             valueColor: rttHigh ? tokens.warning : null,
@@ -428,33 +428,33 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
                 : null,
           ),
           _MetricRow(
-            label: '最近收到数据时间',
+            label: '最近收到数据',
             value: formatClockMs(_snapshot.lastSeenAtMs),
             valueKey: const ValueKey('last-seen-value'),
           ),
           _MetricRow(
-            label: '重连尝试次数',
+            label: '重连次数',
             value: '${_snapshot.attempt}',
             valueKey: const ValueKey('attempt-value'),
           ),
           _MetricRow(
-            label: '下次重试时间',
+            label: '下次重试',
             value: _nextRetryText(),
             valueKey: const ValueKey('next-retry-value'),
           ),
           _MetricRow(
-            label: '连接建立时间',
+            label: '连接时间',
             value: formatDateTimeMs(connectedAt),
             valueKey: const ValueKey('connected-since-value'),
           ),
           _MetricRow(
-            label: '上游状态',
-            value: _snapshot.upstreamDegraded ? '降级' : '正常',
+            label: '电脑端响应',
+            value: _snapshot.upstreamDegraded ? '响应较慢' : '正常',
             valueKey: const ValueKey('upstream-state-value'),
             valueColor: _snapshot.upstreamDegraded ? tokens.warning : null,
           ),
           _MetricRow(
-            label: '鉴权状态',
+            label: '登录状态',
             value: _snapshot.authRequired ? '需要重新登录' : '正常',
             valueKey: const ValueKey('auth-state-value'),
             valueColor: _snapshot.authRequired ? tokens.danger : null,
@@ -462,7 +462,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
           if (_snapshot.lastError != null &&
               _snapshot.lastError!.trim().isNotEmpty)
             _MetricRow(
-              label: '最近错误',
+              label: '最近问题',
               value: _snapshot.lastError!.trim(),
               valueKey: const ValueKey('last-error-value'),
               valueColor: theme.colorScheme.error,
@@ -484,7 +484,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '最近 RTT 采样（最近 20 次）',
+            '最近延迟（最近 20 次）',
             style: TextStyle(
               fontSize: tokens.fontLg,
               fontWeight: FontWeight.w600,
@@ -494,7 +494,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
           SizedBox(height: tokens.space3),
           if (_rttHistory.isEmpty)
             Text(
-              '暂无 RTT 采样',
+              '暂无延迟记录',
               style: TextStyle(
                 fontSize: tokens.fontSm,
                 color: tokens.textTertiary,

@@ -76,7 +76,7 @@ void main() {
     await tester.pumpWidget(wrap(const HostsPage(onAddHost: _noop)));
     await settle(tester);
     expect(find.byKey(const ValueKey('hosts-empty-state')), findsOneWidget);
-    expect(find.text('还没有添加主机'), findsOneWidget);
+    expect(find.text('还没有电脑'), findsOneWidget);
     final addFinder = find.byKey(const ValueKey('add-host-button'));
     expect(addFinder, findsOneWidget);
     expect(tester.getSize(addFinder).height, greaterThanOrEqualTo(40));
@@ -105,7 +105,7 @@ void main() {
       expect(find.byKey(const ValueKey('host-card-h1')), findsOneWidget);
       expect(find.text('家里电脑'), findsOneWidget);
       expect(find.byKey(const ValueKey('host-mode-tag-h1')), findsOneWidget);
-      expect(find.text('网关'), findsOneWidget);
+      expect(find.text('协同'), findsOneWidget);
       expect(find.text('http://192.168.31.47:18800'), findsOneWidget);
       expect(find.textContaining('gw-insta'), findsOneWidget);
       expect(find.byKey(const ValueKey('host-active-tag-h1')), findsOneWidget);
@@ -232,7 +232,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('delete-host-h1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('delete-host-dialog')), findsOneWidget);
-    expect(find.textContaining('默认保留该主机在本机的未发送草稿'), findsOneWidget);
+    expect(find.textContaining('本机未发送的草稿会默认保留'), findsOneWidget);
     final checkbox = tester.widget<Checkbox>(
       find.byKey(const ValueKey('purge-drafts-checkbox')),
     );
@@ -314,6 +314,39 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('手机 390x844 与平板 1400x1000 设备页无 overflow 且 dispose 干净', (
+    tester,
+  ) async {
+    await seedHost(
+      hostId: 'h1',
+      name: '一个很长很长很长的电脑名称用于检查溢出',
+      lan: 'http://192.168.31.47:18800/very/long/path/prefix/for/layout',
+    );
+    await seedHost(
+      hostId: 'h2',
+      name: '直连电脑',
+      mode: HostModes.direct,
+      lan: 'http://192.168.1.20:58627',
+      gatewayInstanceId: null,
+    );
+    for (final size in const [Size(390, 844), Size(1400, 1000)]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      await tester.pumpWidget(wrap(const HostsPage(autoLoad: false)));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HostsPage)),
+      );
+      await container.read(hostsNotifierProvider.notifier).load();
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(tester.takeException(), isNull);
+    }
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
 
   testWidgets('tablet width renders two-column host cards', (tester) async {
     tester.view.physicalSize = const Size(1100, 800);

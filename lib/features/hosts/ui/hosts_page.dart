@@ -8,12 +8,13 @@ import '../domain/host_address_selector.dart';
 import '../domain/host_models.dart';
 import '../state/hosts_providers.dart';
 import 'add_or_edit_host_page.dart';
+import 'host_copy.dart';
 
-/// 多主机管理列表页。
+/// 电脑 / 设备管理列表页。
 ///
-/// 展示名称、模式标签（网关 / 直连）、地址副行（永不含 token）、在线状态、
-/// `gateway_instance_id` 短指纹与当前激活高亮；支持下拉刷新重新探测、
-/// 添加入口与删除确认（默认保留本机未发送草稿）。
+/// 展示名称、模式短标签（协同 / 直连）、当前地址（永不含密钥）、在线状态、
+/// 设备标识与当前激活高亮；支持下拉刷新重新检查、添加入口与删除确认
+/// （默认保留本机未发送草稿）。
 class HostsPage extends ConsumerStatefulWidget {
   const HostsPage({
     super.key,
@@ -23,14 +24,14 @@ class HostsPage extends ConsumerStatefulWidget {
     this.autoLoad = true,
   });
 
-  /// 自定义「添加主机」跳转（如 go_router push）；为空时内部 Navigator 打开
+  /// 自定义「添加电脑」跳转（如 go_router push）；为空时内部 Navigator 打开
   /// [AddOrEditHostPage]。
   final VoidCallback? onAddHost;
 
-  /// 自定义「编辑主机」跳转；为空时内部 Navigator 打开 [AddOrEditHostPage]。
+  /// 自定义「编辑电脑」跳转；为空时内部 Navigator 打开 [AddOrEditHostPage]。
   final void Function(AppHostProfile host)? onEditHost;
 
-  /// 点击「连接」激活主机后的回调（上层可跳转会话页）。
+  /// 点击「连接」激活设备后的回调（上层可跳转会话页）。
   final void Function(AppHostProfile host)? onHostSelected;
 
   /// 是否在首次挂载时自动加载并探测（默认 true）。
@@ -96,13 +97,13 @@ class _HostsPageState extends ConsumerState<HostsPage> {
             final tokens = KimiTokens.of(context);
             return AlertDialog(
               key: const ValueKey('delete-host-dialog'),
-              title: Text('删除主机「${host.name}」？'),
+              title: Text('删除「${host.name}」？'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '默认保留该主机在本机的未发送草稿。删除后可随时重新添加这台主机。',
+                    '本机未发送的草稿会默认保留，之后可以随时重新添加这台电脑。',
                     style: TextStyle(
                       fontSize: tokens.fontSm,
                       color: tokens.textSecondary,
@@ -128,7 +129,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                           ),
                           Expanded(
                             child: Text(
-                              '同时删除本机草稿',
+                              '同时删除这台电脑上的本地草稿',
                               style: TextStyle(
                                 fontSize: tokens.fontSm,
                                 color: tokens.danger,
@@ -155,7 +156,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                     backgroundColor: tokens.danger,
                     foregroundColor: Colors.white,
                   ),
-                  child: Text(purgeDrafts ? '删除主机与草稿' : '删除主机'),
+                  child: Text(purgeDrafts ? '删除电脑与草稿' : '删除电脑'),
                 ),
               ],
             );
@@ -169,7 +170,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
         .deleteHost(host.hostId, purgeDrafts: purgeDrafts);
     if (!mounted) return;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(content: Text(purgeDrafts ? '已删除主机与本机草稿' : '已删除主机，本机未发送草稿已保留')),
+      SnackBar(content: Text(purgeDrafts ? '已删除电脑与本地草稿' : '已删除电脑，本机草稿已保留')),
     );
   }
 
@@ -186,11 +187,11 @@ class _HostsPageState extends ConsumerState<HostsPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('主机管理'),
+        title: const Text('我的电脑'),
         actions: [
           IconButton(
             key: const ValueKey('hosts-refresh-button'),
-            tooltip: '刷新并重新探测',
+            tooltip: '刷新设备状态',
             onPressed: () => notifier.refreshAll(),
             icon: const Icon(KimiIcons.refreshCw, size: 20),
           ),
@@ -254,7 +255,9 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                         horizontal: horizontalPadding,
                       ),
                       child: _EmptyState(
-                        errorMessage: state.errorMessage,
+                        errorMessage: state.errorMessage == null
+                            ? null
+                            : friendlyHostError(state.errorMessage),
                         onAdd: _openAdd,
                         tokens: tokens,
                       ),
@@ -295,7 +298,9 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (state.errorMessage != null) ...[
-                      _ErrorBanner(message: state.errorMessage!),
+                      _ErrorBanner(
+                        message: friendlyHostError(state.errorMessage),
+                      ),
                       SizedBox(height: tokens.space3),
                     ],
                     Wrap(
@@ -327,7 +332,7 @@ class _AddHostButton extends StatelessWidget {
         key: const ValueKey('add-host-button'),
         onPressed: onPressed,
         icon: const Icon(KimiIcons.plus, size: 18),
-        label: const Text('添加主机'),
+        label: const Text('添加电脑'),
       ),
     );
   }
@@ -361,21 +366,11 @@ class _EmptyState extends StatelessWidget {
         ),
         SizedBox(height: tokens.space4),
         Text(
-          '还没有添加主机',
+          '还没有电脑',
           style: TextStyle(
             fontSize: tokens.fontLg,
             fontWeight: FontWeight.w600,
             color: tokens.textPrimary,
-          ),
-        ),
-        SizedBox(height: tokens.space2),
-        Text(
-          '添加一台运行 Kimi 的电脑，随时随地远程协同。\n可粘贴配对链接、扫码或手动输入地址。',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: tokens.fontSm,
-            color: tokens.textSecondary,
-            height: 1.5,
           ),
         ),
         if (errorMessage != null) ...[
@@ -452,177 +447,232 @@ class _HostCard extends StatelessWidget {
               : (isOnline == false
                     ? tokens.textTertiary
                     : tokens.borderStrong));
+    final addressKindLabel = runtime.addressKind == HostAddressKind.lan
+        ? ' · 本机网络'
+        : runtime.addressKind == HostAddressKind.public
+        ? ' · 外网'
+        : '';
 
-    return Container(
-      key: ValueKey('host-card-${host.hostId}'),
-      padding: EdgeInsets.all(tokens.space4),
-      decoration: BoxDecoration(
-        color: tokens.bgElevated,
-        borderRadius: BorderRadius.circular(tokens.radiusLg),
-        border: Border.all(
-          color: active ? tokens.brand : tokens.borderSubtle,
-          width: active ? 1.5 : 1,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: Center(
-                  child: runtime.probing
-                      ? SizedBox(
-                          key: ValueKey('host-probing-${host.hostId}'),
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: tokens.brand,
-                          ),
-                        )
-                      : Container(
-                          key: ValueKey('host-online-dot-${host.hostId}'),
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: dotColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                ),
-              ),
-              SizedBox(width: tokens.space2),
-              Expanded(
-                child: Text(
-                  host.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: tokens.fontLg,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.textPrimary,
-                  ),
-                ),
-              ),
-              SizedBox(width: tokens.space2),
-              _Tag(
-                key: ValueKey('host-mode-tag-${host.hostId}'),
-                label: host.mode.label,
-                color: host.mode == HostMode.gateway
-                    ? tokens.brand
-                    : tokens.thinking,
-                background: host.mode == HostMode.gateway
-                    ? tokens.brandSoft
-                    : tokens.thinking.withValues(alpha: 0.12),
-              ),
-              if (active) ...[
-                SizedBox(width: tokens.space1),
-                _Tag(
-                  key: ValueKey('host-active-tag-${host.hostId}'),
-                  label: '当前',
-                  color: tokens.brand,
-                  background: tokens.brandSoft,
-                ),
-              ],
-            ],
-          ),
-          SizedBox(height: tokens.space2),
-          Row(
-            children: [
-              Icon(KimiIcons.globe, size: 14, color: tokens.textTertiary),
-              SizedBox(width: tokens.space1 + 2),
-              Expanded(
-                child: Text(
-                  host.preferredBaseUrl ?? '未配置服务器地址',
-                  key: ValueKey('host-address-${host.hostId}'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: tokens.fontSm,
-                    color: tokens.textSecondary,
-                    fontFamilyFallback: kimiMonoFontFallback,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (host.instanceFingerprint != null) ...[
-            SizedBox(height: tokens.space1),
-            Text(
-              '网关实例 ${host.instanceFingerprint}',
-              key: ValueKey('host-fingerprint-${host.hostId}'),
-              style: TextStyle(
-                fontSize: tokens.fontXs,
-                color: tokens.textTertiary,
-                fontFamilyFallback: kimiMonoFontFallback,
-              ),
-            ),
-          ],
-          SizedBox(height: tokens.space2),
-          Row(
-            children: [
-              if (runtime.online == true && runtime.latencyMs != null)
-                Text(
-                  '${runtime.latencyMs}ms'
-                  '${runtime.addressKind == HostAddressKind.lan
-                      ? ' · 局域网'
-                      : runtime.addressKind == HostAddressKind.public
-                      ? ' · 公网'
-                      : ''}',
-                  style: TextStyle(
-                    fontSize: tokens.fontXs,
-                    color: tokens.success,
-                  ),
+    return _Pressable(
+      child: AnimatedContainer(
+        key: ValueKey('host-card-${host.hostId}'),
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        padding: EdgeInsets.all(tokens.space4),
+        decoration: BoxDecoration(
+          color: active
+              ? Color.alphaBlend(
+                  tokens.brand.withValues(alpha: 0.06),
+                  tokens.bgElevated,
                 )
-              else if (runtime.online == false)
+              : tokens.bgElevated,
+          borderRadius: BorderRadius.circular(tokens.radiusLg),
+          border: Border.all(
+            color: active ? tokens.brand : tokens.borderSubtle,
+            width: active ? 1.5 : 1,
+          ),
+          boxShadow: active
+              ? [
+                  BoxShadow(
+                    color: tokens.brand.withValues(alpha: 0.12),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: Center(
+                    child: runtime.probing
+                        ? SizedBox(
+                            key: ValueKey('host-probing-${host.hostId}'),
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: tokens.brand,
+                            ),
+                          )
+                        : Container(
+                            key: ValueKey('host-online-dot-${host.hostId}'),
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              color: dotColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                  ),
+                ),
+                SizedBox(width: tokens.space2),
                 Expanded(
                   child: Text(
-                    runtime.errorMessage ?? '离线',
+                    host.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: tokens.fontXs,
-                      color: runtime.mismatch
-                          ? tokens.danger
-                          : tokens.textTertiary,
+                      fontSize: tokens.fontLg,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textPrimary,
                     ),
                   ),
-                )
-              else
-                const Spacer(),
-              SizedBox(width: tokens.space2),
-              IconButton(
-                key: ValueKey('edit-host-${host.hostId}'),
-                tooltip: '编辑主机',
-                onPressed: onEdit,
-                icon: const Icon(KimiIcons.pencil, size: 18),
-              ),
-              IconButton(
-                key: ValueKey('delete-host-${host.hostId}'),
-                tooltip: '删除主机',
-                onPressed: onDelete,
-                icon: Icon(KimiIcons.trash2, size: 18, color: tokens.danger),
-              ),
-              SizedBox(width: tokens.space1),
-              OutlinedButton(
-                key: ValueKey('connect-host-${host.hostId}'),
-                onPressed: onConnect,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(72, 40),
-                  padding: EdgeInsets.symmetric(horizontal: tokens.space4),
-                  foregroundColor: active ? tokens.brand : tokens.textPrimary,
-                  side: BorderSide(
-                    color: active ? tokens.brand : tokens.borderStrong,
+                ),
+                SizedBox(width: tokens.space2),
+                _Tag(
+                  key: ValueKey('host-mode-tag-${host.hostId}'),
+                  label: hostModeLabelZh(host.mode),
+                  icon: host.mode == HostMode.gateway
+                      ? Icons.link_rounded
+                      : Icons.bolt_rounded,
+                  color: host.mode == HostMode.gateway
+                      ? tokens.brand
+                      : tokens.thinking,
+                  background: host.mode == HostMode.gateway
+                      ? tokens.brandSoft
+                      : tokens.thinking.withValues(alpha: 0.12),
+                ),
+                if (active) ...[
+                  SizedBox(width: tokens.space1),
+                  _Tag(
+                    key: ValueKey('host-active-tag-${host.hostId}'),
+                    label: '当前',
+                    color: tokens.brand,
+                    background: tokens.brandSoft,
+                  ),
+                ],
+              ],
+            ),
+            SizedBox(height: tokens.space2),
+            Row(
+              children: [
+                Icon(KimiIcons.globe, size: 14, color: tokens.textTertiary),
+                SizedBox(width: tokens.space1 + 2),
+                Expanded(
+                  child: Text(
+                    host.preferredBaseUrl ?? '未填写连接地址',
+                    key: ValueKey('host-address-${host.hostId}'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: tokens.fontSm,
+                      color: tokens.textSecondary,
+                      fontFamilyFallback: kimiMonoFontFallback,
+                    ),
                   ),
                 ),
-                child: Text(active ? '已连接' : '连接'),
+              ],
+            ),
+            if (host.instanceFingerprint != null) ...[
+              SizedBox(height: tokens.space1),
+              Text(
+                '设备标识 ${host.instanceFingerprint}',
+                key: ValueKey('host-fingerprint-${host.hostId}'),
+                style: TextStyle(
+                  fontSize: tokens.fontXs,
+                  color: tokens.textTertiary,
+                  fontFamilyFallback: kimiMonoFontFallback,
+                ),
               ),
             ],
-          ),
-        ],
+            SizedBox(height: tokens.space2),
+            Row(
+              children: [
+                if (runtime.online == true && runtime.latencyMs != null)
+                  Text(
+                    '${runtime.latencyMs}ms$addressKindLabel',
+                    style: TextStyle(
+                      fontSize: tokens.fontXs,
+                      color: tokens.success,
+                    ),
+                  )
+                else if (runtime.online == false)
+                  Expanded(
+                    child: Text(
+                      friendlyHostError(runtime.errorMessage, fallback: '离线'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: tokens.fontXs,
+                        color: runtime.mismatch
+                            ? tokens.danger
+                            : tokens.textTertiary,
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
+                SizedBox(width: tokens.space2),
+                IconButton(
+                  key: ValueKey('edit-host-${host.hostId}'),
+                  tooltip: '编辑电脑',
+                  onPressed: onEdit,
+                  icon: const Icon(KimiIcons.pencil, size: 18),
+                ),
+                IconButton(
+                  key: ValueKey('delete-host-${host.hostId}'),
+                  tooltip: '删除电脑',
+                  onPressed: onDelete,
+                  icon: Icon(KimiIcons.trash2, size: 18, color: tokens.danger),
+                ),
+                SizedBox(width: tokens.space1),
+                OutlinedButton(
+                  key: ValueKey('connect-host-${host.hostId}'),
+                  onPressed: onConnect,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(72, 40),
+                    padding: EdgeInsets.symmetric(horizontal: tokens.space4),
+                    foregroundColor: active ? tokens.brand : tokens.textPrimary,
+                    side: BorderSide(
+                      color: active ? tokens.brand : tokens.borderStrong,
+                    ),
+                  ),
+                  child: Text(active ? '已连接' : '连接'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Pressable extends StatefulWidget {
+  const _Pressable({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<_Pressable> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTapDown: (_) => _setPressed(true),
+      onTapUp: (_) => _setPressed(false),
+      onTapCancel: () => _setPressed(false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.985 : 1,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: widget.child,
       ),
     );
   }
@@ -634,11 +684,13 @@ class _Tag extends StatelessWidget {
     required this.label,
     required this.color,
     required this.background,
+    this.icon,
   });
 
   final String label;
   final Color color;
   final Color background;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -649,13 +701,22 @@ class _Tag extends StatelessWidget {
         color: background,
         borderRadius: BorderRadius.circular(tokens.radiusPill),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: tokens.fontXs,
-          fontWeight: FontWeight.w600,
-          color: color,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 11, color: color),
+            const SizedBox(width: 3),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: tokens.fontXs,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }
