@@ -877,6 +877,13 @@ packages:
       url: "https://mirrors.tuna.tsinghua.edu.cn/dart-pub/"
     source: hosted
     version: "6.15.2"
+  kimi_protocol:
+    dependency: "direct main"
+    description:
+      path: "packages/kimi_protocol"
+      relative: true
+    source: path
+    version: "0.1.0"
   leak_tracker:
     dependency: transitive
     description:
@@ -1802,6 +1809,14 @@ packages:
       url: "https://mirrors.tuna.tsinghua.edu.cn/dart-pub/"
     source: hosted
     version: "2.2.4"
+  yjs_dart:
+    dependency: transitive
+    description:
+      name: yjs_dart
+      sha256: "0f231a61b0e920f09f97ca62a61b42a27bf0f21f408aef5fd4541ca52c41183c"
+      url: "https://mirrors.tuna.tsinghua.edu.cn/dart-pub/"
+    source: hosted
+    version: "1.1.15"
 sdks:
   dart: ">=3.14.4 <4.0.0"
   flutter: ">=3.47.0"
