@@ -1,0 +1,853 @@
+import 'dart:math' as math;
+
+import 'package:kimi_protocol/kimi_protocol.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme/kimi_theme.dart';
+import '../domain/conversation_domain.dart';
+import 'chat_models.dart';
+
+/// 由 [ConversationState] 的实时 `context` 帧指标构造 [ContextUsage]。
+ContextUsage contextUsageFromState(ConversationState state) {
+  return ContextUsage.fromWsContext(<String, dynamic>{
+    'context_tokens': state.contextTokens ?? 0,
+    'max_context_tokens': state.maxContextTokens ?? 0,
+  });
+}
+
+/// 上下文占用颜色分档：<60% 主色、60–85% 琥珀、>85% 危险红。
+Color contextUsageColorForPercentage(int percentage, KimiTokens tokens) {
+  if (percentage > 85) return tokens.danger;
+  if (percentage >= 60) return tokens.warning;
+  return tokens.brand;
+}
+
+/// 顶栏/状态区常驻小型上下文占用圆环 + 百分比。
+class ContextUsageRing extends StatelessWidget {
+  const ContextUsageRing({
+    super.key,
+    required this.usage,
+    this.onTap,
+    this.size = 24,
+    this.strokeWidth = 2.5,
+    this.showLabel = true,
+  });
+
+  final ContextUsage usage;
+  final VoidCallback? onTap;
+  final double size;
+  final double strokeWidth;
+  final bool showLabel;
+
+  Color resolveColor(KimiTokens tokens) {
+    if (!usage.hasMax) return tokens.textTertiary;
+    return contextUsageColorForPercentage(usage.percentage, tokens);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final theme = Theme.of(context);
+    final color = resolveColor(tokens);
+    final progress = usage.hasMax
+        ? (usage.percentage / 100).clamp(0.0, 1.0)
+        : 0.0;
+    return InkWell(
+      key: const Key('context-usage-ring'),
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: size,
+              height: size,
+              child: CustomPaint(
+                key: const Key('context-usage-ring-arc'),
+                painter: _ContextRingPainter(
+                  progress: progress,
+                  color: color,
+                  trackColor: tokens.borderSubtle,
+                  strokeWidth: strokeWidth,
+                ),
+              ),
+            ),
+            if (showLabel) ...[
+              const SizedBox(width: 4),
+              Text(
+                usage.hasMax ? '${usage.percentage}%' : '--',
+                key: const Key('context-usage-ring-label'),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ContextRingPainter extends CustomPainter {
+  const _ContextRingPainter({
+    required this.progress,
+    required this.color,
+    required this.trackColor,
+    required this.strokeWidth,
+  });
+
+  final double progress;
+  final Color color;
+  final Color trackColor;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
+    final trackPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..color = trackColor;
+    canvas.drawCircle(center, radius, trackPaint);
+    if (progress <= 0) return;
+    final arcPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      2 * math.pi * progress.clamp(0.0, 1.0),
+      false,
+      arcPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ContextRingPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.color != color ||
+        oldDelegate.trackColor != trackColor ||
+        oldDelegate.strokeWidth != strokeWidth;
+  }
+}
+
+/// 弹出上下文占用 BottomSheet。
+Future<void> showContextUsageSheet(
+  BuildContext context, {
+  required ContextUsage usage,
+  Future<List<Map<String, dynamic>>> Function()? loadContextItems,
+  bool initialShowModelContextOnly = false,
+  ValueChanged<bool>? onShowModelContextOnlyChanged,
+  Future<CompactAck> Function(String? instruction)? onCompact,
+  VoidCallback? onRefreshUsage,
+  bool compacting = false,
+}) {
+  final height = MediaQuery.sizeOf(context).height;
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Theme.of(context).colorScheme.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (sheetContext) {
+      return Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: height * 0.88),
+          child: ContextUsageSheet(
+            usage: usage,
+            loadContextItems: loadContextItems,
+            initialShowModelContextOnly: initialShowModelContextOnly,
+            onShowModelContextOnlyChanged: onShowModelContextOnlyChanged,
+            onCompact: onCompact,
+            onRefreshUsage: onRefreshUsage,
+            compacting: compacting,
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// 上下文占用面板：占用摘要 + 条目明细 + 只看模型可见上下文 + 压缩/刷新操作。
+class ContextUsageSheet extends StatefulWidget {
+  const ContextUsageSheet({
+    super.key,
+    required this.usage,
+    this.loadContextItems,
+    this.initialShowModelContextOnly = false,
+    this.onShowModelContextOnlyChanged,
+    this.onCompact,
+    this.onRefreshUsage,
+    this.compacting = false,
+  });
+
+  final ContextUsage usage;
+  final Future<List<Map<String, dynamic>>> Function()? loadContextItems;
+  final bool initialShowModelContextOnly;
+  final ValueChanged<bool>? onShowModelContextOnlyChanged;
+  final Future<CompactAck> Function(String? instruction)? onCompact;
+  final VoidCallback? onRefreshUsage;
+  final bool compacting;
+
+  @override
+  State<ContextUsageSheet> createState() => _ContextUsageSheetState();
+}
+
+class _ContextUsageSheetState extends State<ContextUsageSheet> {
+  late bool _showModelOnly;
+  List<Map<String, dynamic>> _items = const <Map<String, dynamic>>[];
+  bool _loadingItems = false;
+  String? _itemsError;
+  bool _submittingCompact = false;
+  bool _dialogOpen = false;
+  String? _compactResultMessage;
+  String? _compactError;
+  String? _lastCompactInstruction;
+
+  @override
+  void initState() {
+    super.initState();
+    _showModelOnly = widget.initialShowModelContextOnly;
+    if (widget.loadContextItems != null) {
+      _loadingItems = true;
+      _runLoadItems();
+    }
+  }
+
+  Future<void> _runLoadItems() async {
+    final loader = widget.loadContextItems;
+    if (loader == null) return;
+    try {
+      final result = await loader();
+      if (!mounted) return;
+      setState(() {
+        _items = List<Map<String, dynamic>>.unmodifiable(result);
+        _itemsError = null;
+        _loadingItems = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _itemsError = error.toString();
+        _loadingItems = false;
+      });
+    }
+  }
+
+  void _retryLoadItems() {
+    if (_loadingItems || widget.loadContextItems == null) return;
+    setState(() {
+      _loadingItems = true;
+      _itemsError = null;
+    });
+    _runLoadItems();
+  }
+
+  void _toggleModelOnly(bool value) {
+    setState(() => _showModelOnly = value);
+    widget.onShowModelContextOnlyChanged?.call(value);
+  }
+
+  Future<void> _handleCompactTap() async {
+    if (_submittingCompact || _dialogOpen || widget.compacting) return;
+    _dialogOpen = true;
+    final instruction = await showDialog<String?>(
+      context: context,
+      builder: (_) => const _CompactConfirmDialog(),
+    );
+    _dialogOpen = false;
+    if (!mounted) return;
+    if (instruction == null) return;
+    await _submitCompact(
+      instruction.trim().isEmpty ? null : instruction.trim(),
+    );
+  }
+
+  Future<void> _submitCompact(String? instruction) async {
+    if (_submittingCompact) return;
+    _lastCompactInstruction = instruction;
+    setState(() {
+      _submittingCompact = true;
+      _compactResultMessage = null;
+      _compactError = null;
+    });
+    try {
+      final ack = widget.onCompact != null
+          ? await widget.onCompact!(instruction)
+          : const CompactAck(acceptedAs: 'compact', promptId: '');
+      if (!mounted) return;
+      setState(() {
+        _submittingCompact = false;
+        _compactResultMessage = ack.acceptedAs == 'queue' ? '已加入压缩队列' : '已开始压缩';
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _submittingCompact = false;
+        _compactError = '压缩失败：$error';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final theme = Theme.of(context);
+    final usage = widget.usage;
+    final progressColor = usage.hasMax
+        ? contextUsageColorForPercentage(usage.percentage, tokens)
+        : tokens.textTertiary;
+    final fraction = usage.hasMax
+        ? (usage.percentage / 100).clamp(0.0, 1.0)
+        : 0.0;
+    final compactDisabled =
+        _submittingCompact || widget.compacting || _dialogOpen;
+
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '上下文占用',
+                    key: const Key('context-sheet-title'),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (usage.model != null && usage.model!.isNotEmpty)
+                  Flexible(
+                    child: Text(
+                      usage.model!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: tokens.textTertiary,
+                      ),
+                    ),
+                  ),
+                IconButton(
+                  key: const Key('context-usage-close'),
+                  tooltip: '关闭',
+                  icon: const Icon(Icons.close, size: 20),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              ],
+            ),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              usage.hasMax
+                                  ? '${usage.usedTokens} / ${usage.maxTokens} tokens'
+                                  : '${usage.usedTokens} / -- tokens',
+                              key: const Key('context-usage-tokens-text'),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              usage.hasMax
+                                  ? '剩余可用 ${usage.remainingTokens} tokens'
+                                  : '上下文上限未知，仅展示已用 token',
+                              key: const Key('context-usage-remaining-text'),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: tokens.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        usage.hasMax ? '${usage.percentage}%' : '--',
+                        key: const Key('context-usage-percentage-text'),
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: progressColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      key: const Key('context-usage-progress-bar'),
+                      height: 8,
+                      color: tokens.borderSubtle,
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: fraction,
+                        heightFactor: 1,
+                        child: ColoredBox(color: progressColor),
+                      ),
+                    ),
+                  ),
+                  if (usage.segments.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      '上下文构成',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: tokens.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    for (final segment in usage.segments)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: _segmentColor(segment, tokens),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                segment.count == null
+                                    ? segment.label
+                                    : '${segment.label} · ${segment.count} 项',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                            Text(
+                              formatTokenCount(segment.tokens),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: tokens.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                  const SizedBox(height: 12),
+                  Material(
+                    color: tokens.bgSurface,
+                    borderRadius: BorderRadius.circular(tokens.radiusMd),
+                    clipBehavior: Clip.antiAlias,
+                    child: SwitchListTile(
+                      key: const Key('context-model-only-switch'),
+                      dense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                      ),
+                      title: Text(
+                        '只看模型可见上下文',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: tokens.textPrimary,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '隐藏压缩边界之前的历史对话（纯界面过滤）',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: tokens.textTertiary,
+                        ),
+                      ),
+                      value: _showModelOnly,
+                      onChanged: _toggleModelOnly,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    '上下文条目',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: tokens.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  _buildItemsSection(theme, tokens),
+                  if (_compactResultMessage != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        _compactResultMessage!,
+                        key: const Key('compact-result-message'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: tokens.success,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  if (_compactError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _compactError!,
+                              key: const Key('compact-error-message'),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: tokens.danger,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            key: const Key('compact-retry-button'),
+                            onPressed: _submittingCompact
+                                ? null
+                                : () => _submitCompact(_lastCompactInstruction),
+                            child: const Text('重试'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (_submittingCompact)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        '正在提交压缩请求…',
+                        key: const Key('compact-submitting-text'),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: tokens.textTertiary,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                OutlinedButton(
+                  key: const Key('context-refresh-usage-button'),
+                  onPressed: () {
+                    widget.onRefreshUsage?.call();
+                    if (widget.loadContextItems != null) _retryLoadItems();
+                  },
+                  child: const Text('刷新用量'),
+                ),
+                FilledButton(
+                  key: const Key('compact-button'),
+                  onPressed: compactDisabled ? null : _handleCompactTap,
+                  child: Text(
+                    widget.compacting
+                        ? '正在压缩上下文'
+                        : _submittingCompact
+                        ? '压缩中…'
+                        : '压缩上下文（Compact）',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildItemsSection(ThemeData theme, KimiTokens tokens) {
+    if (widget.loadContextItems == null) {
+      return Container(
+        key: const Key('context-items-unavailable'),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: tokens.bgSurface,
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
+        ),
+        child: Text(
+          '上下文明细暂不可用',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: tokens.textTertiary,
+          ),
+        ),
+      );
+    }
+    if (_loadingItems) {
+      return Padding(
+        key: const Key('context-items-loading'),
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '正在加载上下文条目…',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: tokens.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    if (_itemsError != null) {
+      return Container(
+        key: const Key('context-items-error'),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: tokens.danger.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '条目加载失败：$_itemsError',
+              style: theme.textTheme.bodySmall?.copyWith(color: tokens.danger),
+            ),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                key: const Key('context-items-retry-button'),
+                onPressed: _retryLoadItems,
+                child: const Text('重试'),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    if (_items.isEmpty) {
+      return Container(
+        key: const Key('context-items-empty'),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: tokens.bgSurface,
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
+        ),
+        child: Text(
+          '暂无上下文条目',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: tokens.textTertiary,
+          ),
+        ),
+      );
+    }
+    return Column(
+      key: const Key('context-items-list'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < _items.length; i++)
+          _buildItemRow(theme, tokens, i, _items[i]),
+      ],
+    );
+  }
+
+  Widget _buildItemRow(
+    ThemeData theme,
+    KimiTokens tokens,
+    int index,
+    Map<String, dynamic> raw,
+  ) {
+    final role =
+        _readItemString(raw, const ['role', 'type', 'kind']) ?? 'other';
+    final descriptor = contextRoleDescriptorOf(role);
+    final tokensValue =
+        _readInt(raw['tokens']) ??
+        _readInt(raw['token_estimate']) ??
+        _readInt(raw['token_estimate_tokens']) ??
+        0;
+    final preview =
+        _readItemString(raw, const [
+          'preview',
+          'text',
+          'summary',
+          'content',
+          'name',
+        ]) ??
+        '';
+    final segment = _readItemString(raw, const ['segment']);
+    return Container(
+      key: ValueKey('context-item-$index'),
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: tokens.bgSurface,
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: tokens.brandSoft,
+              borderRadius: BorderRadius.circular(tokens.radiusSm),
+            ),
+            child: Text(
+              descriptor.label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: tokens.brand,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          if (segment != null && segment.isNotEmpty) ...[
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: tokens.bgElevated,
+                borderRadius: BorderRadius.circular(tokens.radiusSm),
+              ),
+              child: Text(
+                segment,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: tokens.textTertiary,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              preview.isEmpty ? '(无摘要)' : preview,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: tokens.textSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            formatTokenCount(tokensValue),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: tokens.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Color _segmentColor(ContextSegment segment, KimiTokens tokens) {
+  switch (segment.colorTag) {
+    case 'system':
+      return tokens.textSecondary;
+    case 'definition':
+      return const Color(0xFF84649A);
+    case 'user':
+      return const Color(0xFF0A5AD0);
+    case 'reminder':
+      return const Color(0xFF8A6D00);
+    case 'skill':
+      return const Color(0xFF1A7F37);
+    case 'assistant':
+      return const Color(0xFF087F8C);
+    case 'tool':
+      return const Color(0xFFBC4C00);
+    case 'compaction':
+      return const Color(0xFFB3407A);
+    default:
+      return tokens.textTertiary;
+  }
+}
+
+String? _readItemString(Map<String, dynamic> raw, List<String> keys) {
+  for (final key in keys) {
+    final value = raw[key];
+    if (value is String && value.trim().isNotEmpty) return value.trim();
+  }
+  return null;
+}
+
+int? _readInt(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value);
+  return null;
+}
+
+class _CompactConfirmDialog extends StatefulWidget {
+  const _CompactConfirmDialog();
+
+  @override
+  State<_CompactConfirmDialog> createState() => _CompactConfirmDialogState();
+}
+
+class _CompactConfirmDialogState extends State<_CompactConfirmDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      key: const Key('compact-confirm-dialog'),
+      title: const Text('压缩上下文'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('压缩后会话历史保留但模型上下文将精简'),
+          const SizedBox(height: 10),
+          TextField(
+            key: const Key('compact-instruction-field'),
+            controller: _controller,
+            maxLines: 2,
+            decoration: const InputDecoration(hintText: '可选：压缩指令（如重点保留未完成步骤）'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          key: const Key('compact-cancel-button'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          key: const Key('compact-confirm-button'),
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: const Text('确认压缩'),
+        ),
+      ],
+    );
+  }
+}

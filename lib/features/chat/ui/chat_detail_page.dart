@@ -1,0 +1,1574 @@
+import 'dart:async';
+
+import 'package:kimi_protocol/kimi_protocol.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme/kimi_theme.dart';
+import '../../sessions/domain/session_ids.dart';
+import '../../sessions/domain/session_models.dart';
+import '../../sessions/presentation/kimi_lucide_icons.dart';
+import '../../sessions/presentation/session_options_sheet.dart';
+import '../domain/conversation_domain.dart';
+import '../domain/json_read.dart';
+import 'chat_context_usage_sheet.dart';
+import 'chat_fallback_composer.dart';
+import 'chat_interaction_cards.dart';
+import 'chat_model_picker_sheet.dart';
+import 'chat_models.dart';
+import 'chat_status_widgets.dart';
+import 'chat_timeline.dart';
+import 'chat_view_controller.dart';
+
+/// 停止会话回调：返回 `StopResult`（可为 null）以驱动 outbox 未投递提示。
+typedef ChatStopCallback = Future<StopResult?> Function(
+  StopScope scope,
+  bool includeBackground,
+);
+
+/// 会话详情核心页面（官方 Kimi App 风格 + 默认全折叠流式渲染）。
+class ChatDetailPage extends StatefulWidget {
+  const ChatDetailPage({
+    super.key,
+    required this.sessionId,
+    this.title = '',
+    this.projectName,
+    this.workspaceId,
+    this.permissionMode,
+    this.modelLabel,
+    this.isDraftNew = false,
+    this.state = const ConversationState(),
+    this.stateStream,
+    this.controller,
+    this.composer,
+    this.locale = 'zh',
+    this.activityRunFolding = true,
+    this.connectionBanner,
+    this.onlineMembers,
+    this.modelOptions,
+    this.onBack,
+    this.onPermissionModeChanged,
+    this.onOpenOptions,
+    this.onPin,
+    this.onRename,
+    this.onForkSession,
+    this.onSideChat,
+    this.onArchive,
+    this.onRestore,
+    this.onDelete,
+    this.onForkFromTurn,
+    this.onUndoFromTurn,
+    this.onRetryPrompt,
+    this.onWithdrawPrompt,
+    this.onSteerPrompt,
+    this.onOpenQueue,
+    this.onRetryNotice,
+    this.onRefreshHistory,
+    this.onSendMessage,
+    this.onStop,
+    this.onWithdrawAllOutbox,
+    this.onReconnect,
+    this.onRetryNow,
+    this.onGoalControl,
+    this.onRespondInteraction,
+    this.onRefreshRequested,
+    this.onLoadContextItems,
+    this.onCompact,
+    this.onRefreshUsage,
+    this.onShowModelContextOnlyChanged,
+    this.onOpenModelPicker,
+    this.onModelThinkingChanged,
+    this.onNoticeConsumed,
+    this.commandPort,
+    this.clock,
+  });
+
+  final String sessionId;
+
+  /// 会话标题（AppBar 单行省略）。
+  final String title;
+
+  /// 副标题：当前所在项目名（如 `kimimi`）。
+  final String? projectName;
+  final String? workspaceId;
+
+  /// `manual` | `yolo` | `auto`；缺省取 `state.permissionMode`。
+  final String? permissionMode;
+  final String? modelLabel;
+
+  /// 新建未落会话态（空态提示文案不同）。
+  final bool isDraftNew;
+
+  /// 受控状态（无 controller/stream 时随父级 rebuild 同步更新）。
+  final ConversationState state;
+
+  /// 状态流；与 [controller] 二选一（controller 优先）。
+  final Stream<ConversationState>? stateStream;
+
+  /// 外部注入控制器（页面不负责 dispose）。
+  final ChatViewController? controller;
+
+  /// 外部正式 Composer；为空时显示内置 [FallbackComposer]。
+  final Widget? composer;
+
+  /// 时间线活动汇总/思考标题语言：`zh`（默认）或 `en`。
+  final String locale;
+
+  /// 是否开启连续工具调用汇总（官方默认开启）。
+  final bool activityRunFolding;
+
+  /// 底部弱网/离线横幅（`online` 或 null 不显示）。
+  final ConnectionBannerData? connectionBanner;
+
+  /// 在线成员（叠放头像与成员面板）；为空不显示。
+  final List<PresenceMember>? onlineMembers;
+
+  /// 可选模型列表（点击模型 pill 时弹出内置选择器）。
+  final List<ModelOption>? modelOptions;
+
+  final VoidCallback? onBack;
+  final ValueChanged<String>? onPermissionModeChanged;
+  final VoidCallback? onOpenOptions;
+
+  // Options 菜单各项回调。
+  final VoidCallback? onPin;
+  final VoidCallback? onRename;
+  final VoidCallback? onForkSession;
+  final VoidCallback? onSideChat;
+  final VoidCallback? onArchive;
+  final VoidCallback? onRestore;
+  final VoidCallback? onDelete;
+
+  final ValueChanged<String>? onForkFromTurn;
+  final ValueChanged<String>? onUndoFromTurn;
+  final ValueChanged<String>? onRetryPrompt;
+  final ValueChanged<String>? onWithdrawPrompt;
+  final ValueChanged<String>? onSteerPrompt;
+  final VoidCallback? onOpenQueue;
+  final ValueChanged<String>? onRetryNotice;
+  final VoidCallback? onRefreshHistory;
+  final ValueChanged<String>? onSendMessage;
+
+  /// 停止回调（优先于内置 `commandPort.stopSession`）。
+  final ChatStopCallback? onStop;
+
+  /// 未投递 outbox 消息「一并撤回」回调。
+  final VoidCallback? onWithdrawAllOutbox;
+  final VoidCallback? onReconnect;
+  final VoidCallback? onRetryNow;
+  final ValueChanged<String>? onGoalControl;
+
+  /// 审批/问答回复回调（返回幂等收敛结果）。
+  final Future<InteractionReplyOutcome> Function(
+    String sessionId,
+    String interactionId,
+    InteractionReplyInput reply,
+  )?
+  onRespondInteraction;
+
+  final VoidCallback? onRefreshRequested;
+
+  /// 上下文条目加载回调（`GET /context/items` 注入）。
+  final Future<List<Map<String, dynamic>>> Function()? onLoadContextItems;
+
+  /// 手动压缩回调；缺省回退 `commandPort.compact`。
+  final Future<CompactAck> Function(String? instruction)? onCompact;
+  final VoidCallback? onRefreshUsage;
+  final ValueChanged<bool>? onShowModelContextOnlyChanged;
+  final VoidCallback? onOpenModelPicker;
+  final ValueChanged<ModelThinkingSelection>? onModelThinkingChanged;
+
+  /// `state.lastNotice` 展示一次性 Snackbar 后的消费回调。
+  final VoidCallback? onNoticeConsumed;
+
+  /// 可选命令端口（用于权限切换、停止、压缩等内置兜底）。
+  final SessionCommandPort? commandPort;
+
+  /// 可注入时钟（审批倒计时与重试倒计时测试用）。
+  final DateTime Function()? clock;
+
+  @override
+  State<ChatDetailPage> createState() => _ChatDetailPageState();
+}
+
+class _ChatDetailPageState extends State<ChatDetailPage> {
+  late final ScrollController _scrollController;
+  ChatViewController? _ownedController;
+  ChatViewController? _boundController;
+  bool _autoFollow = true;
+  bool _showJumpToBottom = false;
+  String? _localPermissionMode;
+  String? _compactPromptId;
+  String? _compactIdempotencyKey;
+
+  final Set<String> _shownNoticeSignatures = <String>{};
+  final Set<String> _pendingNoticeSignatures = <String>{};
+
+  ChatViewController get _controller => widget.controller ?? _ownedController!;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+    _scrollController.addListener(_handleScroll);
+    if (widget.controller == null) {
+      _ownedController = ChatViewController(
+        initialState: widget.state,
+        stateStream: widget.stateStream,
+      );
+    }
+    _autoFollow = _controller.uiPrefs.stickyScrollBottom;
+    _bindController();
+  }
+
+  void _bindController() {
+    _controller.addListener(_onControllerChanged);
+    _boundController = _controller;
+  }
+
+  void _unbindController() {
+    _boundController?.removeListener(_onControllerChanged);
+    _boundController = null;
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.controller != oldWidget.controller) {
+      _unbindController();
+      if (widget.controller == null && _ownedController == null) {
+        _ownedController = ChatViewController(
+          initialState: widget.state,
+          stateStream: widget.stateStream,
+        );
+      }
+      if (widget.controller != null && _ownedController != null) {
+        _ownedController!.dispose();
+        _ownedController = null;
+      }
+      _autoFollow = _controller.uiPrefs.stickyScrollBottom;
+      _bindController();
+    } else if (widget.controller == null && _ownedController != null) {
+      if (widget.stateStream != oldWidget.stateStream) {
+        _ownedController!.attachStream(widget.stateStream);
+        if (widget.stateStream == null) {
+          _ownedController!.updateState(widget.state);
+        }
+      } else if (widget.stateStream == null &&
+          !identical(widget.state, oldWidget.state)) {
+        _ownedController!.updateState(widget.state);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _unbindController();
+    _ownedController?.dispose();
+    _ownedController = null;
+    _scrollController.removeListener(_handleScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    if (!mounted) return;
+    if (_autoFollow) {
+      _scheduleScrollToBottom();
+    }
+  }
+
+  void _scheduleScrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_autoFollow) return;
+      if (!_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      if (position.maxScrollExtent != position.pixels) {
+        _scrollController.jumpTo(position.maxScrollExtent);
+      }
+    });
+  }
+
+  void _handleScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    final distance = position.maxScrollExtent - position.pixels;
+    final nearBottom = distance <= 80;
+    if (nearBottom) {
+      if (!_autoFollow || _showJumpToBottom) {
+        setState(() {
+          _autoFollow = true;
+          _showJumpToBottom = false;
+        });
+      }
+    } else if (_autoFollow || !_showJumpToBottom) {
+      setState(() {
+        _autoFollow = false;
+        _showJumpToBottom = true;
+      });
+    }
+  }
+
+  void _jumpToBottom() {
+    setState(() {
+      _autoFollow = true;
+      _showJumpToBottom = false;
+    });
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+    }
+  }
+
+  void _showSnack(String message, {SnackBarAction? action}) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message), action: action));
+  }
+
+  void _presentNotice(String signature, Map<String, dynamic> notice) {
+    _pendingNoticeSignatures.remove(signature);
+    if (!mounted) return;
+    if (_shownNoticeSignatures.contains(signature)) return;
+    _shownNoticeSignatures.add(signature);
+    final title =
+        readString(notice['title']) ?? readString(notice['code']) ?? '提示';
+    final detail =
+        readString(notice['detail']) ??
+        readString(notice['msg']) ??
+        readString(notice['message']) ??
+        '';
+    final text = detail.isEmpty || detail == title ? title : '$title：$detail';
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text, key: const Key('notice-snackbar-text')),
+          action: SnackBarAction(
+            label: '关闭',
+            onPressed: () => messenger.hideCurrentSnackBar(),
+          ),
+        ),
+      );
+    widget.onNoticeConsumed?.call();
+  }
+
+  String _noticeSignature(Map<String, dynamic> notice) {
+    final id =
+        readString(notice['notice_id']) ??
+        readString(notice['id']) ??
+        readString(notice['code']) ??
+        '';
+    final ts =
+        readString(notice['event_created_at']) ??
+        readString(notice['created_at']) ??
+        '';
+    final title = readString(notice['title']) ?? '';
+    final body =
+        readString(notice['detail']) ??
+        readString(notice['msg']) ??
+        readString(notice['message']) ??
+        '';
+    return '$id|$ts|$title|$body';
+  }
+
+  void _scheduleNoticePresentation(ConversationState state) {
+    final notice = state.lastNotice;
+    if (notice == null) return;
+    final signature = _noticeSignature(notice);
+    if (_shownNoticeSignatures.contains(signature) ||
+        _pendingNoticeSignatures.contains(signature)) {
+      return;
+    }
+    _pendingNoticeSignatures.add(signature);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        _pendingNoticeSignatures.remove(signature);
+        return;
+      }
+      _presentNotice(signature, notice);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) => _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final state = _controller.state;
+    final now = widget.clock?.call() ?? DateTime.now();
+    final nowMs = now.millisecondsSinceEpoch;
+    final status = deriveConversationStatus(
+      state,
+      userHalting: _controller.userHalting,
+      activeBackgroundTasks: _controller.activeBackgroundTasks,
+      nowMs: nowMs,
+    );
+    final busy = _isBusy(state, status);
+    final usage = contextUsageFromState(state);
+    _scheduleNoticePresentation(state);
+    if (_autoFollow) {
+      _scheduleScrollToBottom();
+    }
+
+    final entries = projectTimeline(
+      state,
+      locale: widget.locale,
+      activityRunFolding: widget.activityRunFolding,
+    );
+    final pendingInteractions = <MapEntry<String, Map<String, dynamic>>>[
+      for (final entry in state.interactions.entries)
+        if (readString(entry.value['status']) != 'ended') entry,
+    ];
+
+    final items = <Widget>[];
+    if (state.historyError != null) {
+      items.add(_buildHistoryErrorCard(context, state));
+    }
+    if (state.isLoadingOlder) {
+      items.add(
+        Padding(
+          key: const Key('chat-loading-older'),
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Center(
+            child: Text(
+              '正在加载更早的历史…',
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: tokens.textTertiary),
+            ),
+          ),
+        ),
+      );
+    }
+    if (state.goal != null) {
+      items.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: GoalCard(
+            goal: state.goal!,
+            onGoalControl: widget.onGoalControl,
+          ),
+        ),
+      );
+    }
+    if (state.todos.isNotEmpty) {
+      items.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: TodoCard(todos: state.todos),
+        ),
+      );
+    }
+    for (final entry in entries) {
+      items.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: KeyedSubtree(
+            key: ValueKey(entry.key),
+            child: buildTimelineEntryWidget(
+              context,
+              entry,
+              controller: _controller,
+              actions: ChatTimelineActions(
+                onForkFromTurn: widget.onForkFromTurn,
+                onUndoFromTurn: widget.onUndoFromTurn,
+                onRetryPrompt: widget.onRetryPrompt,
+                onWithdrawPrompt: widget.onWithdrawPrompt,
+                onSteerPrompt: widget.onSteerPrompt,
+                onOpenQueue: widget.onOpenQueue,
+                onRetryNotice: widget.onRetryNotice,
+                onRefreshHistory: widget.onRefreshHistory,
+              ),
+              locale: widget.locale,
+            ),
+          ),
+        ),
+      );
+    }
+    for (final entry in pendingInteractions) {
+      items.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _buildInteractionCard(entry.key, entry.value),
+        ),
+      );
+    }
+    if (items.isEmpty) {
+      items.add(_buildEmptyState(context));
+    }
+
+    return Scaffold(
+      backgroundColor: tokens.bgCanvas,
+      appBar: _buildAppBar(context, state, status),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            if (widget.connectionBanner != null &&
+                widget.connectionBanner!.kind != ConnectionBannerKind.online)
+              ConnectionBannerWidget(
+                data: widget.connectionBanner!,
+                onReconnect: widget.onReconnect,
+              ),
+            Expanded(
+              child: Stack(
+                children: [
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 860),
+                      child: ListView.builder(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                        itemCount: items.length,
+                        itemBuilder: (context, index) => items[index],
+                      ),
+                    ),
+                  ),
+                  if (_showJumpToBottom)
+                    Positioned(
+                      right: 16,
+                      bottom: 12,
+                      child: _JumpToBottomPill(onTap: _jumpToBottom),
+                    ),
+                ],
+              ),
+            ),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 860),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ConversationStatusBar(
+                      status: status,
+                      state: state,
+                      nowMs: nowMs,
+                      showStopButton: busy,
+                      onStop: _showStopScopeSheet,
+                      onRetryNow: widget.onRetryNow,
+                    ),
+                    ChatMetaBar(
+                      usage: usage,
+                      modelPillLabel: _modelPillLabel(state),
+                      onTapModel: _handleModelPillTap,
+                      onTapContext: () => _openContextSheet(usage, state),
+                    ),
+                    widget.composer ??
+                        FallbackComposer(
+                          isRunning: busy || _controller.userHalting,
+                          onSend: widget.onSendMessage,
+                          onStop: _showStopScopeSheet,
+                          hintText: widget.isDraftNew ? '描述你想完成的任务…' : '输入消息…',
+                        ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  bool _isBusy(ConversationState state, ConversationStatus status) {
+    if (_controller.userHalting) return false;
+    if (status.phase == ConversationPhase.stopping) return false;
+    if (state.agentStatus == 'running' || state.activeRunningTurn != null) {
+      return true;
+    }
+    switch (status.phase) {
+      case ConversationPhase.thinking:
+      case ConversationPhase.generating:
+      case ConversationPhase.toolRunning:
+      case ConversationPhase.retrying:
+      case ConversationPhase.compacting:
+      case ConversationPhase.awaitingApproval:
+        return true;
+      case ConversationPhase.idle:
+      case ConversationPhase.scheduledCompaction:
+      case ConversationPhase.stopping:
+      case ConversationPhase.interrupted:
+      case ConversationPhase.failed:
+      case ConversationPhase.failedRecoverable:
+      case ConversationPhase.backgroundRunning:
+        return false;
+    }
+  }
+
+  String? _modelPillLabel(ConversationState state) {
+    final modelText = (state.model != null && state.model!.isNotEmpty)
+        ? state.model
+        : widget.modelLabel;
+    final thinking = state.thinking;
+    if (modelText == null || modelText.isEmpty) {
+      if (thinking != null && thinking.isNotEmpty) {
+        return 'thinking: $thinking';
+      }
+      return null;
+    }
+    if (thinking != null && thinking.isNotEmpty) {
+      return '$modelText · thinking: $thinking';
+    }
+    return modelText;
+  }
+
+  Color _statusDotColor(
+    KimiTokens tokens,
+    ConversationState state,
+    ConversationStatus status,
+  ) {
+    final banner = widget.connectionBanner;
+    if (banner != null && banner.kind != ConnectionBannerKind.online) {
+      return tokens.warning;
+    }
+    if (status.phase != ConversationPhase.idle &&
+        status.phase != ConversationPhase.interrupted &&
+        status.phase != ConversationPhase.failed) {
+      return tokens.brand;
+    }
+    return tokens.success.withValues(alpha: 0.8);
+  }
+
+  PreferredSizeWidget _buildAppBar(
+    BuildContext context,
+    ConversationState state,
+    ConversationStatus status,
+  ) {
+    final tokens = KimiTokens.of(context);
+    final theme = Theme.of(context);
+    final displayTitle = widget.title.trim().isNotEmpty
+        ? widget.title.trim()
+        : (widget.isDraftNew ? '新会话' : '未命名会话');
+    final projectName = widget.projectName?.trim() ?? '';
+    final members = widget.onlineMembers ?? const <PresenceMember>[];
+    final permission = _effectivePermissionMode(state);
+    final (permIcon, permColor) = _permissionIcon(permission, tokens);
+    return AppBar(
+      toolbarHeight: 56,
+      leadingWidth: 44,
+      leading: IconButton(
+        key: const Key('chat-back-button'),
+        tooltip: '返回',
+        padding: EdgeInsets.zero,
+        icon: const Icon(Icons.chevron_left, size: 28),
+        onPressed: widget.onBack ?? () => Navigator.of(context).maybePop(),
+      ),
+      titleSpacing: 0,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            displayTitle,
+            key: const Key('chat-title'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: tokens.textPrimary,
+            ),
+          ),
+          if (projectName.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Row(
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: _statusDotColor(tokens, state, status),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      projectName,
+                      key: const Key('chat-subtitle'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 11,
+                        color: tokens.textTertiary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        if (members.isNotEmpty)
+          _PresenceAvatars(
+            members: members,
+            onTap: () => _showPresenceSheet(members),
+          ),
+        IconButton(
+          key: const Key('chat-permission-button'),
+          tooltip: '权限模式',
+          icon: Icon(
+            permIcon,
+            key: const Key('chat-permission-icon'),
+            color: permColor,
+            size: 22,
+          ),
+          onPressed: () => _showPermissionSheet(permission),
+        ),
+        IconButton(
+          key: const Key('chat-options-button'),
+          tooltip: 'Options',
+          icon: const Icon(KimiLucideIcons.moreHorizontal, size: 24),
+          onPressed: () => _openOptions(),
+        ),
+        const SizedBox(width: 4),
+      ],
+    );
+  }
+
+  Widget _buildHistoryErrorCard(BuildContext context, ConversationState state) {
+    final tokens = KimiTokens.of(context);
+    final theme = Theme.of(context);
+    return Container(
+      key: const Key('history-error-card'),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: tokens.danger.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.error_outline, size: 16, color: tokens.danger),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '加载历史失败：${state.historyError}',
+              style: theme.textTheme.bodySmall?.copyWith(color: tokens.danger),
+            ),
+          ),
+          if (widget.onRefreshHistory != null)
+            TextButton(
+              key: const Key('history-retry-button'),
+              onPressed: widget.onRefreshHistory,
+              child: const Text('重试'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInteractionCard(
+    String interactionId,
+    Map<String, dynamic> interaction,
+  ) {
+    final kind = readString(interaction['kind']) ?? 'approval';
+    final request =
+        readMap(interaction['request']) ??
+        readMap(interaction['payload']) ??
+        const <String, dynamic>{};
+    Future<InteractionReplyOutcome> responder(
+      String id,
+      InteractionReplyInput reply,
+    ) async {
+      final callback = widget.onRespondInteraction;
+      if (callback == null) return const InteractionReplyOutcome.success();
+      return callback(widget.sessionId, id, reply);
+    }
+
+    if (kind == 'question') {
+      return QuestionCard(
+        key: ValueKey('interaction-card-$interactionId'),
+        interactionId: interactionId,
+        request: request,
+        responder: responder,
+        onRefreshRequested: widget.onRefreshRequested,
+      );
+    }
+    return ApprovalCard(
+      key: ValueKey('interaction-card-$interactionId'),
+      interactionId: interactionId,
+      request: request,
+      responder: responder,
+      onRefreshRequested: widget.onRefreshRequested,
+      clock: widget.clock,
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final theme = Theme.of(context);
+    return Padding(
+      key: const Key('chat-empty-state'),
+      padding: const EdgeInsets.symmetric(vertical: 48),
+      child: Column(
+        children: [
+          Icon(Icons.chat_bubble_outline, size: 32, color: tokens.textTertiary),
+          const SizedBox(height: 10),
+          Text(
+            widget.isDraftNew ? '开始新的对话' : '暂无消息',
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: tokens.textSecondary,
+            ),
+          ),
+          if (widget.isDraftNew)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '发送第一条消息后会在此处落盘会话',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: tokens.textTertiary,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 顶栏权限 / Options / 在线成员
+  // ---------------------------------------------------------------------------
+
+  String _effectivePermissionMode(ConversationState state) {
+    return _localPermissionMode ??
+        widget.permissionMode ??
+        state.permissionMode ??
+        'manual';
+  }
+
+  (IconData, Color) _permissionIcon(String mode, KimiTokens tokens) {
+    switch (mode) {
+      case 'auto':
+        return (Icons.error_outline, tokens.danger);
+      case 'yolo':
+        return (Icons.shield_outlined, tokens.warning);
+      case 'manual':
+      default:
+        return (Icons.back_hand_outlined, tokens.textSecondary);
+    }
+  }
+
+  Future<void> _showPermissionSheet(String currentMode) async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => _PermissionSheet(currentMode: currentMode),
+    );
+    if (!mounted || selected == null) return;
+    setState(() => _localPermissionMode = selected);
+    final callback = widget.onPermissionModeChanged;
+    if (callback != null) {
+      callback(selected);
+      return;
+    }
+    final port = widget.commandPort;
+    if (port != null) {
+      try {
+        await port.setAgentConfig(
+          sessionId: widget.sessionId,
+          patch: AgentConfigPatch(permissionMode: selected),
+        );
+      } catch (error) {
+        if (!mounted) return;
+        setState(() => _localPermissionMode = null);
+        _showSnack('切换权限模式失败：$error');
+      }
+    }
+  }
+
+  Future<void> _openOptions() async {
+    final callback = widget.onOpenOptions;
+    if (callback != null) {
+      callback();
+      return;
+    }
+    final state = _controller.state;
+    var approvalCount = 0;
+    var questionCount = 0;
+    for (final interaction in state.interactions.values) {
+      if (readString(interaction['status']) == 'ended') continue;
+      if (readString(interaction['kind']) == 'question') {
+        questionCount++;
+      } else {
+        approvalCount++;
+      }
+    }
+    final session = SessionListItem(
+      id: widget.sessionId,
+      workspaceId: widget.workspaceId ?? '',
+      title: widget.title,
+      isBusy: state.agentStatus == 'running' || state.activeRunningTurn != null,
+      hasPendingApproval: approvalCount > 0,
+      pendingApprovalCount: approvalCount,
+      hasPendingQuestion: questionCount > 0,
+      pendingQuestionCount: questionCount,
+      lastTurnId: state.latestTurn?.turnId,
+    );
+    await showSessionOptionsSheet(
+      context,
+      session: session,
+      callbacks: SessionOptionsCallbacks(
+        onPin: () => widget.onPin?.call(),
+        onRename: () => widget.onRename?.call(),
+        onFork: () => widget.onForkSession?.call(),
+        onSideChat: () => widget.onSideChat?.call(),
+        onArchive: () => widget.onArchive?.call(),
+        onRestore: () => widget.onRestore?.call(),
+        onDelete: () => widget.onDelete?.call(),
+      ),
+    );
+  }
+
+  Future<void> _showPresenceSheet(List<PresenceMember> members) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final height = MediaQuery.sizeOf(sheetContext).height;
+        return _PresenceSheet(members: members, maxHeight: height * 0.7);
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 上下文占用 / 模型选择
+  // ---------------------------------------------------------------------------
+
+  void _openContextSheet(ContextUsage usage, ConversationState state) {
+    final customCompact = widget.onCompact;
+    final port = widget.commandPort;
+    Future<CompactAck> Function(String?) compactCallback;
+    if (customCompact != null) {
+      compactCallback = customCompact;
+    } else if (port != null) {
+      compactCallback = _defaultCompact;
+    } else {
+      compactCallback = (instruction) async =>
+          const CompactAck(acceptedAs: 'compact', promptId: '');
+    }
+    showContextUsageSheet(
+      context,
+      usage: usage,
+      loadContextItems: widget.onLoadContextItems,
+      initialShowModelContextOnly: _controller.showModelContextOnly,
+      onShowModelContextOnlyChanged: (value) {
+        _controller.setShowModelContextOnly(value);
+        widget.onShowModelContextOnlyChanged?.call(value);
+      },
+      onCompact: compactCallback,
+      onRefreshUsage: widget.onRefreshUsage,
+      compacting: state.compacting,
+    );
+  }
+
+  Future<CompactAck> _defaultCompact(String? instruction) async {
+    final port = widget.commandPort!;
+    final promptId = _compactPromptId ??= generateCommandIdempotencyKey();
+    final idempotencyKey = _compactIdempotencyKey ??=
+        generateCommandIdempotencyKey();
+    final ack = await port.compact(
+      sessionId: widget.sessionId,
+      instruction: instruction,
+      promptId: promptId,
+      idempotencyKey: idempotencyKey,
+    );
+    _compactPromptId = null;
+    _compactIdempotencyKey = null;
+    return ack;
+  }
+
+  Future<void> _handleModelPillTap() async {
+    final external = widget.onOpenModelPicker;
+    if (external != null) {
+      external();
+      return;
+    }
+    final models = widget.modelOptions;
+    if (models == null || models.isEmpty) return;
+    final state = _controller.state;
+    final initialModel = (state.model != null && state.model!.isNotEmpty)
+        ? state.model!
+        : widget.modelLabel ?? models.first.id;
+    final initialThinking = state.thinking ?? models.first.defaultEffort;
+    final result = await showModelThinkingPickerSheet(
+      context,
+      models: models,
+      initialSelection: ModelThinkingSelection(
+        modelId: initialModel,
+        thinking: initialThinking,
+      ),
+    );
+    if (!mounted || result == null) return;
+    final callback = widget.onModelThinkingChanged;
+    if (callback != null) {
+      callback(result);
+      return;
+    }
+    final port = widget.commandPort;
+    if (port != null) {
+      try {
+        await port.setAgentConfig(
+          sessionId: widget.sessionId,
+          patch: AgentConfigPatch(
+            model: result.modelId,
+            thinking: result.thinking,
+          ),
+        );
+      } catch (error) {
+        if (!mounted) return;
+        _showSnack('更新模型失败：$error');
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 停止与 outbox 撤回
+  // ---------------------------------------------------------------------------
+
+  Future<void> _showStopScopeSheet() async {
+    final scope = await showModalBottomSheet<StopScope>(
+      context: context,
+      builder: (sheetContext) => _StopScopeSheet(),
+    );
+    if (!mounted || scope == null) return;
+    await _performStop(scope, includeBackground: false);
+  }
+
+  Future<void> _performStop(
+    StopScope scope, {
+    bool includeBackground = false,
+  }) async {
+    _controller.setUserHalting(true);
+    StopResult? result;
+    try {
+      final callback = widget.onStop;
+      if (callback != null) {
+        result = await callback(scope, includeBackground);
+      } else if (widget.commandPort != null) {
+        result = await widget.commandPort!.stopSession(
+          StopInput(
+            sessionId: widget.sessionId,
+            scope: scope,
+            includeBackground: includeBackground,
+            includeGatewayOutbox: scope == StopScope.allPending,
+          ),
+        );
+      } else {
+        result = const StopResult(cancelled: true);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      _controller.setUserHalting(false);
+      _showSnack('停止失败：$error');
+      return;
+    }
+    if (!mounted) return;
+    final pendingCount = result?.gatewayOutboxPendingCount ?? 0;
+    if (pendingCount > 0) {
+      _showSnack(
+        '还有 $pendingCount 条未投递消息保留在发送队列中',
+        action: SnackBarAction(label: '一并撤回', onPressed: _withdrawAllOutbox),
+      );
+    }
+  }
+
+  Future<void> _withdrawAllOutbox() async {
+    final callback = widget.onWithdrawAllOutbox;
+    if (callback != null) {
+      callback();
+      return;
+    }
+    final port = widget.commandPort;
+    if (port == null) return;
+    try {
+      await port.stopSession(
+        StopInput(
+          sessionId: widget.sessionId,
+          scope: StopScope.allPending,
+          includeGatewayOutbox: true,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      _showSnack('撤回未投递消息失败：$error');
+    }
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 辅助 Widget
+// -----------------------------------------------------------------------------
+
+class _JumpToBottomPill extends StatelessWidget {
+  const _JumpToBottomPill({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final theme = Theme.of(context);
+    return Material(
+      color: tokens.bgElevated,
+      elevation: 2,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        key: const Key('chat-jump-to-bottom'),
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: tokens.borderSubtle),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.arrow_downward, size: 14, color: tokens.brand),
+              const SizedBox(width: 4),
+              Text(
+                '回到底部',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: tokens.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PresenceAvatars extends StatelessWidget {
+  const _PresenceAvatars({required this.members, required this.onTap});
+
+  final List<PresenceMember> members;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final theme = Theme.of(context);
+    final shown = members.take(3).toList(growable: false);
+    final extra = members.length - shown.length;
+    final slots = shown.length + (extra > 0 ? 1 : 0);
+    final width = 24.0 + (slots > 1 ? (slots - 1) * 16.0 : 0.0);
+    return InkWell(
+      key: const Key('presence-avatars-button'),
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+        child: SizedBox(
+          width: width,
+          height: 26,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (var i = 0; i < shown.length; i++)
+                Positioned(
+                  left: i * 16.0,
+                  top: 1,
+                  child: _MemberAvatar(
+                    member: shown[i],
+                    color:
+                        shown[i].color ??
+                        tokens.collaboratorColors[i %
+                            tokens.collaboratorColors.length],
+                    ringColor: tokens.bgCanvas,
+                    size: 24,
+                  ),
+                ),
+              if (extra > 0)
+                Positioned(
+                  left: shown.length * 16.0,
+                  top: 1,
+                  child: Container(
+                    key: const Key('presence-extra-badge'),
+                    width: 24,
+                    height: 24,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: tokens.bgSurface,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: tokens.bgCanvas, width: 1.5),
+                    ),
+                    child: Text(
+                      '+$extra',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 9,
+                        color: tokens.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MemberAvatar extends StatelessWidget {
+  const _MemberAvatar({
+    required this.member,
+    required this.color,
+    required this.ringColor,
+    required this.size,
+  });
+
+  final PresenceMember member;
+  final Color color;
+  final Color ringColor;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = member.name.trim();
+    final initial = trimmed.isEmpty ? '?' : trimmed.substring(0, 1);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: ringColor, width: 1.5),
+      ),
+      child: Text(
+        initial.toUpperCase(),
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: size * 0.42,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class _PresenceSheet extends StatelessWidget {
+  const _PresenceSheet({required this.members, required this.maxHeight});
+
+  final List<PresenceMember> members;
+  final double maxHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final theme = Theme.of(context);
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Column(
+          key: const Key('presence-sheet'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '在线成员与正在编辑',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${members.length} 人在线',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: tokens.textTertiary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                itemCount: members.length,
+                itemBuilder: (context, index) {
+                  final member = members[index];
+                  final color =
+                      member.color ??
+                      tokens.collaboratorColors[index %
+                          tokens.collaboratorColors.length];
+                  return Padding(
+                    key: ValueKey('presence-member-${member.userId}'),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            _MemberAvatar(
+                              member: member,
+                              color: color,
+                              ringColor: tokens.bgSurface,
+                              size: 32,
+                            ),
+                            Positioned(
+                              right: -1,
+                              bottom: -1,
+                              child: Container(
+                                key: ValueKey(
+                                  'presence-online-dot-${member.userId}',
+                                ),
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: tokens.success,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: tokens.bgSurface,
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                member.name,
+                                key: ValueKey('presence-name-${member.userId}'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (member.isTyping)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    '${member.name} 正在编辑草稿…',
+                                    key: ValueKey(
+                                      'presence-typing-${member.userId}',
+                                    ),
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: tokens.brand,
+                                    ),
+                                  ),
+                                ),
+                              if (member.cursorLabel != null &&
+                                  member.cursorLabel!.trim().isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    '光标位置：${member.cursorLabel!.trim()}',
+                                    key: ValueKey(
+                                      'presence-cursor-${member.userId}',
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: tokens.textTertiary,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PermissionSheet extends StatelessWidget {
+  const _PermissionSheet({required this.currentMode});
+
+  final String currentMode;
+
+  static const List<
+    ({String mode, String title, String description, IconData icon})
+  >
+  _options = [
+    (
+      mode: 'manual',
+      title: '始终询问',
+      description: '仅自动读取，其余操作逐一向你确认',
+      icon: Icons.back_hand_outlined,
+    ),
+    (
+      mode: 'yolo',
+      title: '必要时询问',
+      description: '自动完成常规修改和命令；高危操作、提问和计划仍会问你',
+      icon: Icons.shield_outlined,
+    ),
+    (
+      mode: 'auto',
+      title: '完全自动',
+      description: '所有操作和判断自动完成；只有计划模式下的计划仍会等你审阅',
+      icon: Icons.error_outline,
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final theme = Theme.of(context);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
+        child: Column(
+          key: const Key('permission-sheet'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: Text(
+                '权限',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            for (final option in _options)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: InkWell(
+                  key: ValueKey('permission-option-${option.mode}'),
+                  borderRadius: BorderRadius.circular(tokens.radiusLg),
+                  onTap: () => Navigator.of(context).pop(option.mode),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 64),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: option.mode == currentMode
+                          ? tokens.brandSoft
+                          : tokens.bgSurface,
+                      borderRadius: BorderRadius.circular(tokens.radiusLg),
+                      border: Border.all(
+                        color: option.mode == currentMode
+                            ? tokens.brand
+                            : tokens.borderSubtle,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          option.icon,
+                          size: 20,
+                          color: option.mode == 'auto'
+                              ? tokens.danger
+                              : option.mode == 'yolo'
+                              ? tokens.warning
+                              : tokens.textSecondary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                option.title,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                option.description,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: tokens.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (option.mode == currentMode)
+                          Icon(
+                            Icons.check,
+                            key: const Key('permission-selected-check'),
+                            size: 18,
+                            color: tokens.brand,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StopScopeSheet extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final theme = Theme.of(context);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+        child: Column(
+          key: const Key('stop-scope-sheet'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+              child: Text(
+                '停止',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            ListTile(
+              key: const Key('stop-option-active'),
+              leading: Icon(Icons.stop_circle_outlined, color: tokens.danger),
+              title: const Text('停止当前回复'),
+              subtitle: const Text('仅停止当前正在生成的回复，队列中的消息继续执行'),
+              onTap: () => Navigator.of(context).pop(StopScope.active),
+            ),
+            ListTile(
+              key: const Key('stop-option-all-pending'),
+              leading: Icon(Icons.delete_sweep_outlined, color: tokens.danger),
+              title: const Text('停止并撤回全部排队'),
+              subtitle: const Text('同时撤回队列中的待执行消息'),
+              onTap: () => Navigator.of(context).pop(StopScope.allPending),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
