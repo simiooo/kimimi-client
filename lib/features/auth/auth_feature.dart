@@ -1,0 +1,14 @@
+/// 认证 feature barrel：页面、模型、接口、会话管理与 Riverpod providers。
+library;
+
+export 'data/auth_api.dart';
+export 'data/auth_credential_store.dart';
+export 'data/auth_providers.dart';
+export 'data/auth_session_manager.dart';
+export 'domain/auth_error_messages.dart';
+export 'domain/auth_models.dart';
+export 'domain/invite_link.dart';
+export 'ui/auth_form_widgets.dart';
+export 'ui/bootstrap_admin_page.dart';
+export 'ui/invite_register_page.dart';
+export 'ui/login_page.dart';

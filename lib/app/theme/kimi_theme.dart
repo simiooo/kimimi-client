@@ -1,0 +1,303 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'kimi_tokens.dart';
+
+export 'kimi_tokens.dart';
+
+/// 中文友好的系统字体回退栈（不引入外网字体下载）。
+const List<String> kimiFontFallback = <String>[
+  'PingFang SC',
+  'Hiragino Sans GB',
+  'Microsoft YaHei UI',
+  'Microsoft YaHei',
+  'Noto Sans CJK SC',
+  'Source Han Sans SC',
+  'WenQuanYi Micro Hei',
+];
+
+/// 等宽字体回退栈（代码 / 指纹展示）。
+const List<String> kimiMonoFontFallback = <String>[
+  'SF Mono',
+  'Menlo',
+  'Cascadia Mono',
+  'Consolas',
+  'monospace',
+];
+
+/// 官方风格 Material 3 主题构建器。
+abstract final class KimiTheme {
+  static ThemeData light() => _build(KimiTokens.light(), Brightness.light);
+
+  static ThemeData dark() => _build(KimiTokens.dark(), Brightness.dark);
+
+  static ThemeData of(Brightness brightness) =>
+      brightness == Brightness.dark ? dark() : light();
+
+  static ThemeData _build(KimiTokens t, Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    final colorScheme =
+        (isDark ? const ColorScheme.dark() : const ColorScheme.light())
+            .copyWith(
+              primary: t.brand,
+              onPrimary: Colors.white,
+              secondary: t.brand,
+              onSecondary: Colors.white,
+              surface: t.bgCanvas,
+              onSurface: t.textPrimary,
+              surfaceContainer: t.bgSurface,
+              surfaceContainerHigh: t.bgElevated,
+              surfaceContainerLow: t.bgCanvas,
+              error: t.danger,
+              onError: Colors.white,
+              outline: t.borderStrong,
+              outlineVariant: t.borderSubtle,
+            );
+
+    final baseTextTheme =
+        TextTheme(
+          displaySmall: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
+            color: t.textPrimary,
+          ),
+          headlineSmall: TextStyle(
+            fontSize: t.fontXl + 2,
+            fontWeight: FontWeight.w600,
+            color: t.textPrimary,
+          ),
+          titleLarge: TextStyle(
+            fontSize: t.fontXl,
+            fontWeight: FontWeight.w600,
+            color: t.textPrimary,
+          ),
+          titleMedium: TextStyle(
+            fontSize: t.fontLg,
+            fontWeight: FontWeight.w600,
+            color: t.textPrimary,
+          ),
+          titleSmall: TextStyle(
+            fontSize: t.fontBase,
+            fontWeight: FontWeight.w600,
+            color: t.textPrimary,
+          ),
+          bodyLarge: TextStyle(
+            fontSize: t.fontLg,
+            color: t.textPrimary,
+            height: 1.45,
+          ),
+          bodyMedium: TextStyle(
+            fontSize: t.fontBase,
+            color: t.textPrimary,
+            height: 1.45,
+          ),
+          bodySmall: TextStyle(
+            fontSize: t.fontSm,
+            color: t.textSecondary,
+            height: 1.4,
+          ),
+          labelLarge: TextStyle(
+            fontSize: t.fontBase,
+            fontWeight: FontWeight.w600,
+            color: t.textPrimary,
+          ),
+          labelMedium: TextStyle(
+            fontSize: t.fontSm,
+            fontWeight: FontWeight.w500,
+            color: t.textSecondary,
+          ),
+          labelSmall: TextStyle(fontSize: t.fontXs, color: t.textTertiary),
+        ).apply(
+          fontFamilyFallback: kimiFontFallback,
+          bodyColor: t.textPrimary,
+          displayColor: t.textPrimary,
+        );
+
+    final pillShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(t.radiusPill),
+    );
+    const buttonMinSize = Size(64, 44);
+    final buttonPadding = EdgeInsets.symmetric(
+      horizontal: t.space5,
+      vertical: t.space3,
+    );
+    final buttonTextStyle = WidgetStatePropertyAll<TextStyle>(
+      TextStyle(
+        fontSize: t.fontBase,
+        fontWeight: FontWeight.w600,
+        fontFamilyFallback: kimiFontFallback,
+      ),
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: t.bgCanvas,
+      canvasColor: t.bgCanvas,
+      dividerColor: t.borderSubtle,
+      splashFactory: InkSparkle.splashFactory,
+      fontFamilyFallback: kimiFontFallback,
+      textTheme: baseTextTheme,
+      extensions: <ThemeExtension<dynamic>>[t],
+      appBarTheme: AppBarThemeData(
+        backgroundColor: t.bgCanvas,
+        foregroundColor: t.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          fontSize: t.fontLg,
+          fontWeight: FontWeight.w600,
+          color: t.textPrimary,
+          fontFamilyFallback: kimiFontFallback,
+        ),
+        shape: Border(bottom: BorderSide(color: t.borderSubtle, width: 1)),
+      ),
+      cardTheme: CardThemeData(
+        color: t.bgElevated,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.radiusLg),
+          side: BorderSide(color: t.borderSubtle, width: 1),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationThemeData(
+        filled: true,
+        fillColor: t.bgSurface,
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: t.space4,
+          vertical: t.space3 + 2,
+        ),
+        hintStyle: TextStyle(color: t.textTertiary, fontSize: t.fontBase),
+        labelStyle: TextStyle(color: t.textSecondary, fontSize: t.fontBase),
+        errorStyle: TextStyle(color: t.danger, fontSize: t.fontSm),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(t.radiusMd),
+          borderSide: BorderSide(color: t.borderSubtle),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(t.radiusMd),
+          borderSide: BorderSide(color: t.borderSubtle),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(t.radiusMd),
+          borderSide: BorderSide(color: t.brand, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(t.radiusMd),
+          borderSide: BorderSide(color: t.danger),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(t.radiusMd),
+          borderSide: BorderSide(color: t.danger, width: 1.5),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: t.brand,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: t.brand.withValues(alpha: 0.35),
+          disabledForegroundColor: t.textTertiary,
+          minimumSize: buttonMinSize,
+          padding: buttonPadding,
+          shape: pillShape,
+          textStyle: buttonTextStyle.value,
+          elevation: 0,
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: t.bgElevated,
+          foregroundColor: t.textPrimary,
+          disabledBackgroundColor: t.bgSurface,
+          disabledForegroundColor: t.textTertiary,
+          minimumSize: buttonMinSize,
+          padding: buttonPadding,
+          shape: pillShape,
+          elevation: 0,
+          side: BorderSide(color: t.borderSubtle),
+          textStyle: buttonTextStyle.value,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: t.textPrimary,
+          disabledForegroundColor: t.textTertiary,
+          minimumSize: buttonMinSize,
+          padding: buttonPadding,
+          shape: pillShape,
+          side: BorderSide(color: t.borderStrong),
+          textStyle: buttonTextStyle.value,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: t.brand,
+          disabledForegroundColor: t.textTertiary,
+          minimumSize: const Size(48, 40),
+          padding: EdgeInsets.symmetric(
+            horizontal: t.space3,
+            vertical: t.space2,
+          ),
+          shape: pillShape,
+          textStyle: buttonTextStyle.value,
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: t.textSecondary,
+          minimumSize: const Size(40, 40),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: t.bgElevated,
+        modalBackgroundColor: t.bgElevated,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        showDragHandle: true,
+        dragHandleColor: t.borderStrong,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: t.bgElevated,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        titleTextStyle: baseTextTheme.titleMedium,
+        contentTextStyle: baseTextTheme.bodyMedium,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(t.radiusXl),
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: t.borderSubtle,
+        thickness: 1,
+        space: 1,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: isDark ? t.bgElevated : const Color(0xFF2B2B2B),
+        contentTextStyle: TextStyle(
+          color: Colors.white,
+          fontSize: t.fontBase,
+          fontFamilyFallback: kimiFontFallback,
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: pillShape,
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: t.brand,
+        linearTrackColor: t.bgSurface,
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: t.brand,
+        selectionColor: t.brand.withValues(alpha: 0.25),
+        selectionHandleColor: t.brand,
+      ),
+    );
+  }
+}
