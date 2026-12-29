@@ -1,0 +1,25 @@
+# Flutter/Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock.overrides
+*.iml
+.idea/
+.vscode/
+.DS_Store
+coverage/
+**/doc/api/
+
+# Secrets & local config
+*.keystore
+*.jks
+key.properties
+.env
+.env.*
+
+# OS / temp
+*.log
+
+.nuto/partner

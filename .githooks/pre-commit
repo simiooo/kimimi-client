@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+
+bad_artifacts=$(printf '%s\n' "$staged" | grep -E '(\.dart_tool/|/build/|^build/|node_modules/)' || true)
+if [ -n "$bad_artifacts" ]; then
+  echo "pre-commit: build/cache artifacts must not be committed:" >&2
+  printf '%s\n' "$bad_artifacts" >&2
+  exit 1
+fi
+
+if command -v dart >/dev/null 2>&1; then
+  dartfiles=$(printf '%s\n' "$staged" | grep '\.dart$' | grep -v '\.g\.dart$' | grep -v '\.freezed\.dart$' || true)
+  if [ -n "$dartfiles" ]; then
+    unformatted=$(dart format --output=none --set-exit-if-changed $dartfiles 2>&1 || true)
+    if printf '%s' "$unformatted" | grep -q 'Changed '; then
+      echo "pre-commit: dart format required (run dart format on staged files):" >&2
+      printf '%s\n' "$unformatted" >&2
+      exit 1
+    fi
+  fi
+fi
+exit 0
