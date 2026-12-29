@@ -1,0 +1,163 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without leading v, e.g. 0.1.0-alpha.1"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark GitHub Release as pre-release"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+env:
+  PUB_HOSTED_URL: https://mirrors.tuna.tsinghua.edu.cn/dart-pub
+  FLUTTER_STORAGE_BASE_URL: https://mirrors.cloud.tencent.com/flutter
+  GOPROXY: https://goproxy.cn,direct
+  NPM_CONFIG_REGISTRY: https://registry.npmmirror.com
+
+jobs:
+  build-android-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Cache Flutter SDK cache directory
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/flutter/bin/cache
+          key: flutter-sdk-cache-3.50.4-linux-x64-v1
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Install Flutter 3.50.4 from China mirror
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "${{ runner.temp }}"
+          curl -fL --retry 3 -o flutter_3.50.4.tar.xz https://mirrors.cloud.tencent.com/flutter/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.4-stable.tar.xz
+          tar -xJf flutter_3.50.4.tar.xz
+          echo "${{ runner.temp }}/flutter/bin" >> "$GITHUB_PATH"
+          "$PWD/flutter/bin/flutter" config --no-analytics
+
+      - name: Precache and pub get
+        run: |
+          flutter precache --android
+          flutter pub get
+          (cd packages/kimi_protocol && dart pub get)
+
+      - name: Resolve version
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+            PRERELEASE=false
+          else
+            INPUT_VERSION="${{ inputs.version }}"
+            VERSION="${INPUT_VERSION#v}"
+            TAG="v${VERSION}"
+            PRERELEASE="${{ inputs.prerelease }}"
+          fi
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$' || {
+            echo "Invalid semver version: $VERSION" >&2; exit 1;
+          }
+          if [[ "$VERSION" == *-* ]]; then PRERELEASE=true; fi
+          {
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "prerelease=$PRERELEASE"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Verify code before packaging
+        run: |
+          cd packages/kimi_protocol && dart test && cd ../..
+          flutter analyze
+          flutter test
+
+      - name: Build Android release APKs (arm64 / armeabi-v7a / x86_64 / universal)
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          BUILD_NUMBER="${{ github.run_number }}"
+          flutter build apk --release --split-per-abi --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          flutter build apk --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          mkdir -p dist
+          out="build/app/outputs/flutter-apk"
+          cp "$out/app-arm64-v8a-release.apk" "dist/kimimi-client_${VERSION}_android-arm64-v8a.apk"
+          cp "$out/app-armeabi-v7a-release.apk" "dist/kimimi-client_${VERSION}_android-armeabi-v7a.apk"
+          cp "$out/app-x86_64-release.apk" "dist/kimimi-client_${VERSION}_android-x86_64.apk"
+          cp "$out/app-release.apk" "dist/kimimi-client_${VERSION}_android-universal.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          ls -lh dist/*.apk dist/SHA256SUMS.txt
+
+      - name: Write release notes
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          cat > dist/RELEASE_NOTES.md <<EOF
+          ## kimimi-client ${VERSION} (Android)
+
+          ### 下载与安装
+          - 现代安卓手机/平板（推荐）：kimimi-client_${VERSION}_android-arm64-v8a.apk
+          - 不确定 CPU 架构：kimimi-client_${VERSION}_android-universal.apk
+          - 老旧 32 位设备：armeabi-v7a；模拟器/桌面 x86 平板：x86_64
+
+          校验：下载 SHA256SUMS.txt 后执行 sha256sum -c SHA256SUMS.txt。
+
+          ### 说明
+          - 内部测试包使用 debug 签名直接签发，安装后可直接运行（非 Play 商店上架签名）。若设备已有同 applicationId 不同签名的安装，请先卸载旧版（注意本地未同步草稿）。
+          - 当前为早期阶段构建：包含已合入的协议模型与本地持久化层，完整会话协同 UI 仍在按里程碑合入。请勿用于正式生产会话。
+
+          ### 连接地址
+          应用内添加 Host 时填你的 kimimi-gateway 地址（局域网或 HTTPS 域名）或直连 kap-server 地址（直连模式请在可信网络使用）。
+          EOF
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kimimi-client-apks-${{ steps.meta.outputs.version }}
+          path: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(dist/*.apk dist/SHA256SUMS.txt)
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            args=(release create "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes-file dist/RELEASE_NOTES.md)
+            if [ "$PRERELEASE" = "true" ]; then args+=(--prerelease); fi
+            gh "${args[@]}"
+          fi
