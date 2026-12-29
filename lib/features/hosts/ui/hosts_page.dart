@@ -1,0 +1,662 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:kimi_client/app/theme/kimi_icons.dart';
+
+import '../../../app/theme/kimi_theme.dart';
+import '../domain/host_address_selector.dart';
+import '../domain/host_models.dart';
+import '../state/hosts_providers.dart';
+import 'add_or_edit_host_page.dart';
+
+/// 多主机管理列表页。
+///
+/// 展示名称、模式标签（网关 / 直连）、地址副行（永不含 token）、在线状态、
+/// `gateway_instance_id` 短指纹与当前激活高亮；支持下拉刷新重新探测、
+/// 添加入口与删除确认（默认保留本机未发送草稿）。
+class HostsPage extends ConsumerStatefulWidget {
+  const HostsPage({
+    super.key,
+    this.onAddHost,
+    this.onEditHost,
+    this.onHostSelected,
+    this.autoLoad = true,
+  });
+
+  /// 自定义「添加主机」跳转（如 go_router push）；为空时内部 Navigator 打开
+  /// [AddOrEditHostPage]。
+  final VoidCallback? onAddHost;
+
+  /// 自定义「编辑主机」跳转；为空时内部 Navigator 打开 [AddOrEditHostPage]。
+  final void Function(AppHostProfile host)? onEditHost;
+
+  /// 点击「连接」激活主机后的回调（上层可跳转会话页）。
+  final void Function(AppHostProfile host)? onHostSelected;
+
+  /// 是否在首次挂载时自动加载并探测（默认 true）。
+  final bool autoLoad;
+
+  @override
+  ConsumerState<HostsPage> createState() => _HostsPageState();
+}
+
+class _HostsPageState extends ConsumerState<HostsPage> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autoLoad) {
+      Future<void>.microtask(() {
+        if (!mounted) return;
+        ref.read(hostsNotifierProvider.notifier).refreshAll();
+      });
+    }
+  }
+
+  Future<void> _openAdd() async {
+    final callback = widget.onAddHost;
+    if (callback != null) {
+      callback();
+      return;
+    }
+    final saved = await Navigator.of(context).push<AppHostProfile>(
+      MaterialPageRoute<AppHostProfile>(
+        builder: (_) => const AddOrEditHostPage(),
+      ),
+    );
+    if (!mounted) return;
+    if (saved != null) {
+      await ref.read(hostsNotifierProvider.notifier).load();
+    }
+  }
+
+  Future<void> _openEdit(AppHostProfile host) async {
+    final callback = widget.onEditHost;
+    if (callback != null) {
+      callback(host);
+      return;
+    }
+    final saved = await Navigator.of(context).push<AppHostProfile>(
+      MaterialPageRoute<AppHostProfile>(
+        builder: (_) => AddOrEditHostPage(hostId: host.hostId),
+      ),
+    );
+    if (!mounted) return;
+    if (saved != null) {
+      await ref.read(hostsNotifierProvider.notifier).load();
+    }
+  }
+
+  Future<void> _confirmDelete(AppHostProfile host) async {
+    var purgeDrafts = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final tokens = KimiTokens.of(context);
+            return AlertDialog(
+              key: const ValueKey('delete-host-dialog'),
+              title: Text('删除主机「${host.name}」？'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '默认保留该主机在本机的未发送草稿。删除后可随时重新添加这台主机。',
+                    style: TextStyle(
+                      fontSize: tokens.fontSm,
+                      color: tokens.textSecondary,
+                      height: 1.5,
+                    ),
+                  ),
+                  SizedBox(height: tokens.space3),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(tokens.radiusMd),
+                    onTap: () =>
+                        setDialogState(() => purgeDrafts = !purgeDrafts),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: tokens.space1),
+                      child: Row(
+                        children: [
+                          Checkbox(
+                            key: const ValueKey('purge-drafts-checkbox'),
+                            value: purgeDrafts,
+                            activeColor: tokens.danger,
+                            onChanged: (value) => setDialogState(
+                              () => purgeDrafts = value ?? false,
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              '同时删除本机草稿',
+                              style: TextStyle(
+                                fontSize: tokens.fontSm,
+                                color: tokens.danger,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  key: const ValueKey('cancel-delete-host-button'),
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('取消'),
+                ),
+                FilledButton(
+                  key: const ValueKey('confirm-delete-host-button'),
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: tokens.danger,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text(purgeDrafts ? '删除主机与草稿' : '删除主机'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+    await ref
+        .read(hostsNotifierProvider.notifier)
+        .deleteHost(host.hostId, purgeDrafts: purgeDrafts);
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text(purgeDrafts ? '已删除主机与本机草稿' : '已删除主机，本机未发送草稿已保留')),
+    );
+  }
+
+  void _connect(AppHostProfile host) {
+    ref.read(hostsNotifierProvider.notifier).setActiveHost(host.hostId);
+    widget.onHostSelected?.call(host);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final state = ref.watch(hostsNotifierProvider);
+    final notifier = ref.read(hostsNotifierProvider.notifier);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('主机管理'),
+        actions: [
+          IconButton(
+            key: const ValueKey('hosts-refresh-button'),
+            tooltip: '刷新并重新探测',
+            onPressed: () => notifier.refreshAll(),
+            icon: const Icon(KimiIcons.refreshCw, size: 20),
+          ),
+          SizedBox(width: tokens.space1),
+        ],
+      ),
+      body: _buildBody(context, tokens, state),
+      bottomNavigationBar: state.hosts.isEmpty
+          ? null
+          : SafeArea(
+              top: false,
+              child: Container(
+                padding: EdgeInsets.fromLTRB(
+                  tokens.space4,
+                  tokens.space2,
+                  tokens.space4,
+                  tokens.space4,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.bgCanvas,
+                  border: Border(
+                    top: BorderSide(color: tokens.borderSubtle, width: 1),
+                  ),
+                ),
+                child: _AddHostButton(onPressed: _openAdd),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, KimiTokens tokens, HostsState state) {
+    if (state.loading && state.hosts.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return RefreshIndicator(
+      key: const ValueKey('hosts-refresh-indicator'),
+      color: tokens.brand,
+      backgroundColor: tokens.bgElevated,
+      onRefresh: () => ref.read(hostsNotifierProvider.notifier).refreshAll(),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final horizontalPadding = width >= 600 ? 24.0 : tokens.space4;
+          final maxContent = width >= 840 ? 960.0 : 640.0;
+          final contentWidth = width - horizontalPadding * 2;
+          final twoColumns = width >= 840 && contentWidth >= 720;
+          final cardWidth = twoColumns
+              ? ((maxContent - tokens.space4) / 2).clamp(300.0, 472.0)
+              : null;
+
+          if (state.hosts.isEmpty) {
+            return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height * 0.62,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 380),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalPadding,
+                      ),
+                      child: _EmptyState(
+                        errorMessage: state.errorMessage,
+                        onAdd: _openAdd,
+                        tokens: tokens,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          final cards = <Widget>[
+            for (final host in state.hosts)
+              SizedBox(
+                width: cardWidth,
+                child: _HostCard(
+                  host: host,
+                  runtime: state.runtimeFor(host.hostId),
+                  active: state.activeHostId == host.hostId,
+                  onConnect: () => _connect(host),
+                  onEdit: () => _openEdit(host),
+                  onDelete: () => _confirmDelete(host),
+                ),
+              ),
+          ];
+
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              horizontalPadding,
+              tokens.space4,
+              horizontalPadding,
+              tokens.space6,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxContent),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (state.errorMessage != null) ...[
+                      _ErrorBanner(message: state.errorMessage!),
+                      SizedBox(height: tokens.space3),
+                    ],
+                    Wrap(
+                      spacing: tokens.space4,
+                      runSpacing: tokens.space3,
+                      children: cards,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AddHostButton extends StatelessWidget {
+  const _AddHostButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        key: const ValueKey('add-host-button'),
+        onPressed: onPressed,
+        icon: const Icon(KimiIcons.plus, size: 18),
+        label: const Text('添加主机'),
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({
+    required this.errorMessage,
+    required this.onAdd,
+    required this.tokens,
+  });
+
+  final String? errorMessage;
+  final VoidCallback onAdd;
+  final KimiTokens tokens;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const ValueKey('hosts-empty-state'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            color: tokens.brandSoft,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(KimiIcons.server, size: 34, color: tokens.brand),
+        ),
+        SizedBox(height: tokens.space4),
+        Text(
+          '还没有添加主机',
+          style: TextStyle(
+            fontSize: tokens.fontLg,
+            fontWeight: FontWeight.w600,
+            color: tokens.textPrimary,
+          ),
+        ),
+        SizedBox(height: tokens.space2),
+        Text(
+          '添加一台运行 Kimi 的电脑，随时随地远程协同。\n可粘贴配对链接、扫码或手动输入地址。',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: tokens.fontSm,
+            color: tokens.textSecondary,
+            height: 1.5,
+          ),
+        ),
+        if (errorMessage != null) ...[
+          SizedBox(height: tokens.space3),
+          Text(
+            errorMessage!,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: tokens.danger, fontSize: tokens.fontSm),
+          ),
+        ],
+        SizedBox(height: tokens.space5),
+        _AddHostButton(onPressed: onAdd),
+      ],
+    );
+  }
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    return Container(
+      padding: EdgeInsets.all(tokens.space3),
+      decoration: BoxDecoration(
+        color: tokens.danger.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
+        border: Border.all(color: tokens.danger.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          Icon(KimiIcons.alertCircle, size: 16, color: tokens.danger),
+          SizedBox(width: tokens.space2),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(color: tokens.danger, fontSize: tokens.fontSm),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HostCard extends StatelessWidget {
+  const _HostCard({
+    required this.host,
+    required this.runtime,
+    required this.active,
+    required this.onConnect,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final AppHostProfile host;
+  final HostRuntimeState runtime;
+  final bool active;
+  final VoidCallback onConnect;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final isOnline = runtime.online;
+    final dotColor = runtime.probing
+        ? tokens.brand
+        : (isOnline == true
+              ? tokens.success
+              : (isOnline == false
+                    ? tokens.textTertiary
+                    : tokens.borderStrong));
+
+    return Container(
+      key: ValueKey('host-card-${host.hostId}'),
+      padding: EdgeInsets.all(tokens.space4),
+      decoration: BoxDecoration(
+        color: tokens.bgElevated,
+        borderRadius: BorderRadius.circular(tokens.radiusLg),
+        border: Border.all(
+          color: active ? tokens.brand : tokens.borderSubtle,
+          width: active ? 1.5 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 16,
+                height: 16,
+                child: Center(
+                  child: runtime.probing
+                      ? SizedBox(
+                          key: ValueKey('host-probing-${host.hostId}'),
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: tokens.brand,
+                          ),
+                        )
+                      : Container(
+                          key: ValueKey('host-online-dot-${host.hostId}'),
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: dotColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                ),
+              ),
+              SizedBox(width: tokens.space2),
+              Expanded(
+                child: Text(
+                  host.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: tokens.fontLg,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+              ),
+              SizedBox(width: tokens.space2),
+              _Tag(
+                key: ValueKey('host-mode-tag-${host.hostId}'),
+                label: host.mode.label,
+                color: host.mode == HostMode.gateway
+                    ? tokens.brand
+                    : tokens.thinking,
+                background: host.mode == HostMode.gateway
+                    ? tokens.brandSoft
+                    : tokens.thinking.withValues(alpha: 0.12),
+              ),
+              if (active) ...[
+                SizedBox(width: tokens.space1),
+                _Tag(
+                  key: ValueKey('host-active-tag-${host.hostId}'),
+                  label: '当前',
+                  color: tokens.brand,
+                  background: tokens.brandSoft,
+                ),
+              ],
+            ],
+          ),
+          SizedBox(height: tokens.space2),
+          Row(
+            children: [
+              Icon(KimiIcons.globe, size: 14, color: tokens.textTertiary),
+              SizedBox(width: tokens.space1 + 2),
+              Expanded(
+                child: Text(
+                  host.preferredBaseUrl ?? '未配置服务器地址',
+                  key: ValueKey('host-address-${host.hostId}'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: tokens.fontSm,
+                    color: tokens.textSecondary,
+                    fontFamilyFallback: kimiMonoFontFallback,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (host.instanceFingerprint != null) ...[
+            SizedBox(height: tokens.space1),
+            Text(
+              '网关实例 ${host.instanceFingerprint}',
+              key: ValueKey('host-fingerprint-${host.hostId}'),
+              style: TextStyle(
+                fontSize: tokens.fontXs,
+                color: tokens.textTertiary,
+                fontFamilyFallback: kimiMonoFontFallback,
+              ),
+            ),
+          ],
+          SizedBox(height: tokens.space2),
+          Row(
+            children: [
+              if (runtime.online == true && runtime.latencyMs != null)
+                Text(
+                  '${runtime.latencyMs}ms'
+                  '${runtime.addressKind == HostAddressKind.lan
+                      ? ' · 局域网'
+                      : runtime.addressKind == HostAddressKind.public
+                      ? ' · 公网'
+                      : ''}',
+                  style: TextStyle(
+                    fontSize: tokens.fontXs,
+                    color: tokens.success,
+                  ),
+                )
+              else if (runtime.online == false)
+                Expanded(
+                  child: Text(
+                    runtime.errorMessage ?? '离线',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: tokens.fontXs,
+                      color: runtime.mismatch
+                          ? tokens.danger
+                          : tokens.textTertiary,
+                    ),
+                  ),
+                )
+              else
+                const Spacer(),
+              SizedBox(width: tokens.space2),
+              IconButton(
+                key: ValueKey('edit-host-${host.hostId}'),
+                tooltip: '编辑主机',
+                onPressed: onEdit,
+                icon: const Icon(KimiIcons.pencil, size: 18),
+              ),
+              IconButton(
+                key: ValueKey('delete-host-${host.hostId}'),
+                tooltip: '删除主机',
+                onPressed: onDelete,
+                icon: Icon(KimiIcons.trash2, size: 18, color: tokens.danger),
+              ),
+              SizedBox(width: tokens.space1),
+              OutlinedButton(
+                key: ValueKey('connect-host-${host.hostId}'),
+                onPressed: onConnect,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(72, 40),
+                  padding: EdgeInsets.symmetric(horizontal: tokens.space4),
+                  foregroundColor: active ? tokens.brand : tokens.textPrimary,
+                  side: BorderSide(
+                    color: active ? tokens.brand : tokens.borderStrong,
+                  ),
+                ),
+                child: Text(active ? '已连接' : '连接'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag({
+    super.key,
+    required this.label,
+    required this.color,
+    required this.background,
+  });
+
+  final String label;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: tokens.space2, vertical: 2),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(tokens.radiusPill),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: tokens.fontXs,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
