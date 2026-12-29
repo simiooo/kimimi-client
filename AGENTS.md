@@ -1,6 +1,6 @@
 # kimi-client 项目协作铁律（Flutter 手机 / 平板协同客户端）
 
-本仓库是 Kimi CLI 远程客户端 Flutter 应用（手机 + 平板），GitHub 远端为 `https://github.com/simiooo/kimi-client`（本地主目录 `/home/simooo/kimimi/client`）。Gateway 是独立仓库 `kimi-gateway`（本地 `/home/simooo/kimimi/gateway`），两仓各自独立 git 历史，不混用分支。
+本仓库是 Kimi CLI 远程客户端 Flutter 应用（手机 + 平板），GitHub 远端为 `https://github.com/simiooo/kimimi-client`（本地主目录 `/home/simooo/kimimi/client`）。Gateway 是独立仓库 `kimi-gateway`（本地 `/home/simooo/kimimi/gateway`），两仓各自独立 git 历史，不混用分支。
 
 ## 设计与契约单一事实来源
 - 总体方案：本仓 `docs/PLAN.md`（v1.5 快照，主母本在 `/home/simooo/kimimi/docs/PLAN.md`），重点阅读 §4、§5、§6、§7、§9、§15、§17、§20、§21、§22.15 与 **§22.17（StrictMode/CRDT 实测铁律）**。
