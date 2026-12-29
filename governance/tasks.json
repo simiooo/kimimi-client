@@ -61,6 +61,28 @@
       "status": "verified",
       "commit": "67bb552",
       "mergeStatus": "merged to main"
+    },
+    {
+      "id": "FL-T1",
+      "title": "KimiTokens official theme + multi-Host management + auth login/bootstrap/invite UI",
+      "branch": "feat/hosts-auth-ui",
+      "worktree": "/mnt/game/kimi-wt/client/hosts-auth-ui",
+      "owner": "fl-hosts-auth",
+      "model": "StepFun/deepseek-v4.1-flash",
+      "status": "in_progress",
+      "dependsOn": []
+    },
+    {
+      "id": "FL-PJ1",
+      "title": "Projects list/multi-folder/ACL/join UI and Sessions list with activity icons and Options sheet",
+      "branch": "feat/projects-sessions-ui",
+      "worktree": "/mnt/game/kimi-wt/client/projects-sessions-ui",
+      "owner": "fl-projects-ui",
+      "model": "StepFun/deepseek-v4.1-flash",
+      "status": "in_progress",
+      "dependsOn": [
+        "FL-T1"
+      ]
     }
   ]
 }
