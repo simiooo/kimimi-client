@@ -69,8 +69,9 @@
       "worktree": "/mnt/game/kimi-wt/client/hosts-auth-ui",
       "owner": "fl-hosts-auth",
       "model": "StepFun/deepseek-v4.1-flash",
-      "status": "in_progress",
-      "dependsOn": []
+      "status": "verified",
+      "dependsOn": [],
+      "mergeCommitStatus": "merged to main"
     },
     {
       "id": "FL-PJ1",
@@ -79,10 +80,11 @@
       "worktree": "/mnt/game/kimi-wt/client/projects-sessions-ui",
       "owner": "fl-projects-ui",
       "model": "StepFun/deepseek-v4.1-flash",
-      "status": "in_progress",
+      "status": "verified",
       "dependsOn": [
         "FL-T1"
-      ]
+      ],
+      "mergeCommitStatus": "merged to main"
     }
   ]
 }
