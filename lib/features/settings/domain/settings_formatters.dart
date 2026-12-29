@@ -33,8 +33,7 @@ String processStateLabel(String? state) {
     case 'failed':
       return '已熔断';
     default:
-      if (state == null || state.isEmpty) return '未知';
-      return state;
+      return '未知';
   }
 }
 
@@ -45,18 +44,39 @@ String processModeLabel(String? mode) {
     case 'external':
       return '外部托管';
     default:
-      return (mode == null || mode.isEmpty) ? '--' : mode;
+      return (mode == null || mode.isEmpty) ? '--' : '未知';
   }
 }
 
 String probeStateLabel(String? state) {
   switch (state) {
     case 'passing':
-      return 'passing';
+      return '通过';
     case 'failing':
-      return 'failing';
+      return '异常';
     default:
-      return 'unknown';
+      return '未知';
+  }
+}
+
+String jobStateLabel(String? state) {
+  switch (state) {
+    case 'available':
+      return '可执行';
+    case 'running':
+      return '运行中';
+    case 'retryable':
+      return '可重试';
+    case 'scheduled':
+      return '已安排';
+    case 'failed':
+      return '失败';
+    case 'discarded':
+      return '已丢弃';
+    case 'completed':
+      return '已完成';
+    default:
+      return (state == null || state.isEmpty) ? '--' : '未知';
   }
 }
 

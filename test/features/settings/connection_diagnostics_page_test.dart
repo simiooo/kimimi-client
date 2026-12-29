@@ -33,7 +33,7 @@ void main() {
 
     expect(find.text('已连接'), findsOneWidget);
     expect(find.text('http://192.168.31.47:18800'), findsOneWidget);
-    expect(find.text('实例 inst-1'), findsOneWidget);
+    expect(find.text('设备标识 inst-1'), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('rtt-value'))).data,
       '120 ms',
@@ -92,7 +92,7 @@ void main() {
 
     expect(find.text('重连中（第 3 次）'), findsOneWidget);
     expect(find.byKey(const ValueKey('weak-network-banner')), findsOneWidget);
-    expect(find.text('当前网络较弱或上游繁忙，已自动切换低频同步与保守超时策略'), findsOneWidget);
+    expect(find.text('网络较弱或电脑端响应较慢，已自动改用更省流量的同步方式'), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('rtt-value'))).data,
       '250 ms',
@@ -208,7 +208,7 @@ void main() {
     expect(refreshCalls, 1);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('probe-result-text'))).data,
-      '连接测试完成',
+      '刷新完成',
     );
 
     await scrollToAndTap(

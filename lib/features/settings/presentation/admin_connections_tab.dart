@@ -136,8 +136,8 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
                       onChanged: (value) {
                         setDialogState(() => revokeTokens = value ?? false);
                       },
-                      title: const Text('同时吊销该用户的登录 Token'),
-                      subtitle: const Text('revoke_refresh_tokens'),
+                      title: const Text('同时注销该用户的全部登录'),
+                      subtitle: const Text('该用户需要重新登录'),
                     ),
                   ],
                 ),
@@ -179,7 +179,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
         _expanded.remove(connId);
         _disconnectingId = null;
       });
-      _showSnack(revokeTokens ? '已断开连接并吊销登录 Token' : '已断开连接');
+      _showSnack(revokeTokens ? '已断开连接并注销该用户登录' : '已断开连接');
     } catch (error) {
       if (!mounted) return;
       setState(() => _disconnectingId = null);
@@ -372,7 +372,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
                 ),
               ),
               Text(
-                'RTT ${formatRtt(rtt)}',
+                '延迟 ${formatRtt(rtt)}',
                 style: TextStyle(
                   fontSize: tokens.fontSm,
                   color: tokens.textSecondary,

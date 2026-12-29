@@ -101,7 +101,7 @@ void main() {
       );
       await tester.pumpWidget(_wrapPicker(dataSource, initialPath: '/etc'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('该目录不在允许访问范围内'), findsOneWidget);
+      expect(find.textContaining('该文件夹不在可访问范围内'), findsOneWidget);
       expect(find.byKey(const Key('picker-retry-button')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('picker-retry-button')));

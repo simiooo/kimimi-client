@@ -268,7 +268,7 @@ class _AdminEventsQueuesTabState extends State<AdminEventsQueuesTab> {
 
   Widget _buildQueuesCard(KimiTokens tokens) {
     return AdminSectionCard(
-      title: 'River 队列与失败任务',
+      title: '任务队列与失败记录',
       icon: Icons.queue_outlined,
       trailing: IconButton(
         key: const ValueKey('queues-refresh-button'),
@@ -472,27 +472,27 @@ class _QueueRow extends StatelessWidget {
             runSpacing: 6,
             children: [
               _CountChip(
-                label: 'available',
+                label: '可用',
                 value: asJsonInt(queue['available']),
                 tokens: tokens,
               ),
               _CountChip(
-                label: 'running',
+                label: '运行中',
                 value: asJsonInt(queue['running']),
                 tokens: tokens,
               ),
               _CountChip(
-                label: 'retryable',
+                label: '可重试',
                 value: asJsonInt(queue['retryable']),
                 tokens: tokens,
               ),
               _CountChip(
-                label: 'scheduled',
+                label: '已安排',
                 value: asJsonInt(queue['scheduled']),
                 tokens: tokens,
               ),
               _CountChip(
-                label: 'failed',
+                label: '失败',
                 value: asJsonInt(queue['failed']),
                 tokens: tokens,
                 danger: (asJsonInt(queue['failed']) ?? 0) > 0,
@@ -598,7 +598,7 @@ class _FailedJobCard extends StatelessWidget {
                     ),
                     SizedBox(height: tokens.space1),
                     Text(
-                      'Job #$jobKey · 队列 $queue · 状态 $state · '
+                      '任务 #$jobKey · 队列 $queue · 状态 ${jobStateLabel(state)} · '
                       '重试 ${attempt ?? '--'}/${maxAttempts ?? '--'}',
                       style: TextStyle(
                         fontSize: tokens.fontXs,

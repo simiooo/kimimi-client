@@ -97,7 +97,7 @@ void main() {
     expect(find.text('管理员'), findsOneWidget);
     expect(find.text('Mac mini'), findsOneWidget);
     expect(find.text('http://192.168.31.47:18800'), findsOneWidget);
-    expect(find.text('Gateway 1.4.0'), findsOneWidget);
+    expect(find.text('版本 1.4.0'), findsOneWidget);
     expect(
       tester
           .widget<Text>(find.byKey(const ValueKey('settings-connection-phase')))
@@ -109,7 +109,7 @@ void main() {
     expect(themeChanges, <ThemeMode>[ThemeMode.light]);
     await scrollToAndTap(tester, find.text('深色'));
     expect(themeChanges.last, ThemeMode.dark);
-    await scrollToAndTap(tester, find.text('跟随系统'));
+    await scrollToAndTap(tester, find.text('系统'));
     expect(themeChanges.last, ThemeMode.system);
     expect(themeChanges, <ThemeMode>[
       ThemeMode.light,
@@ -187,7 +187,7 @@ void main() {
         find.byKey(const ValueKey('connection-diagnostics-tile')),
       );
       await pumpFrames(tester, frames: 25);
-      expect(find.text('连接诊断'), findsOneWidget);
+      expect(find.text('连接状态'), findsOneWidget);
       expect(
         tester
             .widget<Text>(find.byKey(const ValueKey('connection-phase-label')))

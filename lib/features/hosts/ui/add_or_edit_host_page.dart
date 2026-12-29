@@ -10,9 +10,10 @@ import '../domain/host_address_selector.dart';
 import '../domain/host_import_parser.dart';
 import '../domain/host_models.dart';
 import '../state/hosts_providers.dart';
+import 'host_copy.dart';
 import 'host_qr_scanner_page.dart';
 
-/// 新增 / 编辑主机全屏页面。
+/// 新增 / 编辑电脑全屏页面。
 ///
 /// [hostId] 为 null 表示新增；传入已有 `hostId` 表示编辑（保留原 host_id 与
 /// 凭据关联）。`onSaved` 为空时保存成功后尝试 pop 返回新档案。
@@ -43,7 +44,7 @@ class AddOrEditHostPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(hostId == null ? '添加主机' : '编辑主机')),
+      appBar: AppBar(title: Text(hostId == null ? '添加电脑' : '编辑电脑')),
       body: SafeArea(
         child: _HostForm(
           hostId: hostId,
@@ -59,7 +60,7 @@ class AddOrEditHostPage extends StatelessWidget {
   }
 }
 
-/// 底部弹层形态的添加主机表单。
+/// 底部弹层形态的添加电脑表单。
 class AddHostSheet extends StatelessWidget {
   const AddHostSheet({
     super.key,
@@ -98,7 +99,7 @@ class AddHostSheet extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: tokens.space4),
                   child: Text(
-                    '添加主机',
+                    '添加电脑',
                     style: TextStyle(
                       fontSize: tokens.fontLg,
                       fontWeight: FontWeight.w600,
@@ -126,7 +127,7 @@ class AddHostSheet extends StatelessWidget {
   }
 }
 
-/// 打开添加主机 BottomSheet；返回保存成功的主机档案（取消返回 null）。
+/// 打开添加电脑 BottomSheet；返回保存成功的主机档案（取消返回 null）。
 Future<AppHostProfile?> showAddHostSheet(
   BuildContext context, {
   String? initialImportText,
@@ -182,6 +183,8 @@ class _HostFormState extends ConsumerState<_HostForm> {
   bool _testing = false;
   bool _scanning = false;
   bool _loadingExisting = false;
+  bool _moreExpanded = false;
+  bool _importExpanded = false;
   AppHostProfile? _existing;
   String? _errorMessage;
   String? _importNotice;
@@ -229,13 +232,17 @@ class _HostFormState extends ConsumerState<_HostForm> {
           _mode = existing.mode;
           _lanController.text = existing.lanBaseUrl ?? '';
           _publicController.text = existing.publicBaseUrl ?? '';
+          if ((existing.publicBaseUrl ?? '').trim().isNotEmpty ||
+              existing.mode == HostMode.direct) {
+            _moreExpanded = true;
+          }
         }
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _loadingExisting = false;
-        _errorMessage = '加载主机信息失败，请稍后重试';
+        _errorMessage = '加载设备信息失败，请稍后重试';
       });
     }
   }
@@ -243,6 +250,16 @@ class _HostFormState extends ConsumerState<_HostForm> {
   Future<String?> _readClipboardDefault() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     return data?.text;
+  }
+
+  String _humanizeImportText(String raw) {
+    return raw
+        .replaceAll('主机地址', '连接地址')
+        .replaceAll('主机', '电脑')
+        .replaceAll('url', '地址')
+        .replaceAll('URL', '地址')
+        .replaceAll('令牌', '密钥')
+        .replaceAll('网关', '电脑');
   }
 
   void _applyImportText(String raw) {
@@ -260,7 +277,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
         } else {
           setState(() {
             _errorMessage = null;
-            _importNotice = '已识别邀请链接（邀请码：$code），请使用「邀请码注册」';
+            _importNotice = '已识别邀请链接（邀请码：$code）';
           });
         }
         return;
@@ -275,6 +292,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
         if (token != null && token.isNotEmpty) {
           _tokenController.text = token;
           _mode = HostMode.direct;
+          _moreExpanded = true;
         }
         final name = result.name;
         if (name != null &&
@@ -282,13 +300,11 @@ class _HostFormState extends ConsumerState<_HostForm> {
             _nameController.text.trim().isEmpty) {
           _nameController.text = name;
         }
-        _importNotice = token != null
-            ? '已导入地址与访问令牌（令牌已隐藏）'
-            : '已导入地址：${result.displayText}';
+        _importNotice = '已填入连接信息';
       });
     } on FormatException catch (error) {
       setState(() {
-        _errorMessage = error.message;
+        _errorMessage = _humanizeImportText(error.message);
         _importNotice = null;
       });
     }
@@ -297,7 +313,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
   void _parseImportField() {
     final raw = _importController.text;
     if (raw.trim().isEmpty) {
-      setState(() => _errorMessage = '请先粘贴链接或配对字符串');
+      setState(() => _errorMessage = '请先粘贴连接文本');
       return;
     }
     _applyImportText(raw);
@@ -313,7 +329,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
     }
     if (!mounted) return;
     if (text == null || text.trim().isEmpty) {
-      setState(() => _errorMessage = '剪贴板中没有可导入的文本');
+      setState(() => _errorMessage = '剪贴板里没有可导入的内容');
       return;
     }
     _importController.text = text;
@@ -336,7 +352,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
       if (raw == null || raw.trim().isEmpty) {
         setState(() {
           _errorMessage = null;
-          _importNotice = '未能扫码或未获得相机权限，已切换为手动粘贴 / 输入';
+          _importNotice = '未能扫码，已切换为手动输入';
         });
         return;
       }
@@ -345,7 +361,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _importNotice = '无法打开相机，请改用「从粘贴链接导入」或手动输入';
+        _importNotice = '无法打开相机，请改用「粘贴导入」或手动输入';
       });
     } finally {
       _scanning = false;
@@ -365,8 +381,8 @@ class _HostFormState extends ConsumerState<_HostForm> {
     try {
       final result = await _service.testConnection(
         mode: _mode,
-        lanBaseUrl: _lanController.text,
-        publicBaseUrl: _publicController.text,
+        lanBaseUrl: normalizeHostAddressInput(_lanController.text),
+        publicBaseUrl: normalizeHostAddressInput(_publicController.text),
         bearerToken: _mode == HostMode.direct ? _tokenController.text : null,
       );
       if (!mounted) return;
@@ -379,7 +395,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
       setState(() => _errorMessage = error.message);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _errorMessage = '测试连接失败，请检查网络与地址');
+      setState(() => _errorMessage = '检查连接失败，请检查网络与地址');
     } finally {
       _testing = false;
       if (mounted) {
@@ -402,14 +418,14 @@ class _HostFormState extends ConsumerState<_HostForm> {
       });
     }
     try {
-      final lanText = _lanController.text.trim();
-      final pubText = _publicController.text.trim();
+      final lanText = normalizeHostAddressInput(_lanController.text);
+      final pubText = normalizeHostAddressInput(_publicController.text);
       if (lanText.isEmpty && pubText.isEmpty) {
-        throw const FormatException('请至少填写一个服务器地址');
+        throw const FormatException('请填写连接地址');
       }
       final tokenText = _tokenController.text.trim();
       if (_mode == HostMode.direct && tokenText.isEmpty && _existing == null) {
-        throw const FormatException('请输入直连访问令牌');
+        throw const FormatException('请输入连接密钥');
       }
 
       final AppHostProfile saved;
@@ -439,7 +455,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
             );
       }
       if (!mounted) return;
-      // 保存成功后清掉内存输入框中的明文令牌。
+      // 保存成功后清掉内存输入框中的明文密钥。
       _tokenController.clear();
       final callback = widget.onSaved;
       if (callback != null) {
@@ -469,6 +485,22 @@ class _HostFormState extends ConsumerState<_HostForm> {
     }
   }
 
+  String _probeDisplayText(HostConnectionTestResult result) {
+    if (result.ok) {
+      final latency = result.latencyMs ?? result.preferredProbe?.latencyMs ?? 0;
+      return '连接正常 · 延迟 $latency ms';
+    }
+    return friendlyHostError(result.message, fallback: '无法连接，请检查地址与网络');
+  }
+
+  void _setMode(HostMode mode) {
+    if (_mode == mode) return;
+    setState(() {
+      _mode = mode;
+      if (mode == HostMode.direct) _moreExpanded = true;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
@@ -494,49 +526,15 @@ class _HostFormState extends ConsumerState<_HostForm> {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _label(tokens, '快速导入'),
-                        SizedBox(height: tokens.space2),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                key: const ValueKey('host-import-text-field'),
-                                controller: _importController,
-                                minLines: 1,
-                                maxLines: 2,
-                                decoration: const InputDecoration(
-                                  hintText: '粘贴配对链接或 kimiapp://invite 链接',
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: tokens.space2),
-                            OutlinedButton(
-                              key: const ValueKey('host-parse-import-button'),
-                              onPressed: _parseImportField,
-                              child: const Text('解析'),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: tokens.space2),
-                        Wrap(
-                          spacing: tokens.space2,
-                          runSpacing: tokens.space2,
-                          children: [
-                            OutlinedButton.icon(
-                              key: const ValueKey(
-                                'host-import-clipboard-button',
-                              ),
-                              onPressed: _importFromClipboard,
-                              icon: const Icon(KimiIcons.clipboard, size: 18),
-                              label: const Text('从粘贴链接导入'),
-                            ),
-                            OutlinedButton.icon(
-                              key: const ValueKey('host-scan-qr-button'),
-                              onPressed: _scanQr,
-                              icon: const Icon(KimiIcons.scanLine, size: 18),
-                              label: const Text('扫码添加'),
-                            ),
-                          ],
+                        _QuickImportRow(
+                          scanning: _scanning,
+                          onScan: _scanQr,
+                          onPaste: _importFromClipboard,
+                          onTextImport: () => setState(() {
+                            final next = !(_moreExpanded && _importExpanded);
+                            _moreExpanded = next;
+                            _importExpanded = next;
+                          }),
                         ),
                         if (_importNotice != null) ...[
                           SizedBox(height: tokens.space2),
@@ -550,35 +548,22 @@ class _HostFormState extends ConsumerState<_HostForm> {
                           ),
                         ],
                         SizedBox(height: tokens.space4),
-                        _label(tokens, '主机名称（可选）'),
+                        _label(tokens, '设备名称（可选）'),
                         SizedBox(height: tokens.space2),
                         TextField(
                           key: const ValueKey('host-name-field'),
                           controller: _nameController,
                           textInputAction: TextInputAction.next,
                           decoration: const InputDecoration(
-                            hintText: '例如：家里电脑、公司工作站',
+                            hintText: '例如：我的电脑',
                           ),
                         ),
                         SizedBox(height: tokens.space4),
-                        _label(tokens, '接入模式'),
+                        _label(tokens, '连接方式'),
                         SizedBox(height: tokens.space2),
-                        _ModeSelector(
-                          mode: _mode,
-                          onChanged: (mode) => setState(() => _mode = mode),
-                        ),
-                        SizedBox(height: tokens.space2),
-                        Text(
-                          _mode == HostMode.gateway
-                              ? '通过协同网关连接，支持多用户与跨设备草稿同步'
-                              : '直连 kimi web（kap-server），仅本机保存草稿且无多人协同',
-                          style: TextStyle(
-                            color: tokens.textTertiary,
-                            fontSize: tokens.fontXs,
-                          ),
-                        ),
+                        _ModeSelector(mode: _mode, onChanged: _setMode),
                         SizedBox(height: tokens.space4),
-                        _label(tokens, '局域网地址'),
+                        _label(tokens, '连接地址'),
                         SizedBox(height: tokens.space2),
                         TextField(
                           key: const ValueKey('host-lan-url-field'),
@@ -586,56 +571,130 @@ class _HostFormState extends ConsumerState<_HostForm> {
                           keyboardType: TextInputType.url,
                           autocorrect: false,
                           decoration: const InputDecoration(
-                            hintText: 'http://192.168.31.47:18800',
+                            hintText: '例如 192.168.1.8:18800',
                           ),
                         ),
-                        SizedBox(height: tokens.space4),
-                        _label(tokens, '公网地址（可选）'),
-                        SizedBox(height: tokens.space2),
-                        TextField(
-                          key: const ValueKey('host-public-url-field'),
-                          controller: _publicController,
-                          keyboardType: TextInputType.url,
-                          autocorrect: false,
-                          decoration: const InputDecoration(
-                            hintText: 'https://home.example.com',
-                          ),
+                        SizedBox(height: tokens.space3),
+                        _MoreOptionsToggle(
+                          expanded: _moreExpanded,
+                          onTap: () =>
+                              setState(() => _moreExpanded = !_moreExpanded),
                         ),
-                        if (_mode == HostMode.direct) ...[
-                          SizedBox(height: tokens.space4),
-                          _label(tokens, '直连访问令牌'),
-                          SizedBox(height: tokens.space2),
-                          TextField(
-                            key: const ValueKey('host-token-field'),
-                            controller: _tokenController,
-                            obscureText: _obscureToken,
-                            autocorrect: false,
-                            enableSuggestions: false,
-                            decoration: InputDecoration(
-                              hintText: _existing != null
-                                  ? '已保存访问令牌，留空表示保留原令牌'
-                                  : '粘贴 http://host:58627/#token=... 中的令牌',
-                              suffixIcon: IconButton(
-                                key: const ValueKey(
-                                  'host-token-visibility-toggle',
-                                ),
-                                tooltip: _obscureToken ? '显示令牌' : '隐藏令牌',
-                                onPressed: () => setState(
-                                  () => _obscureToken = !_obscureToken,
-                                ),
-                                icon: Icon(
-                                  _obscureToken
-                                      ? KimiIcons.eye
-                                      : KimiIcons.eyeOff,
-                                  size: 18,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: _moreExpanded
+                              ? Padding(
+                                  padding: EdgeInsets.only(top: tokens.space3),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      AnimatedSize(
+                                        duration: const Duration(
+                                          milliseconds: 180,
+                                        ),
+                                        curve: Curves.easeOutCubic,
+                                        alignment: Alignment.topCenter,
+                                        child: _importExpanded
+                                            ? Padding(
+                                                padding: EdgeInsets.only(
+                                                  bottom: tokens.space3,
+                                                ),
+                                                child: Row(
+                                                  children: [
+                                                    Expanded(
+                                                      child: TextField(
+                                                        key: const ValueKey(
+                                                          'host-import-text-field',
+                                                        ),
+                                                        controller:
+                                                            _importController,
+                                                        minLines: 1,
+                                                        maxLines: 2,
+                                                        decoration:
+                                                            const InputDecoration(
+                                                              hintText:
+                                                                  '粘贴链接或配对文本',
+                                                            ),
+                                                      ),
+                                                    ),
+                                                    SizedBox(
+                                                      width: tokens.space2,
+                                                    ),
+                                                    OutlinedButton(
+                                                      key: const ValueKey(
+                                                        'host-parse-import-button',
+                                                      ),
+                                                      onPressed:
+                                                          _parseImportField,
+                                                      child: const Text('解析'),
+                                                    ),
+                                                  ],
+                                                ),
+                                              )
+                                            : const SizedBox.shrink(),
+                                      ),
+                                      _label(tokens, '其他网络地址（可选）'),
+                                      SizedBox(height: tokens.space2),
+                                      TextField(
+                                        key: const ValueKey(
+                                          'host-public-url-field',
+                                        ),
+                                        controller: _publicController,
+                                        keyboardType: TextInputType.url,
+                                        autocorrect: false,
+                                        decoration: const InputDecoration(
+                                          hintText: '例如 home.example.com',
+                                        ),
+                                      ),
+                                      if (_mode == HostMode.direct) ...[
+                                        SizedBox(height: tokens.space4),
+                                        _label(tokens, '连接密钥（可选）'),
+                                        SizedBox(height: tokens.space2),
+                                        TextField(
+                                          key: const ValueKey(
+                                            'host-token-field',
+                                          ),
+                                          controller: _tokenController,
+                                          obscureText: _obscureToken,
+                                          autocorrect: false,
+                                          enableSuggestions: false,
+                                          decoration: InputDecoration(
+                                            hintText: _existing != null
+                                                ? '已保存密钥，留空表示保留'
+                                                : '粘贴或填写连接密钥',
+                                            suffixIcon: IconButton(
+                                              key: const ValueKey(
+                                                'host-token-visibility-toggle',
+                                              ),
+                                              tooltip: _obscureToken
+                                                  ? '显示密钥'
+                                                  : '隐藏密钥',
+                                              onPressed: () => setState(
+                                                () => _obscureToken =
+                                                    !_obscureToken,
+                                              ),
+                                              icon: Icon(
+                                                _obscureToken
+                                                    ? KimiIcons.eye
+                                                    : KimiIcons.eyeOff,
+                                                size: 18,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
                         SizedBox(height: tokens.space4),
                         if (_probeResult != null) ...[
-                          Container(
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
                             padding: EdgeInsets.all(tokens.space3),
                             decoration: BoxDecoration(
                               color: _probeResult!.ok
@@ -652,19 +711,20 @@ class _HostFormState extends ConsumerState<_HostForm> {
                             ),
                             child: Row(
                               children: [
-                                Icon(
-                                  _probeResult!.ok
-                                      ? KimiIcons.checkCircle
-                                      : KimiIcons.alertCircle,
-                                  size: 18,
-                                  color: _probeResult!.ok
-                                      ? tokens.success
-                                      : tokens.danger,
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: _probeResult!.ok
+                                        ? tokens.success
+                                        : tokens.danger,
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
                                 SizedBox(width: tokens.space2),
                                 Expanded(
                                   child: Text(
-                                    _probeResult!.message ?? '',
+                                    _probeDisplayText(_probeResult!),
                                     key: const ValueKey(
                                       'host-probe-result-text',
                                     ),
@@ -683,7 +743,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
                         ],
                         if (_errorMessage != null) ...[
                           Text(
-                            _errorMessage!,
+                            friendlyHostError(_errorMessage!),
                             key: const ValueKey('host-form-error-text'),
                             style: TextStyle(
                               color: tokens.danger,
@@ -717,7 +777,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
                                         color: tokens.textSecondary,
                                       ),
                                     SizedBox(width: tokens.space2),
-                                    const Text('测试连接'),
+                                    Text(_testing ? '检查中…' : '检查连接'),
                                   ],
                                 ),
                               ),
@@ -751,35 +811,24 @@ class _HostFormState extends ConsumerState<_HostForm> {
                           ],
                         ),
                         SizedBox(height: tokens.space4),
-                        Container(
-                          padding: EdgeInsets.all(tokens.space3),
-                          decoration: BoxDecoration(
-                            color: tokens.bgSurface,
-                            borderRadius: BorderRadius.circular(
-                              tokens.radiusMd,
+                        Row(
+                          children: [
+                            Icon(
+                              KimiIcons.shieldCheck,
+                              size: 15,
+                              color: tokens.textTertiary,
                             ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                KimiIcons.shieldCheck,
-                                size: 16,
-                                color: tokens.textTertiary,
-                              ),
-                              SizedBox(width: tokens.space2),
-                              Expanded(
-                                child: Text(
-                                  '凭据只保存在系统安全存储中；同时填写两个地址时会校验它们指向同一网关实例。',
-                                  style: TextStyle(
-                                    color: tokens.textTertiary,
-                                    fontSize: tokens.fontXs,
-                                    height: 1.4,
-                                  ),
+                            SizedBox(width: tokens.space2),
+                            Expanded(
+                              child: Text(
+                                '连接密钥只保存在系统安全存储中',
+                                style: TextStyle(
+                                  color: tokens.textTertiary,
+                                  fontSize: tokens.fontXs,
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -797,6 +846,147 @@ class _HostFormState extends ConsumerState<_HostForm> {
         fontSize: tokens.fontSm,
         fontWeight: FontWeight.w600,
         color: tokens.textSecondary,
+      ),
+    );
+  }
+}
+
+class _QuickImportRow extends StatelessWidget {
+  const _QuickImportRow({
+    required this.scanning,
+    required this.onScan,
+    required this.onPaste,
+    required this.onTextImport,
+  });
+
+  final bool scanning;
+  final VoidCallback onScan;
+  final VoidCallback onPaste;
+  final VoidCallback onTextImport;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    return Wrap(
+      spacing: tokens.space2,
+      runSpacing: tokens.space2,
+      children: [
+        _ImportPill(
+          key: const ValueKey('host-scan-qr-button'),
+          icon: KimiIcons.scanLine,
+          label: '扫码',
+          onTap: scanning ? null : onScan,
+        ),
+        _ImportPill(
+          key: const ValueKey('host-import-clipboard-button'),
+          icon: KimiIcons.clipboard,
+          label: '粘贴导入',
+          onTap: onPaste,
+        ),
+        _ImportPill(
+          key: const ValueKey('host-import-text-toggle'),
+          icon: Icons.keyboard_alt_outlined,
+          label: '文本导入',
+          onTap: onTextImport,
+        ),
+      ],
+    );
+  }
+}
+
+class _ImportPill extends StatelessWidget {
+  const _ImportPill({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    return Material(
+      color: tokens.bgSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(tokens.radiusPill),
+        side: BorderSide(color: tokens.borderSubtle),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: tokens.space3,
+            vertical: tokens.space2,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: tokens.brand),
+              SizedBox(width: tokens.space1 + 2),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: tokens.fontSm,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MoreOptionsToggle extends StatelessWidget {
+  const _MoreOptionsToggle({required this.expanded, required this.onTap});
+
+  final bool expanded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const ValueKey('host-more-options-toggle'),
+        borderRadius: BorderRadius.circular(tokens.radiusMd),
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: tokens.space1),
+          child: Row(
+            children: [
+              Icon(Icons.tune_rounded, size: 16, color: tokens.textSecondary),
+              SizedBox(width: tokens.space2),
+              Expanded(
+                child: Text(
+                  '更多选项',
+                  style: TextStyle(
+                    fontSize: tokens.fontSm,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ),
+              AnimatedRotation(
+                turns: expanded ? 0.5 : 0,
+                duration: const Duration(milliseconds: 180),
+                child: Icon(
+                  Icons.expand_more_rounded,
+                  size: 20,
+                  color: tokens.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -823,8 +1013,9 @@ class _ModeSelector extends StatelessWidget {
             child: SizedBox(
               key: const ValueKey('host-mode-gateway'),
               child: _ModeChip(
-                label: '网关协同',
-                icon: KimiIcons.globe,
+                label: hostModeLabelZh(HostMode.gateway),
+                hint: hostModeHintZh(HostMode.gateway),
+                icon: Icons.hub_outlined,
                 selected: mode == HostMode.gateway,
                 onTap: () => onChanged(HostMode.gateway),
               ),
@@ -835,8 +1026,9 @@ class _ModeSelector extends StatelessWidget {
             child: SizedBox(
               key: const ValueKey('host-mode-direct'),
               child: _ModeChip(
-                label: '直连 CLI',
-                icon: KimiIcons.server,
+                label: hostModeLabelZh(HostMode.direct),
+                hint: hostModeHintZh(HostMode.direct),
+                icon: Icons.bolt_outlined,
                 selected: mode == HostMode.direct,
                 onTap: () => onChanged(HostMode.direct),
               ),
@@ -851,12 +1043,14 @@ class _ModeSelector extends StatelessWidget {
 class _ModeChip extends StatelessWidget {
   const _ModeChip({
     required this.label,
+    required this.hint,
     required this.icon,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
+  final String hint;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
@@ -865,35 +1059,52 @@ class _ModeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     return Material(
-      color: selected ? tokens.bgElevated : Colors.transparent,
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(tokens.radiusMd),
       child: InkWell(
         borderRadius: BorderRadius.circular(tokens.radiusMd),
         onTap: onTap,
-        child: Container(
-          height: 40,
-          alignment: Alignment.center,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: EdgeInsets.symmetric(vertical: tokens.space2),
           decoration: BoxDecoration(
+            color: selected ? tokens.bgElevated : Colors.transparent,
             borderRadius: BorderRadius.circular(tokens.radiusMd),
             border: Border.all(
               color: selected ? tokens.brand : Colors.transparent,
             ),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                icon,
-                size: 16,
-                color: selected ? tokens.brand : tokens.textSecondary,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 16,
+                    color: selected ? tokens.brand : tokens.textSecondary,
+                  ),
+                  SizedBox(width: tokens.space1 + 2),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: tokens.fontSm,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: selected ? tokens.brand : tokens.textSecondary,
+                    ),
+                  ),
+                ],
               ),
-              SizedBox(width: tokens.space1 + 2),
+              SizedBox(height: 2),
               Text(
-                label,
+                hint,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: tokens.fontSm,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected ? tokens.brand : tokens.textSecondary,
+                  fontSize: tokens.fontXs,
+                  color: selected ? tokens.brand : tokens.textTertiary,
                 ),
               ),
             ],

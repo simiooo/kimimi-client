@@ -76,13 +76,20 @@ void main() {
   testWidgets('renders form fields with gateway mode default', (tester) async {
     await tester.pumpWidget(wrap(AddOrEditHostPage(service: service)));
     await tester.pump();
-    expect(find.text('添加主机'), findsWidgets);
+    expect(find.text('添加电脑'), findsWidgets);
     expect(find.byKey(const ValueKey('host-name-field')), findsOneWidget);
     expect(find.byKey(const ValueKey('host-lan-url-field')), findsOneWidget);
-    expect(find.byKey(const ValueKey('host-public-url-field')), findsOneWidget);
+    expect(find.byKey(const ValueKey('host-public-url-field')), findsNothing);
     expect(find.byKey(const ValueKey('host-token-field')), findsNothing);
     expect(find.byKey(const ValueKey('save-host-button')), findsOneWidget);
     expect(find.byKey(const ValueKey('host-test-button')), findsOneWidget);
+    expect(find.text('检查连接'), findsOneWidget);
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('host-more-options-toggle')),
+    );
+    await tester.pump(const Duration(milliseconds: 240));
+    expect(find.byKey(const ValueKey('host-public-url-field')), findsOneWidget);
   });
 
   testWidgets(
@@ -91,7 +98,7 @@ void main() {
       await tester.pumpWidget(wrap(AddOrEditHostPage(service: service)));
       await tester.pump();
       await tapVisible(tester, find.byKey(const ValueKey('host-mode-direct')));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 260));
       expect(find.byKey(const ValueKey('host-token-field')), findsOneWidget);
       expect(
         editableOf(tester, const ValueKey('host-token-field')).obscureText,
@@ -101,7 +108,7 @@ void main() {
         tester,
         find.byKey(const ValueKey('host-token-visibility-toggle')),
       );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
       expect(
         editableOf(tester, const ValueKey('host-token-field')).obscureText,
         isFalse,
@@ -150,6 +157,11 @@ void main() {
   testWidgets('import field parses JSON QR content tolerantly', (tester) async {
     await tester.pumpWidget(wrap(AddOrEditHostPage(service: service)));
     await tester.pump();
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('host-import-text-toggle')),
+    );
+    await tester.pump(const Duration(milliseconds: 240));
     await tester.enterText(
       find.byKey(const ValueKey('host-import-text-field')),
       '{"url":"http://192.168.5.5:18800","token":"tok-json","name":"办公室主机"}',
@@ -187,6 +199,11 @@ void main() {
       ),
     );
     await tester.pump();
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('host-import-text-toggle')),
+    );
+    await tester.pump(const Duration(milliseconds: 240));
     await tester.enterText(
       find.byKey(const ValueKey('host-import-text-field')),
       'kimiapp://invite?url=http%3A%2F%2F192.168.31.47%3A18800&code=INV-001',
@@ -265,8 +282,8 @@ void main() {
     final resultText = tester.widget<Text>(
       find.byKey(const ValueKey('host-probe-result-text')),
     );
-    expect(resultText.data, contains('连接成功'));
-    expect(resultText.data, contains('18ms'));
+    expect(resultText.data, contains('连接正常'));
+    expect(resultText.data, contains('18 ms'));
   });
 
   testWidgets('test connection shows specific unreachable error', (
@@ -303,18 +320,23 @@ void main() {
       find.byKey(const ValueKey('host-lan-url-field')),
       'http://192.168.31.47:18800',
     );
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('host-more-options-toggle')),
+    );
+    await tester.pump(const Duration(milliseconds: 240));
     await tester.enterText(
       find.byKey(const ValueKey('host-public-url-field')),
       'https://office.example.com',
     );
     await tapVisible(tester, find.byKey(const ValueKey('host-test-button')));
     await settle(tester);
-    expect(find.textContaining('两个地址指向不同的网关实例'), findsWidgets);
+    expect(find.textContaining('这两个地址属于不同的电脑'), findsWidgets);
 
     await tapVisible(tester, find.byKey(const ValueKey('save-host-button')));
     await settle(tester);
     expect(find.byKey(const ValueKey('host-form-error-text')), findsOneWidget);
-    expect(find.textContaining('两个地址指向不同的网关实例'), findsWidgets);
+    expect(find.textContaining('这两个地址属于不同的电脑'), findsWidgets);
     expect(await repo.listHosts(), isEmpty);
   });
 
@@ -370,7 +392,7 @@ void main() {
     );
     await tapVisible(tester, find.byKey(const ValueKey('save-host-button')));
     await settle(tester);
-    expect(find.text('请输入直连访问令牌'), findsOneWidget);
+    expect(find.text('请输入连接密钥'), findsOneWidget);
     expect(await repo.listHosts(), isEmpty);
   });
 
@@ -430,7 +452,7 @@ void main() {
       ),
     );
     await settle(tester);
-    expect(find.text('编辑主机'), findsOneWidget);
+    expect(find.text('编辑电脑'), findsOneWidget);
     final nameField = editableOf(tester, const ValueKey('host-name-field'));
     expect(nameField.controller.text, '旧主机名');
     expect(
@@ -469,6 +491,86 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('填写表单与检查连接不落库，只有点保存才写入一次', (tester) async {
+    await tester.pumpWidget(wrap(AddOrEditHostPage(service: service)));
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('host-name-field')),
+      '书房电脑',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('host-lan-url-field')),
+      '192.168.31.47:18800',
+    );
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('host-more-options-toggle')),
+    );
+    await tester.pump(const Duration(milliseconds: 240));
+    expect(find.byKey(const ValueKey('host-public-url-field')), findsOneWidget);
+    await tapVisible(tester, find.byKey(const ValueKey('host-test-button')));
+    await settle(tester);
+    expect(probe.callCount, 1);
+    expect(repo.upsertCalls, 0);
+    expect(await repo.listHosts(), isEmpty);
+
+    await tapVisible(tester, find.byKey(const ValueKey('save-host-button')));
+    await settle(tester);
+    expect(repo.upsertCalls, 1);
+    final saved = await repo.listHosts();
+    expect(saved, hasLength(1));
+    expect(saved.single.lanBaseUrl, 'http://192.168.31.47:18800');
+  });
+
+  testWidgets('更多选项折叠后再次展开，已填密钥内容保留', (tester) async {
+    await tester.pumpWidget(wrap(AddOrEditHostPage(service: service)));
+    await tester.pump();
+    await tapVisible(tester, find.byKey(const ValueKey('host-mode-direct')));
+    await tester.pump(const Duration(milliseconds: 260));
+    expect(find.byKey(const ValueKey('host-token-field')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('host-token-field')),
+      'KEEP-ME-KEY',
+    );
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('host-more-options-toggle')),
+    );
+    await tester.pump(const Duration(milliseconds: 260));
+    expect(find.byKey(const ValueKey('host-token-field')), findsNothing);
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('host-more-options-toggle')),
+    );
+    await tester.pump(const Duration(milliseconds: 260));
+    expect(find.byKey(const ValueKey('host-token-field')), findsOneWidget);
+    final editable = editableOf(tester, const ValueKey('host-token-field'));
+    expect(editable.controller.text, 'KEEP-ME-KEY');
+    expect(editable.obscureText, isTrue);
+  });
+
+  testWidgets('手机 390x844 与平板 1400x1000 添加页展开更多选项无 overflow', (tester) async {
+    for (final size in const [Size(390, 844), Size(1400, 1000)]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      await tester.pumpWidget(wrap(AddOrEditHostPage(service: service)));
+      await tester.pump();
+      await tapVisible(tester, find.byKey(const ValueKey('host-mode-direct')));
+      await tester.pump(const Duration(milliseconds: 260));
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('host-import-text-toggle')),
+      );
+      await tester.pump(const Duration(milliseconds: 260));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    }
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
 
   testWidgets('dispose while save pending completes without exception', (
     tester,

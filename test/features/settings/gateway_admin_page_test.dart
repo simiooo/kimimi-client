@@ -61,7 +61,7 @@ void main() {
       final fake = FakeAdminGatewayApi();
       await pumpAdminPage(tester, fake);
 
-      expect(find.text('Gateway 版本'), findsOneWidget);
+      expect(find.text('服务版本'), findsOneWidget);
       expect(find.text('v1.4.0'), findsOneWidget);
       expect(find.text(formatDurationSec(3661)), findsOneWidget);
       expect(find.text('在线连接数'), findsOneWidget);
@@ -70,9 +70,9 @@ void main() {
       expect(find.text('12.5 MB'), findsOneWidget);
       expect(find.text('状态：运行中'), findsOneWidget);
       expect(find.text('模式：托管模式'), findsOneWidget);
-      expect(find.text('Startup passing'), findsOneWidget);
-      expect(find.text('Liveness passing'), findsOneWidget);
-      expect(find.text('Readiness failing'), findsOneWidget);
+      expect(find.text('启动检查 通过'), findsOneWidget);
+      expect(find.text('存活检查 通过'), findsOneWidget);
+      expect(find.text('就绪检查 异常'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await disposeTree(tester);
     });
@@ -482,7 +482,7 @@ void main() {
           find.byKey(const ValueKey('connection-card-c1')),
           findsOneWidget,
         );
-        expect(find.text('已断开连接并吊销登录 Token'), findsOneWidget);
+        expect(find.text('已断开连接并注销该用户登录'), findsOneWidget);
         await disposeTree(tester);
       },
     );
@@ -561,11 +561,11 @@ void main() {
       expect(find.text('会话重同步'), findsOneWidget);
       expect(find.text('12:00:00'), findsOneWidget);
       expect(find.text('default'), findsOneWidget);
-      expect(find.text('available 1'), findsOneWidget);
-      expect(find.text('running 2'), findsOneWidget);
-      expect(find.text('retryable 3'), findsOneWidget);
-      expect(find.text('scheduled 4'), findsOneWidget);
-      expect(find.text('failed 1'), findsOneWidget);
+      expect(find.text('可用 1'), findsOneWidget);
+      expect(find.text('运行中 2'), findsOneWidget);
+      expect(find.text('可重试 3'), findsOneWidget);
+      expect(find.text('已安排 4'), findsOneWidget);
+      expect(find.text('失败 1'), findsOneWidget);
       expect(find.text('prompt.deliver'), findsOneWidget);
       expect(find.textContaining('重试 3/5'), findsOneWidget);
       expect(find.text('错误：timeout'), findsOneWidget);
@@ -676,7 +676,7 @@ void main() {
         );
         await pumpFrames(tester);
         expect(liveCalls, <bool>[true]);
-        expect(find.text('实时诊断流已开启（每秒/每周期上报网关指标）'), findsOneWidget);
+        expect(find.text('实时诊断已开启（持续上报运行指标）'), findsOneWidget);
         await scrollToAndTap(
           tester,
           find.byKey(const ValueKey('live-diag-switch')),

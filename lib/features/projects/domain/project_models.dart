@@ -54,6 +54,25 @@ String normalizeDirPath(String raw) {
   return value;
 }
 
+/// 成员角色中文短标签（界面只显示中文，wire 值保持原样）。
+String roleLabelZh(String role) {
+  switch (role.trim().toLowerCase()) {
+    case 'owner':
+      return '所有者';
+    case 'editor':
+      return '可编辑';
+    case 'viewer':
+      return '只读';
+    case 'admin':
+      return '管理员';
+    case 'none':
+      return '未加入';
+    default:
+      final trimmed = role.trim();
+      return trimmed.isEmpty ? '成员' : trimmed;
+  }
+}
+
 /// 取目录 basename，用于项目未命名时的展示回退。
 String directoryBasename(String raw) {
   final normalized = normalizeDirPath(raw);

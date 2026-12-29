@@ -101,7 +101,7 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
 
     final entries = <AdminStatEntry>[
       AdminStatEntry(
-        label: 'Gateway 版本',
+        label: '服务版本',
         value: (version == null || version.isEmpty) ? '--' : version,
       ),
       AdminStatEntry(label: '运行时长', value: formatDurationSec(uptimeSec)),
@@ -131,7 +131,7 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AdminSectionCard(
-            title: 'Gateway 指标',
+            title: '运行指标',
             icon: Icons.dashboard_outlined,
             child: AdminStatsGrid(entries: entries),
           ),
@@ -184,7 +184,7 @@ class _ProcessHealthCard extends StatelessWidget {
                     : pid.toString(),
               ),
               if (wsConnected is bool)
-                _InfoPair(label: '上游 WS', value: wsConnected ? '已连接' : '未连接'),
+                _InfoPair(label: '电脑端连接', value: wsConnected ? '已连接' : '未连接'),
             ],
           ),
           SizedBox(height: tokens.space3),
@@ -192,9 +192,9 @@ class _ProcessHealthCard extends StatelessWidget {
             spacing: tokens.space2,
             runSpacing: tokens.space2,
             children: [
-              AdminProbeBadge(name: 'Startup', state: startup),
-              AdminProbeBadge(name: 'Liveness', state: liveness),
-              AdminProbeBadge(name: 'Readiness', state: readiness),
+              AdminProbeBadge(name: '启动检查', state: startup),
+              AdminProbeBadge(name: '存活检查', state: liveness),
+              AdminProbeBadge(name: '就绪检查', state: readiness),
             ],
           ),
         ],

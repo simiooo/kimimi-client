@@ -79,14 +79,14 @@ class _GatewayAdminPageState extends State<GatewayAdminPage>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('网关管理与诊断'),
+        title: const Text('连接与设备维护'),
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           tabs: const [
             Tab(key: ValueKey('admin-tab-overview'), text: '概览'),
-            Tab(key: ValueKey('admin-tab-process'), text: '进程'),
+            Tab(key: ValueKey('admin-tab-process'), text: '运行进程'),
             Tab(key: ValueKey('admin-tab-connections'), text: '连接'),
             Tab(key: ValueKey('admin-tab-events'), text: '事件与队列'),
             Tab(key: ValueKey('admin-tab-diagnostics'), text: '诊断工具'),

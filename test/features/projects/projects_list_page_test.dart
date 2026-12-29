@@ -82,8 +82,8 @@ void main() {
       expect(find.byKey(const Key('projects-skeleton')), findsNothing);
       expect(find.text('Alpha'), findsOneWidget);
       expect(find.text('/home/u/alpha'), findsOneWidget);
-      expect(find.text('+2 附加目录'), findsOneWidget);
-      expect(find.text('editor'), findsOneWidget);
+      expect(find.text('+2 个文件夹'), findsOneWidget);
+      expect(find.text('可编辑'), findsOneWidget);
       expect(find.text('5 个会话'), findsOneWidget);
     });
 
@@ -138,7 +138,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('还没有项目，点击右上角新建'), findsOneWidget);
+      expect(find.text('还没有项目'), findsOneWidget);
       expect(find.byKey(const Key('projects-empty')), findsOneWidget);
       await tester.tap(find.byKey(const Key('empty-create-project-button')));
       await tester.pump();
@@ -272,7 +272,7 @@ void main() {
         find.byKey(const ValueKey('project-action-archive')),
         findsOneWidget,
       );
-      expect(find.text('成员管理'), findsOneWidget);
+      expect(find.text('成员'), findsOneWidget);
       expect(find.text('加入申请'), findsOneWidget);
     });
 
@@ -307,7 +307,7 @@ void main() {
         _wrapProjects(dataSource: dataSource, isAdmin: true),
       );
       await tester.pumpAndSettle();
-      expect(find.text('owner'), findsNothing);
+      expect(find.text('所有者'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('project-menu-ws1')));
       await tester.pumpAndSettle();
       expect(
@@ -317,7 +317,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('project-action-claim')));
       await tester.pumpAndSettle();
       expect(dataSource.claimCalls.single.workspaceId, 'ws1');
-      expect(find.text('owner'), findsOneWidget);
+      expect(find.text('所有者'), findsOneWidget);
     });
 
     testWidgets('普通成员（isAdmin=false）不显示认领项目入口', (tester) async {

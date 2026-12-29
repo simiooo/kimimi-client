@@ -246,7 +246,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
       case _ProjectMenuAction.edit:
         return '编辑';
       case _ProjectMenuAction.members:
-        return project.isOwnerOrAdmin ? '成员管理' : '查看成员';
+        return project.isOwnerOrAdmin ? '成员' : '查看成员';
       case _ProjectMenuAction.joinRequests:
         return '加入申请';
       case _ProjectMenuAction.archive:
@@ -268,10 +268,20 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
       appBar: AppBar(
         title: const Text('项目'),
         actions: [
-          TextButton(
+          TextButton.icon(
             key: const Key('toggle-archived-button'),
             onPressed: () => notifier.toggleShowArchived(),
-            child: Text(state.showArchived ? '隐藏已归档' : '显示已归档'),
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            icon: Icon(
+              state.showArchived
+                  ? KimiLucideIcons.archiveRestore
+                  : KimiLucideIcons.archive,
+              size: 16,
+            ),
+            label: Text(state.showArchived ? '隐藏已归档' : '已归档'),
           ),
           IconButton(
             key: const Key('create-project-button'),
@@ -290,7 +300,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
               controller: _searchController,
               onChanged: notifier.setSearchQuery,
               decoration: InputDecoration(
-                hintText: '搜索项目名称或路径',
+                hintText: '搜索项目名称或文件夹',
                 prefixIcon: const Icon(KimiLucideIcons.search, size: 18),
                 isDense: true,
                 border: OutlineInputBorder(
@@ -399,16 +409,32 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
         ),
       );
     }
+    final scheme = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                KimiLucideIcons.folder,
+                size: 30,
+                color: scheme.primary,
+              ),
+            ),
+            const SizedBox(height: 16),
             Text(
-              '还没有项目，点击右上角新建',
+              '还没有项目',
               key: const Key('projects-empty'),
-              style: Theme.of(context).textTheme.bodyLarge,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
@@ -426,122 +452,176 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
   Widget _buildProjectCard(ProjectItem project) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: ValueKey('project-card-${project.workspaceId}'),
-        onTap: () => widget.onOpenProject(project),
-        onLongPress: () => _showProjectMenu(project),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Icon(KimiLucideIcons.folder, size: 20, color: scheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      project.displayName,
-                      key: ValueKey('project-name-${project.workspaceId}'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+    return _PressableCard(
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        ),
+        elevation: 0,
+        child: InkWell(
+          key: ValueKey('project-card-${project.workspaceId}'),
+          onTap: () => widget.onOpenProject(project),
+          onLongPress: () => _showProjectMenu(project),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      KimiLucideIcons.folder,
+                      size: 20,
+                      color: scheme.primary,
                     ),
-                  ),
-                  if (project.hasDraft)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4),
-                      child: Tooltip(
-                        message: '项目有草稿',
-                        child: Icon(
-                          KimiLucideIcons.edit3,
-                          key: ValueKey('project-draft-${project.workspaceId}'),
-                          size: 16,
-                          color: _kOrange,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        project.displayName,
+                        key: ValueKey('project-name-${project.workspaceId}'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
-                  IconButton(
-                    key: ValueKey('project-menu-${project.workspaceId}'),
-                    tooltip: '项目菜单',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(KimiLucideIcons.moreHorizontal, size: 20),
-                    onPressed: () => _showProjectMenu(project),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text(
-                  project.root,
-                  key: ValueKey('project-root-${project.workspaceId}'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                    if (project.hasDraft)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: Tooltip(
+                          message: '项目有草稿',
+                          child: Icon(
+                            KimiLucideIcons.edit3,
+                            key: ValueKey(
+                              'project-draft-${project.workspaceId}',
+                            ),
+                            size: 16,
+                            color: _kOrange,
+                          ),
+                        ),
+                      ),
+                    IconButton(
+                      key: ValueKey('project-menu-${project.workspaceId}'),
+                      tooltip: '项目菜单',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(
+                        KimiLucideIcons.moreHorizontal,
+                        size: 20,
+                      ),
+                      onPressed: () => _showProjectMenu(project),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Text(
+                    project.root,
+                    key: ValueKey('project-root-${project.workspaceId}'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (project.archived)
-                    _TagChip(
-                      key: ValueKey('project-archived-${project.workspaceId}'),
-                      label: '已归档',
-                    ),
-                  if (project.additionalDirs.isNotEmpty)
-                    _TagChip(
-                      key: ValueKey(
-                        'project-additional-${project.workspaceId}',
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (project.archived)
+                      _TagChip(
+                        key: ValueKey(
+                          'project-archived-${project.workspaceId}',
+                        ),
+                        label: '已归档',
                       ),
-                      label: '+${project.additionalDirs.length} 附加目录',
-                    ),
-                  if (project.myRole.isNotEmpty && project.myRole != 'none')
-                    _TagChip(
-                      key: ValueKey('project-role-${project.workspaceId}'),
-                      label: project.myRole,
-                    ),
-                  if (project.pendingInteractionCount > 0)
-                    _ActivityCountChip(
-                      key: ValueKey('project-approval-${project.workspaceId}'),
-                      icon: KimiLucideIcons.shieldAlert,
-                      color: _kAmber,
-                      count: project.pendingInteractionCount,
-                    ),
-                  if (project.busySessionCount > 0)
-                    _ActivityCountChip(
-                      key: ValueKey('project-running-${project.workspaceId}'),
-                      icon: KimiLucideIcons.activitySquare,
-                      color: scheme.primary,
-                      count: project.busySessionCount,
-                    ),
-                  if (project.sessionCount > 0 &&
-                      project.pendingInteractionCount == 0 &&
-                      project.busySessionCount == 0)
-                    Text(
-                      '${project.sessionCount} 个会话',
-                      key: ValueKey(
-                        'project-session-count-${project.workspaceId}',
+                    if (project.additionalDirs.isNotEmpty)
+                      _TagChip(
+                        key: ValueKey(
+                          'project-additional-${project.workspaceId}',
+                        ),
+                        label: '+${project.additionalDirs.length} 个文件夹',
                       ),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                    if (project.myRole.isNotEmpty && project.myRole != 'none')
+                      _TagChip(
+                        key: ValueKey('project-role-${project.workspaceId}'),
+                        label: roleLabelZh(project.myRole),
                       ),
-                    ),
-                ],
-              ),
-            ],
+                    if (project.pendingInteractionCount > 0)
+                      _ActivityCountChip(
+                        key: ValueKey(
+                          'project-approval-${project.workspaceId}',
+                        ),
+                        icon: KimiLucideIcons.shieldAlert,
+                        color: _kAmber,
+                        count: project.pendingInteractionCount,
+                      ),
+                    if (project.busySessionCount > 0)
+                      _ActivityCountChip(
+                        key: ValueKey('project-running-${project.workspaceId}'),
+                        icon: KimiLucideIcons.activitySquare,
+                        color: scheme.primary,
+                        count: project.busySessionCount,
+                      ),
+                    if (project.sessionCount > 0 &&
+                        project.pendingInteractionCount == 0 &&
+                        project.busySessionCount == 0)
+                      Text(
+                        '${project.sessionCount} 个会话',
+                        key: ValueKey(
+                          'project-session-count-${project.workspaceId}',
+                        ),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PressableCard extends StatefulWidget {
+  const _PressableCard({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_PressableCard> createState() => _PressableCardState();
+}
+
+class _PressableCardState extends State<_PressableCard> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTapDown: (_) => _setPressed(true),
+      onTapUp: (_) => _setPressed(false),
+      onTapCancel: () => _setPressed(false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.985 : 1,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: widget.child,
       ),
     );
   }
