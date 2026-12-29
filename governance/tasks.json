@@ -34,6 +34,18 @@
       "worktree": "/mnt/game/kimi-wt/client/core-api",
       "owner": "fl-api",
       "model": "StepFun/deepseek-v4.1-flash",
+      "status": "verified",
+      "dependsOn": [],
+      "commit": "fabfe1c",
+      "mergeStatus": "merged to main"
+    },
+    {
+      "id": "CL-S1",
+      "title": "SessionCommandPort and Gateway/Direct adapters plus Dart queue move planner",
+      "branch": "feat/command-port",
+      "worktree": "/mnt/game/kimi-wt/client/command-port",
+      "owner": "fl-cmd",
+      "model": "StepFun/deepseek-v4.1-flash",
       "status": "in_progress",
       "dependsOn": []
     }
