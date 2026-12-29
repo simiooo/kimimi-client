@@ -1,0 +1,946 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kimi_client/app/di/app_providers.dart';
+import 'package:kimi_client/app/di/host_runtime.dart';
+import 'package:kimi_client/app/services/session_workspace_service.dart';
+import 'package:kimi_client/app/theme/kimi_theme.dart';
+import 'package:kimi_client/core/connection/connection_state.dart';
+import 'package:kimi_client/app/ui/kimimi_ui_kit.dart';
+import 'package:kimi_client/features/chat/domain/conversation_domain.dart';
+import 'package:kimi_client/features/chat/ui/chat_ui.dart';
+import 'package:kimi_client/features/composer/composer_feature.dart';
+import 'package:kimi_client/features/preview/preview_feature.dart';
+import 'package:kimi_client/features/queue/queue_feature.dart';
+import 'package:kimi_client/features/session_acl/session_acl_feature.dart';
+import 'package:kimi_client/features/swarm/swarm_feature.dart';
+import 'package:kimi_protocol/kimi_protocol.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ulid/ulid.dart';
+
+/// 会话详情全功能工作台：对话时间线 + CRDT 协同输入 + 附件上传 + 队列 +
+/// Swarm 子任务 + 侧聊 + 权限成员 + 预览。
+class SessionWorkspacePage extends ConsumerStatefulWidget {
+  const SessionWorkspacePage({
+    super.key,
+    this.sessionId,
+    this.workspaceId = '',
+    this.draftUlid,
+    this.agentId = 'main',
+    this.initialTitle = '',
+    this.projectName,
+    this.onSessionCreated,
+    this.onBack,
+    this.onOpenSession,
+    this.controller,
+    this.depsBuilder,
+  }) : assert(sessionId != null || draftUlid != null);
+
+  /// 测试专用构造：注入预构造控制器，跳过运行上下文与网络初始化。
+  const SessionWorkspacePage.test({
+    super.key,
+    required this.controller,
+    this.onSessionCreated,
+    this.onBack,
+    this.onOpenSession,
+  }) : sessionId = 'test_session',
+       workspaceId = '',
+       draftUlid = null,
+       agentId = 'main',
+       initialTitle = '',
+       projectName = null,
+       depsBuilder = null;
+
+  final String? sessionId;
+  final String workspaceId;
+  final String? draftUlid;
+  final String agentId;
+  final String initialTitle;
+  final String? projectName;
+  final void Function(String sessionId)? onSessionCreated;
+  final VoidCallback? onBack;
+  final void Function(String sessionId)? onOpenSession;
+  final SessionWorkspaceController? controller;
+  final Future<SessionWorkspaceDeps> Function(
+    BuildContext context,
+    WidgetRef ref,
+  )?
+  depsBuilder;
+
+  @override
+  ConsumerState<SessionWorkspacePage> createState() =>
+      _SessionWorkspacePageState();
+}
+
+class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
+    with WidgetsBindingObserver {
+  SessionWorkspaceController? _controller;
+  bool _ownsController = false;
+  bool _loading = true;
+  String? _bootstrapError;
+  bool _pinned = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final injected = widget.controller;
+    if (injected != null) {
+      _controller = injected;
+      _ownsController = false;
+      _loading = false;
+      _bindController(injected);
+      if (!injected.isInitialized && !injected.isDisposed) {
+        unawaited(injected.initialize());
+      }
+    } else {
+      unawaited(_bootstrap());
+    }
+  }
+
+  Future<void> _bootstrap() async {
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _bootstrapError = null;
+      });
+    }
+    try {
+      final deps = widget.depsBuilder != null
+          ? await widget.depsBuilder!(context, ref)
+          : await _buildProductionDeps();
+      if (!mounted) return;
+      final controller = SessionWorkspaceController(deps: deps);
+      _controller = controller;
+      _ownsController = true;
+      _bindController(controller);
+      await controller.initialize();
+      if (!mounted) return;
+      setState(() => _loading = false);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _bootstrapError = _describeError(error);
+      });
+    }
+  }
+
+  Future<SessionWorkspaceDeps> _buildProductionDeps() async {
+    final services = ref.read(appServicesProvider);
+    final host = ref.read(activeHostProvider);
+    if (host == null) throw StateError('请先添加电脑');
+    final baseUrl = host.preferredBaseUrl ?? '';
+    if (baseUrl.isEmpty) throw StateError('这台电脑还没有连接地址');
+    final owner = services.ownerUserKeyFor(host.hostId);
+    await services.readAccessToken(host.hostId);
+    services.configureHost(host);
+
+    if (!services.enableNetworkIO) {
+      return SessionWorkspaceDeps(
+        db: services.db,
+        hostId: host.hostId,
+        baseUrl: baseUrl,
+        mode: host.mode.wireValue,
+        ownerUserKey: owner,
+        workspaceId: widget.workspaceId,
+        commandPort: services.hostHub.commandPortFor(host.hostId),
+        apiClient: services.hostHub.apiClientFor(host.hostId),
+        sessionId: widget.sessionId,
+        draftUlid: widget.draftUlid,
+        initialAgentId: widget.agentId,
+        initialTitle: widget.initialTitle,
+        projectName: widget.projectName,
+        userId: owner,
+        userName: '我',
+        tokenProvider: () => services.tokenFor(host.hostId) ?? '',
+        loadTurns: (_, _) async => const <Map<String, dynamic>>[],
+        enableRealtime: false,
+        enableAttachments: false,
+      );
+    }
+
+    final runtime = await services.runtimeManager.acquire(
+      config: HostRuntimeConfig(
+        hostId: host.hostId,
+        mode: host.mode.wireValue,
+        baseUrl: baseUrl,
+        ownerUserKey: owner,
+      ),
+      tokenProvider: () => services.tokenFor(host.hostId) ?? '',
+      onAuthRefresh: () => services.refreshHostToken(host.hostId),
+    );
+    await runtime.start();
+    return SessionWorkspaceDeps(
+      db: services.db,
+      hostId: host.hostId,
+      baseUrl: baseUrl,
+      mode: host.mode.wireValue,
+      ownerUserKey: owner,
+      workspaceId: widget.workspaceId,
+      commandPort: runtime.commandPort,
+      apiClient: runtime.apiClient,
+      sessionId: widget.sessionId,
+      draftUlid: widget.draftUlid,
+      initialAgentId: widget.agentId,
+      initialTitle: widget.initialTitle,
+      projectName: widget.projectName,
+      userId: owner,
+      userName: '我',
+      tokenProvider: () => services.tokenFor(host.hostId) ?? '',
+      runtime: runtime,
+      enableRealtime: true,
+      enableAttachments: true,
+    );
+  }
+
+  void _bindController(SessionWorkspaceController controller) {
+    controller.onSessionCreated = (sessionId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.onSessionCreated?.call(sessionId);
+      });
+    };
+    controller.onNotice = (message) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    };
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      final draft = _controller?.draftController;
+      if (draft != null && !draft.isDisposed) {
+        unawaited(draft.flush());
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    final controller = _controller;
+    controller?.onNotice = null;
+    controller?.onSessionCreated = null;
+    if (_ownsController && controller != null && !controller.isDisposed) {
+      controller.dispose();
+    }
+    _controller = null;
+    super.dispose();
+  }
+
+  String _describeError(Object error) {
+    if (error is CommandException) {
+      return error.message.trim().isEmpty ? '请求失败' : error.message.trim();
+    }
+    final text = error.toString();
+    if (text.startsWith('Exception: ')) {
+      return text.substring('Exception: '.length);
+    }
+    if (text.startsWith('Bad state: ')) {
+      return text.substring('Bad state: '.length);
+    }
+    return text.isEmpty ? '加载失败，请稍后重试' : text;
+  }
+
+  void _showSnack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    if (_loading) {
+      return Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_bootstrapError != null) {
+      return Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(title: const Text('会话')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.cloud_off_outlined,
+                  size: 36,
+                  color: tokens.textTertiary,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  _bootstrapError!,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: tokens.textSecondary),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(onPressed: _bootstrap, child: const Text('重试')),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    final controller = _controller;
+    if (controller == null) {
+      return const Scaffold(body: SizedBox.shrink());
+    }
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        return _buildWorkspace(context, controller);
+      },
+    );
+  }
+
+  Widget _buildWorkspace(
+    BuildContext context,
+    SessionWorkspaceController controller,
+  ) {
+    final tokens = KimiTokens.of(context);
+    if (!controller.isInitialized &&
+        controller.isInitializing &&
+        controller.draftController == null) {
+      return Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (controller.draftController == null && controller.errorMessage != null) {
+      return Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        appBar: AppBar(title: const Text('会话')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              controller.errorMessage!,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+        ),
+      );
+    }
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= 840;
+    final preview = wide ? controller.previewController : null;
+    return Scaffold(
+      backgroundColor: tokens.bgCanvas,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildToolStrip(context, controller),
+            if (controller.sessionId != null)
+              SideChatTabs(
+                sideChats: controller.sideChats,
+                activeAgentId: controller.activeAgentId,
+                mainTitle: '对话',
+                onSelectAgent: (agentId) {
+                  unawaited(controller.switchAgent(agentId));
+                },
+                onNewSideChat: () {
+                  unawaited(controller.createSideChat());
+                },
+                onCloseAgent: (agentId) async {
+                  await controller.closeSideChat(agentId);
+                  return null;
+                },
+              ),
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(child: _buildChatDetail(context, controller)),
+                  if (preview != null)
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      bottom: 0,
+                      width: width * 0.42,
+                      child: Material(
+                        elevation: 8,
+                        color: tokens.bgElevated,
+                        child: CodexPreviewSidebar(
+                          controller: preview,
+                          onClose: controller.closePreview,
+                          initialWidth: width * 0.42,
+                          minWidth: 320,
+                          maxWidth: 720,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildToolStrip(
+    BuildContext context,
+    SessionWorkspaceController controller,
+  ) {
+    final state = controller.state;
+    final tokens = KimiTokens.of(context);
+    return Container(
+      color: tokens.bgCanvas,
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            IconPillAction(
+              key: const ValueKey('workspace-queue-action'),
+              icon: Icons.queue_outlined,
+              tooltip: '消息队列',
+              badgeCount: state.queue.queued.length,
+              onTap: () => unawaited(_openQueue(context, controller)),
+            ),
+            const SizedBox(width: 8),
+            IconPillAction(
+              key: const ValueKey('workspace-swarm-action'),
+              icon: Icons.account_tree_outlined,
+              tooltip: '子任务',
+              badgeCount: controller.swarmActiveCount,
+              selected: controller.swarmActiveCount > 0,
+              onTap: () => unawaited(_openSwarm(context, controller)),
+            ),
+            if (controller.canUseAcl) ...[
+              const SizedBox(width: 8),
+              IconPillAction(
+                key: const ValueKey('workspace-acl-action'),
+                icon: Icons.group_outlined,
+                tooltip: '权限成员',
+                onTap: () => unawaited(_openAcl(context, controller)),
+              ),
+            ],
+            const SizedBox(width: 8),
+            IconPillAction(
+              key: const ValueKey('workspace-preview-action'),
+              icon: Icons.description_outlined,
+              tooltip: '预览文件',
+              onTap: () => unawaited(_openPreviewPicker(context, controller)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChatDetail(
+    BuildContext context,
+    SessionWorkspaceController controller,
+  ) {
+    final state = controller.state;
+    final sid = controller.sessionId;
+    final draft = controller.draftController;
+    final connection = controller.connection;
+    ConnectionBannerData? banner;
+    if (connection != null && !connection.isOnline) {
+      if (connection.phase == ConnectionPhase.offline ||
+          connection.phase == ConnectionPhase.disconnected) {
+        banner = const ConnectionBannerData.offline();
+      } else {
+        banner = const ConnectionBannerData.reconnecting();
+      }
+    }
+    final onlineMembers = <PresenceMember>[
+      for (final editor in controller.onlineEditors)
+        PresenceMember(
+          userId: editor.userId,
+          name: editor.name,
+          color: Color(editor.colorValue),
+          isTyping: editor.isTyping,
+          cursorLabel: editor.isTyping ? '正在输入…' : null,
+        ),
+    ];
+    return ChatDetailPage(
+      sessionId: sid ?? 'new',
+      title: controller.title,
+      projectName: widget.projectName ?? controller.projectName,
+      workspaceId: controller.workspaceId,
+      permissionMode: state.permissionMode,
+      modelLabel: state.model,
+      isDraftNew: controller.isNewDraft,
+      state: state,
+      commandPort: controller.commandPort,
+      onlineMembers: onlineMembers.isEmpty ? null : onlineMembers,
+      connectionBanner: banner,
+      onBack: widget.onBack ?? () => Navigator.of(context).maybePop(),
+      onPermissionModeChanged: (mode) {
+        unawaited(
+          controller.updatePermissionMode(mode).catchError((Object error) {
+            _showSnack('切换权限模式失败：${_describeError(error)}');
+          }),
+        );
+      },
+      onModelThinkingChanged: (selection) {
+        unawaited(
+          controller
+              .updateModelThinking(
+                modelId: selection.modelId,
+                thinking: selection.thinking,
+              )
+              .catchError((Object error) {
+                _showSnack('更新模型失败：${_describeError(error)}');
+              }),
+        );
+      },
+      onLoadContextItems: controller.loadContextItems,
+      onRespondInteraction: controller.respondInteraction,
+      onOpenQueue: () => unawaited(_openQueue(context, controller)),
+      onRefreshHistory: () => unawaited(controller.refreshHistory()),
+      onRefreshRequested: () => unawaited(controller.refreshHistory()),
+      onStop: (scope, includeBackground) async {
+        final sessionId = controller.sessionId;
+        if (sessionId == null) return null;
+        final result = await controller.commandPort.stopSession(
+          StopInput(
+            sessionId: sessionId,
+            scope: scope,
+            includeBackground: includeBackground,
+            includeGatewayOutbox: scope == StopScope.allPending,
+          ),
+        );
+        unawaited(controller.refreshHistory());
+        return result;
+      },
+      onPin: () => unawaited(_togglePin(controller)),
+      onRename: () => unawaited(_renameSession(controller)),
+      onForkSession: () => unawaited(_forkSession(controller)),
+      onSideChat: () => unawaited(controller.createSideChat()),
+      onArchive: () => unawaited(_archiveSession(controller, restore: false)),
+      onRestore: () => unawaited(_archiveSession(controller, restore: true)),
+      onDelete: () => unawaited(_deleteSession(controller)),
+      onForkFromTurn: (turnId) =>
+          unawaited(_forkSession(controller, turnId: turnId)),
+      onUndoFromTurn: (turnId) => unawaited(_undoFromTurn(controller, turnId)),
+      composer: draft == null ? null : _buildComposer(controller, draft, state),
+    );
+  }
+
+  Widget _buildComposer(
+    SessionWorkspaceController controller,
+    ComposerDraftController draft,
+    ConversationState state,
+  ) {
+    final sid = controller.sessionId;
+    return ComposerBar(
+      draftController: draft,
+      onSubmit: controller.submitPrompt,
+      onBuiltinAction: controller.submitBuiltinAction,
+      onStop: () {
+        if (sid == null) return;
+        unawaited(
+          controller.commandPort
+              .stopSession(
+                StopInput(
+                  sessionId: sid,
+                  scope: StopScope.allPending,
+                  includeGatewayOutbox: true,
+                ),
+              )
+              .then<void>((_) {}, onError: (Object _, StackTrace _) {})
+              .whenComplete(() => controller.refreshHistory()),
+        );
+      },
+      isSessionBusy: state.isAgentRunning || state.activeRunningTurn != null,
+      currentModel: state.model,
+      currentThinking: state.thinking,
+      onlineEditors: controller.onlineEditors,
+      onCursorSelectionChanged: controller.updateLocalCursor,
+      onRetryUploadAttachment: (attId) =>
+          unawaited(controller.retryUpload(attId)),
+      onModelThinkingChanged: (selection) {
+        unawaited(
+          controller
+              .updateModelThinking(
+                modelId: selection.modelId,
+                thinking: selection.thinking,
+              )
+              .catchError((Object _) {}),
+        );
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 工具条动作
+  // ---------------------------------------------------------------------------
+
+  Future<void> _openQueue(
+    BuildContext context,
+    SessionWorkspaceController controller,
+  ) async {
+    final state = controller.state;
+    final rawRev =
+        state.queue.raw['queue_rev'] ?? state.queue.raw['base_queue_rev'];
+    final rev = rawRev is int ? rawRev : int.tryParse('${rawRev ?? ''}') ?? 0;
+    final queueController = QueuePanelController(
+      initialSnapshot: state.queue,
+      commandPort: controller.commandPort,
+      sessionId: controller.sessionId ?? '',
+      agentId: controller.activeAgentId,
+      baseQueueRevProvider: () => rev,
+      onReloadQueue: controller.reloadQueue,
+    );
+    try {
+      await showQueueSheet(context, controller: queueController);
+    } finally {
+      queueController.dispose();
+    }
+  }
+
+  Future<void> _openSwarm(
+    BuildContext context,
+    SessionWorkspaceController controller,
+  ) async {
+    final swarm = controller.swarmController;
+    await showGentleSheet<void>(
+      context,
+      titleRow: const Text('子任务'),
+      child: SizedBox(
+        height: 380,
+        child: swarm == null
+            ? const SwarmPanel()
+            : SwarmPanel(
+                controller: swarm,
+                onOpenTaskDetail: (task) {
+                  Navigator.of(context).maybePop();
+                  Navigator.of(context, rootNavigator: true).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SubAgentDetailPage(
+                        controller: swarm,
+                        taskId: task.taskId,
+                      ),
+                    ),
+                  );
+                },
+              ),
+      ),
+    );
+  }
+
+  Future<void> _openAcl(
+    BuildContext context,
+    SessionWorkspaceController controller,
+  ) async {
+    final sid = controller.sessionId;
+    if (sid == null) {
+      _showSnack('请先发送一条消息创建会话');
+      return;
+    }
+    await showSessionAclSheet(
+      context,
+      api: HttpSessionAclApi(client: controller.apiClient),
+      sessionId: sid,
+      canManage: null,
+    );
+  }
+
+  List<String> _extractPreviewPaths(ConversationState state) {
+    final texts = <String>[];
+    for (final turn in state.turns) {
+      for (final item in turn.items) {
+        if (item is AssistantMessageItem) texts.add(item.text);
+        if (item is UserMessageItem) texts.add(item.text);
+        if (item is ReasoningItem) texts.add(item.text);
+        if (item is ModelContextItem) {
+          final path = item.path;
+          if (path != null && path.isNotEmpty) texts.add(path);
+          texts.add(item.text);
+        }
+        if (item is ToolCallItem) {
+          texts.add(item.inputText);
+          texts.add(item.output);
+        }
+      }
+    }
+    final seen = <String>{};
+    final paths = <String>[];
+    final pattern = RegExp(r'`([^`\n]{1,200})`');
+    for (final text in texts) {
+      if (text.isEmpty) continue;
+      for (final match in pattern.allMatches(text)) {
+        final candidate = (match.group(1) ?? '').trim();
+        if (candidate.isEmpty) continue;
+        if (!candidate.contains('/') &&
+            !candidate.contains('.') &&
+            !candidate.startsWith('src')) {
+          continue;
+        }
+        if (candidate.contains('://') || candidate.contains(' ')) continue;
+        if (seen.add(candidate)) paths.add(candidate);
+        if (paths.length >= 8) return paths;
+      }
+    }
+    return paths;
+  }
+
+  Future<void> _openPreviewPicker(
+    BuildContext context,
+    SessionWorkspaceController controller,
+  ) async {
+    final candidates = _extractPreviewPaths(controller.state);
+    final textController = TextEditingController();
+    final chosen = await showGentleSheet<String>(
+      context,
+      titleRow: const Text('预览文件'),
+      child: Builder(
+        builder: (sheetContext) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (candidates.isNotEmpty) ...[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final path in candidates)
+                      ActionChip(
+                        label: Text(
+                          path.split('/').isEmpty ? path : path.split('/').last,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        onPressed: () => Navigator.of(sheetContext).pop(path),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
+              TextField(
+                key: const ValueKey('preview-path-field'),
+                controller: textController,
+                decoration: const InputDecoration(
+                  hintText: '输入文件路径，例如 src/main.dart',
+                ),
+                onSubmitted: (value) {
+                  final trimmed = value.trim();
+                  if (trimmed.isNotEmpty) {
+                    Navigator.of(sheetContext).pop(trimmed);
+                  }
+                },
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                key: const ValueKey('preview-open-button'),
+                onPressed: () {
+                  final trimmed = textController.text.trim();
+                  if (trimmed.isNotEmpty) {
+                    Navigator.of(sheetContext).pop(trimmed);
+                  }
+                },
+                child: const Text('打开预览'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    textController.dispose();
+    if (chosen == null || chosen.isEmpty || !context.mounted) return;
+    await _openPreview(context, controller, chosen);
+  }
+
+  Future<void> _openPreview(
+    BuildContext context,
+    SessionWorkspaceController controller,
+    String path,
+  ) async {
+    final sid = controller.sessionId;
+    final target = sid != null
+        ? PreviewTargets.forSessionFile(sid, path)
+        : PreviewTargets.forWorkspaceFile(controller.workspaceId, path);
+    final api = HttpPreviewApiClient(
+      hostApiClient: controller.apiClient,
+      baseUrl: controller.deps.baseUrl,
+    );
+    final previewController = PreviewSessionController(
+      initialTarget: target,
+      api: api,
+      previewBaseUrl: controller.deps.baseUrl,
+    );
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    controller.setPreviewController(previewController);
+    if (!wide && mounted) {
+      await Navigator.of(context, rootNavigator: true).push<void>(
+        PreviewPage.route(
+          controller: previewController,
+          onClose: () {
+            Navigator.of(context, rootNavigator: true).maybePop();
+            controller.closePreview();
+          },
+        ),
+      );
+      if (controller.previewController == previewController) {
+        controller.closePreview();
+      }
+    }
+  }
+
+  Future<void> _togglePin(SessionWorkspaceController controller) async {
+    final sid = controller.sessionId;
+    if (sid == null) return;
+    final next = !_pinned;
+    try {
+      await controller.commandPort.setPin(sessionId: sid, pinned: next);
+      if (mounted) setState(() => _pinned = next);
+      _showSnack(next ? '已置顶' : '已取消置顶');
+    } catch (error) {
+      _showSnack('操作失败：${_describeError(error)}');
+    }
+  }
+
+  Future<void> _renameSession(SessionWorkspaceController controller) async {
+    final sid = controller.sessionId;
+    if (sid == null) return;
+    final textController = TextEditingController(text: controller.title);
+    final nextTitle = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('重命名会话'),
+        content: TextField(
+          key: const ValueKey('rename-session-field'),
+          controller: textController,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: '会话名称'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(textController.text.trim()),
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+    textController.dispose();
+    if (nextTitle == null || nextTitle.isEmpty || !mounted) return;
+    try {
+      await controller.commandPort.renameSession(
+        sessionId: sid,
+        title: nextTitle,
+        idempotencyKey: Ulid().toString(),
+      );
+      controller.setTitle(nextTitle);
+      _showSnack('已重命名');
+    } catch (error) {
+      _showSnack('重命名失败：${_describeError(error)}');
+    }
+  }
+
+  Future<void> _forkSession(
+    SessionWorkspaceController controller, {
+    String? turnId,
+  }) async {
+    final sid = controller.sessionId;
+    if (sid == null) return;
+    try {
+      final result = await controller.commandPort.forkSession(
+        ForkInput(
+          sessionId: sid,
+          mode: turnId == null ? ForkMode.clone : ForkMode.forkAfter,
+          turnId: turnId,
+          idempotencyKey: Ulid().toString(),
+        ),
+      );
+      if (!mounted) return;
+      if (result.sessionId.isNotEmpty) {
+        widget.onOpenSession?.call(result.sessionId);
+      } else {
+        _showSnack('分叉任务已提交');
+      }
+    } catch (error) {
+      _showSnack('分叉失败：${_describeError(error)}');
+    }
+  }
+
+  Future<void> _undoFromTurn(
+    SessionWorkspaceController controller,
+    String turnId,
+  ) async {
+    final sid = controller.sessionId;
+    if (sid == null) return;
+    try {
+      await controller.commandPort.undo(
+        sessionId: sid,
+        turnId: turnId,
+        agentId: controller.activeAgentId,
+        idempotencyKey: Ulid().toString(),
+      );
+      await controller.refreshHistory();
+    } catch (error) {
+      _showSnack('撤销失败：${_describeError(error)}');
+    }
+  }
+
+  Future<void> _archiveSession(
+    SessionWorkspaceController controller, {
+    required bool restore,
+  }) async {
+    final sid = controller.sessionId;
+    if (sid == null) return;
+    try {
+      if (restore) {
+        await controller.commandPort.restoreSession(sid);
+      } else {
+        await controller.commandPort.archiveSession(sid);
+      }
+      if (!mounted) return;
+      _showSnack(restore ? '已恢复会话' : '已归档会话');
+      widget.onBack?.call();
+    } catch (error) {
+      _showSnack('操作失败：${_describeError(error)}');
+    }
+  }
+
+  Future<void> _deleteSession(SessionWorkspaceController controller) async {
+    final sid = controller.sessionId;
+    if (sid == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除会话？'),
+        content: const Text('删除后无法恢复。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            key: const ValueKey('confirm-delete-session'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await controller.commandPort.deleteSession(sid);
+      if (!mounted) return;
+      _showSnack('已删除会话');
+      widget.onBack?.call();
+    } catch (error) {
+      _showSnack('删除失败：${_describeError(error)}');
+    }
+  }
+}

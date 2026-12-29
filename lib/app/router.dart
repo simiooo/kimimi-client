@@ -1,0 +1,226 @@
+import 'dart:async';
+
+import 'package:go_router/go_router.dart';
+import 'package:kimi_client/app/pages/route_pages.dart';
+import 'package:kimi_client/app/services/app_services.dart';
+import 'package:kimi_client/app/shell/app_shell.dart';
+import 'package:kimi_client/core/db/daos.dart';
+import 'package:kimi_client/features/auth/auth_feature.dart';
+import 'package:kimi_client/features/inbox/domain/inbox_deep_link.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// 应用路由总表、首启重定向与深链接入。
+class AppRouter {
+  AppRouter({
+    required this.services,
+    required this.onboardingCompleted,
+    required this.messengerKey,
+    required this.activateHost,
+    required this.onBeforeOpenSession,
+  }) {
+    router = GoRouter(
+      initialLocation: onboardingCompleted.value ? '/inbox' : '/onboarding',
+      refreshListenable: onboardingCompleted,
+      redirect: (context, state) {
+        final location = state.uri.path;
+        final completed = onboardingCompleted.value;
+        if (location == '/') {
+          return completed ? '/inbox' : '/onboarding';
+        }
+        if (!completed) {
+          const allowed = <String>{
+            '/onboarding',
+            '/login',
+            '/bootstrap',
+            '/invite',
+          };
+          if (allowed.contains(location)) return null;
+          return '/onboarding';
+        }
+        if (location == '/onboarding') return '/inbox';
+        return null;
+      },
+      routes: <RouteBase>[
+        GoRoute(
+          path: '/onboarding',
+          builder: (context, state) => const OnboardingRoutePage(),
+        ),
+        GoRoute(
+          path: '/drafts',
+          builder: (context, state) => const DraftsRoutePage(),
+        ),
+        GoRoute(
+          path: '/login',
+          builder: (context, state) => LoginRoutePage(
+            hostId: state.uri.queryParameters['hostId'] ?? 'default',
+            baseUrl: state.uri.queryParameters['baseUrl'] ?? '',
+          ),
+        ),
+        GoRoute(
+          path: '/bootstrap',
+          builder: (context, state) => BootstrapRoutePage(
+            hostId: state.uri.queryParameters['hostId'] ?? 'default',
+            baseUrl: state.uri.queryParameters['baseUrl'] ?? '',
+          ),
+        ),
+        GoRoute(
+          path: '/invite',
+          builder: (context, state) => InviteRoutePage(
+            baseUrl: state.uri.queryParameters['baseUrl'] ?? '',
+            code: state.uri.queryParameters['code'] ?? '',
+            raw: state.uri.queryParameters['raw'] ?? '',
+            hostId: state.uri.queryParameters['hostId'],
+          ),
+        ),
+        ShellRoute(
+          builder: (context, state, child) =>
+              AppShell(location: state.uri.path, child: child),
+          routes: <RouteBase>[
+            GoRoute(
+              path: '/inbox',
+              builder: (context, state) => const InboxTabPage(),
+            ),
+            GoRoute(
+              path: '/projects',
+              builder: (context, state) => const ProjectsTabPage(),
+            ),
+            GoRoute(
+              path: '/projects/:workspaceId/sessions',
+              builder: (context, state) => ProjectSessionsRoutePage(
+                workspaceId: state.pathParameters['workspaceId'] ?? '',
+                projectName: state.uri.queryParameters['name'],
+                projectRoot: state.uri.queryParameters['root'],
+              ),
+            ),
+            GoRoute(
+              path: '/hosts',
+              builder: (context, state) => const HostsTabPage(),
+            ),
+            GoRoute(
+              path: '/hosts/add',
+              builder: (context, state) => const HostEditorRoutePage(),
+            ),
+            GoRoute(
+              path: '/hosts/edit/:hostId',
+              builder: (context, state) =>
+                  HostEditorRoutePage(hostId: state.pathParameters['hostId']),
+            ),
+            GoRoute(
+              path: '/settings',
+              builder: (context, state) => const SettingsTabPage(),
+            ),
+            GoRoute(
+              path: '/settings/cache',
+              builder: (context, state) => const CacheStorageRoutePage(),
+            ),
+            GoRoute(
+              path: '/settings/admin',
+              builder: (context, state) => const GatewayAdminRoutePage(),
+            ),
+            GoRoute(
+              path: '/session/new',
+              builder: (context, state) => NewSessionRoutePage(
+                workspaceId: state.uri.queryParameters['workspaceId'] ?? '',
+                draftUlid: state.uri.queryParameters['draftUlid'] ?? '',
+                agentId: state.uri.queryParameters['agentId'] ?? 'main',
+                projectName: state.uri.queryParameters['projectName'],
+              ),
+            ),
+            GoRoute(
+              path: '/session/:sessionId',
+              builder: (context, state) => SessionRoutePage(
+                sessionId: state.pathParameters['sessionId'] ?? '',
+                workspaceId: state.uri.queryParameters['workspaceId'] ?? '',
+                agentId: state.uri.queryParameters['agentId'] ?? 'main',
+                initialTitle: state.uri.queryParameters['title'] ?? '',
+                projectName: state.uri.queryParameters['projectName'],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  final AppServices services;
+  final ValueNotifier<bool> onboardingCompleted;
+  final GlobalKey<ScaffoldMessengerState> messengerKey;
+
+  /// 切换/激活电脑（由根 Widget 注入 Riverpod 动作）。
+  final Future<void> Function(String hostId) activateHost;
+
+  /// 打开会话前的导航状态钩子（切回收件箱 Tab）。
+  final VoidCallback onBeforeOpenSession;
+
+  late final GoRouter router;
+
+  void _showMessage(String message) {
+    final messenger = messengerKey.currentState;
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  bool _isInviteLink(String raw) {
+    final uri = Uri.tryParse(raw);
+    if (uri == null) return false;
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme != 'kimiapp' && scheme != 'kimi-gateway') return false;
+    return uri.host == 'invite' || uri.path.startsWith('/invite');
+  }
+
+  /// 公开深链入口：邀请链接 → 邀请注册页；会话链接 → 白名单校验后打开会话。
+  Future<void> handleDeepLink(String raw) async {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      _showMessage('链接无效或已损坏');
+      return;
+    }
+    if (_isInviteLink(trimmed)) {
+      try {
+        final invite = parseInviteLink(trimmed);
+        final uri = Uri(
+          path: '/invite',
+          queryParameters: <String, String>{
+            if (invite.baseUrl != null && invite.baseUrl!.isNotEmpty)
+              'baseUrl': invite.baseUrl!,
+            'code': invite.code,
+            'raw': trimmed,
+          },
+        );
+        router.push(uri.toString());
+      } on FormatException {
+        _showMessage('链接无效或已损坏');
+      }
+      return;
+    }
+
+    final rows = await HostProfileRepository(services.db).listHosts();
+    final knownHostIds = rows.map((row) => row.hostId).toList(growable: false);
+    final result = parseSessionDeepLinkDetailed(
+      trimmed,
+      knownHostIds: knownHostIds,
+    );
+    if (result.isOk && result.deepLink != null) {
+      final link = result.deepLink!;
+      onBeforeOpenSession();
+      await activateHost(link.hostId);
+      final uri = sessionUri(
+        sessionId: link.sessionId,
+        workspaceId: link.workspaceId,
+        interactionId: link.interactionId,
+      );
+      router.push(uri.toString());
+      return;
+    }
+    if (result.isUnknownHost) {
+      _showMessage('该链接指向的电脑尚未添加');
+      return;
+    }
+    _showMessage('链接无效或已损坏');
+  }
+
+  void dispose() {
+    router.dispose();
+  }
+}

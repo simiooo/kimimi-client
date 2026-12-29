@@ -1,0 +1,1245 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:kimi_client/app/di/ws_rpc_bus.dart';
+import 'package:kimi_client/core/api/exceptions.dart';
+import 'package:kimi_client/core/api/host_api_client.dart';
+import 'package:kimi_client/core/connection/connection_state.dart';
+import 'package:kimi_client/core/connection/gateway_socket.dart';
+import 'package:kimi_client/core/db/database.dart';
+import 'package:kimi_client/core/sync/subscription_lease_manager.dart';
+import 'package:kimi_client/core/sync/sync_engine.dart';
+import 'package:kimi_client/core/sync/sync_events.dart';
+import 'package:kimi_client/features/attachments/attachments_feature.dart';
+import 'package:kimi_client/features/chat/domain/conversation_domain.dart';
+import 'package:kimi_client/features/chat/ui/chat_models.dart';
+import 'package:kimi_client/features/collab/collab_feature.dart';
+import 'package:kimi_client/features/composer/composer_feature.dart';
+import 'package:kimi_client/features/preview/preview_feature.dart';
+import 'package:kimi_client/features/swarm/swarm_feature.dart';
+import 'package:kimi_protocol/kimi_protocol.dart';
+import 'package:ulid/ulid.dart';
+
+/// 会话工作台依赖（生产由路由页组装，测试可注入 fake/fake seam）。
+class SessionWorkspaceDeps {
+  const SessionWorkspaceDeps({
+    required this.db,
+    required this.hostId,
+    required this.baseUrl,
+    required this.mode,
+    required this.ownerUserKey,
+    required this.workspaceId,
+    required this.commandPort,
+    required this.apiClient,
+    this.sessionId,
+    this.draftUlid,
+    this.initialAgentId = 'main',
+    this.initialTitle = '',
+    this.projectName,
+    this.userId = 'local-device',
+    this.userName = '我',
+    this.tokenProvider,
+    this.runtime,
+    this.qualityMaxConcurrent,
+    this.sessionEvents,
+    this.createDraftController,
+    this.loadTurns,
+    this.createSwarmController,
+    this.createCollabManager,
+    this.createAttachmentCoordinator,
+    this.enableRealtime = true,
+    this.enableAttachments = true,
+  });
+
+  final AppDatabase db;
+  final String hostId;
+  final String baseUrl;
+  final String mode;
+  final String ownerUserKey;
+  final String workspaceId;
+  final SessionCommandPort commandPort;
+  final HostApiClient apiClient;
+  final String? sessionId;
+  final String? draftUlid;
+  final String initialAgentId;
+  final String initialTitle;
+  final String? projectName;
+  final String userId;
+  final String userName;
+  final String? Function()? tokenProvider;
+  final Object? runtime;
+  final int Function()? qualityMaxConcurrent;
+  final Stream<SessionEvent>? sessionEvents;
+  final ComposerDraftController Function(DraftScope scope)?
+  createDraftController;
+  final Future<List<Map<String, dynamic>>> Function(
+    String sessionId,
+    String agentId,
+  )?
+  loadTurns;
+  final SwarmController Function()? createSwarmController;
+  final CollabSessionManager Function()? createCollabManager;
+  final AttachmentUploadCoordinator Function()? createAttachmentCoordinator;
+  final bool enableRealtime;
+  final bool enableAttachments;
+
+  bool get isGateway => mode != 'direct';
+  bool get isDirect => !isGateway;
+
+  Stream<SessionEvent> get eventStream {
+    final explicit = sessionEvents;
+    if (explicit != null) return explicit;
+    return syncEngine?.sessionEvents ?? const Stream<SessionEvent>.empty();
+  }
+
+  GatewaySocket? get socket => _runtimeSocket(runtime);
+  SyncEngine? get syncEngine => _runtimeSync(runtime);
+}
+
+GatewaySocket? _runtimeSocket(Object? runtime) {
+  if (runtime == null) return null;
+  try {
+    final dynamic dynamicRuntime = runtime;
+    final dynamic socket = dynamicRuntime.socket;
+    return socket is GatewaySocket ? socket : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+SyncEngine? _runtimeSync(Object? runtime) {
+  if (runtime == null) return null;
+  try {
+    final dynamic dynamicRuntime = runtime;
+    final dynamic engine = dynamicRuntime.syncEngine;
+    return engine is SyncEngine ? engine : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+ConnectionSnapshot? _runtimeConnection(Object? runtime) {
+  if (runtime == null) return null;
+  try {
+    final dynamic dynamicRuntime = runtime;
+    final dynamic snap = dynamicRuntime.currentConnection;
+    return snap is ConnectionSnapshot ? snap : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+Stream<ConnectionSnapshot> _runtimeConnectionSnapshots(Object? runtime) {
+  if (runtime == null) return const Stream<ConnectionSnapshot>.empty();
+  try {
+    final dynamic dynamicRuntime = runtime;
+    final dynamic stream = dynamicRuntime.connectionSnapshots;
+    return stream is Stream<ConnectionSnapshot>
+        ? stream
+        : const Stream<ConnectionSnapshot>.empty();
+  } catch (_) {
+    return const Stream<ConnectionSnapshot>.empty();
+  }
+}
+
+/// 会话详情工作台控制器：聚合对话状态流、草稿 CRDT、协同、附件上传、队列、
+/// Swarm、侧聊、预览资源生命周期。所有网络/数据库副作用都从方法或显式
+/// `initialize()` 触发，绝不在构造或组件 `build()` 中执行。
+class SessionWorkspaceController extends ChangeNotifier {
+  SessionWorkspaceController({
+    required this.deps,
+    this.initialState = const ConversationState(),
+  }) {
+    _statesByAgent[_activeAgentId] = initialState;
+  }
+
+  final SessionWorkspaceDeps deps;
+  final ConversationState initialState;
+
+  String? _sessionId;
+  String _activeAgentId = 'main';
+  String _workspaceId = '';
+  String? _draftUlid;
+  String _title = '';
+  String? _projectName;
+  bool _initialized = false;
+  bool _initializing = false;
+  bool _disposed = false;
+  String? _errorMessage;
+  bool _loadingHistory = false;
+  String? _noticeMessage;
+  String? _boundCreatedSessionId;
+  String? _pendingRouteSessionId;
+  Future<String>? _creatingSession;
+
+  final Map<String, ConversationState> _statesByAgent =
+      <String, ConversationState>{};
+  ComposerDraftController? _draftController;
+  CollabSessionManager? _collabManager;
+  CollabSessionHandle? _collabHandle;
+  StreamSubscription<List<EditorPresence>>? _editorsSub;
+  List<EditorPresence> _onlineEditors = const <EditorPresence>[];
+  AttachmentUploadCoordinator? _attachmentCoordinator;
+  final Set<String> _uploadStartedKeys = <String>{};
+  SwarmController? _swarmController;
+  WsRpcBus? _rpcBus;
+  SubscriptionLease? _lease;
+  StreamSubscription<SessionEvent>? _eventSub;
+  StreamSubscription<ConnectionSnapshot>? _connSub;
+  ConnectionSnapshot? _connection;
+  PreviewSessionController? _previewController;
+  List<SideChatTabItem> _sideChats = const <SideChatTabItem>[];
+
+  void Function(String sessionId)? onSessionCreated;
+  void Function(String message)? onNotice;
+
+  bool get isInitialized => _initialized;
+  bool get isInitializing => _initializing;
+  bool get isDisposed => _disposed;
+  String? get errorMessage => _errorMessage;
+  String? get noticeMessage => _noticeMessage;
+  bool get loadingHistory => _loadingHistory;
+  String? get sessionId => _sessionId;
+  bool get isNewDraft => _sessionId == null;
+  String get activeAgentId => _activeAgentId;
+  String get workspaceId => _workspaceId;
+  String? get draftUlid => _draftUlid;
+  String get title => _title;
+  String? get projectName => _projectName;
+  bool get isGateway => deps.isGateway;
+  bool get canUseAcl => deps.isGateway && _sessionId != null;
+  String? get boundSessionId => _boundCreatedSessionId;
+  SessionCommandPort get commandPort => deps.commandPort;
+  HostApiClient get apiClient => deps.apiClient;
+  ComposerDraftController? get draftController => _draftController;
+  SwarmController? get swarmController => _swarmController;
+  CollabSessionManager? get collabManager => _collabManager;
+  AttachmentUploadCoordinator? get attachmentCoordinator =>
+      _attachmentCoordinator;
+  List<EditorPresence> get onlineEditors => _onlineEditors;
+  List<SideChatTabItem> get sideChats => _sideChats;
+  ConnectionSnapshot? get connection => _connection;
+  PreviewSessionController? get previewController => _previewController;
+
+  ConversationState get state =>
+      _statesByAgent[_activeAgentId] ?? _statesByAgent['main'] ?? initialState;
+
+  ConversationState stateFor(String agentId) =>
+      _statesByAgent[agentId] ?? const ConversationState();
+
+  int get queueCount => state.queue.queued.length;
+  int get swarmActiveCount => _swarmController?.activeSwarmCount ?? 0;
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  void clearNotice() {
+    if (_noticeMessage == null) return;
+    _noticeMessage = null;
+    _notify();
+  }
+
+  void setTitle(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty || trimmed == _title) return;
+    _title = trimmed;
+    _notify();
+  }
+
+  void setProjectName(String? value) {
+    _projectName = value;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 初始化
+  // ---------------------------------------------------------------------------
+
+  Future<void> initialize() async {
+    if (_initialized || _initializing || _disposed) return;
+    _initializing = true;
+    try {
+      _sessionId = deps.sessionId;
+      _workspaceId = deps.workspaceId;
+      _draftUlid = deps.draftUlid;
+      _projectName = deps.projectName;
+      _title = deps.initialTitle;
+      _activeAgentId = deps.initialAgentId.trim().isEmpty
+          ? 'main'
+          : deps.initialAgentId.trim();
+      _connection = _runtimeConnection(deps.runtime);
+      _connSub = _runtimeConnectionSnapshots(deps.runtime).listen((snapshot) {
+        if (_disposed) return;
+        _connection = snapshot;
+        _notify();
+      }, onError: (Object _, StackTrace _) {});
+
+      _eventSub = deps.eventStream.listen(
+        _handleSessionEvent,
+        onError: (Object _, StackTrace _) {},
+      );
+
+      _setupSwarm();
+      await _bindAgent(_activeAgentId);
+      if (_sessionId != null) {
+        unawaited(_loadInitialTurns(_activeAgentId));
+      }
+      _initialized = true;
+    } catch (error) {
+      _errorMessage = _describeError(error);
+    } finally {
+      _initializing = false;
+      _notify();
+    }
+  }
+
+  Future<void> _bindAgent(String agentId) async {
+    final scope = _scopeFor(agentId);
+    final factory = deps.createDraftController;
+    final ComposerDraftController controller;
+    if (factory != null) {
+      controller = factory(scope);
+    } else {
+      controller = ComposerDraftController(
+        scope: scope,
+        database: deps.db,
+        fileStore: DraftFileStore(),
+      );
+    }
+    try {
+      await controller.load();
+    } catch (_) {
+      // 本地草稿恢复失败仍允许输入（内存态可用）。
+    }
+    if (_disposed) {
+      controller.dispose();
+      return;
+    }
+    _draftController = controller;
+    controller.addListener(_onDraftChanged);
+    _attachUploads(controller);
+    _attachCollab(controller);
+    if (_sessionId != null && deps.isGateway && deps.enableRealtime) {
+      _acquireLease(_sessionId!, agentId);
+    }
+    _onDraftChanged();
+    _notify();
+  }
+
+  DraftScope _scopeFor(String agentId) {
+    final sid = _sessionId;
+    if (sid != null) {
+      return DraftScope.session(
+        hostId: deps.hostId,
+        ownerUserKey: deps.ownerUserKey,
+        sessionId: sid,
+        agentId: agentId,
+        workspaceId: _workspaceId,
+      );
+    }
+    return DraftScope.newDraft(
+      hostId: deps.hostId,
+      ownerUserKey: deps.ownerUserKey,
+      workspaceId: _workspaceId,
+      draftUlid: _draftUlid ?? Ulid().toString(),
+      agentId: agentId,
+    );
+  }
+
+  void _acquireLease(String sessionId, String agentId) {
+    _lease?.dispose();
+    _lease = null;
+    final engine = deps.syncEngine;
+    if (engine == null || !deps.enableRealtime) return;
+    try {
+      _lease = engine.leaseManager.acquireSubscription(
+        sessionId: sessionId,
+        agentId: agentId,
+      );
+    } catch (_) {
+      _lease = null;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 协同（CRDT）
+  // ---------------------------------------------------------------------------
+
+  void _attachCollab(ComposerDraftController controller) {
+    _editorsSub?.cancel();
+    _collabHandle?.dispose();
+    _collabHandle = null;
+    _onlineEditors = const <EditorPresence>[];
+    CollabSessionManager? manager = _collabManager;
+    if (manager == null) {
+      final factory = deps.createCollabManager;
+      if (factory != null) {
+        manager = factory();
+      } else {
+        final socket = deps.socket;
+        if (socket != null && deps.enableRealtime) {
+          manager = CollabSessionManager(
+            transport: GatewaySocketCollabTransport(socket),
+            userId: deps.userId,
+            displayName: deps.userName,
+          );
+        }
+      }
+      if (manager != null) {
+        _collabManager = manager;
+        manager.onDraftBoundExternal = _handleExternalDraftBound;
+      }
+    }
+    if (manager == null) return;
+    try {
+      final handle = manager.attach(controller: controller);
+      _collabHandle = handle;
+      _onlineEditors = handle.session.onlineEditors;
+      _editorsSub = handle.session.editorsChanged.listen((editors) {
+        if (_disposed) return;
+        _onlineEditors = editors;
+        _notify();
+      }, onError: (Object _, StackTrace _) {});
+    } catch (_) {
+      _collabHandle = null;
+    }
+  }
+
+  void _handleExternalDraftBound(String draftUlid, String sessionId) {
+    if (_disposed) return;
+    final currentDraft = _draftController?.scope.draftUlid ?? _draftUlid;
+    if (currentDraft != draftUlid) return;
+    if (_sessionId != null) return;
+    unawaited(_adoptBoundSession(sessionId));
+  }
+
+  Future<void> _adoptBoundSession(String sessionId) async {
+    if (_disposed || _sessionId != null) return;
+    _sessionId = sessionId;
+    _boundCreatedSessionId = sessionId;
+    final draft = _draftController;
+    if (draft != null && !draft.isDisposed) {
+      try {
+        await draft.migrateToSession(sessionId);
+      } catch (_) {}
+    }
+    _acquireLease(sessionId, _activeAgentId);
+    _resetSwarmForSession(sessionId);
+    unawaited(_loadInitialTurns(_activeAgentId));
+    _notify();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 附件自动上传闭环
+  // ---------------------------------------------------------------------------
+
+  void _attachUploads(ComposerDraftController controller) {
+    if (!deps.enableAttachments) return;
+    AttachmentUploadCoordinator? coordinator = _attachmentCoordinator;
+    if (coordinator == null) {
+      final factory = deps.createAttachmentCoordinator;
+      if (factory != null) {
+        coordinator = factory();
+      } else {
+        coordinator = AttachmentUploadCoordinator(
+          api: GatewayAttachmentApi(
+            baseUrl: deps.baseUrl,
+            tokenProvider: deps.tokenProvider,
+          ),
+          config: const AttachmentUploadConfig(),
+          maxConcurrentProvider:
+              deps.qualityMaxConcurrent ??
+              () => _runtimeQualityMaxConcurrent() ?? 3,
+        );
+      }
+      _attachmentCoordinator = coordinator;
+    }
+    coordinator.attachComposerController(controller);
+    _uploadStartedKeys.clear();
+  }
+
+  int? _runtimeQualityMaxConcurrent() {
+    try {
+      final dynamic runtime = deps.runtime;
+      if (runtime == null) return null;
+      final dynamic monitor = runtime.qualityMonitor;
+      final dynamic policy = monitor.mediaPolicy;
+      final dynamic value = policy.maxConcurrentDownloads;
+      return value is int ? value : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _onDraftChanged() {
+    final controller = _draftController;
+    if (controller == null || _disposed) return;
+    _scanPendingUploads(controller);
+  }
+
+  void _scanPendingUploads(ComposerDraftController controller) {
+    final coordinator = _attachmentCoordinator;
+    if (coordinator == null || controller.isDisposed) return;
+    for (final attachment in controller.attachments) {
+      if (attachment.uploadState != AttachmentUploadStates.localOnly) continue;
+      if (attachment.effectiveLocalRelPath.isEmpty) continue;
+      final key = '${attachment.attId}|${attachment.effectiveLocalRelPath}';
+      if (_uploadStartedKeys.contains(key)) continue;
+      if (coordinator.isUploading(attachment.attId, hostId: deps.hostId)) {
+        _uploadStartedKeys.add(key);
+        continue;
+      }
+      _uploadStartedKeys.add(key);
+      final mode = deps.isDirect
+          ? AttachmentUploadMode.direct
+          : AttachmentUploadMode.gateway;
+      unawaited(
+        coordinator
+            .startUploadForComposerAttachment(
+              controller: controller,
+              attachment: attachment,
+              mode: mode,
+            )
+            .then<void>((_) {}, onError: (Object _, StackTrace _) {}),
+      );
+    }
+  }
+
+  void updateLocalCursor(int base, int extent) {
+    _collabHandle?.session.updateLocalCursor(base: base, extent: extent);
+  }
+
+  Future<void> retryUpload(String attId) async {
+    final controller = _draftController;
+    final coordinator = _attachmentCoordinator;
+    if (controller == null || coordinator == null || controller.isDisposed) {
+      return;
+    }
+    ComposerAttachment? target;
+    for (final attachment in controller.attachments) {
+      if (attachment.attId == attId) {
+        target = attachment;
+        break;
+      }
+    }
+    if (target == null) return;
+    coordinator.cancel(attId, hostId: deps.hostId);
+    _uploadStartedKeys.removeWhere((key) => key.startsWith('$attId|'));
+    try {
+      await controller.retryAttachmentUpload(attId);
+    } catch (_) {}
+    await Future<void>.delayed(Duration.zero);
+    if (_disposed || controller.isDisposed) return;
+    final mode = deps.isDirect
+        ? AttachmentUploadMode.direct
+        : AttachmentUploadMode.gateway;
+    unawaited(
+      coordinator
+          .startUploadForComposerAttachment(
+            controller: controller,
+            attachment: target,
+            mode: mode,
+          )
+          .then<void>((_) {}, onError: (Object _, StackTrace _) {}),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 对话状态流与历史
+  // ---------------------------------------------------------------------------
+
+  void _handleSessionEvent(SessionEvent event) {
+    if (_disposed) return;
+    final sid = _sessionId;
+    if (sid == null || event.sessionId != sid) return;
+    if (event is SessionSnapshotEvent) {
+      final agentId = event.agentId.isEmpty ? 'main' : event.agentId;
+      final current = _statesByAgent[agentId] ?? const ConversationState();
+      final next = ConversationReducer.applyUpstreamFrame(
+        current,
+        'turns',
+        <String, dynamic>{'turns': event.turns, 'has_more': event.hasMore},
+      );
+      _statesByAgent[agentId] = next;
+      if (agentId == _activeAgentId) _notify();
+      return;
+    }
+    if (event is SessionStreamEvent) {
+      final payload = event.payload;
+      final type = payload['type'];
+      if (type is! String || type.isEmpty) return;
+      final eventAgent = event.agentId.trim();
+      final payloadAgent = payload['agent_id'];
+      final agentId = eventAgent.isNotEmpty
+          ? eventAgent
+          : (payloadAgent is String && payloadAgent.isNotEmpty
+                ? payloadAgent
+                : _activeAgentId);
+      final current = _statesByAgent[agentId] ?? const ConversationState();
+      final next = ConversationReducer.applyUpstreamFrame(
+        current,
+        type,
+        payload,
+        agentId: agentId,
+      );
+      if (!identical(next, current)) {
+        _statesByAgent[agentId] = next;
+        if (agentId == _activeAgentId) _notify();
+      }
+    }
+  }
+
+  List<Map<String, dynamic>> _extractTurns(Object? data) {
+    if (data is List) {
+      return <Map<String, dynamic>>[
+        for (final entry in data)
+          if (entry is Map) Map<String, dynamic>.from(entry),
+      ];
+    }
+    if (data is Map) {
+      final map = Map<String, dynamic>.from(data);
+      final raw = map['turns'] ?? map['items'];
+      if (raw is List) {
+        return <Map<String, dynamic>>[
+          for (final entry in raw)
+            if (entry is Map) Map<String, dynamic>.from(entry),
+        ];
+      }
+      final nested = map['data'];
+      if (nested != null) return _extractTurns(nested);
+    }
+    return const <Map<String, dynamic>>[];
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchTurnsRaw(
+    String sessionId,
+    String agentId,
+  ) async {
+    final response = await deps.apiClient.get(
+      '/api/v1/sessions/$sessionId/agents/$agentId/turns',
+    );
+    return _extractTurns(response.data);
+  }
+
+  Future<void> _loadInitialTurns(String agentId) async {
+    final sid = _sessionId;
+    if (sid == null || _disposed) return;
+    _loadingHistory = true;
+    _notify();
+    try {
+      final turns = deps.loadTurns != null
+          ? await deps.loadTurns!(sid, agentId)
+          : await _fetchTurnsRaw(sid, agentId);
+      if (_disposed) return;
+      _applyTurnsForAgent(agentId, turns);
+    } catch (_) {
+      // Gateway 不代理 turns REST 时会返回 403；静默等待 WS 快照。
+    } finally {
+      if (!_disposed) {
+        _loadingHistory = false;
+        _notify();
+      }
+    }
+  }
+
+  void _applyTurnsForAgent(
+    String agentId,
+    List<Map<String, dynamic>> turns, {
+    bool hasMore = false,
+  }) {
+    if (_disposed) return;
+    final current = _statesByAgent[agentId] ?? const ConversationState();
+    final next = ConversationReducer.applyUpstreamFrame(
+      current,
+      'turns',
+      <String, dynamic>{'turns': turns, 'has_more': hasMore},
+    );
+    _statesByAgent[agentId] = next;
+    if (agentId == _activeAgentId) _notify();
+  }
+
+  Future<void> refreshHistory() async {
+    final sid = _sessionId;
+    if (sid == null) return;
+    await _loadInitialTurns(_activeAgentId);
+  }
+
+  Future<List<Map<String, dynamic>>> loadContextItems() async {
+    final sid = _sessionId;
+    if (sid == null) return const <Map<String, dynamic>>[];
+    try {
+      final response = await deps.apiClient.get(
+        '/api/v1/sessions/$sid/context/items',
+      );
+      final data = response.data;
+      if (data is List) return _extractTurns(data);
+      if (data is Map) {
+        final map = Map<String, dynamic>.from(data);
+        final raw = map['items'] ?? map['context_items'] ?? map['data'];
+        if (raw is List) return _extractTurns(raw);
+      }
+    } catch (_) {
+      // 忽略上下文条目加载失败。
+    }
+    return const <Map<String, dynamic>>[];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Swarm 与队列
+  // ---------------------------------------------------------------------------
+
+  void _setupSwarm() {
+    final factory = deps.createSwarmController;
+    if (factory != null) {
+      _swarmController = factory();
+      return;
+    }
+    final sid = _sessionId;
+    if (sid == null) return;
+    _resetSwarmForSession(sid);
+  }
+
+  void _resetSwarmForSession(String sessionId) {
+    _swarmController?.dispose();
+    _swarmController = null;
+    _rpcBus?.dispose();
+    _rpcBus = null;
+    final factory = deps.createSwarmController;
+    if (factory != null) {
+      _swarmController = factory();
+      return;
+    }
+    final socket = deps.socket;
+    final engine = deps.syncEngine;
+    if (socket != null && engine != null && deps.enableRealtime) {
+      final bus = WsRpcBus(transport: socket);
+      _rpcBus = bus;
+      final controller = SwarmController(
+        sessionId: sessionId,
+        agentId: _activeAgentId,
+        upstreamEvents: swarmEventsForSession(engine.eventBus, sessionId),
+        taskCommand: bus.taskCommand,
+        initialLoader: () async {
+          try {
+            final data = await bus.taskCommand('task.list', {
+              'session_id': sessionId,
+            });
+            final raw = data['tasks'] ?? data['items'] ?? const <dynamic>[];
+            return SwarmTaskItem.fromTaskListFrame(<String, dynamic>{
+              'type': 'task.list',
+              'tasks': raw,
+            });
+          } catch (_) {
+            return const <SwarmTaskItem>[];
+          }
+        },
+        childTurnsLoader: (childId) => _fetchTurnsRaw(sessionId, childId),
+        cancelChildAgent: (sid, childId) async {
+          try {
+            final response = await deps.apiClient.post(
+              '/api/v1/sessions/$sid:cancel',
+              data: <String, dynamic>{
+                'agent_id': childId,
+                'include_background': true,
+              },
+            );
+            return response.dataMap?['cancelled'] == true;
+          } on GatewayApiException catch (error) {
+            if (error.code == 40904 || error.code == 40406) return true;
+            return false;
+          } catch (_) {
+            return false;
+          }
+        },
+      );
+      _swarmController = controller;
+      unawaited(controller.loadInitial());
+      return;
+    }
+    _swarmController = SwarmController(
+      sessionId: sessionId,
+      agentId: _activeAgentId,
+      upstreamEvents: const Stream<Map<String, dynamic>>.empty(),
+      taskCommand: (type, payload) async => const <String, dynamic>{},
+    );
+  }
+
+  Future<QueueSnapshot> reloadQueue() async {
+    final sid = _sessionId;
+    if (sid == null) return state.queue;
+    try {
+      final response = await deps.apiClient.get(
+        '/api/v1/sessions/$sid/agents/$_activeAgentId/queue',
+      );
+      final data = response.data;
+      if (data is Map) {
+        return QueueSnapshot.fromJson(Map<String, dynamic>.from(data));
+      }
+    } catch (_) {
+      // 上游无独立 GET 队列接口时回退到同步帧里的权威快照。
+    }
+    return state.queue;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 侧聊标签
+  // ---------------------------------------------------------------------------
+
+  Future<void> switchAgent(String agentId) async {
+    if (_disposed || agentId == _activeAgentId) return;
+    final old = _draftController;
+    _editorsSub?.cancel();
+    _editorsSub = null;
+    _collabHandle?.dispose();
+    _collabHandle = null;
+    _onlineEditors = const <EditorPresence>[];
+    _lease?.dispose();
+    _lease = null;
+    if (old != null) {
+      old.removeListener(_onDraftChanged);
+      try {
+        await old.flush();
+      } catch (_) {}
+      if (!old.isDisposed) old.dispose();
+      _draftController = null;
+    }
+    _uploadStartedKeys.clear();
+    _activeAgentId = agentId;
+    _statesByAgent.putIfAbsent(agentId, () => const ConversationState());
+    await _bindAgent(agentId);
+    if (_sessionId != null) {
+      unawaited(_loadInitialTurns(agentId));
+    }
+    _notify();
+  }
+
+  Future<void> createSideChat() async {
+    final sid = _sessionId;
+    if (sid == null) {
+      _showNotice('请先发送第一条消息创建会话');
+      return;
+    }
+    try {
+      final response = await deps.apiClient.post(
+        '/api/v1/sessions/$sid:btw',
+        data: <String, dynamic>{'client_request_id': Ulid().toString()},
+      );
+      final data = response.dataMap ?? const <String, dynamic>{};
+      final rawId = data['agent_id'] ?? data['btw_agent_id'] ?? data['agentId'];
+      final agentId = rawId == null ? '' : rawId.toString().trim();
+      if (agentId.isEmpty) {
+        _showNotice('创建侧聊失败，请稍后再试');
+        return;
+      }
+      final rawTitle = data['title'];
+      final title = rawTitle is String && rawTitle.trim().isNotEmpty
+          ? rawTitle.trim()
+          : '侧聊 ${_sideChats.length + 1}';
+      _sideChats = <SideChatTabItem>[
+        ..._sideChats,
+        SideChatTabItem(agentId: agentId, title: title),
+      ];
+      _notify();
+      await switchAgent(agentId);
+    } catch (error) {
+      _showNotice('创建侧聊失败：${_describeError(error)}');
+    }
+  }
+
+  Future<void> closeSideChat(String agentId) async {
+    final sid = _sessionId;
+    if (sid == null) return;
+    try {
+      await deps.apiClient.post(
+        '/api/v1/sessions/$sid:cancel',
+        data: <String, dynamic>{
+          'agent_id': agentId,
+          'include_background': true,
+        },
+      );
+    } catch (_) {}
+    try {
+      await deps.apiClient.post(
+        '/api/v1/sessions/$sid/agents/$agentId:close',
+        data: const <String, dynamic>{},
+      );
+    } catch (_) {}
+    _sideChats = _sideChats
+        .where((item) => item.agentId != agentId)
+        .toList(growable: false);
+    if (_activeAgentId == agentId) {
+      await switchAgent('main');
+    } else {
+      _notify();
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 发送（新建草稿原子流程 / consume_room / fixed_payload）
+  // ---------------------------------------------------------------------------
+
+  Future<String> _ensureSessionCreated(ComposerSubmitRequest request) {
+    final sid = _sessionId;
+    if (sid != null) return Future<String>.value(sid);
+    final existing = _creatingSession;
+    if (existing != null) return existing;
+    final future = _doCreateSession(request);
+    _creatingSession = future;
+    return future.whenComplete(() {
+      if (identical(_creatingSession, future)) _creatingSession = null;
+    });
+  }
+
+  Future<String> _doCreateSession(ComposerSubmitRequest request) async {
+    final draftUlid = _draftController?.scope.draftUlid ?? _draftUlid;
+    if (draftUlid == null || draftUlid.isEmpty) {
+      throw StateError('缺少草稿标识，无法创建会话');
+    }
+    final title = _deriveTitle(request);
+    final newSessionId = await deps.commandPort.createSession(
+      workspaceId: _workspaceId,
+      draftUlid: draftUlid,
+      title: title,
+      idempotencyKey: 'create_$draftUlid',
+    );
+    if (_disposed) return newSessionId;
+    _sessionId = newSessionId;
+    _boundCreatedSessionId = newSessionId;
+    final draft = _draftController;
+    if (draft != null && !draft.isDisposed) {
+      try {
+        await draft.migrateToSession(newSessionId);
+      } catch (_) {}
+    }
+    _acquireLease(newSessionId, _activeAgentId);
+    _resetSwarmForSession(newSessionId);
+    unawaited(_loadInitialTurns(_activeAgentId));
+    _notify();
+    return newSessionId;
+  }
+
+  String? _deriveTitle(ComposerSubmitRequest request) {
+    final raw = request.displayText.trim().isNotEmpty
+        ? request.displayText.trim()
+        : request.wireText.trim();
+    if (raw.isEmpty) return null;
+    final firstLine = raw.split('\n').first.trim();
+    if (firstLine.isEmpty) return null;
+    return firstLine.length <= 20 ? firstLine : firstLine.substring(0, 20);
+  }
+
+  Future<ComposerSubmitResult> submitPrompt(
+    ComposerSubmitRequest request,
+  ) async {
+    if (_disposed) return ComposerSubmitResult.failure('页面已关闭');
+    final String sid;
+    try {
+      sid = await _ensureSessionCreated(request);
+    } catch (error) {
+      return ComposerSubmitResult.failure(_describeError(error));
+    }
+    if (_disposed) return ComposerSubmitResult.failure('页面已关闭');
+    final agentId = _activeAgentId;
+    final online = _connection?.isOnline ?? true;
+    if (deps.isGateway && online) {
+      try {
+        final body = <String, dynamic>{
+          'prompt_id': request.promptId,
+          'payload_source': PayloadSource.consumeRoom.wireValue,
+          'agent_id': agentId,
+          'content': request.content
+              .map((block) => Map<String, dynamic>.from(block))
+              .toList(growable: false),
+          'delivery': request.delivery.wireValue,
+          if (request.skills != null && request.skills!.isNotEmpty)
+            'skills': request.skills!
+                .map((skill) => Map<String, dynamic>.from(skill))
+                .toList(growable: false),
+          if (request.clientYjsUpdate.isNotEmpty)
+            'client_yjs_update': request.clientYjsUpdate,
+        };
+        final response = await deps.apiClient.post(
+          '/api/v1/sessions/$sid/prompts:commit',
+          data: body,
+          headers: <String, String>{'Idempotency-Key': request.promptId},
+        );
+        final data = response.dataMap ?? const <String, dynamic>{};
+        final stateText = data['state']?.toString();
+        if (stateText == 'failed') {
+          return ComposerSubmitResult.failure('发送失败，请重试');
+        }
+        final updated = data['updated_doc_state'];
+        final jobIdRaw = data['job_id'];
+        _maybeNotifySessionCreated(sid);
+        return ComposerSubmitResult.success(
+          updatedDocStateBase64: updated is String && updated.isNotEmpty
+              ? updated
+              : null,
+          jobId: jobIdRaw?.toString(),
+        );
+      } on GatewayApiException catch (error) {
+        if (error.isTransientNetworkFailure) {
+          return ComposerSubmitResult.failure('网络不稳定，请稍后重试');
+        }
+        return ComposerSubmitResult.failure(
+          error.msg.trim().isEmpty ? '发送失败，请重试' : error.msg.trim(),
+        );
+      } catch (error) {
+        return ComposerSubmitResult.failure(_describeError(error));
+      }
+    }
+    try {
+      final result = await deps.commandPort.sendPrompt(
+        SendPromptInput(
+          sessionId: sid,
+          promptId: request.promptId,
+          agentId: agentId,
+          payloadSource: PayloadSource.fixedPayload,
+          delivery: request.delivery,
+          content: request.content,
+          skills: request.skills,
+        ),
+      );
+      if (!result.submitted) {
+        return ComposerSubmitResult.failure('发送失败，请重试');
+      }
+      _maybeNotifySessionCreated(sid);
+      return ComposerSubmitResult.success(jobId: result.jobId);
+    } catch (error) {
+      return ComposerSubmitResult.failure(_describeError(error));
+    }
+  }
+
+  void _maybeNotifySessionCreated(String sessionId) {
+    final bound = _boundCreatedSessionId;
+    if (bound == null || bound != sessionId) return;
+    if (_pendingRouteSessionId == sessionId) return;
+    _pendingRouteSessionId = sessionId;
+    final callback = onSessionCreated;
+    if (callback != null) callback(sessionId);
+  }
+
+  Future<ComposerSubmitResult> submitBuiltinAction(
+    String action,
+    String arg,
+    ComposerSubmitRequest request,
+  ) async {
+    if (_disposed) return ComposerSubmitResult.failure('页面已关闭');
+    final sid = _sessionId;
+    if (sid == null) {
+      return ComposerSubmitResult.failure('请先发送一条消息创建会话');
+    }
+    final normalized = action.trim().toLowerCase();
+    try {
+      switch (normalized) {
+        case 'compact':
+          final instruction = arg.trim();
+          await deps.commandPort.compact(
+            sessionId: sid,
+            instruction: instruction.isEmpty ? null : instruction,
+            promptId: request.promptId,
+            idempotencyKey: 'compact_${request.promptId}',
+          );
+          return ComposerSubmitResult.success();
+        case 'plan':
+          final next = !state.planMode;
+          await deps.commandPort.setAgentConfig(
+            sessionId: sid,
+            patch: AgentConfigPatch(planMode: next),
+          );
+          _patchState(activeAgentId, state.copyWith(planMode: next));
+          return ComposerSubmitResult.success();
+        case 'swarm':
+          final next = !state.swarmMode;
+          await deps.commandPort.setAgentConfig(
+            sessionId: sid,
+            patch: AgentConfigPatch(swarmMode: next),
+          );
+          _patchState(activeAgentId, state.copyWith(swarmMode: next));
+          return ComposerSubmitResult.success();
+        case 'undo':
+          final latest = state.latestTurn;
+          if (latest == null) {
+            return ComposerSubmitResult.failure('当前没有可撤销的对话');
+          }
+          await deps.commandPort.undo(
+            sessionId: sid,
+            turnId: latest.turnId,
+            agentId: _activeAgentId,
+            idempotencyKey: 'undo_${request.promptId}',
+          );
+          return ComposerSubmitResult.success();
+        case 'fork':
+          final result = await deps.commandPort.forkSession(
+            ForkInput(
+              sessionId: sid,
+              mode: ForkMode.clone,
+              idempotencyKey: 'fork_${request.promptId}',
+            ),
+          );
+          if (result.sessionId.isNotEmpty) {
+            onSessionCreated?.call(result.sessionId);
+          }
+          return ComposerSubmitResult.success(jobId: result.jobId);
+        case 'reload':
+          await refreshHistory();
+          return ComposerSubmitResult.success();
+        case 'goal':
+          final objective = arg.trim().isEmpty
+              ? request.displayText.trim()
+              : arg.trim();
+          if (objective.isEmpty) {
+            return ComposerSubmitResult.failure('请先写下目标内容');
+          }
+          final send = await deps.commandPort.sendPrompt(
+            SendPromptInput(
+              sessionId: sid,
+              promptId: request.promptId,
+              agentId: _activeAgentId,
+              payloadSource: PayloadSource.fixedPayload,
+              delivery: request.delivery,
+              content: <Map<String, dynamic>>[
+                <String, dynamic>{'type': 'text', 'text': '/goal $objective'},
+              ],
+              metadata: <String, dynamic>{
+                'builtin_action': <String, dynamic>{
+                  'action': 'goal',
+                  'draft_arg': objective,
+                },
+              },
+            ),
+          );
+          if (!send.submitted) {
+            return ComposerSubmitResult.failure('设置目标失败，请重试');
+          }
+          return ComposerSubmitResult.success(jobId: send.jobId);
+        default:
+          return ComposerSubmitResult.failure('暂不支持该命令');
+      }
+    } catch (error) {
+      return ComposerSubmitResult.failure(_describeError(error));
+    }
+  }
+
+  void _patchState(String agentId, ConversationState next) {
+    _statesByAgent[agentId] = next;
+    if (agentId == _activeAgentId) _notify();
+  }
+
+  Future<void> updatePermissionMode(String mode) async {
+    final sid = _sessionId;
+    if (sid == null) return;
+    await deps.commandPort.setAgentConfig(
+      sessionId: sid,
+      patch: AgentConfigPatch(permissionMode: mode),
+    );
+    _patchState(activeAgentId, state.copyWith(permissionMode: mode));
+  }
+
+  Future<void> updateModelThinking({
+    required String modelId,
+    required String thinking,
+  }) async {
+    final sid = _sessionId;
+    if (sid == null) return;
+    await deps.commandPort.setAgentConfig(
+      sessionId: sid,
+      patch: AgentConfigPatch(model: modelId, thinking: thinking),
+    );
+    _patchState(
+      activeAgentId,
+      state.copyWith(model: modelId, thinking: thinking),
+    );
+  }
+
+  Future<InteractionReplyOutcome> respondInteraction(
+    String sessionId,
+    String interactionId,
+    InteractionReplyInput reply,
+  ) async {
+    try {
+      final response = await deps.apiClient.post(
+        '/api/v1/sessions/$sessionId/interactions/$interactionId',
+        data: reply.toJson(),
+      );
+      final outcome = response.dataMap?['outcome']?.toString();
+      return InteractionReplyOutcome.success(outcome: outcome);
+    } catch (error) {
+      return InteractionReplyOutcome.fromError(error);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 预览
+  // ---------------------------------------------------------------------------
+
+  void setPreviewController(PreviewSessionController? controller) {
+    if (identical(_previewController, controller)) return;
+    _previewController?.dispose();
+    _previewController = controller;
+    _notify();
+  }
+
+  void closePreview() => setPreviewController(null);
+
+  // ---------------------------------------------------------------------------
+  // 生命周期
+  // ---------------------------------------------------------------------------
+
+  void _showNotice(String message) {
+    _noticeMessage = message;
+    onNotice?.call(message);
+    _notify();
+  }
+
+  String _describeError(Object error) {
+    if (error is CommandException) {
+      return error.message.trim().isEmpty
+          ? '请求失败（${error.code}）'
+          : error.message.trim();
+    }
+    if (error is GatewayApiException) {
+      return error.msg.trim().isEmpty ? '请求失败' : error.msg.trim();
+    }
+    final text = error.toString();
+    if (text.startsWith('Exception: ')) {
+      return text.substring('Exception: '.length);
+    }
+    return text.isEmpty ? '请求失败，请稍后重试' : text;
+  }
+
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _editorsSub?.cancel();
+    _editorsSub = null;
+    _eventSub?.cancel();
+    _eventSub = null;
+    _connSub?.cancel();
+    _connSub = null;
+    _lease?.dispose();
+    _lease = null;
+    // 铁律：Awareness / 协同句柄先于 Doc 销毁。
+    _collabHandle?.dispose();
+    _collabHandle = null;
+    _collabManager?.dispose();
+    _collabManager = null;
+    _rpcBus?.dispose();
+    _rpcBus = null;
+    _swarmController?.dispose();
+    _swarmController = null;
+    _attachmentCoordinator?.cancelAll();
+    _attachmentCoordinator?.dispose();
+    _attachmentCoordinator = null;
+    _previewController?.dispose();
+    _previewController = null;
+    final draft = _draftController;
+    _draftController = null;
+    if (draft != null) {
+      draft.removeListener(_onDraftChanged);
+      if (!draft.isDisposed) draft.dispose();
+    }
+    super.dispose();
+  }
+}

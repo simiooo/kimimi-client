@@ -1,6 +1,7 @@
 import 'package:kimi_protocol/kimi_protocol.dart';
 
 import 'package:kimi_client/app/di/command_transport_bridge.dart';
+import 'package:kimi_client/core/api/auth_refresh.dart';
 import 'package:kimi_client/core/api/host_api_client.dart';
 import 'package:kimi_client/core/connection/link_quality_monitor.dart';
 import 'package:kimi_client/core/db/database.dart';
@@ -17,6 +18,7 @@ class _HostClientEntry {
     required this.commandPort,
     required this.qualityMonitor,
     this.tokenProvider,
+    this.refreshToken,
   });
 
   final String hostId;
@@ -27,6 +29,7 @@ class _HostClientEntry {
   final SessionCommandPort commandPort;
   final LinkQualityMonitor qualityMonitor;
   String? Function()? tokenProvider;
+  TokenRefreshFn? refreshToken;
 }
 
 /// 按 `hostId` 复用与缓存网络客户端、`SessionCommandPort` 与链路质量评估器。
@@ -51,7 +54,7 @@ class HostSessionHub {
       required CommandTransportBridge bridge,
     })?
     commandPortFactory,
-  }) : _apiClientFactory = apiClientFactory ?? _defaultApiClient,
+  }) : _customApiClientFactory = apiClientFactory,
        _commandPortFactory = commandPortFactory ?? _defaultCommandPort;
 
   final AppDatabase db;
@@ -60,8 +63,8 @@ class HostSessionHub {
     required String? Function()? accessTokenProvider,
     required LinkQualityMonitor qualityMonitor,
     required String hostKey,
-  })
-  _apiClientFactory;
+  })?
+  _customApiClientFactory;
   final SessionCommandPort Function({
     required String mode,
     required CommandTransportBridge bridge,
@@ -76,12 +79,16 @@ class HostSessionHub {
     required String? Function()? accessTokenProvider,
     required LinkQualityMonitor qualityMonitor,
     required String hostKey,
+    TokenRefreshFn? refreshToken,
+    void Function()? onAuthFailed,
   }) {
     return HostApiClient(
       baseUrl: baseUrl,
       accessTokenProvider: accessTokenProvider,
       linkQualityProvider: qualityMonitor,
       hostKey: hostKey,
+      refreshToken: refreshToken,
+      onAuthFailed: onAuthFailed,
     );
   }
 
@@ -101,13 +108,18 @@ class HostSessionHub {
     required String mode,
     required String baseUrl,
     String? Function()? tokenProvider,
+    TokenRefreshFn? refreshToken,
+    void Function()? onAuthFailed,
   }) {
     if (_disposed) throw StateError('HostSessionHub is disposed');
     final normalizedMode = mode == 'direct' ? 'direct' : 'gateway';
     final existing = _entries[hostId];
-    if (existing != null &&
+    final canReuse =
+        existing != null &&
         existing.baseUrl == baseUrl &&
-        existing.mode == normalizedMode) {
+        existing.mode == normalizedMode &&
+        (refreshToken == null || existing.refreshToken != null);
+    if (existing != null && canReuse) {
       if (tokenProvider != null) existing.tokenProvider = tokenProvider;
       return existing.apiClient;
     }
@@ -117,12 +129,22 @@ class HostSessionHub {
     late _HostClientEntry entry;
     String? readToken() => entry.tokenProvider?.call();
     final quality = LinkQualityMonitor(hostId: hostId);
-    final apiClient = _apiClientFactory(
-      baseUrl: baseUrl,
-      accessTokenProvider: readToken,
-      qualityMonitor: quality,
-      hostKey: 'host_$hostId',
-    );
+    final customFactory = _customApiClientFactory;
+    final apiClient = customFactory != null
+        ? customFactory(
+            baseUrl: baseUrl,
+            accessTokenProvider: readToken,
+            qualityMonitor: quality,
+            hostKey: 'host_$hostId',
+          )
+        : _defaultApiClient(
+            baseUrl: baseUrl,
+            accessTokenProvider: readToken,
+            qualityMonitor: quality,
+            hostKey: 'host_$hostId',
+            refreshToken: refreshToken,
+            onAuthFailed: onAuthFailed,
+          );
     final bridge = CommandTransportBridge(
       client: apiClient,
       baseUrl: baseUrl,
@@ -141,6 +163,7 @@ class HostSessionHub {
       commandPort: commandPort,
       qualityMonitor: quality,
       tokenProvider: tokenProvider,
+      refreshToken: refreshToken,
     );
     _entries[hostId] = entry;
     return apiClient;
