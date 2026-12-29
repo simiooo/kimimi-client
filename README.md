@@ -1,21 +1,61 @@
 # kimimi-client
 
-Kimi CLI 远程协同客户端（Flutter 手机 / 平板端）。支持多远程 Host（`kimimi-gateway` 协同模式与上游 `kap-server` 直连模式）、三级租户与 ACL 协作、Yjs CRDT 共享与个人持久草稿、流式对话与全折叠工具/思考渲染、Swarm 子 Agent 管理与队列协同。
+Kimi CLI 远程协同客户端（Flutter 手机 / 平板端）。它连接宿主机上的 `kimimi-gateway`（Go Sidecar）或直连官方 `kap-server`，让你随时随地用手机/平板管理多个远程 Kimi CLI 实例、协同写会话、审批工具执行、管理 Swarm 子代理与预览项目文件。
 
 - GitHub 仓库：`https://github.com/simiooo/kimimi-client`
-- Release 下载（Android APK）：`https://github.com/simiooo/kimimi-client/releases`
-- 总体设计方案：[`docs/PLAN.md`](docs/PLAN.md)（v1.5）
-- 工程与协作铁律：[`AGENTS.md`](AGENTS.md)
-- 配套网关仓库：`https://github.com/simiooo/kimimi-gateway`
+- Android APK 下载：`https://github.com/simiooo/kimimi-client/releases`
+- 配套网关仓库（安装与自启动指南）：`https://github.com/simiooo/kimimi-gateway`
+- 总体设计方案：`docs/PLAN.md`（v1.5）｜工程规范：`AGENTS.md`
 
-## 下载安装 Android 测试包
-从 Releases 页面下载：
-- 现代手机/平板优先：`kimimi-client_<version>_android-arm64-v8a.apk`
-- 不确定架构：`kimimi-client_<version>_android-universal.apk`
+> 阶段说明：客户端按 M0–M4 里程碑并行开发中，每个可测试版本通过 GitHub Actions 发布到 Releases 并在 Release Notes 注明当前可用界面。已合入核心地基：统一协议模型与命令双适配（`kimi_protocol`）、drift 本地草稿/快照水位压缩/A/B 清理隔离、`HostApiClient` 弱网重试与单飞刷新/42901 熔断冷却、流式对话 reducer 与全折叠时间线状态机。
 
-内部测试包使用 debug 密钥签名。若覆盖安装提示签名冲突，请先确认本地无未同步草稿后卸载旧版再装。
+---
 
-## 本地开发（全部走中国镜像）
+## 一、30 秒快速接入指南（Android 连上远程 Kimi CLI）
+
+1. **宿主机先跑起上游 CLI 和 Gateway**（一次性，3 分钟）：
+   - 宿主机安装 Kimi CLI 并运行 `kimi web`（默认 `127.0.0.1:58627`，只绑本机回环）；
+   - 按 [`kimimi-gateway` README 的快速接入指南](https://github.com/simiooo/kimimi-gateway#一30-秒快速接入指南最短路径跑通) 安装并启动 `kimimi-gateway`（支持 Linux systemd `--user`、macOS launchd、Windows 自启动，内置 `/healthz` Liveness、`/readyz` Readiness、`/metrics` Prometheus 与 `sd_notify` 云原生接口）。
+   - 在宿主机执行 `curl -fsS http://127.0.0.1:18800/readyz` 确认返回 `{"status":"ready",...}`。
+
+2. **下载并安装 APK**：
+   - 现代安卓手机 / 平板（推荐）：下载 `kimimi-client_<版本>_android-arm64-v8a.apk`
+   - 不确定处理器架构：下载 `kimimi-client_<版本>_android-universal.apk`
+   - 模拟器或 x86 平板：下载 `..._android-x86_64.apk`
+   - 可用 Release 里的 `SHA256SUMS.txt` 校验安装包完整性。当前内测包使用 debug 密钥直接签名，安卓系统提示「未知来源应用」时允许本次安装即可；若覆盖安装提示签名冲突，请确认本机没有未发送草稿后先卸载旧版再安装。
+
+3. **在 App 中添加主机（Host）**：
+   - Gateway 地址：与手机在同一 Wi-Fi 下填宿主机的局域网地址（需 Gateway `listen_addr` 允许局域网，如 `http://192.168.x.x:18800`）；外网远程访问推荐 HTTPS 域名反代或手机 SSH 隧道（`http://127.0.0.1:18800`）。
+   - 登录账号：填你在 Gateway 初始化的管理员/成员用户名与密码；首次安装未初始化时也可按提示做 Bootstrap 初始化（或填管理员发给你的邀请码注册）。
+   - 连接成功后进入项目列表，可选中项目新建草稿会话、输入文字、`@` 提及文件、`/` 选命令、上传图片附件，运行中发送可选「排队」或「插队」，随时点停止或进入 Swarm 面板查看子代理。
+
+---
+
+## 二、安装与使用详细指南
+
+### 2.1 Android 真机 / 平板安装方式
+
+**方式 A：直接从手机浏览器下载安装**
+打开 Releases 页面，下载 APK 后点安装，按系统提示允许「安装未知应用」权限。手机架构查看：一般在系统「关于本机」可见 arm64，或装个 CPU 信息工具看 `arm64-v8a`。
+
+**方式 B：电脑通过 `adb` 侧载（适合开发调试，保留已装数据覆盖升级）**
+```bash
+# 先把 Release APK 下载到电脑，确认 sha256 后：
+adb devices                      # 确认手机已开启 USB 调试并被识别
+adb install -r kimimi-client_<版本>_android-arm64-v8a.apk
+```
+注意：如果之前装的是其他签名密钥签的包，`adb install -r` 会报 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`。请先确认该手机上**没有未同步的本地草稿**（本地草稿存在 App 私有 SQLite 中，卸载 App 会一并删除），确认后再 `adb uninstall io.github.simiooo.kimi_client` 然后重新 `adb install`。
+
+### 2.2 连接模式说明
+- **协同网关模式（推荐，多用户协作默认）**：App 连接 `kimimi-gateway` 地址。支持多账号三级权限（用户/项目/会话 ACL）、多人共享草稿光标、实时在线成员、成员锁可见性、River 后台可靠投递（手机进电梯断网网关也继续帮你投递已受理消息）、Hook 自愈恢复、服务诊断与管理。
+- **直连模式（个人临时调试）**：直接填 `kap-server` 的地址和 bearer token（`http://127.0.0.1:58627` + token，或经端口转发暴露）。无需额外部署 Gateway，但多人 ACL、共享光标、跨设备未读同步、服务端自动重投等网关增强能力在直连模式下会按 `capabilities` 降级或隐藏。直连模式请只在可信网络或隧道里使用。
+
+### 2.3 多主机与多文件夹项目使用要点
+- **一台 App 管多台远程 CLI**：在「主机」页面可添加多台 `kimimi-gateway` 或直连 `kap-server`（不同电脑/NAS/云主机），每台主机有独立的连接池、登录凭据和本地缓存键（`host_id` 隔离），切换主机互不串数据；局域网地址与公网地址可给同一台主机配置双线路（Gateway 会核对 `gateway_instance_id` 一致防误连两台不同机器）。
+- **项目多文件夹**：新建/编辑项目时可以浏览宿主目录选择主目录 `root` 和多个附加目录 `additional_dirs`（有目录根白名单保护，未认领的 TUI 私人项目默认只有 admin 可见）。老会话的工作目录 `cwd` 以创建时为准不会静默漂移。
+- **草稿跨进程与跨会话保留**：每个会话（含还没发出的「新建会话草稿」和侧聊）的输入框文本、图片/文件附件、命令 chip、`@` 引用、模型与 thinking 预选都会落本地 SQLite + Yjs 快照。打字不发送切去别的会话再切回来、甚至杀掉 App 重开，内容都在。
+
+### 2.4 开发者本地运行与测试
 
 ```bash
 export PATH=/home/simooo/.local/bin:/home/simooo/.local/node/bin:/mnt/ci-cache/tools/flutter/bin:$PATH
@@ -29,8 +69,66 @@ flutter test
 (cd packages/kimi_protocol && dart test)
 ```
 
-契约快照位于 `contracts/`（来自 `kimimi-gateway/protocol/`）。从同级 gateway 目录刷新：`bash scripts/sync-contracts.sh`。
+（本地构建机 `GRADLE_USER_HOME` 下 `init.d/china-mirrors.gradle` 负责把本机 Maven 拉取映射到阿里云国内源；受控 `android/` 文件保持官方标准源供 GitHub Actions 高速构建。）
 
-## 通过 GitHub Actions 发包
-- 推送 `main` 自动跑 `CI`（分析 + 纯 Dart 包测试 + Flutter 测试）。
-- 推 tag `v...` 或在 Actions 手动运行 `Release` 工作流会自动跑测试门禁并构建 arm64-v8a / armeabi-v7a / x86_64 / universal 四种 APK 发布到 GitHub Releases（附 `SHA256SUMS.txt`）。
+契约快照在 `contracts/`，从同级 `gateway` 目录同步：`bash scripts/sync-contracts.sh`。
+
+---
+
+## 三、给 Agent 用的接入与联调指南（可直接复制整段交给 AI Agent）
+
+把下面 `markdown` 代码块复制发给你的 AI 助手，让它帮你把「宿主机 Gateway（含自启动与云原生探针）+ 手机/平板 APK 安装与连接」一次性配好并联调通过：
+
+````markdown
+# 任务：帮我完成 kimimi-client（手机/平板 App）接入 kimimi-gateway 的全套联调
+
+请帮我检查并配置好宿主机上的 `kimi web` + `kimimi-gateway`（含开机自启动与云原生探针验收），并在我的 Android 手机/平板（或模拟器）上安装 `kimimi-client` APK，最后指导或替我完成添加主机连接与一次最小联通验收。
+
+## 已知背景（两仓库与已实现能力）
+- 客户端仓库：`https://github.com/simiooo/kimimi-client`（Releases 提供 Android APK 与 `SHA256SUMS.txt`）。
+- 网关仓库：`https://github.com/simiooo/kimimi-gateway`（Releases 提供 Linux/macOS 多架构静态二进制包，内含 systemd `--user` unit 模板与配置示例）。
+- **Gateway 已实现云原生探针与自愈机制**（请用它们做安装健康门禁，不要自己造别的检测方式）：
+  - `GET /healthz`：Liveness 存活探针（200）；
+  - `GET /readyz`：Readiness 就绪探针（真实 DB ping + 迁移状态，就绪 200、未就绪 503）；
+  - `GET /metrics`：Prometheus 指标端点（200，含 `kimimi_gateway_http_requests_total` 与 Go 进程指标）；
+  - `sd_notify`：Linux 下向 systemd 发送 `READY=1`、`STOPPING=1` 与 watchdog 心跳 `WATCHDOG=1`（配 `Type=notify` + `WatchdogSec` + `Restart=always` 可实现 systemd 自动拉起自愈）；
+  - 数据目录 `flock` 单实例锁（防两个 Gateway 同时写同一数据库）。
+
+## 执行步骤
+
+### 第 1 步：宿主机准备与 Gateway 自启动服务
+1. 确认宿主机（可以是本机，也可以是我指定的远程 Linux 主机）已有 `kimi` CLI；启动 `kimi web` 并保持在 `127.0.0.1` 回环监听（默认 58627），**绝不把 `kimi web` 直接绑定 `0.0.0.0` 或暴露公网**。
+2. 按 `kimimi-gateway` 仓库 README 安装对应平台 Release 二进制（**必须先用 `SHA256SUMS.txt` 校验 sha256**），并安装**对应操作系统的自启动服务**：
+   - Linux：用户级 `systemd --user`（`Type=notify` + `Restart=always` + `WatchdogSec`），执行 `systemctl --user enable --now kimimi-gateway` 和 `loginctl enable-linger "$USER"`，确认 `is-enabled` 为 `enabled`、`is-active` 为 `active`；
+   - macOS：`launchd` LaunchAgent（`RunAtLoad=true`、`KeepAlive=true`）；
+   - Windows：`schtasks` 登录自启任务并 `schtasks /Run`。
+3. 验证三个探针全通：`/healthz` 200、`/readyz` 200、`/metrics` 200，以及 `GET /api/v1/gateway/info` 能返回 `gateway_instance_id`。未全部通过前不要继续装 App，先修到通过。
+4. 若还没创建账号：用 `<data_dir>/bootstrap_token` 调用 `POST /api/v1/auth/bootstrap` 创建管理员（**不要在聊天里明文打印 token/密码**，把账号密码单独安全地告诉我），并验证 `POST /api/v1/auth/login` 返回 200。
+
+### 第 2 步：打通手机到 Gateway 的网络路径（安全优先）
+1. 如果手机和宿主机在同一局域网：确认 Gateway `listen_addr` 允许局域网访问（如 `0.0.0.0:18800`）且系统防火墙放行 18800 端口（只放行局域网网段优先）；从手机侧或同网段另一设备执行 `curl http://<宿主机局域网IP>:18800/readyz` 确认返回 200。
+2. 如果手机在外地 / 蜂窝网络：帮我用 HTTPS 反向代理（Nginx/Caddy，开启 WS Upgrade 支持，参考方案配置 `proxy_buffering off` 与长 `proxy_read_timeout`）或安全的隧道/内网穿透域名对外提供 HTTPS 入口；**不要把无 TLS 的 18800 明文 HTTP 直接映射到公网**，也不要用 frp 把上游 58627 暴露出去。
+
+### 第 3 步：下载并在 Android 设备安装 `kimimi-client` APK
+1. 从 `https://api.github.com/repos/simiooo/kimimi-client/releases` 获取最新 Release 资产列表，下载适合我设备的 APK（真机优先 `android-arm64-v8a.apk`，不确定用 `android-universal.apk`）以及 `SHA256SUMS.txt`。
+2. 执行 sha256 校验（`sha256sum -c` 或 `shasum -a 256` 对比一致）后再安装。
+3. 若我通过 USB 连着手机/模拟器且开了调试：用 `adb devices` 确认设备在线后执行 `adb install -r <apk路径>`。若报签名冲突（`INSTALL_FAILED_UPDATE_INCOMPATIBLE`），**先停下来问我确认该手机本地没有未发送草稿**（卸载会删掉本机草稿 SQLite），我同意后再卸载重装。若没有连 adb 设备，把 APK 文件路径或 Release 下载链接给我，告诉我手机上点安装的步骤。
+
+### 第 4 步：联通验证与交付
+1. 帮我确认 App 添加 Host 时该填的三个信息：① Gateway 完整基础 URL（不要带多余尾部路径，如 `http://192.168.x.x:18800` 或 `https://gw.example.com`）；② 用户名；③ 密码（或邀请码注册方式）。
+2. 在命令行用一次性临时变量（不回显密码/token 到聊天）做一次模拟 App 请求验证：登录拿 token → 带 `Authorization: Bearer <token>` 请求 `/api/v1/auth/me` 确认返回当前用户 → 确认 `/readyz` 仍为 200。
+3. 给我一份简短总结：Gateway 服务状态与探针结果、手机应填的 Host 地址、首次进入 App 后的三步操作建议（添加主机 → 选项目 → 新建会话发消息）、后续升级 APK 与 Gateway 的方法。
+
+## 安全红线
+- 不打印或泄露 token、`bootstrap_token`、密码或私钥；不把本地 `kimi web` 的 `server.token` 发到外部服务；
+- Gateway 默认 `tenancy.unclaimed_policy: admin_only` 保持不变（保护 TUI 私人会话），不随意改为 `open`；
+- 不碰宿主机上已有的其他无关服务、数据库或容器。
+````
+
+---
+
+## 四、GitHub Actions CI 与发包说明
+
+- 推送 `main` 自动运行 `CI`：使用 `subosito/flutter-action`（带 Flutter SDK 与 pub 缓存）执行 `packages/kimi_protocol` 纯 Dart 分析与测试、`flutter analyze` 和 `flutter test`。
+- 推 tag `v...` 或在 Actions 手动运行 `Release`：先跑测试门禁，再用 `gradle/actions/setup-gradle` 缓存构建 Android Release APK（`arm64-v8a`、`armeabi-v7a`、`x86_64` 和 `universal`），自动发布到 GitHub Releases 并附 `SHA256SUMS.txt`。
+- Android 构建配置：`compileSdk = 37`（适配新版 AndroidX 插件要求），已启用 core library desugaring 支持本地通知插件。
