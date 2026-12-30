@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_client/features/chat/data/chat_scroll_position_store.dart';
 import 'package:kimi_client/features/chat/domain/conversation_domain.dart';
@@ -377,5 +378,107 @@ void main() {
     expect(position.pixels, closeTo(500, 1));
     expect(position.maxScrollExtent - position.pixels, greaterThan(80));
     expect(find.byKey(const Key('chat-jump-to-bottom')), findsOneWidget);
+  });
+
+  testWidgets('消息列表开启拖拽收起键盘，滑动时输入框失焦并保留草稿文本', (tester) async {
+    await setTestSurface(tester, const Size(400, 600));
+    final store = _FakeScrollPositionStore();
+    final controller = ChatViewController(initialState: _stateWithMessages(40));
+    final draftController = TextEditingController(text: '未发送草稿');
+    final draftFocusNode = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(draftController.dispose);
+    addTearDown(draftFocusNode.dispose);
+
+    await tester.pumpWidget(
+      wrapTestApp(
+        Stack(
+          children: [
+            _page(sessionId: 's1', store: store, controller: controller),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Material(
+                child: TextField(
+                  key: const ValueKey('external-draft-input'),
+                  controller: draftController,
+                  focusNode: draftFocusNode,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await pumpFrames(tester, frames: 20);
+
+    final listView = tester.widget<ListView>(
+      find.byKey(const ValueKey('chat-history-list')),
+    );
+    expect(
+      listView.keyboardDismissBehavior,
+      ScrollViewKeyboardDismissBehavior.onDrag,
+    );
+
+    draftFocusNode.requestFocus();
+    await tester.pump();
+    expect(draftFocusNode.hasFocus, isTrue);
+
+    await tester.drag(
+      find.byKey(const ValueKey('chat-history-list')),
+      const Offset(0, 300),
+    );
+    await pumpFrames(tester, frames: 10);
+
+    expect(draftFocusNode.hasFocus, isFalse);
+    expect(draftController.text, '未发送草稿');
+  });
+
+  testWidgets('非拖拽滚动（滚轮/触控板方向通知）也会让输入框失焦', (tester) async {
+    await setTestSurface(tester, const Size(400, 600));
+    final store = _FakeScrollPositionStore();
+    final controller = ChatViewController(initialState: _stateWithMessages(40));
+    final draftFocusNode = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(draftFocusNode.dispose);
+
+    await tester.pumpWidget(
+      wrapTestApp(
+        Stack(
+          children: [
+            _page(sessionId: 's1', store: store, controller: controller),
+            Positioned(
+              left: 0,
+              top: 120,
+              child: SizedBox(
+                width: 80,
+                height: 40,
+                child: Focus(
+                  focusNode: draftFocusNode,
+                  child: const ColoredBox(color: Color(0x00000000)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await pumpFrames(tester, frames: 20);
+
+    draftFocusNode.requestFocus();
+    await tester.pump();
+    expect(draftFocusNode.hasFocus, isTrue);
+
+    final position = _listPosition(tester);
+    final listContext = position.context.notificationContext!;
+    UserScrollNotification(
+      metrics: position,
+      context: listContext,
+      direction: ScrollDirection.reverse,
+    ).dispatch(listContext);
+    await tester.pump();
+
+    expect(draftFocusNode.hasFocus, isFalse);
   });
 }

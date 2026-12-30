@@ -1323,6 +1323,11 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                             },
                             child: NotificationListener<ScrollNotification>(
                               onNotification: (notification) {
+                                if (notification is UserScrollNotification &&
+                                    notification.direction !=
+                                        ScrollDirection.idle) {
+                                  FocusManager.instance.primaryFocus?.unfocus();
+                                }
                                 if (_restoring) {
                                   if (notification is ScrollStartNotification &&
                                       notification.dragDetails != null) {
@@ -1339,6 +1344,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                               child: ListView.builder(
                                 key: const ValueKey('chat-history-list'),
                                 controller: _scrollController,
+                                keyboardDismissBehavior:
+                                    ScrollViewKeyboardDismissBehavior.onDrag,
                                 padding: EdgeInsets.fromLTRB(
                                   16,
                                   listTopPadding,
