@@ -204,7 +204,6 @@ class ConversationStatusBar extends StatelessWidget {
     return Container(
       key: const Key('conversation-status-bar'),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(color: tokens.bgCanvas),
       child: Row(
         children: [
           if (isAnimated)

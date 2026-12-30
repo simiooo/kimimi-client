@@ -1252,6 +1252,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatBackToBottom => 'Back to bottom';
 
   @override
+  String chatBgTaskCountOnly(int count) {
+    return '$count more background tasks are running';
+  }
+
+  @override
+  String chatBgTaskDuration(String duration) {
+    return 'Running for $duration';
+  }
+
+  @override
+  String get chatBgTaskRunning => 'Running';
+
+  @override
+  String get chatBgTaskStop => 'Stop';
+
+  @override
+  String get chatBgTaskStopping => 'Stopping…';
+
+  @override
+  String get chatBgTasksEmpty => 'No background tasks are running';
+
+  @override
+  String chatBgTasksPill(int count) {
+    return 'Tasks $count';
+  }
+
+  @override
+  String get chatBgTasksSheetTitle => 'Background tasks';
+
+  @override
   String chatCodeExpandLines(int count) {
     return 'Show all ($count lines)';
   }
@@ -1815,6 +1845,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatStopTooltip => 'Stop';
+
+  @override
+  String chatSwarmPill(int count) {
+    return 'Subagents $count';
+  }
 
   @override
   String get chatSyncing => 'Connection unstable, syncing…';
