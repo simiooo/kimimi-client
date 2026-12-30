@@ -951,7 +951,7 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
 
     return Container(
       key: const Key('composer-bar-container'),
-      decoration: BoxDecoration(color: tokens.bgCanvas),
+      color: Colors.transparent,
       child: SafeArea(
         top: false,
         child: Column(
