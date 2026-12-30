@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/kimi_mascot_loader.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/conversation_domain.dart';
 import '../domain/json_read.dart';
@@ -203,7 +204,9 @@ class ConversationStatusBar extends StatelessWidget {
 
     return Container(
       key: const Key('conversation-status-bar'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      width: double.infinity,
+      color: tokens.bgCanvas,
+      padding: const EdgeInsets.fromLTRB(20, 6, 16, 8),
       child: Row(
         children: [
           if (isAnimated)
@@ -211,11 +214,11 @@ class ConversationStatusBar extends StatelessWidget {
               padding: const EdgeInsets.only(right: 8),
               child: SizedBox(
                 key: const Key('conversation-status-spinner'),
-                width: 13,
-                height: 13,
-                child: CircularProgressIndicator(
-                  strokeWidth: 1.8,
-                  color: accent,
+                width: 22,
+                height: 22,
+                child: KimiLogoMascot(
+                  size: 22,
+                  animate: !MediaQuery.disableAnimationsOf(context),
                 ),
               ),
             )

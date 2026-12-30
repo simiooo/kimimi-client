@@ -214,5 +214,55 @@ void main() {
       await pumpFrames(tester, frames: 5);
       expect(find.byKey(const Key('chat-jump-to-bottom')), findsNothing);
     });
+
+    testWidgets('运行状态条为实色画布底且紧贴输入框正上方（位于其他浮层胶囊之下）', (tester) async {
+      await setTestSurface(tester, const Size(390, 844));
+      await tester.pumpWidget(
+        wrapTestApp(
+          ChatDetailPage(
+            sessionId: 's1',
+            title: 'T',
+            state: ConversationState(
+              agentStatus: 'running',
+              planMode: true,
+              turns: <ChatTurn>[
+                makeTurn(
+                  turnId: 'turn-run',
+                  ordinal: 1,
+                  status: 'running',
+                  outcome: null,
+                  items: <ChatItem>[reasoningItem(status: 'running')],
+                ),
+              ],
+            ),
+            composer: const SizedBox(key: Key('composer-probe'), height: 120),
+          ),
+        ),
+      );
+      await pumpFrames(tester, frames: 20);
+
+      final statusFinder = find.byKey(const Key('conversation-status-bar'));
+      final composerFinder = find.byKey(const Key('composer-probe'));
+      final planFinder = find.byKey(const ValueKey('chat-plan-floating'));
+      expect(statusFinder, findsOneWidget);
+      expect(planFinder, findsOneWidget);
+
+      final statusContainer = tester.widget<Container>(statusFinder);
+      expect(statusContainer.color, isNotNull);
+      expect(statusContainer.color!.a, 1.0);
+      expect(
+        statusContainer.color,
+        KimiTokens.of(tester.element(statusFinder)).bgCanvas,
+      );
+
+      final statusRect = tester.getRect(statusFinder);
+      final composerRect = tester.getRect(composerFinder);
+      final planRect = tester.getRect(planFinder);
+      expect(statusRect.bottom, closeTo(composerRect.top, 0.5));
+      expect(planRect.bottom, lessThanOrEqualTo(statusRect.top));
+
+      final overlayHeight = _overlayHeight(tester);
+      expect(_listBottomPadding(tester), closeTo(overlayHeight + 8, 1));
+    });
   });
 }

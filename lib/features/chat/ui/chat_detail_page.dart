@@ -1432,14 +1432,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                 onRefresh: widget.onRefreshSessionAccess,
                               ),
                             ),
-                          ConversationStatusBar(
-                            status: status,
-                            state: state,
-                            nowMs: nowMs,
-                            showStopButton: busy && widget.composer == null,
-                            onStop: _showStopScopeSheet,
-                            onRetryNow: widget.onRetryNow,
-                          ),
                           _buildFloatingLayers(context, state),
                           if (backgroundTaskCount > 0 || swarmActiveCount > 0)
                             Padding(
@@ -1466,6 +1458,14 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                               onTapContext: () =>
                                   _openContextSheet(usage, state),
                             ),
+                          ConversationStatusBar(
+                            status: status,
+                            state: state,
+                            nowMs: nowMs,
+                            showStopButton: busy && widget.composer == null,
+                            onStop: _showStopScopeSheet,
+                            onRetryNow: widget.onRetryNow,
+                          ),
                           widget.composer ??
                               FallbackComposer(
                                 isRunning: busy || _controller.userHalting,
