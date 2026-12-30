@@ -2753,6 +2753,42 @@ abstract class AppLocalizations {
   /// **'Submission result unknown. Refresh to check.'**
   String get chatInteractionUnknownWarning;
 
+  /// No description provided for @chatLinkCannotLocateFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t tell which project this file belongs to yet'**
+  String get chatLinkCannotLocateFile;
+
+  /// No description provided for @chatLinkFolderPreviewUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder preview isn\'t supported yet'**
+  String get chatLinkFolderPreviewUnsupported;
+
+  /// No description provided for @chatLinkOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open this link right now'**
+  String get chatLinkOpenFailed;
+
+  /// No description provided for @chatLinkPreviewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the preview right now'**
+  String get chatLinkPreviewFailed;
+
+  /// No description provided for @chatLinkSkillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use skills through the / command'**
+  String get chatLinkSkillHint;
+
+  /// No description provided for @chatLinkUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This link type isn\'t supported yet'**
+  String get chatLinkUnsupported;
+
   /// No description provided for @chatLoadingOlderHistory.
   ///
   /// In en, this message translates to:

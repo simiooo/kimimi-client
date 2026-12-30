@@ -1494,6 +1494,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatInteractionUnknownWarning => '提交结果未知，请先刷新状态核对';
 
   @override
+  String get chatLinkCannotLocateFile => '暂时无法定位该文件所属的项目';
+
+  @override
+  String get chatLinkFolderPreviewUnsupported => '暂不支持预览文件夹';
+
+  @override
+  String get chatLinkOpenFailed => '暂时无法打开该链接';
+
+  @override
+  String get chatLinkPreviewFailed => '暂时无法打开预览';
+
+  @override
+  String get chatLinkSkillHint => '技能请通过 / 命令使用';
+
+  @override
+  String get chatLinkUnsupported => '暂不支持打开该链接';
+
+  @override
   String get chatLoadingOlderHistory => '正在加载更早的历史…';
 
   @override

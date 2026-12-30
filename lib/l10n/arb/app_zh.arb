@@ -993,6 +993,12 @@
   "chatInteractionSubmitted": "已提交",
   "chatInteractionSubmitting": "正在提交…",
   "chatInteractionUnknownWarning": "提交结果未知，请先刷新状态核对",
+  "chatLinkCannotLocateFile": "暂时无法定位该文件所属的项目",
+  "chatLinkFolderPreviewUnsupported": "暂不支持预览文件夹",
+  "chatLinkOpenFailed": "暂时无法打开该链接",
+  "chatLinkPreviewFailed": "暂时无法打开预览",
+  "chatLinkSkillHint": "技能请通过 / 命令使用",
+  "chatLinkUnsupported": "暂不支持打开该链接",
   "chatLoadingOlderHistory": "正在加载更早的历史…",
   "chatMemberCursor": "光标位置：{cursor}",
   "@chatMemberCursor": {

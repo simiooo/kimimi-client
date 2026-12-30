@@ -1545,6 +1545,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Submission result unknown. Refresh to check.';
 
   @override
+  String get chatLinkCannotLocateFile =>
+      'Can\'t tell which project this file belongs to yet';
+
+  @override
+  String get chatLinkFolderPreviewUnsupported =>
+      'Folder preview isn\'t supported yet';
+
+  @override
+  String get chatLinkOpenFailed => 'Couldn\'t open this link right now';
+
+  @override
+  String get chatLinkPreviewFailed => 'Couldn\'t open the preview right now';
+
+  @override
+  String get chatLinkSkillHint => 'Use skills through the / command';
+
+  @override
+  String get chatLinkUnsupported => 'This link type isn\'t supported yet';
+
+  @override
   String get chatLoadingOlderHistory => 'Loading earlier history…';
 
   @override

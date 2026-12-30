@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -7,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
 import '../../../l10n/l10n.dart';
+import 'chat_link_handler.dart';
 import 'chat_markdown_image.dart';
 
 /// 助手正文 Markdown 渲染（`gpt_markdown` 1.4.2 封装）。
@@ -154,7 +156,17 @@ class ChatMarkdown extends StatelessWidget {
           isStreaming: isStreaming,
           animation: GptMarkdownAnimation.none,
           blockAnimation: GptMarkdownBlockAnimation.none,
-          onLinkTap: onLinkTap,
+          onLinkTap:
+              onLinkTap ??
+              (url, title) => unawaited(
+                handleChatLinkTap(
+                  context,
+                  url,
+                  sessionId: sessionId,
+                  workspaceId: workspaceId,
+                  hostId: hostId,
+                ),
+              ),
           imageBuilder: (context, imageUrl, width, height) => ChatMarkdownImage(
             src: imageUrl,
             hostId: hostId,

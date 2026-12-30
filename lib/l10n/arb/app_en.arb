@@ -993,6 +993,12 @@
   "chatInteractionSubmitted": "Submitted",
   "chatInteractionSubmitting": "Submitting…",
   "chatInteractionUnknownWarning": "Submission result unknown. Refresh to check.",
+  "chatLinkCannotLocateFile": "Can't tell which project this file belongs to yet",
+  "chatLinkFolderPreviewUnsupported": "Folder preview isn't supported yet",
+  "chatLinkOpenFailed": "Couldn't open this link right now",
+  "chatLinkPreviewFailed": "Couldn't open the preview right now",
+  "chatLinkSkillHint": "Use skills through the / command",
+  "chatLinkUnsupported": "This link type isn't supported yet",
   "chatLoadingOlderHistory": "Loading earlier history…",
   "chatMemberCursor": "Cursor: {cursor}",
   "@chatMemberCursor": {
