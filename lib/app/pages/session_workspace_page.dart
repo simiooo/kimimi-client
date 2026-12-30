@@ -411,7 +411,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     final wide = width >= 840;
     final preview = wide ? controller.previewController : null;
     return Scaffold(
-      backgroundColor: tokens.bgCanvas,
+      backgroundColor: kimiChatCanvasColor(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -688,7 +688,10 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     return ComposerBar(
       key: _composerKey,
       draftController: draft,
-      mentionDataSource: HostMentionDataSource(client: controller.apiClient),
+      mentionDataSource: HostMentionDataSource(
+        client: controller.apiClient,
+        sessionIdProvider: () => controller.sessionId,
+      ),
       onSubmit: controller.submitPrompt,
       onBuiltinAction: controller.submitBuiltinAction,
       onStop: () {
@@ -1043,18 +1046,6 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
                           icon: Icons.image_outlined,
                           title: l10n.workspaceAttachmentsAction,
                         ),
-                        row(
-                          id: 'mention',
-                          rowKey: const Key('composer-menu-mention'),
-                          icon: Icons.alternate_email,
-                          title: l10n.workspaceMentionAction,
-                        ),
-                        row(
-                          id: 'command',
-                          rowKey: const Key('composer-menu-command'),
-                          icon: Icons.code,
-                          title: l10n.workspaceCommandAction,
-                        ),
                         const MuseRowDivider(),
                         row(
                           id: 'archive',
@@ -1107,12 +1098,6 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
         break;
       case 'attach':
         await _composerKey.currentState?.openAddSheet();
-        break;
-      case 'mention':
-        await _composerKey.currentState?.openMentionPicker();
-        break;
-      case 'command':
-        await _composerKey.currentState?.openCommandPicker();
         break;
       case 'archive':
         await _archiveSession(controller, restore: false);

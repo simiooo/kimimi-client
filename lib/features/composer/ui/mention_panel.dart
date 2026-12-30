@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../core/api/exceptions.dart';
 import '../../../l10n/l10n.dart';
 import '../data/mention_data_source.dart';
 import '../domain/composer_models.dart';
@@ -128,7 +129,8 @@ class _MentionPanelState extends State<MentionPanel> {
       setState(() {
         _items = const <MentionCandidate>[];
         _loading = false;
-        _error = L10n.of(context).compMentionSearchFailed('$error');
+        final detail = error is GatewayApiException ? error.msg : '$error';
+        _error = L10n.of(context).compMentionSearchFailed(detail);
       });
     }
   }
@@ -175,13 +177,36 @@ class _MentionPanelState extends State<MentionPanel> {
               for (final kind in _tabKinds)
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: ChoiceChip(
-                      key: Key('mention-tab-$kind'),
-                      label: Text(_tabLabel(l10n, kind), maxLines: 1),
-                      selected: _kind == kind,
-                      onSelected: (_) => _selectTab(kind),
-                      visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Material(
+                      color: _kind == kind ? tokens.brandSoft : tokens.bgMuted,
+                      shape: const StadiumBorder(),
+                      child: InkWell(
+                        key: Key('mention-tab-$kind'),
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => _selectTab(kind),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 9,
+                          ),
+                          child: Text(
+                            _tabLabel(l10n, kind),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: tokens.fontSm,
+                              fontWeight: _kind == kind
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: _kind == kind
+                                  ? tokens.brand
+                                  : tokens.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),

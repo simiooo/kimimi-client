@@ -1415,12 +1415,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                   ),
                 ),
               ),
-            if (_showJumpToBottom && !showSkeleton && !showHistoryError)
-              Positioned(
-                right: 16,
-                bottom: bottomOverlayHeight + 8,
-                child: _JumpToBottomPill(onTap: _jumpToBottom),
-              ),
             Positioned(
               top: safeTop + kMuseHeaderTopOffset,
               left: 16,
@@ -1457,21 +1451,43 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                               ),
                             ),
                           _buildFloatingLayers(context, state),
-                          if (backgroundTaskCount > 0 || swarmActiveCount > 0)
+                          if (backgroundTaskCount > 0 ||
+                              swarmActiveCount > 0 ||
+                              (_showJumpToBottom &&
+                                  !showSkeleton &&
+                                  !showHistoryError))
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: ChatWorkActivityPills(
-                                  backgroundTaskCount: backgroundTaskCount,
-                                  backgroundTasks: resolvedBackgroundTasks,
-                                  onStopBackgroundTask:
-                                      widget.onStopBackgroundTask,
-                                  swarmActiveCount: swarmActiveCount,
-                                  onOpenSwarm: widget.onOpenSwarm,
-                                  swarmController: swarmController,
-                                  clock: widget.clock,
-                                ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  if (backgroundTaskCount > 0 ||
+                                      swarmActiveCount > 0)
+                                    Flexible(
+                                      child: ChatWorkActivityPills(
+                                        backgroundTaskCount:
+                                            backgroundTaskCount,
+                                        backgroundTasks:
+                                            resolvedBackgroundTasks,
+                                        onStopBackgroundTask:
+                                            widget.onStopBackgroundTask,
+                                        swarmActiveCount: swarmActiveCount,
+                                        onOpenSwarm: widget.onOpenSwarm,
+                                        swarmController: swarmController,
+                                        clock: widget.clock,
+                                      ),
+                                    )
+                                  else
+                                    const SizedBox.shrink(),
+                                  if (_showJumpToBottom &&
+                                      !showSkeleton &&
+                                      !showHistoryError) ...[
+                                    const SizedBox(width: 8),
+                                    _JumpToBottomPill(onTap: _jumpToBottom),
+                                  ],
+                                ],
                               ),
                             ),
                           if (widget.composer == null)

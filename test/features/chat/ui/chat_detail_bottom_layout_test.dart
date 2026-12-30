@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_client/app/theme/kimi_theme.dart';
 import 'package:kimi_client/features/chat/domain/conversation_domain.dart';
 import 'package:kimi_client/features/chat/ui/chat_ui.dart';
+import 'package:kimi_client/features/chat/ui/chat_work_activity.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'ui_test_support.dart';
@@ -96,17 +97,29 @@ void main() {
       final pillBottomBefore = tester
           .getRect(find.byKey(const Key('chat-jump-to-bottom')))
           .bottom;
-      expect(pillBottomBefore, closeTo(844 - (composerHeight + 8), 1));
+      expect(
+        pillBottomBefore,
+        closeTo(
+          tester.getRect(find.byKey(const Key('composer-probe'))).top - 6,
+          1,
+        ),
+      );
 
       setHostState(() => composerHeight = 200);
       await pumpFrames(tester, frames: 10);
       final secondPadding = _listBottomPadding(tester);
-      expect(secondPadding, closeTo(composerHeight + 8, 1));
+      expect(secondPadding, closeTo(_overlayHeight(tester) + 8, 1));
       expect(secondPadding, greaterThan(firstPadding));
       final pillBottomAfter = tester
           .getRect(find.byKey(const Key('chat-jump-to-bottom')))
           .bottom;
-      expect(pillBottomAfter, closeTo(844 - (composerHeight + 8), 1));
+      expect(
+        pillBottomAfter,
+        closeTo(
+          tester.getRect(find.byKey(const Key('composer-probe'))).top - 6,
+          1,
+        ),
+      );
     });
 
     testWidgets('滑到最底部时最后一条正文完整停在输入框白卡上方', (tester) async {
@@ -206,13 +219,59 @@ void main() {
         reason: '回到底部胶囊应使用 kFloatingSoftShadow',
       );
 
-      final overlayHeight = _overlayHeight(tester);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('chat-bottom-overlay')),
+          matching: pillFinder,
+        ),
+        findsOneWidget,
+      );
       final pillRect = tester.getRect(pillFinder);
-      expect(pillRect.bottom, closeTo(844 - (overlayHeight + 8), 1));
+      expect(pillRect.right, closeTo(390 - 16, 1));
+      expect(
+        pillRect.bottom,
+        lessThanOrEqualTo(tester.getTopLeft(find.byType(FallbackComposer)).dy),
+      );
 
       await tester.tap(pillFinder);
       await pumpFrames(tester, frames: 5);
       expect(find.byKey(const Key('chat-jump-to-bottom')), findsNothing);
+    });
+
+    testWidgets('回到底部与后台任务胶囊同一行 space-between 左右对齐', (tester) async {
+      await setTestSurface(tester, const Size(390, 844));
+      await tester.pumpWidget(
+        wrapTestApp(
+          ChatDetailPage(
+            sessionId: 's1',
+            title: 'T',
+            state: _longConversation(),
+            backgroundBashTasks: const <BackgroundBashTaskInfo>[
+              BackgroundBashTaskInfo(id: 'bg1', summary: 'sleep 60'),
+            ],
+          ),
+        ),
+      );
+      await pumpFrames(tester, frames: 25);
+      await tester.drag(find.byType(ListView), const Offset(0, 500));
+      await pumpFrames(tester, frames: 8);
+
+      final jumpFinder = find.byKey(const Key('chat-jump-to-bottom'));
+      expect(jumpFinder, findsOneWidget);
+      final workLabel = find.textContaining('后台任务');
+      expect(workLabel, findsWidgets);
+
+      final jumpRect = tester.getRect(jumpFinder);
+      final workPill = find
+          .ancestor(of: workLabel.first, matching: find.byType(Material))
+          .first;
+      final workRect = tester.getRect(workPill);
+
+      expect(jumpRect.center.dy, closeTo(workRect.center.dy, 4));
+      expect(workRect.left, greaterThanOrEqualTo(10));
+      expect(workRect.left, lessThanOrEqualTo(20));
+      expect(jumpRect.right, closeTo(390 - 16, 2));
+      expect(workRect.right, lessThan(jumpRect.left));
     });
 
     testWidgets('运行状态条为实色画布底且紧贴输入框正上方（位于其他浮层胶囊之下）', (tester) async {

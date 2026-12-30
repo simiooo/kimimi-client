@@ -165,6 +165,61 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(SideChatBar), findsOneWidget);
   });
+  testWidgets('Tab 宽度随内容收缩且限最大宽度，关闭按钮在右侧，条带背景跟随主题画布色', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(600, 200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      _wrap(
+        SideChatTabs(
+          sideChats: const <SideChatTabItem>[
+            SideChatTabItem(agentId: 'short', title: '短'),
+            SideChatTabItem(
+              agentId: 'long',
+              title: '这是一个非常长的侧聊标签标题用于测试省略号截断效果',
+            ),
+          ],
+          activeAgentId: 'short',
+          onSelectAgent: _noop,
+          onCloseAgent: _noopClose,
+        ),
+      ),
+    );
+    await _pumpSteps(tester);
+
+    final barBox = find
+        .ancestor(
+          of: find.byKey(const Key('side-chat-tabs')),
+          matching: find.byType(ColoredBox),
+        )
+        .first;
+    expect(barBox, findsOneWidget);
+    final barColor = tester.widget<ColoredBox>(barBox).color;
+    expect(barColor, const Color(0xFFFFFFFF));
+
+    final shortTab = find.byKey(const Key('side-chat-tab-short'));
+    final longTab = find.byKey(const Key('side-chat-tab-long'));
+    final shortRect = tester.getRect(shortTab);
+    final longRect = tester.getRect(longTab);
+
+    expect(shortRect.width, lessThan(90), reason: '短标题 Tab 应随内容宽度收缩，不固定撑满');
+    expect(longRect.width, lessThanOrEqualTo(168.5));
+    expect(longRect.width, greaterThan(shortRect.width));
+
+    final shortCloseRect = tester.getRect(
+      find.byKey(const Key('side-chat-close-short')),
+    );
+    expect(shortCloseRect.right, lessThanOrEqualTo(shortRect.right));
+    expect(shortRect.right - shortCloseRect.right, lessThan(12));
+    expect(shortCloseRect.center.dy, closeTo(shortRect.center.dy, 1));
+
+    final labelText = tester.widget<Text>(find.text('短'));
+    expect(labelText.overflow, TextOverflow.ellipsis);
+    expect(labelText.maxLines, 1);
+    expect(
+      shortCloseRect.left,
+      greaterThan(tester.getRect(find.text('短')).right),
+    );
+  });
 }
 
 void _noop(String _) {}

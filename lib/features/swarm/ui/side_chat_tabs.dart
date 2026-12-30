@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/kimi_tokens.dart';
+import '../../../app/theme/kimi_theme.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/side_chat_tab_item.dart';
 
@@ -68,65 +68,74 @@ class SideChatTabs extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = L10n.of(context);
     final mainActive = activeAgentId == mainAgentId;
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        key: const Key('side-chat-tabs'),
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        children: [
-          _ChatTab(
-            key: const Key('side-chat-tab-main'),
-            title: mainTitle ?? l10n.swarmMainChat,
-            active: mainActive,
-            onTap: () => onSelectAgent(mainAgentId),
-          ),
-          for (final chat in sideChats)
-            Padding(
-              padding: const EdgeInsets.only(left: 6),
-              child: _SideChatTab(
-                key: Key('side-chat-tab-${chat.agentId}'),
-                item: chat,
-                active: chat.isActive || activeAgentId == chat.agentId,
-                onSelect: () => onSelectAgent(chat.agentId),
-                onClose: onCloseAgent == null
-                    ? null
-                    : () => _confirmClose(context, chat),
-              ),
+    return ColoredBox(
+      color: kimiChatCanvasColor(context),
+      child: SizedBox(
+        height: 44,
+        child: ListView(
+          key: const Key('side-chat-tabs'),
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          children: <Widget>[
+            _ChatTab(
+              key: const Key('side-chat-tab-main'),
+              title: mainTitle ?? l10n.swarmMainChat,
+              active: mainActive,
+              onTap: () => onSelectAgent(mainAgentId),
             ),
-          if (onNewSideChat != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 6),
-              child: Material(
-                color: tokens.bgMuted,
-                borderRadius: BorderRadius.circular(999),
-                child: InkWell(
-                  key: const Key('side-chat-new'),
+            for (final chat in sideChats)
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: _SideChatTab(
+                  key: Key('side-chat-tab-${chat.agentId}'),
+                  item: chat,
+                  active: chat.isActive || activeAgentId == chat.agentId,
+                  onSelect: () => onSelectAgent(chat.agentId),
+                  onClose: onCloseAgent == null
+                      ? null
+                      : () => _confirmClose(context, chat),
+                ),
+              ),
+            if (onNewSideChat != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: Material(
+                  color: tokens.bgMuted,
                   borderRadius: BorderRadius.circular(999),
-                  onTap: onNewSideChat,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.add, size: 14, color: tokens.textSecondary),
-                        const SizedBox(width: 2),
-                        Text(
-                          l10n.swarmSideChat,
-                          style: theme.textTheme.labelSmall?.copyWith(
+                  child: InkWell(
+                    key: const Key('side-chat-new'),
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: onNewSideChat,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(
+                            Icons.add,
+                            size: 14,
                             color: tokens.textSecondary,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 2),
+                          Text(
+                            l10n.swarmSideChat,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: tokens.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -159,62 +168,73 @@ class _ChatTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
-    return Material(
-      color: active ? tokens.brandSoft : tokens.bgMuted,
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 168),
+      child: Material(
+        color: active ? tokens.brandSoft : tokens.bgMuted,
         borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: onClose == null ? 12 : 10,
-            vertical: 4,
-          ),
-          alignment: Alignment.center,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 120),
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: active ? tokens.brand : tokens.textSecondary,
-                    fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                  ),
-                ),
-              ),
-              if (busy) ...[
-                const SizedBox(width: 5),
-                Container(
-                  key: busyKey,
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: tokens.warning,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ],
-              if (onClose != null) ...[
-                const SizedBox(width: 2),
-                InkWell(
-                  key: closeKey,
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: onClose,
-                  child: Padding(
-                    padding: const EdgeInsets.all(2),
-                    child: Icon(
-                      Icons.close,
-                      size: 13,
-                      color: active ? tokens.brand : tokens.textTertiary,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsetsDirectional.fromSTEB(
+              12,
+              4,
+              onClose == null ? 12 : 6,
+              4,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.start,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: active ? tokens.brand : tokens.textSecondary,
+                      fontWeight: active ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
                 ),
+                if (busy) ...<Widget>[
+                  const SizedBox(width: 5),
+                  Container(
+                    key: busyKey,
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: tokens.warning,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
+                if (onClose != null) ...<Widget>[
+                  const SizedBox(width: 4),
+                  Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      key: closeKey,
+                      customBorder: const CircleBorder(),
+                      onTap: onClose,
+                      child: SizedBox(
+                        width: 26,
+                        height: 26,
+                        child: Center(
+                          child: Icon(
+                            Icons.close,
+                            size: 14,
+                            color: active ? tokens.brand : tokens.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -239,17 +259,14 @@ class _SideChatTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 200),
-      child: _ChatTab(
-        title: item.title.isEmpty ? l10n.swarmSideChat : item.title,
-        active: active,
-        onTap: onSelect,
-        busy: item.busy,
-        busyKey: Key('side-chat-busy-${item.agentId}'),
-        onClose: onClose,
-        closeKey: Key('side-chat-close-${item.agentId}'),
-      ),
+    return _ChatTab(
+      title: item.title.isEmpty ? l10n.swarmSideChat : item.title,
+      active: active,
+      onTap: onSelect,
+      busy: item.busy,
+      busyKey: Key('side-chat-busy-${item.agentId}'),
+      onClose: onClose,
+      closeKey: Key('side-chat-close-${item.agentId}'),
     );
   }
 }
