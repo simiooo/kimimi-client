@@ -123,7 +123,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   String get _displayName {
     final name = widget.userName?.trim() ?? '';
-    return name.isEmpty ? '未登录用户' : name;
+    return name.isEmpty ? L10n.of(context).settingsGuestUser : name;
   }
 
   String get _avatarText {
@@ -133,15 +133,16 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   String get _roleLabel {
+    final l10n = L10n.of(context);
     switch ((widget.systemRole ?? '').trim().toLowerCase()) {
       case 'admin':
-        return '管理员';
+        return l10n.settingsRoleAdmin;
       case 'member':
-        return '成员';
+        return l10n.settingsRoleMember;
       case 'owner':
-        return '所有者';
+        return l10n.settingsRoleOwner;
       default:
-        return '访客';
+        return l10n.settingsRoleGuest;
     }
   }
 
@@ -189,7 +190,7 @@ class _SettingsPageState extends State<SettingsPage> {
           .push<void>(MaterialPageRoute<void>(builder: builder));
       return;
     }
-    _showSnack('存储页面尚未配置');
+    _showSnack(L10n.of(context).settingsStorageNotConfigured);
   }
 
   void _openGatewayAdmin() {
@@ -218,7 +219,7 @@ class _SettingsPageState extends State<SettingsPage> {
       );
       return;
     }
-    _showSnack('管理页面尚未配置数据源');
+    _showSnack(L10n.of(context).settingsAdminNotConfigured);
   }
 
   void _handleChangePassword() {
@@ -226,26 +227,24 @@ class _SettingsPageState extends State<SettingsPage> {
       widget.onChangePassword!.call();
       return;
     }
-    _showSnack('请在登录页修改密码');
+    _showSnack(L10n.of(context).settingsChangePasswordOnLogin);
   }
 
   Future<void> _confirmLogout() async {
+    final l10n = L10n.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('退出当前账号'),
+        title: Text(l10n.settingsLogoutTitle),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                '退出登录不会删除本机已保存的草稿与未发送消息，'
-                '重新登录同一账号后会自动恢复。',
-              ),
+              Text(l10n.settingsLogoutConfirmBody),
               const SizedBox(height: 8),
               Text(
-                '当前账号：$_displayName',
+                l10n.settingsLogoutCurrentAccount(_displayName),
                 style: Theme.of(dialogContext).textTheme.bodySmall,
               ),
             ],
@@ -255,12 +254,12 @@ class _SettingsPageState extends State<SettingsPage> {
           TextButton(
             key: const ValueKey('logout-cancel-button'),
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             key: const ValueKey('logout-confirm-button'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('退出登录'),
+            child: Text(l10n.settingsLogoutAction),
           ),
         ],
       ),
@@ -272,11 +271,12 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final snapshot = widget.connectionSnapshot;
     final showAdminEntry = widget.isAdmin || widget.showAdminEntry;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('设置')),
+      appBar: AppBar(title: Text(l10n.navSettings)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -289,9 +289,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 tokens.space6,
               ),
               children: [
-                _buildProfileCard(tokens, snapshot),
+                _buildProfileCard(tokens, l10n, snapshot),
                 SizedBox(height: tokens.space5),
-                _SectionLabel('外观'),
+                _SectionLabel(l10n.settingsAppearanceSection),
                 SizedBox(height: tokens.space2),
                 _GroupCard(
                   child: Padding(
@@ -300,7 +300,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '主题模式',
+                          l10n.settingsThemeModeTitle,
                           style: TextStyle(
                             fontSize: tokens.fontSm,
                             fontWeight: FontWeight.w600,
@@ -316,24 +316,30 @@ class _SettingsPageState extends State<SettingsPage> {
                             style: SegmentedButton.styleFrom(
                               visualDensity: VisualDensity.compact,
                             ),
-                            segments: const [
+                            segments: [
                               ButtonSegment<ThemeMode>(
                                 value: ThemeMode.system,
-                                icon: Icon(
+                                icon: const Icon(
                                   Icons.brightness_auto_outlined,
                                   size: 16,
                                 ),
-                                label: Text('系统'),
+                                label: Text(l10n.settingsThemeSystem),
                               ),
                               ButtonSegment<ThemeMode>(
                                 value: ThemeMode.light,
-                                icon: Icon(Icons.light_mode_outlined, size: 16),
-                                label: Text('浅色'),
+                                icon: const Icon(
+                                  Icons.light_mode_outlined,
+                                  size: 16,
+                                ),
+                                label: Text(l10n.settingsThemeLight),
                               ),
                               ButtonSegment<ThemeMode>(
                                 value: ThemeMode.dark,
-                                icon: Icon(Icons.dark_mode_outlined, size: 16),
-                                label: Text('深色'),
+                                icon: const Icon(
+                                  Icons.dark_mode_outlined,
+                                  size: 16,
+                                ),
+                                label: Text(l10n.settingsThemeDark),
                               ),
                             ],
                             selected: <ThemeMode>{_themeMode},
@@ -362,7 +368,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 SizedBox(height: tokens.space5),
-                _SectionLabel('连接与设备'),
+                _SectionLabel(l10n.settingsConnectionSection),
                 SizedBox(height: tokens.space2),
                 _GroupCard(
                   child: Column(
@@ -370,8 +376,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       ListTile(
                         key: const ValueKey('connection-diagnostics-tile'),
                         leading: const Icon(Icons.network_check_outlined),
-                        title: const Text('连接状态'),
-                        subtitle: const Text('查看延迟与网络波动'),
+                        title: Text(l10n.settingsConnectionStatusTitle),
+                        subtitle: Text(l10n.settingsConnectionStatusSubtitle),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: _openConnectionDiagnostics,
                       ),
@@ -382,8 +388,8 @@ class _SettingsPageState extends State<SettingsPage> {
                           leading: const Icon(
                             Icons.admin_panel_settings_outlined,
                           ),
-                          title: const Text('连接与设备维护'),
-                          subtitle: const Text('运行状态、连接记录与诊断'),
+                          title: Text(l10n.settingsMaintenanceTitle),
+                          subtitle: Text(l10n.settingsMaintenanceSubtitle),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: _openGatewayAdmin,
                         ),
@@ -392,20 +398,20 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 SizedBox(height: tokens.space5),
-                _SectionLabel('存储与缓存'),
+                _SectionLabel(l10n.settingsStorageSection),
                 SizedBox(height: tokens.space2),
                 _GroupCard(
                   child: ListTile(
                     key: const ValueKey('cache-storage-tile'),
                     leading: const Icon(Icons.storage_outlined),
-                    title: const Text('存储与缓存'),
-                    subtitle: const Text('清理临时缓存，不影响草稿与待发送消息'),
+                    title: Text(l10n.settingsStorageSection),
+                    subtitle: Text(l10n.settingsStorageSubtitle),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: _openCacheStorage,
                   ),
                 ),
                 SizedBox(height: tokens.space5),
-                _SectionLabel('账号与安全'),
+                _SectionLabel(l10n.settingsAccountSection),
                 SizedBox(height: tokens.space2),
                 _GroupCard(
                   child: Column(
@@ -413,7 +419,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ListTile(
                         key: const ValueKey('change-password-tile'),
                         leading: const Icon(Icons.lock_outline),
-                        title: const Text('修改密码'),
+                        title: Text(l10n.settingsChangePassword),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: _handleChangePassword,
                       ),
@@ -422,10 +428,10 @@ class _SettingsPageState extends State<SettingsPage> {
                         key: const ValueKey('logout-tile'),
                         leading: Icon(Icons.logout, color: tokens.danger),
                         title: Text(
-                          '退出当前账号',
+                          l10n.settingsLogoutTitle,
                           style: TextStyle(color: tokens.danger),
                         ),
-                        subtitle: const Text('不会删除草稿与未发送消息'),
+                        subtitle: Text(l10n.settingsLogoutSubtitle),
                         onTap: _confirmLogout,
                       ),
                     ],
@@ -435,7 +441,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   SizedBox(height: tokens.space5),
                   Center(
                     child: Text(
-                      '版本 ${widget.appVersion}',
+                      l10n.settingsVersionLabel(widget.appVersion!),
                       style: TextStyle(
                         fontSize: tokens.fontXs,
                         color: tokens.textTertiary,
@@ -451,11 +457,16 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  Widget _buildProfileCard(KimiTokens tokens, ConnectionSnapshot snapshot) {
+  Widget _buildProfileCard(
+    KimiTokens tokens,
+    AppLocalizations l10n,
+    ConnectionSnapshot snapshot,
+  ) {
     final phaseColor = _phaseColor(tokens, snapshot.phase);
     final phaseLabel = connectionPhaseLabel(
       snapshot.phase,
       attempt: snapshot.attempt,
+      l10n: l10n,
     );
     return Container(
       key: const ValueKey('settings-profile-card'),
@@ -524,7 +535,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text(
                   widget.hostName?.trim().isNotEmpty == true
                       ? widget.hostName!.trim()
-                      : '未添加电脑',
+                      : l10n.settingsNoHost,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -574,7 +585,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     if (widget.gatewayVersion?.trim().isNotEmpty == true)
                       Text(
-                        '版本 ${widget.gatewayVersion!.trim()}',
+                        l10n.settingsVersionLabel(
+                          widget.gatewayVersion!.trim(),
+                        ),
                         style: TextStyle(
                           fontSize: tokens.fontXs,
                           color: tokens.textTertiary,

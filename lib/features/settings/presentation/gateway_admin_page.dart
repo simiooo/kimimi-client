@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../data/admin_gateway_api.dart';
 import 'admin_connections_tab.dart';
 import 'admin_diagnostics_tab.dart';
@@ -77,19 +78,35 @@ class _GatewayAdminPageState extends State<GatewayAdminPage>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('连接与设备维护'),
+        title: Text(l10n.settingsMaintenanceTitle),
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
-          tabs: const [
-            Tab(key: ValueKey('admin-tab-overview'), text: '概览'),
-            Tab(key: ValueKey('admin-tab-process'), text: '运行进程'),
-            Tab(key: ValueKey('admin-tab-connections'), text: '连接'),
-            Tab(key: ValueKey('admin-tab-events'), text: '事件与队列'),
-            Tab(key: ValueKey('admin-tab-diagnostics'), text: '诊断工具'),
+          tabs: [
+            Tab(
+              key: const ValueKey('admin-tab-overview'),
+              text: l10n.adminTabOverview,
+            ),
+            Tab(
+              key: const ValueKey('admin-tab-process'),
+              text: l10n.adminTabProcess,
+            ),
+            Tab(
+              key: const ValueKey('admin-tab-connections'),
+              text: l10n.adminTabConnections,
+            ),
+            Tab(
+              key: const ValueKey('admin-tab-events'),
+              text: l10n.adminTabEvents,
+            ),
+            Tab(
+              key: const ValueKey('admin-tab-diagnostics'),
+              text: l10n.adminTabDiagnostics,
+            ),
           ],
         ),
       ),

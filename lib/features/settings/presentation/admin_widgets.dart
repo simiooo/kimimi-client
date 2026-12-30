@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/settings_formatters.dart';
 
 /// 管理页统一分区卡片（官方简洁风）。
@@ -79,6 +80,7 @@ class AdminErrorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     return Center(
       child: Container(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -99,7 +101,7 @@ class AdminErrorCard extends StatelessWidget {
             ),
             SizedBox(height: tokens.space3),
             Text(
-              forbidden ? '需要系统管理员权限（403）' : '加载失败',
+              forbidden ? l10n.adminForbiddenTitle : l10n.adminLoadFailed,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: tokens.fontLg,
@@ -109,7 +111,7 @@ class AdminErrorCard extends StatelessWidget {
             ),
             SizedBox(height: tokens.space2),
             Text(
-              forbidden ? '当前账号不是系统管理员，无法查看网关管理数据。' : message,
+              forbidden ? l10n.adminForbiddenDescription : message,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: tokens.fontSm,
@@ -120,7 +122,7 @@ class AdminErrorCard extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('重试'),
+              label: Text(l10n.commonRetry),
             ),
           ],
         ),
@@ -256,7 +258,7 @@ class AdminProbeBadge extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           Text(
-            '$name ${probeStateLabel(state)}',
+            '$name ${probeStateLabel(state, l10n: L10n.of(context))}',
             style: TextStyle(
               fontSize: tokens.fontXs,
               color: tokens.textPrimary,

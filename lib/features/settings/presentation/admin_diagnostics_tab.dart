@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../data/admin_gateway_api.dart';
 import '../domain/settings_formatters.dart';
 import 'admin_widgets.dart';
@@ -59,7 +60,7 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
     final sessionId = _sessionController.text.trim();
     if (sessionId.isEmpty) {
       setState(() {
-        _resubscribeMessage = '请输入会话 ID';
+        _resubscribeMessage = L10n.of(context).adminEnterSessionId;
         _resubscribeIsError = true;
       });
       return;
@@ -76,18 +77,20 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
       setState(() {
         _resubscribing = false;
         _resubscribeIsError = ok == false;
+        final l10n = L10n.of(context);
         _resubscribeMessage = ok == false
-            ? '会话 $sessionId 未能重订阅'
-            : '已触发会话 $sessionId 强制重订阅';
+            ? l10n.adminResubscribeFailed(sessionId)
+            : l10n.adminResubscribeDone(sessionId);
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _resubscribing = false;
         _resubscribeIsError = true;
+        final l10n = L10n.of(context);
         _resubscribeMessage = isAdminForbiddenError(error)
-            ? '需要系统管理员权限（403）'
-            : '重订阅失败：${describeAdminError(error)}';
+            ? l10n.adminForbiddenTitle
+            : l10n.adminResubscribeError(describeAdminError(error));
       });
     }
   }
@@ -115,11 +118,12 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
       setState(() {
         _exporting = false;
         _exportRateLimited = rateLimited;
+        final l10n = L10n.of(context);
         _exportError = rateLimited
-            ? '诊断导出过于频繁，请 5 分钟后再试'
+            ? l10n.adminExportRateLimited
             : (isAdminForbiddenError(error)
-                  ? '需要系统管理员权限（403）'
-                  : '导出失败：${describeAdminError(error)}');
+                  ? l10n.adminForbiddenTitle
+                  : l10n.adminExportFailed(describeAdminError(error)));
       });
     }
   }
@@ -162,14 +166,16 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
       setState(() {
         _downloading = false;
         _downloadIsError = false;
-        _downloadMessage = '已生成诊断包（${formatBytes(bytes.length)}）：$fileName';
+        _downloadMessage = L10n.of(context)
+            .adminDiagnosticsSaved(fileName, formatBytes(bytes.length));
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _downloading = false;
         _downloadIsError = true;
-        _downloadMessage = '下载诊断包失败：${describeAdminError(error)}';
+        _downloadMessage = L10n.of(context)
+            .adminDownloadFailed(describeAdminError(error));
       });
     }
   }
@@ -177,30 +183,31 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     return AdminTabScrollBody(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildResubscribeCard(tokens),
+          _buildResubscribeCard(tokens, l10n),
           SizedBox(height: tokens.space4),
-          _buildExportCard(tokens),
+          _buildExportCard(tokens, l10n),
           SizedBox(height: tokens.space4),
-          _buildLiveDiagCard(tokens),
+          _buildLiveDiagCard(tokens, l10n),
         ],
       ),
     );
   }
 
-  Widget _buildResubscribeCard(KimiTokens tokens) {
+  Widget _buildResubscribeCard(KimiTokens tokens, AppLocalizations l10n) {
     final current = _sessionController.text.trim();
     return AdminSectionCard(
-      title: '强制重订阅会话',
+      title: l10n.adminResubscribeCardTitle,
       icon: Icons.sync_alt,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '强制该会话重新订阅并重发快照，用于单个会话卡顿时原地恢复。',
+            l10n.adminResubscribeCardBody,
             style: TextStyle(
               fontSize: tokens.fontSm,
               color: tokens.textSecondary,
@@ -209,7 +216,7 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
           if (widget.sessionCandidates.isNotEmpty) ...[
             SizedBox(height: tokens.space3),
             Text(
-              '候选会话',
+              l10n.adminSessionCandidates,
               style: TextStyle(
                 fontSize: tokens.fontSm,
                 color: tokens.textSecondary,
@@ -241,10 +248,10 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
             controller: _sessionController,
             enabled: !_resubscribing,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: '会话 ID',
-              hintText: '输入要恢复的会话 ID',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.adminSessionIdLabel,
+              hintText: l10n.adminSessionIdHint,
+              border: const OutlineInputBorder(),
               isDense: true,
             ),
           ),
@@ -263,7 +270,11 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.refresh),
-              label: Text(_resubscribing ? '重订阅中…' : '强制重订阅'),
+              label: Text(
+                _resubscribing
+                    ? l10n.adminResubscribing
+                    : l10n.adminForceResubscribe,
+              ),
             ),
           ),
           if (_resubscribeMessage != null) ...[
@@ -282,7 +293,7 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
     );
   }
 
-  Widget _buildExportCard(KimiTokens tokens) {
+  Widget _buildExportCard(KimiTokens tokens, AppLocalizations l10n) {
     final exportData = _exportData;
     final expiresAtMs = exportData == null
         ? null
@@ -290,14 +301,13 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
     final id = exportData?['id']?.toString();
     final downloadUrl = exportData?['download_url']?.toString();
     return AdminSectionCard(
-      title: '导出诊断 ZIP 包',
+      title: l10n.adminExportCardTitle,
       icon: Icons.folder_zip_outlined,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '生成脱敏诊断包（概要、配置、运行状态、指标、连接记录、事件与日志片段），'
-            '有效期 10 分钟；5 分钟内最多导出 2 次。',
+            l10n.adminExportCardBody,
             style: TextStyle(
               fontSize: tokens.fontSm,
               color: tokens.textSecondary,
@@ -316,7 +326,9 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.description_outlined),
-              label: Text(_exporting ? '正在生成诊断包…' : '导出诊断 ZIP 包'),
+              label: Text(
+                _exporting ? l10n.adminExporting : l10n.adminExportCardTitle,
+              ),
             ),
           ),
           if (_exportError != null) ...[
@@ -346,9 +358,10 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
                 children: [
                   Text(
                     expiresAtMs == null
-                        ? '诊断包已生成'
-                        : '诊断包已生成，有效期至 '
-                              '${formatClockMs(expiresAtMs, includeSeconds: false)}',
+                        ? l10n.adminExportReady
+                        : l10n.adminExportReadyUntil(
+                            formatClockMs(expiresAtMs, includeSeconds: false),
+                          ),
                     key: const ValueKey('diagnostics-export-status'),
                     style: TextStyle(
                       fontSize: tokens.fontSm,
@@ -359,7 +372,7 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
                   if (id != null && id.isNotEmpty) ...[
                     SizedBox(height: tokens.space1),
                     Text(
-                      '诊断包 ID：$id',
+                      l10n.adminExportId(id),
                       style: TextStyle(
                         fontSize: tokens.fontXs,
                         color: tokens.textSecondary,
@@ -389,7 +402,11 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.download_outlined),
-                      label: Text(_downloading ? '正在下载…' : '下载并保存/分享'),
+                      label: Text(
+                        _downloading
+                            ? l10n.adminDownloading
+                            : l10n.adminDownloadAndShare,
+                      ),
                     ),
                   ),
                 ],
@@ -412,7 +429,7 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
     );
   }
 
-  Widget _buildLiveDiagCard(KimiTokens tokens) {
+  Widget _buildLiveDiagCard(KimiTokens tokens, AppLocalizations l10n) {
     return Material(
       color: tokens.bgElevated,
       clipBehavior: Clip.antiAlias,
@@ -427,9 +444,9 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
           setState(() => _liveDiag = value);
           widget.onToggleLiveDiag?.call(value);
         },
-        title: const Text('按需实时诊断流'),
+        title: Text(l10n.adminLiveDiagTitle),
         subtitle: Text(
-          _liveDiag ? '实时诊断已开启（持续上报运行指标）' : '仅在当前页面接收实时指标，离开即停止',
+          _liveDiag ? l10n.adminLiveDiagOn : l10n.adminLiveDiagOff,
           style: TextStyle(
             fontSize: tokens.fontXs,
             color: tokens.textSecondary,

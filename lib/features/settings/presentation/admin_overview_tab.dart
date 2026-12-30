@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../data/admin_gateway_api.dart';
 import '../domain/settings_formatters.dart';
 import 'admin_widgets.dart';
@@ -86,6 +87,7 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
         ),
       );
     }
+    final l10n = L10n.of(context);
     final data = _data ?? const <String, dynamic>{};
     final gateway = asJsonMap(data['gateway']);
     final process = asJsonMap(data['process']);
@@ -101,28 +103,40 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
 
     final entries = <AdminStatEntry>[
       AdminStatEntry(
-        label: '服务版本',
+        label: l10n.adminOverviewVersion,
         value: (version == null || version.isEmpty) ? '--' : version,
       ),
-      AdminStatEntry(label: '运行时长', value: formatDurationSec(uptimeSec)),
       AdminStatEntry(
-        label: '在线连接数',
+        label: l10n.adminOverviewUptime,
+        value: formatDurationSec(uptimeSec, l10n: l10n),
+      ),
+      AdminStatEntry(
+        label: l10n.adminOverviewOnlineClients,
         value: onlineClients == null ? '--' : '$onlineClients',
       ),
       AdminStatEntry(
-        label: '未投递消息积压',
+        label: l10n.adminOverviewOutboxBacklog,
         value: outboxBacklog == null ? '--' : '$outboxBacklog',
       ),
       AdminStatEntry(
-        label: '投递失败数',
+        label: l10n.adminOverviewOutboxFailed,
         value: outboxFailed == null ? '--' : '$outboxFailed',
         danger: outboxFailed != null && outboxFailed > 0,
       ),
-      AdminStatEntry(label: '数据库大小', value: formatMb(dbSizeMb)),
+      AdminStatEntry(
+        label: l10n.adminOverviewDbSize,
+        value: formatMb(dbSizeMb),
+      ),
       if (cacheSizeMb != null)
-        AdminStatEntry(label: '缓存大小', value: formatMb(cacheSizeMb)),
+        AdminStatEntry(
+          label: l10n.adminOverviewCacheSize,
+          value: formatMb(cacheSizeMb),
+        ),
       if (diskAvailableMb != null)
-        AdminStatEntry(label: '磁盘可用', value: formatMb(diskAvailableMb)),
+        AdminStatEntry(
+          label: l10n.adminOverviewDiskAvailable,
+          value: formatMb(diskAvailableMb),
+        ),
     ];
 
     final tokens = KimiTokens.of(context);
@@ -131,7 +145,7 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AdminSectionCard(
-            title: '运行指标',
+            title: l10n.adminOverviewMetricsTitle,
             icon: Icons.dashboard_outlined,
             child: AdminStatsGrid(entries: entries),
           ),
@@ -151,6 +165,7 @@ class _ProcessHealthCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final state = process['state']?.toString();
     final mode = process['mode']?.toString();
     final pid = process['pid'];
@@ -162,7 +177,7 @@ class _ProcessHealthCard extends StatelessWidget {
     final wsConnected = upstream['ws_connected'];
 
     return AdminSectionCard(
-      title: '进程健康',
+      title: l10n.adminOverviewHealthTitle,
       icon: Icons.health_and_safety_outlined,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,11 +187,14 @@ class _ProcessHealthCard extends StatelessWidget {
             runSpacing: tokens.space2,
             children: [
               _InfoPair(
-                label: '状态',
-                value: processStateLabel(state),
+                label: l10n.adminLabelStatus,
+                value: processStateLabel(state, l10n: l10n),
                 valueKey: const ValueKey('overview-process-state'),
               ),
-              _InfoPair(label: '模式', value: processModeLabel(mode)),
+              _InfoPair(
+                label: l10n.adminLabelMode,
+                value: processModeLabel(mode, l10n: l10n),
+              ),
               _InfoPair(
                 label: 'PID',
                 value: (pid == null || pid.toString().isEmpty)
@@ -184,7 +202,12 @@ class _ProcessHealthCard extends StatelessWidget {
                     : pid.toString(),
               ),
               if (wsConnected is bool)
-                _InfoPair(label: '电脑端连接', value: wsConnected ? '已连接' : '未连接'),
+                _InfoPair(
+                  label: l10n.adminLabelHostConnection,
+                  value: wsConnected
+                      ? l10n.settingsPhaseOnline
+                      : l10n.settingsPhaseDisconnected,
+                ),
             ],
           ),
           SizedBox(height: tokens.space3),
@@ -192,9 +215,9 @@ class _ProcessHealthCard extends StatelessWidget {
             spacing: tokens.space2,
             runSpacing: tokens.space2,
             children: [
-              AdminProbeBadge(name: '启动检查', state: startup),
-              AdminProbeBadge(name: '存活检查', state: liveness),
-              AdminProbeBadge(name: '就绪检查', state: readiness),
+              AdminProbeBadge(name: l10n.adminProbeStartup, state: startup),
+              AdminProbeBadge(name: l10n.adminProbeLiveness, state: liveness),
+              AdminProbeBadge(name: l10n.adminProbeReadiness, state: readiness),
             ],
           ),
         ],
@@ -214,7 +237,7 @@ class _InfoPair extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     return Text(
-      '$label：$value',
+      L10n.of(context).adminInfoPair(label, value),
       key: valueKey,
       style: TextStyle(
         fontSize: tokens.fontSm,

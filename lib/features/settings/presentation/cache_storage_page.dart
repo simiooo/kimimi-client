@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
 import '../../../core/db/database.dart';
+import '../../../l10n/l10n.dart';
 import '../data/cache_maintenance.dart';
 import 'reset_all_data_dialog.dart';
 
@@ -135,11 +136,11 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
     try {
       await widget.maintenance.clearRebuildableCache(hostId: widget.hostId);
       if (!mounted) return;
-      _showSnack('缓存已清理，草稿与待发消息已完整保留');
+      _showSnack(L10n.of(context).settingsCacheCleared);
       await _refreshStats();
     } catch (error) {
       if (!mounted) return;
-      _showSnack('清理缓存失败，请稍后重试');
+      _showSnack(L10n.of(context).settingsCacheClearFailed);
     } finally {
       if (mounted) setState(() => _clearing = false);
     }
@@ -154,7 +155,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _loadingCounts = false);
-      _showSnack('读取未发送内容失败，请稍后重试');
+      _showSnack(L10n.of(context).settingsResetCountFailed);
       return;
     }
     if (!mounted) return;
@@ -172,29 +173,38 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
     try {
       await widget.onResetAllData();
       if (!mounted) return;
-      _showSnack('本机数据已重置');
+      _showSnack(L10n.of(context).settingsResetDone);
       await _refreshStats();
     } catch (error) {
       if (!mounted) return;
-      _showSnack('重置失败，请稍后重试');
+      _showSnack(L10n.of(context).settingsResetFailed);
     } finally {
       if (mounted) setState(() => _resetting = false);
     }
   }
 
-  String get _scopeLabel => widget.hostId == null ? '清理范围：全部电脑' : '清理范围：当前电脑';
+  String get _scopeLabel {
+    final l10n = L10n.of(context);
+    return widget.hostId == null
+        ? l10n.settingsScopeAllHosts
+        : l10n.settingsScopeCurrentHost;
+  }
 
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final cacheSummary = widget.database == null
         ? null
-        : '缓存项目 ${_cachedProjects ?? '--'} · 缓存会话 ${_cachedSessions ?? '--'}'
-              ' · 缓存轮次 ${_cachedTurns ?? '--'}';
+        : l10n.settingsCacheSummary(
+            '${_cachedProjects ?? '--'}',
+            '${_cachedSessions ?? '--'}',
+            '${_cachedTurns ?? '--'}',
+          );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('存储与缓存')),
+      appBar: AppBar(title: Text(l10n.settingsStorageSection)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -221,11 +231,11 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
                       ),
                     ),
                   ),
-                _buildProtectedCard(tokens),
+                _buildProtectedCard(tokens, l10n),
                 SizedBox(height: tokens.space4),
-                _buildCacheCard(tokens, theme, cacheSummary),
+                _buildCacheCard(tokens, theme, l10n, cacheSummary),
                 SizedBox(height: tokens.space4),
-                _buildDangerCard(tokens),
+                _buildDangerCard(tokens, l10n),
               ],
             ),
           ),
@@ -234,7 +244,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
     );
   }
 
-  Widget _buildProtectedCard(KimiTokens tokens) {
+  Widget _buildProtectedCard(KimiTokens tokens, AppLocalizations l10n) {
     return Container(
       key: const ValueKey('protected-assets-card'),
       padding: EdgeInsets.all(tokens.space4),
@@ -252,7 +262,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
               SizedBox(width: tokens.space2),
               Expanded(
                 child: Text(
-                  '你的草稿与未发送内容',
+                  l10n.settingsProtectedTitle,
                   style: TextStyle(
                     fontSize: tokens.fontLg,
                     fontWeight: FontWeight.w600,
@@ -264,7 +274,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
           ),
           SizedBox(height: tokens.space2),
           Text(
-            '清理缓存不会影响这些',
+            l10n.settingsProtectedSubtitle,
             style: TextStyle(
               fontSize: tokens.fontSm,
               color: tokens.textSecondary,
@@ -273,24 +283,30 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
           SizedBox(height: tokens.space3),
           if (_statsError != null)
             Text(
-              '统计加载失败，请稍后重试',
+              l10n.settingsStatsLoadFailed,
               style: TextStyle(fontSize: tokens.fontSm, color: tokens.danger),
             )
           else ...[
             _StatRow(
-              label: '未发送草稿',
-              value: _loadingStats ? '读取中…' : '${_unsyncedDrafts ?? '--'}',
+              label: l10n.settingsUnsentDrafts,
+              value: _loadingStats
+                  ? l10n.settingsReading
+                  : '${_unsyncedDrafts ?? '--'}',
               valueKey: const ValueKey('cache-unsynced-drafts-value'),
             ),
             _StatRow(
-              label: '待发送消息',
-              value: _loadingStats ? '读取中…' : '${_pendingOutbox ?? '--'}',
+              label: l10n.settingsPendingMessages,
+              value: _loadingStats
+                  ? l10n.settingsReading
+                  : '${_pendingOutbox ?? '--'}',
               valueKey: const ValueKey('cache-pending-outbox-value'),
             ),
             if (widget.database != null)
               _StatRow(
-                label: '本地附件',
-                value: _loadingStats ? '读取中…' : '${_attachmentCount ?? '--'}',
+                label: l10n.settingsLocalAttachments,
+                value: _loadingStats
+                    ? l10n.settingsReading
+                    : '${_attachmentCount ?? '--'}',
                 valueKey: const ValueKey('cache-attachments-value'),
               ),
           ],
@@ -302,6 +318,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
   Widget _buildCacheCard(
     KimiTokens tokens,
     ThemeData theme,
+    AppLocalizations l10n,
     String? cacheSummary,
   ) {
     return Container(
@@ -320,7 +337,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
               SizedBox(width: tokens.space2),
               Expanded(
                 child: Text(
-                  '临时缓存',
+                  l10n.settingsTempCacheTitle,
                   style: TextStyle(
                     fontSize: tokens.fontLg,
                     fontWeight: FontWeight.w600,
@@ -332,7 +349,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
           ),
           SizedBox(height: tokens.space2),
           Text(
-            '清理后下次会自动重新加载，不影响草稿与待发送消息。',
+            l10n.settingsTempCacheSubtitle,
             style: TextStyle(
               fontSize: tokens.fontSm,
               color: tokens.textSecondary,
@@ -383,7 +400,9 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
                       ),
                     )
                   : const Icon(Icons.cleaning_services_outlined),
-              label: Text(_clearing ? '清理中…' : '清理缓存'),
+              label: Text(
+                _clearing ? l10n.settingsClearing : l10n.settingsClearCache,
+              ),
             ),
           ),
         ],
@@ -391,7 +410,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
     );
   }
 
-  Widget _buildDangerCard(KimiTokens tokens) {
+  Widget _buildDangerCard(KimiTokens tokens, AppLocalizations l10n) {
     return Container(
       padding: EdgeInsets.all(tokens.space4),
       decoration: BoxDecoration(
@@ -408,7 +427,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
               SizedBox(width: tokens.space2),
               Expanded(
                 child: Text(
-                  '重置本机全部数据',
+                  l10n.settingsResetAllData,
                   style: TextStyle(
                     fontSize: tokens.fontLg,
                     fontWeight: FontWeight.w600,
@@ -420,8 +439,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
           ),
           SizedBox(height: tokens.space2),
           Text(
-            '将永久删除本机全部草稿、附件、待发送消息、缓存与已添加的电脑，'
-            '且无法恢复。',
+            l10n.settingsResetDangerBody,
             style: TextStyle(
               fontSize: tokens.fontSm,
               color: tokens.textSecondary,
@@ -451,8 +469,10 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
                   : const Icon(Icons.delete_forever_outlined),
               label: Text(
                 _resetting
-                    ? '正在重置…'
-                    : (_loadingCounts ? '正在读取数据…' : '重置本机全部数据'),
+                    ? l10n.settingsResetting
+                    : (_loadingCounts
+                          ? l10n.settingsReadingData
+                          : l10n.settingsResetAllData),
               ),
             ),
           ),

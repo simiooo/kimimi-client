@@ -1,5 +1,385 @@
 {
   "@@locale": "zh",
+  "adminAllowInterruptLabel": "重启时允许中断运行中的会话",
+  "adminAutoScrollLogs": "自动滚动到底部",
+  "adminBacklogFrames": "积压帧 {lag}",
+  "@adminBacklogFrames": {
+    "placeholders": {
+      "lag": {
+        "type": "String"
+      }
+    }
+  },
+  "adminBusyRestartBodyCount": "当前有 {count} 个会话正在运行中：",
+  "@adminBusyRestartBodyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminBusyRestartBodyEmpty": "当前有会话正在运行中。",
+  "adminBusyRestartConfirm": "强制重启会中断这些轮次。确定继续重启吗？",
+  "adminBusyRestartTitle": "有会话正在运行",
+  "adminConnectedDuration": "连接时长 {duration}",
+  "@adminConnectedDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "adminConnectionsTitle": "在线连接（{count}）",
+  "@adminConnectionsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminDiagnosticsSaved": "已生成诊断包（{size}）：{fileName}",
+  "@adminDiagnosticsSaved": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDisconnectAction": "断开",
+  "adminDisconnectBody": "将断开设备「{device}」的连接。",
+  "@adminDisconnectBody": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDisconnectDone": "已断开连接",
+  "adminDisconnectDoneRevoked": "已断开连接并注销该用户登录",
+  "adminDisconnectFailed": "断开失败：{error}",
+  "@adminDisconnectFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDisconnectLocalTitle": "断开本机连接？",
+  "adminDisconnectLocalWarning": "这是当前设备的连接，断开后本机将立即掉线。",
+  "adminDisconnectRevokeLabel": "同时注销该用户的全部登录",
+  "adminDisconnectRevokeSubtitle": "该用户需要重新登录",
+  "adminDisconnectTitle": "断开连接？",
+  "adminDownloadAndShare": "下载并保存/分享",
+  "adminDownloadFailed": "下载诊断包失败：{error}",
+  "@adminDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDownloading": "正在下载…",
+  "adminEnterSessionId": "请输入会话 ID",
+  "adminErrorSeparator": "；",
+  "adminEventsTitle": "治理事件",
+  "adminExportCardBody": "生成脱敏诊断包（概要、配置、运行状态、指标、连接记录、事件与日志片段），有效期 10 分钟；5 分钟内最多导出 2 次。",
+  "adminExportCardTitle": "导出诊断 ZIP 包",
+  "adminExportFailed": "导出失败：{error}",
+  "@adminExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminExportId": "诊断包 ID：{id}",
+  "@adminExportId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "adminExportRateLimited": "诊断导出过于频繁，请 5 分钟后再试",
+  "adminExportReady": "诊断包已生成",
+  "adminExportReadyUntil": "诊断包已生成，有效期至 {time}",
+  "@adminExportReadyUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "adminExporting": "正在生成诊断包…",
+  "adminExternalModeHint": "当前服务由外部托管，无法在此启停，请通过 systemd / Docker 重启。",
+  "adminFailedJobsTitle": "失败任务（{count}）",
+  "@adminFailedJobsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminForbiddenDescription": "当前账号不是系统管理员，无法查看网关管理数据。",
+  "adminForbiddenTitle": "需要系统管理员权限（403）",
+  "adminForceRestart": "强制重启",
+  "adminForceResubscribe": "强制重订阅",
+  "adminHideArgs": "收起参数",
+  "adminInfoPair": "{label}：{value}",
+  "@adminInfoPair": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "adminJobErrors": "错误：{errors}",
+  "@adminJobErrors": {
+    "placeholders": {
+      "errors": {
+        "type": "String"
+      }
+    }
+  },
+  "adminJobMeta": "任务 #{jobId} · 队列 {queue} · 状态 {state} · 重试 {attempt}/{maxAttempts}",
+  "@adminJobMeta": {
+    "placeholders": {
+      "attempt": {
+        "type": "String"
+      },
+      "jobId": {
+        "type": "String"
+      },
+      "maxAttempts": {
+        "type": "String"
+      },
+      "queue": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "adminJobRetrySubmitted": "已提交任务重试",
+  "adminLabelHostConnection": "电脑端连接",
+  "adminLabelHostVersion": "电脑端版本",
+  "adminLabelMode": "模式",
+  "adminLabelRestartTotal": "累计重启",
+  "adminLabelStatus": "状态",
+  "adminLabelUptime": "运行时长",
+  "adminLatencyValue": "延迟 {rtt}",
+  "@adminLatencyValue": {
+    "placeholders": {
+      "rtt": {
+        "type": "String"
+      }
+    }
+  },
+  "adminLiveDiagOff": "仅在当前页面接收实时指标，离开即停止",
+  "adminLiveDiagOn": "实时诊断已开启（持续上报运行指标）",
+  "adminLiveDiagTitle": "按需实时诊断流",
+  "adminLoadEarlier": "加载更早",
+  "adminLoadFailed": "加载失败",
+  "adminLoadMoreEventsFailed": "加载更早事件失败：{error}",
+  "@adminLoadMoreEventsFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminLogsLoadFailed": "日志加载失败：{error}",
+  "@adminLogsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminLogsTailLabel": "Tail 行数",
+  "adminMoreSessions": "…还有 {count} 个会话",
+  "@adminMoreSessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminNoConnections": "当前没有在线连接",
+  "adminNoEvents": "暂无治理事件",
+  "adminNoFailedJobs": "当前没有失败任务",
+  "adminNoLogs": "暂无日志",
+  "adminNoQueues": "暂无队列数据",
+  "adminNoSubscriptions": "暂无订阅会话",
+  "adminOverviewCacheSize": "缓存大小",
+  "adminOverviewDbSize": "数据库大小",
+  "adminOverviewDiskAvailable": "磁盘可用",
+  "adminOverviewHealthTitle": "进程健康",
+  "adminOverviewMetricsTitle": "运行指标",
+  "adminOverviewOnlineClients": "在线连接数",
+  "adminOverviewOutboxBacklog": "未投递消息积压",
+  "adminOverviewOutboxFailed": "投递失败数",
+  "adminOverviewUptime": "运行时长",
+  "adminOverviewVersion": "服务版本",
+  "adminProbeLiveness": "存活检查",
+  "adminProbeReadiness": "就绪检查",
+  "adminProbeStartup": "启动检查",
+  "adminProcessCardTitle": "进程状态",
+  "adminProcessLogsTitle": "进程日志",
+  "adminProcessRestartAccepted": "进程重启任务已受理",
+  "adminProcessRestartButton": "重启",
+  "adminProcessRestartFailed": "重启失败：{error}",
+  "@adminProcessRestartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminProcessRestarted": "进程已重启",
+  "adminProcessRestartingAction": "正在重启进程…",
+  "adminProcessStartAccepted": "进程启动任务已受理",
+  "adminProcessStartButton": "启动",
+  "adminProcessStartFailed": "启动失败：{error}",
+  "@adminProcessStartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminProcessStarted": "进程已启动",
+  "adminProcessStartingAction": "正在启动进程…",
+  "adminProcessStopAccepted": "进程停止任务已受理",
+  "adminProcessStopButton": "停止",
+  "adminProcessStopFailed": "停止失败：{error}",
+  "@adminProcessStopFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminProcessStopped": "进程已停止",
+  "adminProcessStoppingAction": "正在停止进程…",
+  "adminQueueAvailable": "可用",
+  "adminQueuesTitle": "任务队列与失败记录",
+  "adminRefresh": "刷新",
+  "adminRefreshEvents": "刷新事件",
+  "adminRefreshLogs": "刷新日志",
+  "adminRefreshQueues": "刷新队列",
+  "adminRemoteAddrLabel": "远端 {addr}",
+  "@adminRemoteAddrLabel": {
+    "placeholders": {
+      "addr": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRequestFailedWithCode": "请求失败（code {code}）",
+  "@adminRequestFailedWithCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "adminResubscribeCardBody": "强制该会话重新订阅并重发快照，用于单个会话卡顿时原地恢复。",
+  "adminResubscribeCardTitle": "强制重订阅会话",
+  "adminResubscribeDone": "已触发会话 {id} 强制重订阅",
+  "@adminResubscribeDone": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "adminResubscribeError": "重订阅失败：{error}",
+  "@adminResubscribeError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminResubscribeFailed": "会话 {id} 未能重订阅",
+  "@adminResubscribeFailed": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "adminResubscribing": "重订阅中…",
+  "adminRetryFailed": "重试失败：{error}",
+  "@adminRetryFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminSessionCandidates": "候选会话",
+  "adminSessionIdHint": "输入要恢复的会话 ID",
+  "adminSessionIdLabel": "会话 ID",
+  "adminSessionLabel": "会话 {id}",
+  "@adminSessionLabel": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "adminSessionTitleWithId": "{id}（{title}）",
+  "@adminSessionTitleWithId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "adminShowArgs": "查看参数",
+  "adminStopConfirm": "确认停止",
+  "adminStopDialogBody": "将先发送优雅停止信号，超时后强制终止进程组。",
+  "adminStopDialogTitle": "停止服务进程",
+  "adminStopGraceError": "请输入有效的秒数",
+  "adminStopGraceLabel": "优雅停止等待秒数（grace_period_sec）",
+  "adminSubscriptionsTitle": "订阅会话（{count}）",
+  "@adminSubscriptionsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminTabConnections": "连接",
+  "adminTabDiagnostics": "诊断工具",
+  "adminTabEvents": "事件与队列",
+  "adminTabOverview": "概览",
+  "adminTabProcess": "运行进程",
+  "adminTagCurrentUser": "当前用户",
+  "adminTagLocalConnection": "本机连接",
+  "adminTagSlowClient": "慢客户端",
+  "adminUnknownDevice": "未知设备",
+  "adminUnnamedSession": "未命名会话",
+  "adminUserLabel": "用户 {id}",
+  "@adminUserLabel": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "appTitle": "Kimi",
   "commonBack": "返回",
   "commonCancel": "取消",
@@ -28,5 +408,212 @@
   "sessionOptionsRename": "重命名",
   "sessionOptionsRestore": "取消归档",
   "sessionOptionsSideChat": "侧聊",
-  "sessionOptionsTitle": "会话选项"
+  "sessionOptionsTitle": "会话选项",
+  "settingsAccountSection": "账号与安全",
+  "settingsAdminNotConfigured": "管理页面尚未配置数据源",
+  "settingsAppearanceSection": "外观",
+  "settingsAuthRequired": "需要重新登录",
+  "settingsAuthStatus": "登录状态",
+  "settingsCacheClearFailed": "清理缓存失败，请稍后重试",
+  "settingsCacheCleared": "缓存已清理，草稿与待发消息已完整保留",
+  "settingsCacheSummary": "缓存项目 {projects} · 缓存会话 {sessions} · 缓存轮次 {turns}",
+  "@settingsCacheSummary": {
+    "placeholders": {
+      "projects": {
+        "type": "String"
+      },
+      "sessions": {
+        "type": "String"
+      },
+      "turns": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsChangePassword": "修改密码",
+  "settingsChangePasswordOnLogin": "请在登录页修改密码",
+  "settingsClearCache": "清理缓存",
+  "settingsClearing": "清理中…",
+  "settingsConnectedAt": "连接时间",
+  "settingsConnectionDetails": "连接详情",
+  "settingsConnectionSection": "连接与设备",
+  "settingsConnectionStatusSubtitle": "查看延迟与网络波动",
+  "settingsConnectionStatusTitle": "连接状态",
+  "settingsDeviceIdLabel": "设备标识 {id}",
+  "@settingsDeviceIdLabel": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDurationDays": "{value}天",
+  "@settingsDurationDays": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDurationHours": "{value}时",
+  "@settingsDurationHours": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDurationMinutes": "{value}分",
+  "@settingsDurationMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDurationSeconds": "{value}秒",
+  "@settingsDurationSeconds": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsGuestUser": "未登录用户",
+  "settingsHostResponse": "电脑端响应",
+  "settingsJobStateAvailable": "可执行",
+  "settingsJobStateCompleted": "已完成",
+  "settingsJobStateDiscarded": "已丢弃",
+  "settingsJobStateFailed": "失败",
+  "settingsJobStateRetryable": "可重试",
+  "settingsJobStateScheduled": "已安排",
+  "settingsLastDataReceived": "最近收到数据",
+  "settingsLastIssue": "最近问题",
+  "settingsLatency": "延迟",
+  "settingsLatencyHigh": "延迟偏高",
+  "settingsLocalAttachments": "本地附件",
+  "settingsLogoutAction": "退出登录",
+  "settingsLogoutConfirmBody": "退出登录不会删除本机已保存的草稿与未发送消息，重新登录同一账号后会自动恢复。",
+  "settingsLogoutCurrentAccount": "当前账号：{name}",
+  "@settingsLogoutCurrentAccount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLogoutSubtitle": "不会删除草稿与未发送消息",
+  "settingsLogoutTitle": "退出当前账号",
+  "settingsMaintenanceSubtitle": "运行状态、连接记录与诊断",
+  "settingsMaintenanceTitle": "连接与设备维护",
+  "settingsNextRetry": "下次重试",
+  "settingsNoHost": "未添加电脑",
+  "settingsNoRttHistory": "暂无延迟记录",
+  "settingsPendingMessages": "待发送消息",
+  "settingsPhaseConnecting": "连接中",
+  "settingsPhaseDisconnected": "未连接",
+  "settingsPhaseOffline": "离线",
+  "settingsPhaseOnline": "已连接",
+  "settingsPhaseReconnecting": "重连中",
+  "settingsPhaseReconnectingAttempt": "重连中（第 {attempt} 次）",
+  "@settingsPhaseReconnectingAttempt": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsProbeFailing": "异常",
+  "settingsProbePassing": "通过",
+  "settingsProcessModeExternal": "外部托管",
+  "settingsProcessModeManaged": "托管模式",
+  "settingsProcessStateBackoff": "退避中",
+  "settingsProcessStateFailed": "已熔断",
+  "settingsProcessStateRestarting": "重启中",
+  "settingsProcessStateRunning": "运行中",
+  "settingsProcessStateStarting": "启动中",
+  "settingsProcessStateStopped": "未运行",
+  "settingsProcessStateStopping": "停止中",
+  "settingsProtectedSubtitle": "清理缓存不会影响这些",
+  "settingsProtectedTitle": "你的草稿与未发送内容",
+  "settingsReading": "读取中…",
+  "settingsReadingData": "正在读取数据…",
+  "settingsReauthButton": "登录状态已失效 · 去重新登录",
+  "settingsReconnectAttempts": "重连次数",
+  "settingsReconnectNow": "立即重连",
+  "settingsReconnectingNow": "重连中…",
+  "settingsRefreshDone": "刷新完成",
+  "settingsRefreshFailed": "刷新失败，请稍后重试",
+  "settingsRefreshStatus": "刷新状态",
+  "settingsRefreshUnavailable": "当前不可刷新",
+  "settingsRefreshing": "刷新中…",
+  "settingsResetAllData": "重置本机全部数据",
+  "settingsResetConfirmDelete": "永久删除",
+  "settingsResetConfirmPhrase": "确认重置",
+  "settingsResetCountFailed": "读取未发送内容失败，请稍后重试",
+  "settingsResetDangerBody": "将永久删除本机全部草稿、附件、待发送消息、缓存与已添加的电脑，且无法恢复。",
+  "settingsResetDialogFootnote": "重置后将清除本机全部草稿、附件、待发送消息与已添加的电脑。",
+  "settingsResetDialogTitle": "重置本机全部数据？",
+  "settingsResetDone": "本机数据已重置",
+  "settingsResetFailed": "重置失败，请稍后重试",
+  "settingsResetPrompt": "此操作不可撤销。请输入「{phrase}」以继续：",
+  "@settingsResetPrompt": {
+    "placeholders": {
+      "phrase": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsResetWarningNoUnsynced": "当前没有未发送的草稿或消息；重置仍会永久清空本机所有草稿、附件、已添加的电脑与本地数据，且无法恢复！",
+  "settingsResetWarningWithUnsynced": "本机还有 {drafts} 份未发送草稿、{pending} 条待发送消息。重置将永久删除这些数据且无法恢复！",
+  "@settingsResetWarningWithUnsynced": {
+    "placeholders": {
+      "drafts": {
+        "type": "int"
+      },
+      "pending": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsResetting": "正在重置…",
+  "settingsResponseSlow": "响应较慢",
+  "settingsRetryNow": "立即重试",
+  "settingsRoleAdmin": "管理员",
+  "settingsRoleGuest": "访客",
+  "settingsRoleMember": "成员",
+  "settingsRoleOwner": "所有者",
+  "settingsRttHistoryTitle": "最近延迟（最近 20 次）",
+  "settingsScopeAllHosts": "清理范围：全部电脑",
+  "settingsScopeCurrentHost": "清理范围：当前电脑",
+  "settingsSecondsLater": "{seconds} 秒后",
+  "@settingsSecondsLater": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsStatsLoadFailed": "统计加载失败，请稍后重试",
+  "settingsStatusNormal": "正常",
+  "settingsStorageNotConfigured": "存储页面尚未配置",
+  "settingsStorageSection": "存储与缓存",
+  "settingsStorageSubtitle": "清理临时缓存，不影响草稿与待发送消息",
+  "settingsTempCacheSubtitle": "清理后下次会自动重新加载，不影响草稿与待发送消息。",
+  "settingsTempCacheTitle": "临时缓存",
+  "settingsThemeDark": "深色",
+  "settingsThemeLight": "浅色",
+  "settingsThemeModeTitle": "主题模式",
+  "settingsThemeSystem": "系统",
+  "settingsUnknown": "未知",
+  "settingsUnsentDrafts": "未发送草稿",
+  "settingsVersionLabel": "版本 {version}",
+  "@settingsVersionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsWeakNetworkBanner": "网络较弱或电脑端响应较慢，已自动改用更省流量的同步方式"
 }

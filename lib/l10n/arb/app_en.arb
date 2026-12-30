@@ -1,5 +1,385 @@
 {
   "@@locale": "en",
+  "adminAllowInterruptLabel": "Allow interrupting running sessions on restart",
+  "adminAutoScrollLogs": "Auto-scroll to bottom",
+  "adminBacklogFrames": "Backlog {lag}",
+  "@adminBacklogFrames": {
+    "placeholders": {
+      "lag": {
+        "type": "String"
+      }
+    }
+  },
+  "adminBusyRestartBodyCount": "{count} sessions are currently running:",
+  "@adminBusyRestartBodyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminBusyRestartBodyEmpty": "A session is currently running.",
+  "adminBusyRestartConfirm": "Forcing a restart will interrupt these turns. Continue with the restart?",
+  "adminBusyRestartTitle": "Sessions are still running",
+  "adminConnectedDuration": "Connected {duration}",
+  "@adminConnectedDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "adminConnectionsTitle": "Online connections ({count})",
+  "@adminConnectionsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminDiagnosticsSaved": "Diagnostics bundle ready ({size}): {fileName}",
+  "@adminDiagnosticsSaved": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDisconnectAction": "Disconnect",
+  "adminDisconnectBody": "This will disconnect \"{device}\".",
+  "@adminDisconnectBody": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDisconnectDone": "Disconnected",
+  "adminDisconnectDoneRevoked": "Disconnected and signed the user out everywhere",
+  "adminDisconnectFailed": "Disconnect failed: {error}",
+  "@adminDisconnectFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDisconnectLocalTitle": "Disconnect this device?",
+  "adminDisconnectLocalWarning": "This is the current device's connection. Disconnecting will take it offline immediately.",
+  "adminDisconnectRevokeLabel": "Also sign this user out everywhere",
+  "adminDisconnectRevokeSubtitle": "The user will need to sign in again",
+  "adminDisconnectTitle": "Disconnect?",
+  "adminDownloadAndShare": "Download & save/share",
+  "adminDownloadFailed": "Failed to download diagnostics bundle: {error}",
+  "@adminDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDownloading": "Downloading…",
+  "adminEnterSessionId": "Enter a session ID",
+  "adminErrorSeparator": "; ",
+  "adminEventsTitle": "Governance events",
+  "adminExportCardBody": "Generates a redacted diagnostics bundle (summary, config, runtime state, metrics, connection records, events and log excerpts). Valid for 10 minutes; at most 2 exports per 5 minutes.",
+  "adminExportCardTitle": "Export diagnostics ZIP",
+  "adminExportFailed": "Export failed: {error}",
+  "@adminExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminExportId": "Bundle ID: {id}",
+  "@adminExportId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "adminExportRateLimited": "Diagnostics exports are too frequent. Please try again in 5 minutes.",
+  "adminExportReady": "Diagnostics bundle ready",
+  "adminExportReadyUntil": "Diagnostics bundle ready, valid until {time}",
+  "@adminExportReadyUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "adminExporting": "Generating diagnostics bundle…",
+  "adminExternalModeHint": "The service is managed externally, so it cannot be started or stopped here. Restart it via systemd / Docker.",
+  "adminFailedJobsTitle": "Failed jobs ({count})",
+  "@adminFailedJobsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminForbiddenDescription": "This account is not an administrator and cannot view admin data.",
+  "adminForbiddenTitle": "Administrator access required (403)",
+  "adminForceRestart": "Force restart",
+  "adminForceResubscribe": "Force resubscribe",
+  "adminHideArgs": "Hide args",
+  "adminInfoPair": "{label}: {value}",
+  "@adminInfoPair": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "adminJobErrors": "Error: {errors}",
+  "@adminJobErrors": {
+    "placeholders": {
+      "errors": {
+        "type": "String"
+      }
+    }
+  },
+  "adminJobMeta": "Job #{jobId} · Queue {queue} · {state} · Attempt {attempt}/{maxAttempts}",
+  "@adminJobMeta": {
+    "placeholders": {
+      "attempt": {
+        "type": "String"
+      },
+      "jobId": {
+        "type": "String"
+      },
+      "maxAttempts": {
+        "type": "String"
+      },
+      "queue": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "adminJobRetrySubmitted": "Job retry submitted",
+  "adminLabelHostConnection": "Device connection",
+  "adminLabelHostVersion": "Device version",
+  "adminLabelMode": "Mode",
+  "adminLabelRestartTotal": "Restarts",
+  "adminLabelStatus": "Status",
+  "adminLabelUptime": "Uptime",
+  "adminLatencyValue": "Latency {rtt}",
+  "@adminLatencyValue": {
+    "placeholders": {
+      "rtt": {
+        "type": "String"
+      }
+    }
+  },
+  "adminLiveDiagOff": "Receives live metrics only on this page and stops when you leave",
+  "adminLiveDiagOn": "Live diagnostics on (continuously reporting runtime metrics)",
+  "adminLiveDiagTitle": "On-demand live diagnostics stream",
+  "adminLoadEarlier": "Load earlier",
+  "adminLoadFailed": "Failed to load",
+  "adminLoadMoreEventsFailed": "Failed to load earlier events: {error}",
+  "@adminLoadMoreEventsFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminLogsLoadFailed": "Failed to load logs: {error}",
+  "@adminLogsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminLogsTailLabel": "Line count",
+  "adminMoreSessions": "…and {count} more sessions",
+  "@adminMoreSessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminNoConnections": "No online connections",
+  "adminNoEvents": "No governance events",
+  "adminNoFailedJobs": "No failed jobs",
+  "adminNoLogs": "No logs yet",
+  "adminNoQueues": "No queue data",
+  "adminNoSubscriptions": "No subscribed sessions",
+  "adminOverviewCacheSize": "Cache size",
+  "adminOverviewDbSize": "Database size",
+  "adminOverviewDiskAvailable": "Disk available",
+  "adminOverviewHealthTitle": "Process health",
+  "adminOverviewMetricsTitle": "Runtime metrics",
+  "adminOverviewOnlineClients": "Online connections",
+  "adminOverviewOutboxBacklog": "Undelivered backlog",
+  "adminOverviewOutboxFailed": "Failed deliveries",
+  "adminOverviewUptime": "Uptime",
+  "adminOverviewVersion": "Service version",
+  "adminProbeLiveness": "Liveness check",
+  "adminProbeReadiness": "Readiness check",
+  "adminProbeStartup": "Startup check",
+  "adminProcessCardTitle": "Process status",
+  "adminProcessLogsTitle": "Process logs",
+  "adminProcessRestartAccepted": "Process restart accepted",
+  "adminProcessRestartButton": "Restart",
+  "adminProcessRestartFailed": "Restart failed: {error}",
+  "@adminProcessRestartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminProcessRestarted": "Process restarted",
+  "adminProcessRestartingAction": "Restarting process…",
+  "adminProcessStartAccepted": "Process start accepted",
+  "adminProcessStartButton": "Start",
+  "adminProcessStartFailed": "Start failed: {error}",
+  "@adminProcessStartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminProcessStarted": "Process started",
+  "adminProcessStartingAction": "Starting process…",
+  "adminProcessStopAccepted": "Process stop accepted",
+  "adminProcessStopButton": "Stop",
+  "adminProcessStopFailed": "Stop failed: {error}",
+  "@adminProcessStopFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminProcessStopped": "Process stopped",
+  "adminProcessStoppingAction": "Stopping process…",
+  "adminQueueAvailable": "Available",
+  "adminQueuesTitle": "Queues & failed jobs",
+  "adminRefresh": "Refresh",
+  "adminRefreshEvents": "Refresh events",
+  "adminRefreshLogs": "Refresh logs",
+  "adminRefreshQueues": "Refresh queues",
+  "adminRemoteAddrLabel": "Remote {addr}",
+  "@adminRemoteAddrLabel": {
+    "placeholders": {
+      "addr": {
+        "type": "String"
+      }
+    }
+  },
+  "adminRequestFailedWithCode": "Request failed (code {code})",
+  "@adminRequestFailedWithCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "adminResubscribeCardBody": "Forces the session to resubscribe and resend its snapshot, recovering a single stuck session in place.",
+  "adminResubscribeCardTitle": "Force resubscribe session",
+  "adminResubscribeDone": "Forced resubscribe triggered for session {id}",
+  "@adminResubscribeDone": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "adminResubscribeError": "Resubscribe failed: {error}",
+  "@adminResubscribeError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminResubscribeFailed": "Session {id} could not be resubscribed",
+  "@adminResubscribeFailed": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "adminResubscribing": "Resubscribing…",
+  "adminRetryFailed": "Retry failed: {error}",
+  "@adminRetryFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminSessionCandidates": "Candidate sessions",
+  "adminSessionIdHint": "Enter the session ID to recover",
+  "adminSessionIdLabel": "Session ID",
+  "adminSessionLabel": "Session {id}",
+  "@adminSessionLabel": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "adminSessionTitleWithId": "{id} ({title})",
+  "@adminSessionTitleWithId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "adminShowArgs": "View args",
+  "adminStopConfirm": "Stop now",
+  "adminStopDialogBody": "A graceful stop signal is sent first; the process group is then terminated forcibly after the timeout.",
+  "adminStopDialogTitle": "Stop service process",
+  "adminStopGraceError": "Enter a valid number of seconds",
+  "adminStopGraceLabel": "Graceful stop wait (seconds)",
+  "adminSubscriptionsTitle": "Subscriptions ({count})",
+  "@adminSubscriptionsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminTabConnections": "Connections",
+  "adminTabDiagnostics": "Diagnostics",
+  "adminTabEvents": "Events & Queues",
+  "adminTabOverview": "Overview",
+  "adminTabProcess": "Process",
+  "adminTagCurrentUser": "Current user",
+  "adminTagLocalConnection": "This device",
+  "adminTagSlowClient": "Slow client",
+  "adminUnknownDevice": "Unknown device",
+  "adminUnnamedSession": "Untitled session",
+  "adminUserLabel": "User {id}",
+  "@adminUserLabel": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "appTitle": "Kimi",
   "commonBack": "Back",
   "commonCancel": "Cancel",
@@ -28,5 +408,212 @@
   "sessionOptionsRename": "Rename",
   "sessionOptionsRestore": "Unarchive",
   "sessionOptionsSideChat": "Side Chat",
-  "sessionOptionsTitle": "Options"
+  "sessionOptionsTitle": "Options",
+  "settingsAccountSection": "Account & Security",
+  "settingsAdminNotConfigured": "Admin page has no data source configured yet",
+  "settingsAppearanceSection": "Appearance",
+  "settingsAuthRequired": "Sign-in required",
+  "settingsAuthStatus": "Sign-in status",
+  "settingsCacheClearFailed": "Failed to clear cache. Please try again later.",
+  "settingsCacheCleared": "Cache cleared. Drafts and pending messages were kept intact.",
+  "settingsCacheSummary": "Cached projects {projects} · Cached sessions {sessions} · Cached turns {turns}",
+  "@settingsCacheSummary": {
+    "placeholders": {
+      "projects": {
+        "type": "String"
+      },
+      "sessions": {
+        "type": "String"
+      },
+      "turns": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsChangePassword": "Change password",
+  "settingsChangePasswordOnLogin": "Please change your password on the sign-in page",
+  "settingsClearCache": "Clear cache",
+  "settingsClearing": "Clearing…",
+  "settingsConnectedAt": "Connected at",
+  "settingsConnectionDetails": "Connection details",
+  "settingsConnectionSection": "Connection & Devices",
+  "settingsConnectionStatusSubtitle": "Check latency and network stability",
+  "settingsConnectionStatusTitle": "Connection status",
+  "settingsDeviceIdLabel": "Device ID {id}",
+  "@settingsDeviceIdLabel": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDurationDays": "{value}d",
+  "@settingsDurationDays": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDurationHours": "{value}h",
+  "@settingsDurationHours": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDurationMinutes": "{value}m",
+  "@settingsDurationMinutes": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDurationSeconds": "{value}s",
+  "@settingsDurationSeconds": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsGuestUser": "Not signed in",
+  "settingsHostResponse": "Device response",
+  "settingsJobStateAvailable": "Available",
+  "settingsJobStateCompleted": "Completed",
+  "settingsJobStateDiscarded": "Discarded",
+  "settingsJobStateFailed": "Failed",
+  "settingsJobStateRetryable": "Retryable",
+  "settingsJobStateScheduled": "Scheduled",
+  "settingsLastDataReceived": "Last data received",
+  "settingsLastIssue": "Last issue",
+  "settingsLatency": "Latency",
+  "settingsLatencyHigh": "High latency",
+  "settingsLocalAttachments": "Local attachments",
+  "settingsLogoutAction": "Sign out",
+  "settingsLogoutConfirmBody": "Signing out will not delete drafts or unsent messages saved on this device. They will be restored automatically when you sign back in with the same account.",
+  "settingsLogoutCurrentAccount": "Current account: {name}",
+  "@settingsLogoutCurrentAccount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLogoutSubtitle": "Keeps drafts and unsent messages",
+  "settingsLogoutTitle": "Sign out of this account",
+  "settingsMaintenanceSubtitle": "Runtime status, connection records and diagnostics",
+  "settingsMaintenanceTitle": "Connection & Device Maintenance",
+  "settingsNextRetry": "Next retry",
+  "settingsNoHost": "No devices added",
+  "settingsNoRttHistory": "No latency history yet",
+  "settingsPendingMessages": "Pending messages",
+  "settingsPhaseConnecting": "Connecting",
+  "settingsPhaseDisconnected": "Disconnected",
+  "settingsPhaseOffline": "Offline",
+  "settingsPhaseOnline": "Connected",
+  "settingsPhaseReconnecting": "Reconnecting",
+  "settingsPhaseReconnectingAttempt": "Reconnecting (attempt {attempt})",
+  "@settingsPhaseReconnectingAttempt": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsProbeFailing": "Failing",
+  "settingsProbePassing": "Passing",
+  "settingsProcessModeExternal": "External",
+  "settingsProcessModeManaged": "Managed",
+  "settingsProcessStateBackoff": "Backing off",
+  "settingsProcessStateFailed": "Failed",
+  "settingsProcessStateRestarting": "Restarting",
+  "settingsProcessStateRunning": "Running",
+  "settingsProcessStateStarting": "Starting",
+  "settingsProcessStateStopped": "Stopped",
+  "settingsProcessStateStopping": "Stopping",
+  "settingsProtectedSubtitle": "Clearing cache will not affect these",
+  "settingsProtectedTitle": "Your drafts and unsent content",
+  "settingsReading": "Reading…",
+  "settingsReadingData": "Reading data…",
+  "settingsReauthButton": "Session expired · Sign in again",
+  "settingsReconnectAttempts": "Reconnect attempts",
+  "settingsReconnectNow": "Reconnect now",
+  "settingsReconnectingNow": "Reconnecting…",
+  "settingsRefreshDone": "Refresh complete",
+  "settingsRefreshFailed": "Refresh failed. Please try again later.",
+  "settingsRefreshStatus": "Refresh status",
+  "settingsRefreshUnavailable": "Refresh is unavailable right now",
+  "settingsRefreshing": "Refreshing…",
+  "settingsResetAllData": "Reset all data on this device",
+  "settingsResetConfirmDelete": "Delete permanently",
+  "settingsResetConfirmPhrase": "RESET",
+  "settingsResetCountFailed": "Failed to read unsent content. Please try again later.",
+  "settingsResetDangerBody": "Permanently deletes all drafts, attachments, pending messages, cache and added devices on this device. This cannot be undone.",
+  "settingsResetDialogFootnote": "Resetting will remove all drafts, attachments, pending messages and added devices on this device.",
+  "settingsResetDialogTitle": "Reset all data on this device?",
+  "settingsResetDone": "Device data has been reset",
+  "settingsResetFailed": "Reset failed. Please try again later.",
+  "settingsResetPrompt": "This action cannot be undone. Type \"{phrase}\" to continue:",
+  "@settingsResetPrompt": {
+    "placeholders": {
+      "phrase": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsResetWarningNoUnsynced": "There are no unsent drafts or messages right now, but resetting will still permanently wipe all drafts, attachments, added devices and local data on this device. This cannot be undone!",
+  "settingsResetWarningWithUnsynced": "This device still has {drafts} unsent drafts and {pending} pending messages. Resetting will permanently delete them and cannot be undone!",
+  "@settingsResetWarningWithUnsynced": {
+    "placeholders": {
+      "drafts": {
+        "type": "int"
+      },
+      "pending": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsResetting": "Resetting…",
+  "settingsResponseSlow": "Slow",
+  "settingsRetryNow": "Retry now",
+  "settingsRoleAdmin": "Admin",
+  "settingsRoleGuest": "Guest",
+  "settingsRoleMember": "Member",
+  "settingsRoleOwner": "Owner",
+  "settingsRttHistoryTitle": "Recent latency (last 20)",
+  "settingsScopeAllHosts": "Scope: all devices",
+  "settingsScopeCurrentHost": "Scope: this device",
+  "settingsSecondsLater": "in {seconds}s",
+  "@settingsSecondsLater": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsStatsLoadFailed": "Failed to load statistics. Please try again later.",
+  "settingsStatusNormal": "Normal",
+  "settingsStorageNotConfigured": "Storage page is not configured yet",
+  "settingsStorageSection": "Storage & Cache",
+  "settingsStorageSubtitle": "Clear temporary cache without affecting drafts or unsent messages",
+  "settingsTempCacheSubtitle": "Cleared data reloads automatically next time; drafts and pending messages are unaffected.",
+  "settingsTempCacheTitle": "Temporary cache",
+  "settingsThemeDark": "Dark",
+  "settingsThemeLight": "Light",
+  "settingsThemeModeTitle": "Theme mode",
+  "settingsThemeSystem": "System",
+  "settingsUnknown": "Unknown",
+  "settingsUnsentDrafts": "Unsent drafts",
+  "settingsVersionLabel": "Version {version}",
+  "@settingsVersionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsWeakNetworkBanner": "Network is weak or the device is responding slowly. Switched to a lighter sync mode automatically."
 }

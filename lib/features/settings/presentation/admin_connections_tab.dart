@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../data/admin_gateway_api.dart';
 import '../domain/settings_formatters.dart';
 import 'admin_widgets.dart';
@@ -91,6 +92,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
     required bool isLocal,
   }) async {
     if (_disconnectingId != null) return;
+    final l10n = L10n.of(context);
     var revokeTokens = false;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -99,13 +101,17 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
         return StatefulBuilder(
           builder: (builderContext, setDialogState) {
             return AlertDialog(
-              title: Text(isLocal ? '断开本机连接？' : '断开连接？'),
+              title: Text(
+                isLocal
+                    ? l10n.adminDisconnectLocalTitle
+                    : l10n.adminDisconnectTitle,
+              ),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('将断开设备「$deviceName」的连接。'),
+                    Text(l10n.adminDisconnectBody(deviceName)),
                     if (isLocal) ...[
                       SizedBox(height: tokens.space2),
                       Container(
@@ -118,7 +124,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
                           ),
                         ),
                         child: Text(
-                          '这是当前设备的连接，断开后本机将立即掉线。',
+                          l10n.adminDisconnectLocalWarning,
                           style: TextStyle(
                             fontSize: tokens.fontSm,
                             color: tokens.danger,
@@ -136,8 +142,8 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
                       onChanged: (value) {
                         setDialogState(() => revokeTokens = value ?? false);
                       },
-                      title: const Text('同时注销该用户的全部登录'),
-                      subtitle: const Text('该用户需要重新登录'),
+                      title: Text(l10n.adminDisconnectRevokeLabel),
+                      subtitle: Text(l10n.adminDisconnectRevokeSubtitle),
                     ),
                   ],
                 ),
@@ -146,7 +152,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
                 TextButton(
                   key: const ValueKey('disconnect-cancel-button'),
                   onPressed: () => Navigator.of(builderContext).pop(false),
-                  child: const Text('取消'),
+                  child: Text(l10n.commonCancel),
                 ),
                 FilledButton(
                   key: const ValueKey('disconnect-confirm-button'),
@@ -155,7 +161,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
                     foregroundColor: Colors.white,
                   ),
                   onPressed: () => Navigator.of(builderContext).pop(true),
-                  child: const Text('断开'),
+                  child: Text(l10n.adminDisconnectAction),
                 ),
               ],
             );
@@ -179,13 +185,18 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
         _expanded.remove(connId);
         _disconnectingId = null;
       });
-      _showSnack(revokeTokens ? '已断开连接并注销该用户登录' : '已断开连接');
+      _showSnack(
+        revokeTokens
+            ? L10n.of(context).adminDisconnectDoneRevoked
+            : L10n.of(context).adminDisconnectDone,
+      );
     } catch (error) {
       if (!mounted) return;
       setState(() => _disconnectingId = null);
+      final l10n = L10n.of(context);
       final message = isAdminForbiddenError(error)
-          ? '需要系统管理员权限（403）'
-          : '断开失败：${describeAdminError(error)}';
+          ? l10n.adminForbiddenTitle
+          : l10n.adminDisconnectFailed(describeAdminError(error));
       _showSnack(message);
     }
   }
@@ -193,6 +204,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -214,7 +226,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
             children: [
               Expanded(
                 child: Text(
-                  '在线连接（${_connections.length}）',
+                  l10n.adminConnectionsTitle(_connections.length),
                   style: TextStyle(
                     fontSize: tokens.fontLg,
                     fontWeight: FontWeight.w600,
@@ -226,7 +238,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
                 key: const ValueKey('connections-refresh-button'),
                 onPressed: () => _load(),
                 icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('刷新'),
+                label: Text(l10n.adminRefresh),
               ),
             ],
           ),
@@ -241,7 +253,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
                 border: Border.all(color: tokens.borderSubtle),
               ),
               child: Text(
-                '当前没有在线连接',
+                l10n.adminNoConnections,
                 style: TextStyle(
                   fontSize: tokens.fontSm,
                   color: tokens.textTertiary,
@@ -250,7 +262,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
             )
           else
             for (final row in _connections) ...[
-              _buildConnectionCard(tokens, row, nowMs),
+              _buildConnectionCard(tokens, l10n, row, nowMs),
               SizedBox(height: tokens.space3),
             ],
         ],
@@ -260,6 +272,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
 
   Widget _buildConnectionCard(
     KimiTokens tokens,
+    AppLocalizations l10n,
     Map<String, dynamic> row,
     int nowMs,
   ) {
@@ -267,7 +280,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
     final deviceName =
         (row['device_name']?.toString().trim().isNotEmpty ?? false)
         ? row['device_name'].toString()
-        : '未知设备';
+        : l10n.adminUnknownDevice;
     final userId = row['user_id']?.toString() ?? '--';
     final remoteAddr = row['remote_addr']?.toString().trim().isNotEmpty == true
         ? row['remote_addr'].toString()
@@ -275,7 +288,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
     final connectedAtMs = asJsonInt(row['connected_at_ms']);
     final connectedDuration = connectedAtMs == null
         ? '--'
-        : formatDurationSec((nowMs - connectedAtMs) / 1000);
+        : formatDurationSec((nowMs - connectedAtMs) / 1000, l10n: l10n);
     final lag = asJsonInt(row['lag']);
     final rtt = asJsonInt(row['rtt_ms']);
     final subscriptionsRaw = row['subscriptions'];
@@ -319,9 +332,21 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
                         color: tokens.textPrimary,
                       ),
                     ),
-                    if (isLocal) _Tag(label: '本机连接', color: tokens.warning),
-                    if (isCurrentUser) _Tag(label: '当前用户', color: tokens.brand),
-                    if (slowClient) _Tag(label: '慢客户端', color: tokens.danger),
+                    if (isLocal)
+                      _Tag(
+                        label: l10n.adminTagLocalConnection,
+                        color: tokens.warning,
+                      ),
+                    if (isCurrentUser)
+                      _Tag(
+                        label: l10n.adminTagCurrentUser,
+                        color: tokens.brand,
+                      ),
+                    if (slowClient)
+                      _Tag(
+                        label: l10n.adminTagSlowClient,
+                        color: tokens.danger,
+                      ),
                   ],
                 ),
               ),
@@ -341,7 +366,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('断开'),
+                    : Text(l10n.adminDisconnectAction),
               ),
             ],
           ),
@@ -351,35 +376,35 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
             runSpacing: tokens.space1,
             children: [
               Text(
-                '用户 $userId',
+                l10n.adminUserLabel(userId),
                 style: TextStyle(
                   fontSize: tokens.fontSm,
                   color: tokens.textSecondary,
                 ),
               ),
               Text(
-                '远端 $remoteAddr',
+                l10n.adminRemoteAddrLabel(remoteAddr),
                 style: TextStyle(
                   fontSize: tokens.fontSm,
                   color: tokens.textSecondary,
                 ),
               ),
               Text(
-                '连接时长 $connectedDuration',
+                l10n.adminConnectedDuration(connectedDuration),
                 style: TextStyle(
                   fontSize: tokens.fontSm,
                   color: tokens.textSecondary,
                 ),
               ),
               Text(
-                '延迟 ${formatRtt(rtt)}',
+                l10n.adminLatencyValue(formatRtt(rtt)),
                 style: TextStyle(
                   fontSize: tokens.fontSm,
                   color: tokens.textSecondary,
                 ),
               ),
               Text(
-                '积压帧 ${lag ?? '--'}',
+                l10n.adminBacklogFrames('${lag ?? '--'}'),
                 style: TextStyle(
                   fontSize: tokens.fontSm,
                   fontWeight: slowClient ? FontWeight.w600 : FontWeight.normal,
@@ -410,7 +435,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
                 ),
                 SizedBox(width: tokens.space1),
                 Text(
-                  '订阅会话（${subscriptions.length}）',
+                  l10n.adminSubscriptionsTitle(subscriptions.length),
                   style: TextStyle(
                     fontSize: tokens.fontSm,
                     fontWeight: FontWeight.w500,
@@ -431,7 +456,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
               ),
               child: subscriptions.isEmpty
                   ? Text(
-                      '暂无订阅会话',
+                      l10n.adminNoSubscriptions,
                       style: TextStyle(
                         fontSize: tokens.fontXs,
                         color: tokens.textTertiary,
