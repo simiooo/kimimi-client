@@ -8,6 +8,9 @@ import '../domain/address_autofill.dart';
 
 enum _AddressProbeState { idle, probing, ok, fail }
 
+/// 地址连通探测状态（供外层预览卡同步展示真实状态）。
+enum AddressProbeStatus { idle, probing, ok, fail }
+
 /// 电脑连接地址输入框：本地实时补全预览 + 防抖自动连通校验。
 ///
 /// [addressProbe] 为空时只显示本地补全预览、绝不发起网络探测（widget 单测与
@@ -25,6 +28,7 @@ class GatewayAddressField extends StatefulWidget {
     this.textInputAction,
     this.onFieldSubmitted,
     this.onChanged,
+    this.onProbeStateChanged,
     this.addressProbe,
     this.previewKey,
     this.statusKey,
@@ -41,6 +45,7 @@ class GatewayAddressField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onFieldSubmitted;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<AddressProbeStatus>? onProbeStateChanged;
   final Future<bool> Function(String normalizedBaseUrl)? addressProbe;
   final Key? previewKey;
   final Key? statusKey;
@@ -88,6 +93,20 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
     super.dispose();
   }
 
+  void _notifyProbeStatus([AddressProbeStatus? override]) {
+    final cb = widget.onProbeStateChanged;
+    if (cb == null) return;
+    final status =
+        override ??
+        switch (_probeState) {
+          _AddressProbeState.idle => AddressProbeStatus.idle,
+          _AddressProbeState.probing => AddressProbeStatus.probing,
+          _AddressProbeState.ok => AddressProbeStatus.ok,
+          _AddressProbeState.fail => AddressProbeStatus.fail,
+        };
+    cb(status);
+  }
+
   void _onControllerChanged() {
     if (!mounted) return;
     final raw = widget.controller.text;
@@ -99,7 +118,11 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
       return;
     }
     if (widget.addressProbe == null) {
-      setState(() => _normalized = normalized);
+      setState(() {
+        _normalized = normalized;
+        _probeState = _AddressProbeState.idle;
+      });
+      _notifyProbeStatus(AddressProbeStatus.idle);
       return;
     }
     if (normalized == null) {
@@ -109,6 +132,7 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
         _lastProbed = null;
         _probeState = _AddressProbeState.idle;
       });
+      _notifyProbeStatus(AddressProbeStatus.idle);
       return;
     }
     if (normalized == _lastProbed) {
@@ -119,6 +143,7 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
       _normalized = normalized;
       _probeState = _AddressProbeState.idle;
     });
+    _notifyProbeStatus(AddressProbeStatus.idle);
     final seqToken = ++_probeSeq;
     _debounce = Timer(widget.probeDebounce, () {
       if (!mounted || seqToken != _probeSeq) return;
@@ -133,6 +158,7 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
     _lastProbed = normalized;
     if (mounted) {
       setState(() => _probeState = _AddressProbeState.probing);
+      _notifyProbeStatus(AddressProbeStatus.probing);
     }
     bool ok;
     try {
@@ -144,6 +170,7 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
     setState(() {
       _probeState = ok ? _AddressProbeState.ok : _AddressProbeState.fail;
     });
+    _notifyProbeStatus(ok ? AddressProbeStatus.ok : AddressProbeStatus.fail);
   }
 
   void _retryProbe() {
@@ -153,7 +180,14 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
     unawaited(_runProbe(normalized));
   }
 
-  Widget? _buildSuffix(KimiTokens tokens, AppLocalizations l10n) {
+  Widget? _buildSuffix(
+    KimiTokens tokens,
+    AppLocalizations l10n,
+    String? localError,
+  ) {
+    if (localError != null) {
+      return Icon(Icons.error_outline, size: 20, color: tokens.danger);
+    }
     if (widget.addressProbe == null) return null;
     if (_normalized == null) return null;
     switch (_probeState) {
@@ -198,8 +232,22 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    final suffix = _buildSuffix(tokens, l10n);
+    final rawInput = widget.controller.text.trim();
+    String? localError;
+    if (rawInput.isNotEmpty && _normalized == null) {
+      try {
+        normalizeGatewayAddressInput(rawInput);
+      } on FormatException catch (e) {
+        localError = e.message.isNotEmpty
+            ? e.message
+            : l10n.hostAddressInvalidFormat;
+      }
+      localError ??= l10n.hostAddressInvalidFormat;
+    }
+    final suffix = _buildSuffix(tokens, l10n, localError);
     final decoration = widget.decoration.copyWith(
+      errorText: localError,
+      errorMaxLines: 2,
       suffixIcon: suffix,
       suffixIconConstraints: suffix == null
           ? null

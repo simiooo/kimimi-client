@@ -1,0 +1,22 @@
+{
+  "hostAddressIncompleteIp": {
+    "zh": "IP 地址没输完整，需 4 段数字（如 192.168.1.20）",
+    "en": "Incomplete IP address (use 4 numbers like 192.168.1.20)"
+  },
+  "onbPreviewBadge": {
+    "zh": "预览",
+    "en": "Preview"
+  },
+  "onbPreviewUnverified": {
+    "zh": "未验证",
+    "en": "Not checked"
+  },
+  "onbPreviewChecking": {
+    "zh": "检测中…",
+    "en": "Checking…"
+  },
+  "onbPreviewOffline": {
+    "zh": "连不上",
+    "en": "Unreachable"
+  }
+}

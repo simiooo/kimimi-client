@@ -75,6 +75,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   String? _errorMessage;
   ParsedInviteLink? _invite;
   String? _pendingBootstrapToken;
+  AddressProbeStatus _previewProbe = AddressProbeStatus.idle;
 
   @override
   void initState() {
@@ -341,6 +342,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     if (method == _method && _errorMessage == null) return;
     setState(() {
       _method = method;
+      _previewProbe = AddressProbeStatus.idle;
       if (method != OnboardingConnectMethod.paste) _invite = null;
       _errorMessage = null;
     });
@@ -931,6 +933,10 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
           enabled: !_connecting,
           textInputAction: TextInputAction.done,
           addressProbe: widget.addressProbe,
+          onProbeStateChanged: (status) {
+            if (!mounted || _previewProbe == status) return;
+            setState(() => _previewProbe = status);
+          },
           previewKey: const ValueKey('onboarding_address_preview'),
           statusKey: const ValueKey('onboarding_address_probe_status'),
           decoration: InputDecoration(
@@ -1029,66 +1035,145 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     final baseUrl = _normalizedAddress;
     if (baseUrl == null) return const SizedBox.shrink();
     final displayAddress = baseUrl.replaceFirst(RegExp(r'^https?://'), '');
-    return _previewShell(
+    return Container(
       key: const ValueKey('onboarding_device_preview'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: tokens.bgElevated,
+        borderRadius: BorderRadius.circular(tokens.radiusXl),
+        border: Border.all(color: tokens.borderSubtle),
+      ),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [scheme.primary, tokens.thinking],
-                  ),
-                ),
-                child: const Icon(
-                  Icons.computer_rounded,
-                  size: 24,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: tokens.brandSoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              Icons.computer_outlined,
+              size: 22,
+              color: scheme.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      _displayNickname(l10n),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: tokens.fontLg,
-                        fontWeight: FontWeight.w700,
-                        color: tokens.textPrimary,
-                        fontFamilyFallback: kimiFontFallback,
+                    Flexible(
+                      child: Text(
+                        _displayNickname(l10n),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: tokens.fontLg,
+                          fontWeight: FontWeight.w600,
+                          color: tokens.textPrimary,
+                          fontFamilyFallback: kimiFontFallback,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      displayAddress,
-                      key: const ValueKey('onboarding_preview_address'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: tokens.fontSm,
-                        color: tokens.textSecondary,
-                        fontFamilyFallback: kimiMonoFontFallback,
+                    const SizedBox(width: 6),
+                    Container(
+                      key: const ValueKey('onboarding_preview_badge'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tokens.brandSoft.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        l10n.onbPreviewBadge,
+                        style: TextStyle(
+                          fontSize: tokens.fontXs,
+                          color: tokens.textSecondary,
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              const StatusBreathDot(),
-            ],
+                const SizedBox(height: 3),
+                Text(
+                  displayAddress,
+                  key: const ValueKey('onboarding_preview_address'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: tokens.fontSm,
+                    color: tokens.textSecondary,
+                    fontFamilyFallback: kimiMonoFontFallback,
+                  ),
+                ),
+              ],
+            ),
           ),
+          const SizedBox(width: 8),
+          _buildPreviewProbeBadge(tokens, l10n),
         ],
       ),
     );
+  }
+
+  Widget _buildPreviewProbeBadge(KimiTokens tokens, AppLocalizations l10n) {
+    switch (_previewProbe) {
+      case AddressProbeStatus.probing:
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              l10n.onbPreviewChecking,
+              style: TextStyle(
+                fontSize: tokens.fontXs,
+                color: tokens.textSecondary,
+              ),
+            ),
+          ],
+        );
+      case AddressProbeStatus.ok:
+      case AddressProbeStatus.fail:
+      case AddressProbeStatus.idle:
+        final isOk = _previewProbe == AddressProbeStatus.ok;
+        final isFail = _previewProbe == AddressProbeStatus.fail;
+        final dotColor = isOk
+            ? tokens.success
+            : (isFail ? tokens.danger : tokens.textTertiary);
+        final text = isOk
+            ? l10n.hostAddressProbeOk
+            : (isFail ? l10n.onbPreviewOffline : l10n.onbPreviewUnverified);
+        return Row(
+          key: const ValueKey('onboarding_preview_probe_status'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              text,
+              style: TextStyle(fontSize: tokens.fontXs, color: dotColor),
+            ),
+          ],
+        );
+    }
   }
 
   Widget _buildInvitePreviewCard(BuildContext context) {

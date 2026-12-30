@@ -3521,6 +3521,12 @@ abstract class AppLocalizations {
   /// **'e.g. 192.168.1.8:18800'**
   String get hostAddressHint;
 
+  /// No description provided for @hostAddressIncompleteIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete IP address (use 4 numbers like 192.168.1.20)'**
+  String get hostAddressIncompleteIp;
+
   /// No description provided for @hostAddressInvalidFormat.
   ///
   /// In en, this message translates to:
@@ -4540,6 +4546,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paste invite link'**
   String get onbPasteInviteTooltip;
+
+  /// No description provided for @onbPreviewBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get onbPreviewBadge;
+
+  /// No description provided for @onbPreviewChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get onbPreviewChecking;
+
+  /// No description provided for @onbPreviewOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Unreachable'**
+  String get onbPreviewOffline;
+
+  /// No description provided for @onbPreviewUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked'**
+  String get onbPreviewUnverified;
 
   /// No description provided for @onbScanButton.
   ///

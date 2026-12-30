@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_client/features/hosts/domain/address_autofill.dart';
 
 void main() {
+  mainPartialIpTests();
   group('normalizeGatewayAddressInput', () {
     test('补全裸 IP 的协议与默认端口', () {
       expect(
@@ -103,4 +104,24 @@ void main() {
       );
     });
   });
+}
+
+void mainPartialIpTests() {
+  test(
+    'partial or out-of-range IPv4 octets are rejected instead of fake host',
+    () {
+      expect(tryNormalizeGatewayAddressInput('192.168'), isNull);
+      expect(tryNormalizeGatewayAddressInput('192.168.1'), isNull);
+      expect(tryNormalizeGatewayAddressInput('999.1.1.1'), isNull);
+      expect(tryNormalizeGatewayAddressInput('http://192.168'), isNull);
+      expect(
+        tryNormalizeGatewayAddressInput('192.168.1.20'),
+        'http://192.168.1.20:18800',
+      );
+      expect(
+        tryNormalizeGatewayAddressInput('10.0.0.254'),
+        'http://10.0.0.254:18800',
+      );
+    },
+  );
 }

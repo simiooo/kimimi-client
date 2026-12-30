@@ -2012,6 +2012,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hostAddressHint => 'e.g. 192.168.1.8:18800';
 
   @override
+  String get hostAddressIncompleteIp =>
+      'Incomplete IP address (use 4 numbers like 192.168.1.20)';
+
+  @override
   String get hostAddressInvalidFormat =>
       'Invalid address format. Check and try again.';
 
@@ -2594,6 +2598,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onbPasteInviteTooltip => 'Paste invite link';
+
+  @override
+  String get onbPreviewBadge => 'Preview';
+
+  @override
+  String get onbPreviewChecking => 'Checking…';
+
+  @override
+  String get onbPreviewOffline => 'Unreachable';
+
+  @override
+  String get onbPreviewUnverified => 'Not checked';
 
   @override
   String get onbScanButton => 'Scan';

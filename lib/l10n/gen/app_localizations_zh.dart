@@ -1954,6 +1954,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hostAddressHint => '例如 192.168.1.8:18800';
 
   @override
+  String get hostAddressIncompleteIp => 'IP 地址没输完整，需 4 段数字（如 192.168.1.20）';
+
+  @override
   String get hostAddressInvalidFormat => '地址格式不正确，请检查后重试';
 
   @override
@@ -2495,6 +2498,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onbPasteInviteTooltip => '粘贴邀请链接';
+
+  @override
+  String get onbPreviewBadge => '预览';
+
+  @override
+  String get onbPreviewChecking => '检测中…';
+
+  @override
+  String get onbPreviewOffline => '连不上';
+
+  @override
+  String get onbPreviewUnverified => '未验证';
 
   @override
   String get onbScanButton => '扫一扫';

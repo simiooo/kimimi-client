@@ -41,6 +41,24 @@ String normalizeGatewayAddressInput(String raw) {
   if (uri == null || uri.host.isEmpty) {
     throw FormatException(L10n.current.hostAddressMissingHost);
   }
+  final hostPart = uri.host;
+  if (RegExp(r'^\d+(\.\d+)*$').hasMatch(hostPart)) {
+    final parts = hostPart.split('.');
+    final validIpv4 =
+        parts.length == 4 &&
+        parts.every((p) {
+          if (p.isEmpty || p.length > 3) return false;
+          final n = int.tryParse(p);
+          return n != null && n >= 0 && n <= 255;
+        });
+    if (!validIpv4) {
+      throw FormatException(L10n.current.hostAddressIncompleteIp);
+    }
+  }
+  if (uri.hasPort && (uri.port < 1 || uri.port > 65535)) {
+    throw FormatException(L10n.current.hostAddressInvalidFormat);
+  }
+
   final scheme = uri.scheme.toLowerCase();
   if (!uri.hasPort && scheme == 'http') {
     final rebuilt = Uri(
