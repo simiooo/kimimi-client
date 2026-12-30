@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 
-import '../../../app/di/host_scoped_providers.dart';
+import '../../../app/di/app_providers.dart';
 import '../../../core/api/exceptions.dart';
 import '../../../core/api/models.dart';
 import '../../hosts/hosts_feature.dart';
@@ -187,6 +187,37 @@ final projectsListProvider =
       ProjectsListNotifier.new,
     );
 
+/// 项目复合活动 key：`hostId\u0001workspaceId`（与页面展开 key 一致）。
+String projectActivityKey(ProjectItem project) =>
+    '${project.hostId}\u0001${project.workspaceId}';
+
+/// 项目列表排序：按最近会话活跃时间降序；无活跃记录时回退项目自身
+/// `updatedAtMs`，同值保持原相对顺序（稳定排序）。
+List<ProjectItem> sortProjectsByActivity(
+  List<ProjectItem> items,
+  Map<String, int> activityByKey, {
+  String Function(ProjectItem project)? keyOf,
+}) {
+  if (items.length < 2) return List<ProjectItem>.unmodifiable(items);
+  final resolveKey = keyOf ?? projectActivityKey;
+  int activityOf(ProjectItem project) {
+    final activity = activityByKey[resolveKey(project)];
+    return activity ?? project.updatedAtMs;
+  }
+
+  final indexed = <({int index, ProjectItem item})>[
+    for (var i = 0; i < items.length; i++) (index: i, item: items[i]),
+  ];
+  indexed.sort((a, b) {
+    final byActivity = activityOf(b.item).compareTo(activityOf(a.item));
+    if (byActivity != 0) return byActivity;
+    return a.index.compareTo(b.index);
+  });
+  return List<ProjectItem>.unmodifiable([
+    for (final entry in indexed) entry.item,
+  ]);
+}
+
 class _HostFetchResult {
   const _HostFetchResult({required this.hostId, this.items, this.error});
 
@@ -198,6 +229,7 @@ class _HostFetchResult {
 class ProjectsListNotifier extends Notifier<ProjectsListState> {
   Timer? _searchDebounce;
   List<ProjectItem> _allItems = const <ProjectItem>[];
+  Map<String, int> _activityByProject = const <String, int>{};
   bool _started = false;
   int _loadSeq = 0;
 
@@ -313,6 +345,9 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
         if (!_isMounted || seq != _loadSeq) return;
         merged.add(project.copyWith(hasDraft: hasDraft));
       }
+      final activity = await _loadProjectActivityMs(merged);
+      if (!_isMounted || seq != _loadSeq) return;
+      _activityByProject = activity;
       _allItems = merged;
       state = state.copyWith(
         items: _applyFilter(merged, state.query),
@@ -391,6 +426,9 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
       }
     }
     if (silentBackgroundFailure && errors.isEmpty) {
+      final activity = await _loadProjectActivityMs(merged);
+      if (!_isMounted || seq != _loadSeq) return;
+      _activityByProject = activity;
       _allItems = merged;
       state = state.copyWith(
         items: _applyFilter(merged, state.query),
@@ -405,6 +443,9 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
       final legacyItems = await _loadLegacyFallback(includeArchived);
       if (!_isMounted || seq != _loadSeq) return;
       if (legacyItems != null && legacyItems.isNotEmpty) {
+        final activity = await _loadProjectActivityMs(legacyItems);
+        if (!_isMounted || seq != _loadSeq) return;
+        _activityByProject = activity;
         _allItems = legacyItems;
         state = state.copyWith(
           items: _applyFilter(legacyItems, state.query),
@@ -431,6 +472,9 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
       for (final host in hosts) host.hostId: host.preferredBaseUrl ?? '',
     };
     final globalError = allFailed ? errors.values.first : null;
+    final activity = await _loadProjectActivityMs(merged);
+    if (!_isMounted || seq != _loadSeq) return;
+    _activityByProject = activity;
     _allItems = merged;
     state = state.copyWith(
       items: _applyFilter(merged, state.query),
@@ -510,17 +554,86 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
     }
   }
 
+  /// 汇总各项目最近会话活跃时间（复合 key `hostId\u0001workspaceId`）。
+  ///
+  /// 来源：本地 `cached_sessions` 缓存（跨主机同步落库）+ 已加载到内存的会话
+  /// 列表状态；读取失败时静默降级为项目自身 `updatedAtMs`。
+  Future<Map<String, int>> _loadProjectActivityMs(
+    List<ProjectItem> projects,
+  ) async {
+    final activity = <String, int>{};
+    if (projects.isEmpty) return activity;
+    final keys = <String>{
+      for (final project in projects) projectActivityKey(project),
+    };
+    void record(String hostId, String workspaceId, int updatedAtMs) {
+      if (updatedAtMs <= 0) return;
+      final key = '$hostId\u0001$workspaceId';
+      if (!keys.contains(key)) return;
+      final existing = activity[key];
+      if (existing == null || updatedAtMs > existing) {
+        activity[key] = updatedAtMs;
+      }
+    }
+
+    try {
+      final services = ref.read(appServicesProvider);
+      final rows = await services.db.select(services.db.cachedSessions).get();
+      for (final row in rows) {
+        final workspaceId = row.workspaceId?.trim() ?? '';
+        if (workspaceId.isEmpty) continue;
+        record(row.hostId, workspaceId, row.updatedAtMs);
+      }
+    } catch (_) {
+      // 本地缓存不可用时仅使用已加载的会话状态。
+    }
+    for (final project in projects) {
+      final hostId = project.hostId.trim();
+      if (hostId.isNotEmpty) {
+        try {
+          final items = ref
+              .read(
+                sessionListForHostProvider((
+                  hostId: hostId,
+                  workspaceId: project.workspaceId,
+                )),
+              )
+              .items;
+          for (final item in items) {
+            record(hostId, project.workspaceId, item.updatedAtMs);
+          }
+        } catch (_) {
+          // 会话 provider 未装配时忽略。
+        }
+      } else {
+        try {
+          final items = ref
+              .read(sessionListProvider(project.workspaceId))
+              .items;
+          for (final item in items) {
+            record('', project.workspaceId, item.updatedAtMs);
+          }
+        } catch (_) {
+          // 会话 provider 未装配时忽略。
+        }
+      }
+    }
+    return activity;
+  }
+
   List<ProjectItem> _applyFilter(List<ProjectItem> source, String rawQuery) {
     final query = rawQuery.trim().toLowerCase();
-    if (query.isEmpty) return List<ProjectItem>.unmodifiable(source);
-    return List<ProjectItem>.unmodifiable(
-      source.where((project) {
-        final haystack =
-            '${project.name}\n${project.customName}\n${project.root}\n${project.additionalDirs.join('\n')}'
-                .toLowerCase();
-        return haystack.contains(query);
-      }),
-    );
+    final filtered = query.isEmpty
+        ? source
+        : source
+              .where((project) {
+                final haystack =
+                    '${project.name}\n${project.customName}\n${project.root}\n${project.additionalDirs.join('\n')}'
+                        .toLowerCase();
+                return haystack.contains(query);
+              })
+              .toList(growable: false);
+    return sortProjectsByActivity(filtered, _activityByProject);
   }
 
   /// 搜索输入 150ms 防抖（Timer 在 dispose 时取消）。

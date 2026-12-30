@@ -56,6 +56,7 @@ class HttpSessionsListDataSource implements SessionsListDataSource {
       if (pageToken != null && pageToken.trim().isNotEmpty)
         'page_token': pageToken.trim(),
       'page_size': '${pageSize ?? 50}',
+      'sort': 'updated_at_desc',
     };
     final response = await _transport(
       'GET',

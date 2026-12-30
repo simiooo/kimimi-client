@@ -231,7 +231,10 @@ class SessionListItem {
 
   String get displayTitle {
     final trimmed = title.trim();
-    return trimmed.isEmpty ? L10n.current.sessUntitledSession : trimmed;
+    if (trimmed.isNotEmpty) return trimmed;
+    final preview = lastMessagePreview.trim();
+    if (preview.isNotEmpty) return preview;
+    return L10n.current.sessUntitledSession;
   }
 
   SessionListItem copyWith({
@@ -281,4 +284,21 @@ class SessionListItem {
       draftUlid: draftUlid ?? this.draftUlid,
     );
   }
+}
+
+/// 会话列表排序：置顶优先，其次最近活跃时间降序，同值保持原相对顺序。
+List<SessionListItem> sortSessionsByActivity(List<SessionListItem> items) {
+  if (items.length < 2) return List<SessionListItem>.unmodifiable(items);
+  final indexed = <({int index, SessionListItem item})>[
+    for (var i = 0; i < items.length; i++) (index: i, item: items[i]),
+  ];
+  indexed.sort((a, b) {
+    if (a.item.pinned != b.item.pinned) return a.item.pinned ? -1 : 1;
+    final byUpdated = b.item.updatedAtMs.compareTo(a.item.updatedAtMs);
+    if (byUpdated != 0) return byUpdated;
+    return a.index.compareTo(b.index);
+  });
+  return List<SessionListItem>.unmodifiable([
+    for (final entry in indexed) entry.item,
+  ]);
 }
