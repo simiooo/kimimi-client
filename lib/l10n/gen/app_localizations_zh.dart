@@ -2671,6 +2671,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notifEmptyTitle => '现在很清静';
 
   @override
+  String get notifLiveApprovalBody => '有个权限请求在等你确认';
+
+  @override
+  String get notifLiveBgDoneBody => '后台任务已完成，点击查看结果';
+
+  @override
+  String get notifLiveChannelName => '会话提醒';
+
+  @override
+  String get notifLiveErrorBody => '任务出错中断了，点进来查看原因';
+
+  @override
+  String get notifLiveInterruptedBody => '运行中断了，点击查看详情';
+
+  @override
+  String get notifLiveQuestionBody => 'AI 有个问题等你回复';
+
+  @override
+  String get notifLiveTurnDoneBody => '这一轮任务已完成，点击查看回复';
+
+  @override
   String get notifLoadFailed => '暂时没能加载通知';
 
   @override

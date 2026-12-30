@@ -235,5 +235,36 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('error 种类显示红色错误图标且长文案不溢出，未知种类不崩', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final dataSource = _FakeNotificationsDataSource()
+        ..items = [
+          _item(
+            'e1',
+            kind: AppNotificationKinds.error,
+            title: '一个非常非常非常长的出错会话标题' * 4,
+            body: '任务出错中断了，点进来查看原因 ' * 6,
+          ),
+          _item(
+            'u1',
+            kind: 'unknown-kind',
+            title: '未知类型',
+            updatedAtMs: 1700000000000 - 1000,
+          ),
+        ];
+      await tester.pumpWidget(_wrap(dataSource));
+      await _pumpFrames(tester);
+
+      final icon = tester.widget<Icon>(
+        find.byIcon(Icons.error_outline_rounded),
+      );
+      expect(icon.color, KimiTheme.light().extension<KimiTokens>()!.danger);
+      expect(find.text('未知类型'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

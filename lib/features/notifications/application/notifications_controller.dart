@@ -16,6 +16,7 @@ const String _settingHostId = 'global';
 const int _maxReadIds = 1000;
 const int _maxCachedItems = 50;
 const int _maxRetainedCompleted = 20;
+const int _maxLiveItems = 80;
 
 const Object _unset = Object();
 
@@ -139,6 +140,95 @@ class NotificationsController extends Notifier<NotificationsState> {
     await _persistAll();
   }
 
+  /// 写入或更新一条由实时事件桥接产生的通知。
+  ///
+  /// 同步更新内存状态（角标当帧生效），随后持久化缓存与已读集合；同 ID 且内容
+  /// 一致时幂等返回。非 `live-` 前缀的 ID 会自动加上前缀，便于 [refresh] 保留。
+  Future<void> upsertLiveNotification(AppNotificationItem item) async {
+    if (!_isMounted || item.id.isEmpty) return;
+    final normalized = _normalizeLiveItem(item);
+    if (!_applyLiveItem(normalized)) return;
+    await _ensurePersistenceLoaded();
+    if (!_isMounted) return;
+    final readIds = _readIds ?? <String>{};
+    if (readIds.contains(normalized.id)) {
+      _applyReadFlag(normalized.id);
+    }
+    await _persistAll();
+  }
+
+  AppNotificationItem _normalizeLiveItem(AppNotificationItem item) {
+    if (item.id.startsWith('live-')) return item;
+    return AppNotificationItem(
+      id: 'live-${item.id}',
+      hostId: item.hostId,
+      sessionId: item.sessionId,
+      workspaceId: item.workspaceId,
+      projectName: item.projectName,
+      title: item.title,
+      body: item.body,
+      kind: item.kind,
+      updatedAtMs: item.updatedAtMs,
+      isRead: item.isRead,
+    );
+  }
+
+  /// 返回是否有内容变化需要持久化。
+  bool _applyLiveItem(AppNotificationItem item) {
+    final readIds = _readIds ?? <String>{};
+    final resolved = item.copyWith(
+      isRead: item.isRead || readIds.contains(item.id),
+    );
+    final items = state.items;
+    final index = items.indexWhere((existing) => existing.id == item.id);
+    if (index >= 0) {
+      final existing = items[index];
+      final merged = resolved.copyWith(
+        isRead: existing.isRead || resolved.isRead,
+      );
+      if (_sameNotificationContent(existing, merged)) return false;
+      final next = List<AppNotificationItem>.of(items);
+      next[index] = merged;
+      state = state.copyWith(items: next, hasLoaded: true);
+      return true;
+    }
+    final next = <AppNotificationItem>[resolved, ...items];
+    final capped = next.length > _maxLiveItems
+        ? next.sublist(0, _maxLiveItems)
+        : next;
+    state = state.copyWith(items: capped, hasLoaded: true);
+    return true;
+  }
+
+  void _applyReadFlag(String id) {
+    var changed = false;
+    final updated = <AppNotificationItem>[];
+    for (final item in state.items) {
+      if (item.id == id && !item.isRead) {
+        updated.add(item.copyWith(isRead: true));
+        changed = true;
+      } else {
+        updated.add(item);
+      }
+    }
+    if (changed) {
+      state = state.copyWith(items: updated);
+    }
+  }
+
+  bool _sameNotificationContent(AppNotificationItem a, AppNotificationItem b) {
+    return a.id == b.id &&
+        a.hostId == b.hostId &&
+        a.sessionId == b.sessionId &&
+        a.workspaceId == b.workspaceId &&
+        a.projectName == b.projectName &&
+        a.title == b.title &&
+        a.body == b.body &&
+        a.kind == b.kind &&
+        a.updatedAtMs == b.updatedAtMs &&
+        a.isRead == b.isRead;
+  }
+
   /// 全部标为已读：先同步清空未读数量，再异步持久化。
   Future<void> markAllRead() async {
     final readIds = _readIds ??= <String>{};
@@ -212,7 +302,7 @@ class NotificationsController extends Notifier<NotificationsState> {
       return;
     }
     if (!_isMounted || seq != _loadSeq) return;
-    final merged = _mergeWithCompletions(fetched);
+    final merged = _mergeWithLiveItems(_mergeWithCompletions(fetched));
     final readIds = _readIds ??= <String>{};
     final applied = <AppNotificationItem>[
       for (final item in merged)
@@ -288,6 +378,26 @@ class NotificationsController extends Notifier<NotificationsState> {
     ];
     merged.sort((a, b) => b.updatedAtMs.compareTo(a.updatedAtMs));
     return merged;
+  }
+
+  /// 保留当前列表中由实时事件产生的条目（`live-` 前缀），避免兜底刷新抹掉。
+  List<AppNotificationItem> _mergeWithLiveItems(
+    List<AppNotificationItem> merged,
+  ) {
+    final liveItems = <AppNotificationItem>[
+      for (final item in state.items)
+        if (item.id.startsWith('live-')) item,
+    ];
+    if (liveItems.isEmpty) return merged;
+    final seen = <String>{for (final item in merged) item.id};
+    final extras = <AppNotificationItem>[
+      for (final item in liveItems)
+        if (seen.add(item.id)) item,
+    ];
+    if (extras.isEmpty) return merged;
+    final combined = <AppNotificationItem>[...merged, ...extras];
+    combined.sort((a, b) => b.updatedAtMs.compareTo(a.updatedAtMs));
+    return combined;
   }
 
   Future<void> _ensurePersistenceLoaded() {

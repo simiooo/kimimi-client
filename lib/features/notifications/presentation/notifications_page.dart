@@ -304,6 +304,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         background = tokens.success.withValues(alpha: 0.14);
         foreground = tokens.success;
         icon = Icons.check_circle_outline_rounded;
+      case AppNotificationKinds.error:
+        background = tokens.danger.withValues(alpha: 0.14);
+        foreground = tokens.danger;
+        icon = Icons.error_outline_rounded;
       default:
         background = tokens.brandSoft;
         foreground = tokens.brand;

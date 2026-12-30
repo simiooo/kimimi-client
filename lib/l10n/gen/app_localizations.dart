@@ -4889,6 +4889,48 @@ abstract class AppLocalizations {
   /// **'All quiet for now'**
   String get notifEmptyTitle;
 
+  /// No description provided for @notifLiveApprovalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A permission request is waiting for you'**
+  String get notifLiveApprovalBody;
+
+  /// No description provided for @notifLiveBgDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Background task finished, tap to see the result'**
+  String get notifLiveBgDoneBody;
+
+  /// No description provided for @notifLiveChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Session alerts'**
+  String get notifLiveChannelName;
+
+  /// No description provided for @notifLiveErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The task stopped with an error, tap to see what happened'**
+  String get notifLiveErrorBody;
+
+  /// No description provided for @notifLiveInterruptedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The run was interrupted, tap to view details'**
+  String get notifLiveInterruptedBody;
+
+  /// No description provided for @notifLiveQuestionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A question is waiting for your reply'**
+  String get notifLiveQuestionBody;
+
+  /// No description provided for @notifLiveTurnDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This round is complete, tap to see the reply'**
+  String get notifLiveTurnDoneBody;
+
   /// No description provided for @notifLoadFailed.
   ///
   /// In en, this message translates to:

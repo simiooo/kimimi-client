@@ -7,6 +7,7 @@ abstract final class AppNotificationKinds {
   static const String question = 'question';
   static const String running = 'running';
   static const String completed = 'completed';
+  static const String error = 'error';
   static const String update = 'update';
 }
 
