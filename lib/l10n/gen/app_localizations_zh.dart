@@ -2039,6 +2039,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hostDeletedWithDrafts => '已删除电脑与本地草稿';
 
   @override
+  String get hostDetailNotFound => '这台电脑已不存在';
+
+  @override
+  String get hostDetailSetActive => '设为当前电脑';
+
+  @override
+  String get hostDetailSetActiveDone => '已设为当前电脑';
+
+  @override
   String hostDeviceId(String id) {
     return '设备标识 $id';
   }
@@ -2174,6 +2183,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hostNameLabel => '设备名称（可选）';
+
+  @override
+  String get hostNetworkLanShort => '本机网络';
+
+  @override
+  String get hostNetworkOffline => '离线';
+
+  @override
+  String get hostNetworkPublicShort => '外网';
 
   @override
   String get hostOffline => '离线';

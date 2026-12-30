@@ -3683,6 +3683,24 @@ abstract class AppLocalizations {
   /// **'Deleted the computer and local drafts'**
   String get hostDeletedWithDrafts;
 
+  /// No description provided for @hostDetailNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer is no longer available'**
+  String get hostDetailNotFound;
+
+  /// No description provided for @hostDetailSetActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this computer'**
+  String get hostDetailSetActive;
+
+  /// No description provided for @hostDetailSetActiveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to this computer'**
+  String get hostDetailSetActiveDone;
+
   /// No description provided for @hostDeviceId.
   ///
   /// In en, this message translates to:
@@ -3946,6 +3964,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Device name (optional)'**
   String get hostNameLabel;
+
+  /// No description provided for @hostNetworkLanShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Local network'**
+  String get hostNetworkLanShort;
+
+  /// No description provided for @hostNetworkOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get hostNetworkOffline;
+
+  /// No description provided for @hostNetworkPublicShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet'**
+  String get hostNetworkPublicShort;
 
   /// No description provided for @hostOffline.
   ///

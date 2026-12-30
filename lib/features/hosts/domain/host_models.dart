@@ -159,6 +159,7 @@ class HostProbeResult {
     required this.reachable,
     this.isGateway = false,
     this.gatewayInstanceId,
+    this.instanceName,
     this.serverId,
     this.version,
     this.latencyMs = 0,
@@ -177,6 +178,9 @@ class HostProbeResult {
   final bool reachable;
   final bool isGateway;
   final String? gatewayInstanceId;
+
+  /// 电脑端自报的可读实例名（如「松风书房·A3F9」），旧版电脑端可能不返回。
+  final String? instanceName;
   final String? serverId;
   final String? version;
   final int latencyMs;

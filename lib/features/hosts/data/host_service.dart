@@ -218,10 +218,25 @@ class HostService {
         }
       }
     }
+    final suggestedInstanceName = _suggestedInstanceName(lanProbe, publicProbe);
     final trimmedName = name.trim();
-    final effectiveName = trimmedName.isNotEmpty
-        ? trimmedName
-        : _inferHostName(lan ?? pub!, existing?.name);
+    final String effectiveName;
+    if (existing == null) {
+      if (_isGenericHostName(trimmedName) && suggestedInstanceName != null) {
+        effectiveName = suggestedInstanceName;
+      } else if (trimmedName.isNotEmpty) {
+        effectiveName = trimmedName;
+      } else {
+        effectiveName = _inferHostName(lan ?? pub!, null);
+      }
+    } else if (trimmedName.isNotEmpty) {
+      effectiveName = trimmedName;
+    } else {
+      effectiveName =
+          suggestedInstanceName ??
+          _emptyToNull(existing.name) ??
+          _inferHostName(lan ?? pub!, existing.name);
+    }
 
     final existingActive = existing?.activeBaseUrl;
     String activeUrl;
@@ -449,6 +464,31 @@ class HostService {
     if (next != null) return next;
     if (existing != null && existing.trim().isNotEmpty) return '';
     return null;
+  }
+
+  /// 从可达探测结果里取电脑端自报实例名：先局域网，再公网。
+  static String? _suggestedInstanceName(
+    HostProbeResult? lanProbe,
+    HostProbeResult? publicProbe,
+  ) {
+    for (final probe in <HostProbeResult?>[lanProbe, publicProbe]) {
+      if (probe == null || !probe.reachable) continue;
+      final name = _emptyToNull(probe.instanceName);
+      if (name != null) return name;
+    }
+    return null;
+  }
+
+  /// 表单未填或仍是通用默认名（用户没起过名字）。
+  static bool _isGenericHostName(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return true;
+    return trimmed == '我的电脑' ||
+        trimmed == '未命名电脑' ||
+        trimmed == '未命名设备' ||
+        trimmed == '未命名主机' ||
+        trimmed == L10n.current.hostServiceUnnamed ||
+        trimmed == L10n.current.routeDefaultHostName;
   }
 
   static String _inferHostName(String url, String? fallbackName) {
