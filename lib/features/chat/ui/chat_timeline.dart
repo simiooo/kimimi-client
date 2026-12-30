@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/conversation_domain.dart';
 import 'chat_markdown.dart';
 import 'chat_models.dart';
@@ -120,9 +121,10 @@ class ChatTimeline extends StatelessWidget {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
+        final effectiveLocale = resolveChatLocale(context, locale);
         final entries = projectTimeline(
           controller.state,
-          locale: locale,
+          locale: effectiveLocale,
           activityRunFolding: activityRunFolding,
         );
         final itemCount = header.length + entries.length + footer.length;
@@ -142,7 +144,7 @@ class ChatTimeline extends StatelessWidget {
                     entries[entryIndex],
                     controller: controller,
                     actions: actions,
-                    locale: locale,
+                    locale: effectiveLocale,
                   ),
                 ),
               );
@@ -169,6 +171,7 @@ class _UserMessageWidget extends StatelessWidget {
     await showModalBottomSheet<void>(
       context: context,
       builder: (sheetContext) {
+        final l10n = L10n.of(sheetContext);
         return SafeArea(
           top: false,
           child: Column(
@@ -178,7 +181,7 @@ class _UserMessageWidget extends StatelessWidget {
               ListTile(
                 key: const Key('user-message-menu-copy'),
                 leading: const Icon(Icons.copy, size: 20),
-                title: const Text('复制'),
+                title: Text(l10n.chatCopy),
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: entry.text));
                   Navigator.of(sheetContext).pop();
@@ -187,7 +190,7 @@ class _UserMessageWidget extends StatelessWidget {
               ListTile(
                 key: const Key('user-message-menu-fork'),
                 leading: const Icon(Icons.call_split, size: 20),
-                title: const Text('Fork 从此处分叉'),
+                title: Text(l10n.chatForkFromHere),
                 onTap: () {
                   Navigator.of(sheetContext).pop();
                   actions.onForkFromTurn?.call(entry.turnId);
@@ -214,6 +217,7 @@ class _UserMessageWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth > 600
@@ -244,7 +248,7 @@ class _UserMessageWidget extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
-                          '插队引导',
+                          l10n.chatSteerBadge,
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: tokens.brand,
                           ),
@@ -259,7 +263,7 @@ class _UserMessageWidget extends StatelessWidget {
                           children: [
                             for (final skill in entry.skills)
                               _ChipLabel(
-                                label: _skillLabel(skill),
+                                label: _skillLabel(skill, l10n),
                                 background: tokens.mentionSkillBg,
                                 foreground: tokens.textPrimary,
                               ),
@@ -307,13 +311,14 @@ class _AssistantMessageWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return Align(
       alignment: Alignment.centerLeft,
       child: KeyedSubtree(
         key: ValueKey('assistant-message-${entry.itemId}'),
         child: entry.text.isEmpty && entry.isStreaming
             ? Text(
-                '正在回复…',
+                l10n.chatAssistantReplying,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: tokens.textTertiary,
                 ),
@@ -333,7 +338,8 @@ class _AttachmentChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
-    final label = _attachmentLabel(attachment);
+    final l10n = L10n.of(context);
+    final label = _attachmentLabel(attachment, l10n);
     final isImage = _attachmentIsImage(attachment);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -397,7 +403,10 @@ class _ChipLabel extends StatelessWidget {
   }
 }
 
-String _attachmentLabel(Map<String, dynamic> attachment) {
+String _attachmentLabel(
+  Map<String, dynamic> attachment,
+  AppLocalizations l10n,
+) {
   for (final key in const <String>[
     'name',
     'file_name',
@@ -419,7 +428,7 @@ String _attachmentLabel(Map<String, dynamic> attachment) {
       return text;
     }
   }
-  return '附件';
+  return l10n.chatAttachmentFallback;
 }
 
 bool _attachmentIsImage(Map<String, dynamic> attachment) {
@@ -427,14 +436,14 @@ bool _attachmentIsImage(Map<String, dynamic> attachment) {
   return type.contains('image');
 }
 
-String _skillLabel(Map<String, dynamic> skill) {
+String _skillLabel(Map<String, dynamic> skill, AppLocalizations l10n) {
   final name = skill['name'];
   if (name is String && name.trim().isNotEmpty) return name.trim();
   final skillName = skill['skill'];
   if (skillName is String && skillName.trim().isNotEmpty) {
     return skillName.trim();
   }
-  return '技能';
+  return l10n.chatSkillFallback;
 }
 
 // -----------------------------------------------------------------------------
@@ -458,9 +467,12 @@ class ThinkingFoldWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final title = entry.summaryLine.isNotEmpty
         ? entry.summaryLine
-        : (entry.isStreaming ? '正在思考…' : '思考过程');
+        : (entry.isStreaming
+              ? l10n.chatThinkingStreaming
+              : l10n.chatThinkingDone);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -520,7 +532,7 @@ class ThinkingFoldWidget extends StatelessWidget {
               constraints: const BoxConstraints(maxHeight: 260),
               child: SingleChildScrollView(
                 child: Text(
-                  entry.text.isEmpty ? '（暂无思考内容）' : entry.text,
+                  entry.text.isEmpty ? l10n.chatThinkingEmpty : entry.text,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: tokens.textSecondary,
                     height: 1.5,
@@ -555,6 +567,7 @@ class ToolFoldWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final status = _ToolStatusIcon(entry: entry);
     final duration = entry.durationLabel;
     final paramText = _toolParamText(entry);
@@ -641,7 +654,7 @@ class ToolFoldWidget extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (paramText.isNotEmpty) ...[
-                  _SectionLabel(label: '参数'),
+                  _SectionLabel(label: l10n.chatToolParams),
                   _ExpandableText(
                     text: paramText,
                     maxChars: 600,
@@ -651,7 +664,7 @@ class ToolFoldWidget extends StatelessWidget {
                   const SizedBox(height: 8),
                 ],
                 if (entry.output.isNotEmpty) ...[
-                  _SectionLabel(label: '输出'),
+                  _SectionLabel(label: l10n.chatToolOutput),
                   _ExpandableText(
                     text: entry.output,
                     maxChars: 1500,
@@ -662,7 +675,10 @@ class ToolFoldWidget extends StatelessWidget {
                   const SizedBox(height: 8),
                 ],
                 if (entry.error != null && entry.error!.isNotEmpty) ...[
-                  _SectionLabel(label: '错误', color: tokens.danger),
+                  _SectionLabel(
+                    label: l10n.chatToolError,
+                    color: tokens.danger,
+                  ),
                   Text(
                     entry.error!,
                     key: ValueKey('tool-error-${entry.itemId}'),
@@ -686,7 +702,7 @@ class ToolFoldWidget extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text(
-                      '媒体 ${entry.media.length} 项',
+                      l10n.chatToolMediaCount(entry.media.length),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: tokens.textTertiary,
                       ),
@@ -696,7 +712,7 @@ class ToolFoldWidget extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text(
-                      '任务 ${entry.taskId}',
+                      l10n.chatToolTaskId(entry.taskId!),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelSmall?.copyWith(
@@ -710,7 +726,7 @@ class ToolFoldWidget extends StatelessWidget {
                     (entry.note == null || entry.note!.isEmpty) &&
                     entry.media.isEmpty)
                   Text(
-                    '暂无更多详情',
+                    l10n.chatToolNoDetails,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: tokens.textTertiary,
                     ),
@@ -731,6 +747,7 @@ class _ToolStatusIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     if (entry.isError) {
       return Icon(
         Icons.cancel,
@@ -748,7 +765,7 @@ class _ToolStatusIcon extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
-          '待审批',
+          l10n.chatToolAwaitingApproval,
           style: TextStyle(
             fontSize: tokens.fontXs - 1,
             color: tokens.warning,
@@ -905,6 +922,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final truncated = widget.text.length > widget.maxChars;
     final display = truncated && !_expanded
         ? '${widget.text.substring(0, widget.maxChars)}…'
@@ -925,7 +943,7 @@ class _ExpandableTextState extends State<_ExpandableText> {
               key: widget.expandKey,
               onTap: () => setState(() => _expanded = !_expanded),
               child: Text(
-                _expanded ? '收起' : '展开全部',
+                _expanded ? l10n.chatShowLess : l10n.chatShowAll,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: tokens.brand,
                   fontWeight: FontWeight.w600,
@@ -1062,6 +1080,7 @@ class CompactionDividerWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final summary = entry.summary.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1082,7 +1101,7 @@ class CompactionDividerWidget extends StatelessWidget {
                     Icon(Icons.compress, size: 14, color: tokens.textTertiary),
                     const SizedBox(width: 4),
                     Text(
-                      '已压缩上下文',
+                      l10n.chatCompactionLabel,
                       key: ValueKey('compaction-label-${entry.itemId}'),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: tokens.textTertiary,
@@ -1139,9 +1158,11 @@ class CompactionDividerWidget extends StatelessWidget {
                     child: Text(
                       [
                         if (entry.trigger != null)
-                          entry.trigger == 'manual' ? '手动压缩' : '自动压缩',
+                          entry.trigger == 'manual'
+                              ? l10n.chatCompactionManual
+                              : l10n.chatCompactionAuto,
                         if (entry.compactedCount != null)
-                          '压缩 ${entry.compactedCount} 条',
+                          l10n.chatCompactionCount(entry.compactedCount!),
                       ].join(' · '),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: tokens.textTertiary,
@@ -1153,7 +1174,7 @@ class CompactionDividerWidget extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      '指令：${entry.instruction}',
+                      l10n.chatCompactionInstruction(entry.instruction!),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: tokens.textSecondary,
                       ),
@@ -1163,7 +1184,7 @@ class CompactionDividerWidget extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      '压缩失败：${entry.error}',
+                      l10n.chatCompactionFailed('${entry.error}'),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: tokens.danger,
                       ),
@@ -1200,6 +1221,7 @@ class SystemNoticeWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     if (entry.kind == 'recovery_feedback') {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1217,7 +1239,7 @@ class SystemNoticeWidget extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '自动恢复记录 · ${entry.summaryLine}',
+                      l10n.chatRecoveryRecord(entry.summaryLine),
                       key: ValueKey('notice-title-${entry.key}'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1324,7 +1346,7 @@ class SystemNoticeWidget extends StatelessWidget {
                   if (isError)
                     IconButton(
                       key: ValueKey('notice-retry-${entry.key}'),
-                      tooltip: '重试',
+                      tooltip: l10n.commonRetry,
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
@@ -1391,33 +1413,35 @@ class OptimisticBubbleWidget extends StatelessWidget {
   final OptimisticBubbleEntry entry;
   final ChatTimelineActions actions;
 
-  String get _statusLabel {
+  String _statusLabel(AppLocalizations l10n) {
     if (entry.lateDelivered ||
         entry.phase == OptimisticBubblePhase.lateDelivered) {
-      return '已送达（迟到）';
+      return l10n.chatOptimisticLateDelivered;
     }
     switch (entry.phase) {
       case OptimisticBubblePhase.sending:
-        return '发送中…';
+        return l10n.chatOptimisticSending;
       case OptimisticBubblePhase.queued:
         final pos = entry.queuePosition;
-        return pos != null ? '排队中（第 $pos 位）' : '排队中';
+        return pos != null
+            ? l10n.chatOptimisticQueuedAt(pos)
+            : l10n.chatOptimisticQueued;
       case OptimisticBubblePhase.dispatching:
-        return '投递中…';
+        return l10n.chatOptimisticDispatching;
       case OptimisticBubblePhase.submitted:
-        return '已送达';
+        return l10n.chatOptimisticSubmitted;
       case OptimisticBubblePhase.steer:
-        return '已插队引导';
+        return l10n.chatOptimisticSteer;
       case OptimisticBubblePhase.failed:
-        return '发送失败 · 点击重试';
+        return l10n.chatOptimisticFailed;
       case OptimisticBubblePhase.withdrawn:
-        return '已撤回';
+        return l10n.chatOptimisticWithdrawn;
       case OptimisticBubblePhase.stopped:
-        return '已停止';
+        return l10n.chatOptimisticStopped;
       case OptimisticBubblePhase.expiredToDraft:
-        return '已过期，已退回草稿';
+        return l10n.chatOptimisticExpired;
       case OptimisticBubblePhase.lateDelivered:
-        return '已送达（迟到）';
+        return l10n.chatOptimisticLateDelivered;
     }
   }
 
@@ -1440,6 +1464,7 @@ class OptimisticBubbleWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final showRetry =
         entry.canRetry ||
         entry.phase == OptimisticBubblePhase.failed ||
@@ -1513,7 +1538,7 @@ class OptimisticBubbleWidget extends StatelessWidget {
                     ),
                   ),
                 Text(
-                  _statusLabel +
+                  _statusLabel(l10n) +
                       (entry.retryProgressLabel == null
                           ? ''
                           : ' · ${entry.retryProgressLabel}'),
@@ -1528,7 +1553,7 @@ class OptimisticBubbleWidget extends StatelessWidget {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 200),
                     child: Text(
-                      '（${entry.errorMessage}）',
+                      l10n.chatErrorInParens(entry.errorMessage!),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelSmall?.copyWith(
@@ -1544,7 +1569,7 @@ class OptimisticBubbleWidget extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                     ),
                     onPressed: () => actions.onSteerPrompt!(entry.promptId),
-                    child: const Text('插队'),
+                    child: Text(l10n.chatSteerAction),
                   ),
                 if (showRetry)
                   TextButton(
@@ -1556,7 +1581,7 @@ class OptimisticBubbleWidget extends StatelessWidget {
                     onPressed: actions.onRetryPrompt == null
                         ? null
                         : () => actions.onRetryPrompt!(entry.promptId),
-                    child: const Text('重试'),
+                    child: Text(l10n.commonRetry),
                   ),
                 if (showWithdraw)
                   TextButton(
@@ -1568,7 +1593,7 @@ class OptimisticBubbleWidget extends StatelessWidget {
                     onPressed: actions.onWithdrawPrompt == null
                         ? null
                         : () => actions.onWithdrawPrompt!(entry.promptId),
-                    child: const Text('撤回'),
+                    child: Text(l10n.chatWithdraw),
                   ),
               ],
             ),
@@ -1590,6 +1615,7 @@ class QueueInlineWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return Align(
       alignment: Alignment.centerRight,
       child: InkWell(
@@ -1614,7 +1640,7 @@ class QueueInlineWidget extends StatelessWidget {
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
-                      '前方还有 ${entry.queuePosition} 条排队消息 · 查看队列',
+                      l10n.chatQueueAhead(entry.queuePosition),
                       key: ValueKey('queue-inline-text-${entry.promptId}'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

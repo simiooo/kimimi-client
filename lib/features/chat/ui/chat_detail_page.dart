@@ -4,6 +4,7 @@ import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../../sessions/domain/session_ids.dart';
 import '../../sessions/domain/session_models.dart';
 import '../../sessions/presentation/kimi_lucide_icons.dart';
@@ -331,8 +332,11 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
     if (!mounted) return;
     if (_shownNoticeSignatures.contains(signature)) return;
     _shownNoticeSignatures.add(signature);
+    final l10n = L10n.of(context);
     final title =
-        readString(notice['title']) ?? readString(notice['code']) ?? '提示';
+        readString(notice['title']) ??
+        readString(notice['code']) ??
+        l10n.chatNoticeFallbackTitle;
     final detail =
         readString(notice['detail']) ??
         readString(notice['msg']) ??
@@ -346,7 +350,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
         SnackBar(
           content: Text(text, key: const Key('notice-snackbar-text')),
           action: SnackBarAction(
-            label: '关闭',
+            label: l10n.commonClose,
             onPressed: () => messenger.hideCurrentSnackBar(),
           ),
         ),
@@ -401,6 +405,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
 
   Widget _buildPage(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final state = _controller.state;
     final now = widget.clock?.call() ?? DateTime.now();
     final nowMs = now.millisecondsSinceEpoch;
@@ -417,9 +422,10 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
       _scheduleScrollToBottom();
     }
 
+    final effectiveLocale = resolveChatLocale(context, widget.locale);
     final entries = projectTimeline(
       state,
-      locale: widget.locale,
+      locale: effectiveLocale,
       activityRunFolding: widget.activityRunFolding,
     );
     final pendingInteractions = <MapEntry<String, Map<String, dynamic>>>[
@@ -438,7 +444,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
           padding: const EdgeInsets.only(bottom: 10),
           child: Center(
             child: Text(
-              '正在加载更早的历史…',
+              l10n.chatLoadingOlderHistory,
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: tokens.textTertiary),
             ),
@@ -485,7 +491,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
                 onRetryNotice: widget.onRetryNotice,
                 onRefreshHistory: widget.onRefreshHistory,
               ),
-              locale: widget.locale,
+              locale: effectiveLocale,
             ),
           ),
         ),
@@ -564,7 +570,9 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
                           isRunning: busy || _controller.userHalting,
                           onSend: widget.onSendMessage,
                           onStop: _showStopScopeSheet,
-                          hintText: widget.isDraftNew ? '描述你想完成的任务…' : '输入消息…',
+                          hintText: widget.isDraftNew
+                              ? l10n.chatDraftHint
+                              : l10n.chatInputHint,
                         ),
                   ],
                 ),
@@ -642,9 +650,12 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
   ) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final displayTitle = widget.title.trim().isNotEmpty
         ? widget.title.trim()
-        : (widget.isDraftNew ? '新会话' : '未命名会话');
+        : (widget.isDraftNew
+              ? l10n.chatNewSessionTitle
+              : l10n.chatUntitledSession);
     final projectName = widget.projectName?.trim() ?? '';
     final members = widget.onlineMembers ?? const <PresenceMember>[];
     final permission = _effectivePermissionMode(state);
@@ -654,7 +665,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
       leadingWidth: 44,
       leading: IconButton(
         key: const Key('chat-back-button'),
-        tooltip: '返回',
+        tooltip: l10n.commonBack,
         padding: EdgeInsets.zero,
         icon: const Icon(Icons.chevron_left, size: 28),
         onPressed: widget.onBack ?? () => Navigator.of(context).maybePop(),
@@ -714,7 +725,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
           ),
         IconButton(
           key: const Key('chat-permission-button'),
-          tooltip: '权限模式',
+          tooltip: l10n.chatPermissionTooltip,
           icon: Icon(
             permIcon,
             key: const Key('chat-permission-icon'),
@@ -737,6 +748,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
   Widget _buildHistoryErrorCard(BuildContext context, ConversationState state) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return Container(
       key: const Key('history-error-card'),
       margin: const EdgeInsets.only(bottom: 10),
@@ -751,7 +763,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '加载历史失败：${state.historyError}',
+              l10n.chatHistoryLoadFailed('${state.historyError}'),
               style: theme.textTheme.bodySmall?.copyWith(color: tokens.danger),
             ),
           ),
@@ -759,7 +771,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
             TextButton(
               key: const Key('history-retry-button'),
               onPressed: widget.onRefreshHistory,
-              child: const Text('重试'),
+              child: Text(l10n.commonRetry),
             ),
         ],
       ),
@@ -806,6 +818,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
   Widget _buildEmptyState(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return Padding(
       key: const Key('chat-empty-state'),
       padding: const EdgeInsets.symmetric(vertical: 48),
@@ -814,7 +827,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
           Icon(Icons.chat_bubble_outline, size: 32, color: tokens.textTertiary),
           const SizedBox(height: 10),
           Text(
-            widget.isDraftNew ? '开始新的对话' : '暂无消息',
+            widget.isDraftNew ? l10n.chatStartNewChat : l10n.chatNoMessages,
             style: theme.textTheme.titleSmall?.copyWith(
               color: tokens.textSecondary,
             ),
@@ -823,7 +836,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                '发送第一条消息后会在此处落盘会话',
+                l10n.chatFirstMessageHint,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: tokens.textTertiary,
                 ),
@@ -879,7 +892,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
       } catch (error) {
         if (!mounted) return;
         setState(() => _localPermissionMode = null);
-        _showSnack('切换权限模式失败：$error');
+        _showSnack(L10n.of(context).chatPermissionChangeFailed('$error'));
       }
     }
   }
@@ -1024,7 +1037,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
         );
       } catch (error) {
         if (!mounted) return;
-        _showSnack('更新模型失败：$error');
+        _showSnack(L10n.of(context).chatModelUpdateFailed('$error'));
       }
     }
   }
@@ -1067,15 +1080,19 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
     } catch (error) {
       if (!mounted) return;
       _controller.setUserHalting(false);
-      _showSnack('停止失败：$error');
+      _showSnack(L10n.of(context).chatStopFailed('$error'));
       return;
     }
     if (!mounted) return;
     final pendingCount = result?.gatewayOutboxPendingCount ?? 0;
     if (pendingCount > 0) {
+      final l10n = L10n.of(context);
       _showSnack(
-        '还有 $pendingCount 条未投递消息保留在发送队列中',
-        action: SnackBarAction(label: '一并撤回', onPressed: _withdrawAllOutbox),
+        l10n.chatOutboxPendingNotice(pendingCount),
+        action: SnackBarAction(
+          label: l10n.chatWithdrawAll,
+          onPressed: _withdrawAllOutbox,
+        ),
       );
     }
   }
@@ -1098,7 +1115,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
       );
     } catch (error) {
       if (!mounted) return;
-      _showSnack('撤回未投递消息失败：$error');
+      _showSnack(L10n.of(context).chatWithdrawFailed('$error'));
     }
   }
 }
@@ -1116,6 +1133,7 @@ class _JumpToBottomPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return Material(
       color: tokens.bgElevated,
       elevation: 2,
@@ -1136,7 +1154,7 @@ class _JumpToBottomPill extends StatelessWidget {
               Icon(Icons.arrow_downward, size: 14, color: tokens.brand),
               const SizedBox(width: 4),
               Text(
-                '回到底部',
+                l10n.chatBackToBottom,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: tokens.textSecondary,
                   fontWeight: FontWeight.w600,
@@ -1270,6 +1288,7 @@ class _PresenceSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return SafeArea(
       top: false,
       child: ConstrainedBox(
@@ -1285,14 +1304,14 @@ class _PresenceSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      '在线成员与正在编辑',
+                      l10n.chatPresenceSheetTitle,
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                   Text(
-                    '${members.length} 人在线',
+                    l10n.chatOnlineCount(members.length),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: tokens.textTertiary,
                     ),
@@ -1365,7 +1384,7 @@ class _PresenceSheet extends StatelessWidget {
                                 Padding(
                                   padding: const EdgeInsets.only(top: 2),
                                   child: Text(
-                                    '${member.name} 正在编辑草稿…',
+                                    l10n.chatMemberTyping(member.name),
                                     key: ValueKey(
                                       'presence-typing-${member.userId}',
                                     ),
@@ -1379,7 +1398,9 @@ class _PresenceSheet extends StatelessWidget {
                                 Padding(
                                   padding: const EdgeInsets.only(top: 2),
                                   child: Text(
-                                    '光标位置：${member.cursorLabel!.trim()}',
+                                    l10n.chatMemberCursor(
+                                      member.cursorLabel!.trim(),
+                                    ),
                                     key: ValueKey(
                                       'presence-cursor-${member.userId}',
                                     ),
@@ -1411,26 +1432,24 @@ class _PermissionSheet extends StatelessWidget {
 
   final String currentMode;
 
-  static const List<
-    ({String mode, String title, String description, IconData icon})
-  >
-  _options = [
+  List<({String mode, String title, String description, IconData icon})>
+  _options(AppLocalizations l10n) => [
     (
       mode: 'manual',
-      title: '始终询问',
-      description: '仅自动读取，其余操作逐一向你确认',
+      title: l10n.chatPermissionManualTitle,
+      description: l10n.chatPermissionManualDesc,
       icon: Icons.back_hand_outlined,
     ),
     (
       mode: 'yolo',
-      title: '必要时询问',
-      description: '自动完成常规修改和命令；高危操作、提问和计划仍会问你',
+      title: l10n.chatPermissionYoloTitle,
+      description: l10n.chatPermissionYoloDesc,
       icon: Icons.shield_outlined,
     ),
     (
       mode: 'auto',
-      title: '完全自动',
-      description: '所有操作和判断自动完成；只有计划模式下的计划仍会等你审阅',
+      title: l10n.chatPermissionAutoTitle,
+      description: l10n.chatPermissionAutoDesc,
       icon: Icons.error_outline,
     ),
   ];
@@ -1439,6 +1458,8 @@ class _PermissionSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
+    final options = _options(l10n);
     return SafeArea(
       top: false,
       child: Padding(
@@ -1451,13 +1472,13 @@ class _PermissionSheet extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
               child: Text(
-                '权限',
+                l10n.chatPermissionSheetTitle,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-            for (final option in _options)
+            for (final option in options)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: InkWell(
@@ -1534,6 +1555,7 @@ class _StopScopeSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return SafeArea(
       top: false,
       child: Padding(
@@ -1546,7 +1568,7 @@ class _StopScopeSheet extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
               child: Text(
-                '停止',
+                l10n.chatStopSheetTitle,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -1555,15 +1577,15 @@ class _StopScopeSheet extends StatelessWidget {
             ListTile(
               key: const Key('stop-option-active'),
               leading: Icon(Icons.stop_circle_outlined, color: tokens.danger),
-              title: const Text('停止当前回复'),
-              subtitle: const Text('仅停止当前正在生成的回复，队列中的消息继续执行'),
+              title: Text(l10n.chatStopActiveTitle),
+              subtitle: Text(l10n.chatStopActiveSubtitle),
               onTap: () => Navigator.of(context).pop(StopScope.active),
             ),
             ListTile(
               key: const Key('stop-option-all-pending'),
               leading: Icon(Icons.delete_sweep_outlined, color: tokens.danger),
-              title: const Text('停止并撤回全部排队'),
-              subtitle: const Text('同时撤回队列中的待执行消息'),
+              title: Text(l10n.chatStopAllPendingTitle),
+              subtitle: Text(l10n.chatStopAllPendingSubtitle),
               onTap: () => Navigator.of(context).pop(StopScope.allPending),
             ),
           ],

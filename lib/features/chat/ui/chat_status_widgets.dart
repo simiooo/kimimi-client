@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/conversation_domain.dart';
 import '../domain/json_read.dart';
 import 'chat_context_usage_sheet.dart';
@@ -24,22 +25,23 @@ class ConnectionBannerWidget extends StatelessWidget {
     }
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final String text;
     var showSpinner = false;
     switch (data.kind) {
       case ConnectionBannerKind.reconnecting:
-        text = data.message ?? '连接中断，正在重连…';
+        text = data.message ?? l10n.chatReconnecting;
         showSpinner = true;
         break;
       case ConnectionBannerKind.offline:
         if (data.outboxPendingCount > 0) {
-          text = '离线中，消息将保存在本机并在恢复后自动发送';
+          text = l10n.chatOfflineQueued;
         } else {
-          text = data.message ?? '当前离线，请检查网络连接';
+          text = data.message ?? l10n.chatOffline;
         }
         break;
       case ConnectionBannerKind.stale:
-        text = data.message ?? '连接不稳定，正在同步状态…';
+        text = data.message ?? l10n.chatSyncing;
         break;
       case ConnectionBannerKind.online:
         return const SizedBox.shrink();
@@ -92,7 +94,7 @@ class ConnectionBannerWidget extends StatelessWidget {
               foregroundColor: tokens.warning,
             ),
             onPressed: onReconnect,
-            child: const Text('立即重连'),
+            child: Text(l10n.chatReconnectNow),
           ),
         ],
       ),
@@ -127,40 +129,44 @@ class ConversationStatusBar extends StatelessWidget {
     ConversationPhase.stopping,
   };
 
-  String? _phaseLabel() {
+  String? _phaseLabel(AppLocalizations l10n) {
     final retry = state.retryInfo;
     switch (status.phase) {
       case ConversationPhase.idle:
         return null;
       case ConversationPhase.thinking:
-        return '思考中…';
+        return l10n.chatPhaseThinking;
       case ConversationPhase.generating:
-        return '正在生成回复';
+        return l10n.chatPhaseGenerating;
       case ConversationPhase.toolRunning:
         final tool = status.activeToolName;
-        return tool != null && tool.isNotEmpty ? '正在运行工具 · $tool' : '正在运行工具';
+        return tool != null && tool.isNotEmpty
+            ? l10n.chatPhaseToolRunningWithName(tool)
+            : l10n.chatPhaseToolRunning;
       case ConversationPhase.awaitingApproval:
         return status.pendingInteractionKind == 'question'
-            ? '等待你的回答'
-            : '等待你的确认';
+            ? l10n.chatPhaseAwaitingQuestion
+            : l10n.chatPhaseAwaitingApproval;
       case ConversationPhase.retrying:
         final attempt = status.retryAttempt ?? retry?.attempt ?? 1;
-        return '连接中断，第 $attempt 次重试…';
+        return l10n.chatPhaseRetrying(attempt);
       case ConversationPhase.compacting:
-        return '压缩上下文中';
+        return l10n.chatPhaseCompacting;
       case ConversationPhase.scheduledCompaction:
-        return '已安排压缩，将在本轮结束后执行';
+        return l10n.chatPhaseScheduledCompaction;
       case ConversationPhase.stopping:
-        return '正在停止…';
+        return l10n.chatPhaseStopping;
       case ConversationPhase.interrupted:
-        return '已停止';
+        return l10n.chatPhaseInterrupted;
       case ConversationPhase.failed:
-        return '回复失败';
+        return l10n.chatPhaseFailed;
       case ConversationPhase.failedRecoverable:
-        return '回复失败，可重试';
+        return l10n.chatPhaseFailedRecoverable;
       case ConversationPhase.backgroundRunning:
         final count = status.backgroundTaskCount;
-        return count > 0 ? '后台任务运行中 · $count 个' : '后台任务运行中';
+        return count > 0
+            ? l10n.chatPhaseBackgroundRunningCount(count)
+            : l10n.chatPhaseBackgroundRunning;
     }
   }
 
@@ -168,9 +174,10 @@ class ConversationStatusBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final retry = state.retryInfo;
     final queuedCount = state.queue.queued.length;
-    final label = _phaseLabel();
+    final label = _phaseLabel(l10n);
     final retryExtra =
         retry != null && status.phase != ConversationPhase.retrying;
     final hasAnything =
@@ -245,7 +252,7 @@ class ConversationStatusBar extends StatelessWidget {
                   ),
                 if (retryExtra)
                   Text(
-                    '连接中断，第 ${retry.attempt} 次重试…',
+                    l10n.chatPhaseRetrying(retry.attempt),
                     key: const Key('status-retry-text'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -256,7 +263,7 @@ class ConversationStatusBar extends StatelessWidget {
                   ),
                 if (remainingSeconds != null)
                   Text(
-                    '$remainingSeconds 秒后重试',
+                    l10n.chatRetryCountdown(remainingSeconds),
                     key: const Key('status-retry-countdown'),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: tokens.textTertiary,
@@ -276,7 +283,7 @@ class ConversationStatusBar extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        '排队等待 $queuedCount 条',
+                        l10n.chatQueueWaitingCount(queuedCount),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: tokens.brand,
                           fontWeight: FontWeight.w600,
@@ -295,14 +302,14 @@ class ConversationStatusBar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
               ),
               onPressed: onRetryNow,
-              child: const Text('立即重试'),
+              child: Text(l10n.chatRetryNow),
             ),
           if (showStopButton)
             Padding(
               padding: const EdgeInsets.only(left: 4),
               child: IconButton(
                 key: const Key('chat-stop-button'),
-                tooltip: '停止',
+                tooltip: l10n.chatStopTooltip,
                 style: IconButton.styleFrom(
                   backgroundColor: tokens.danger,
                   foregroundColor: Colors.white,
@@ -326,19 +333,19 @@ class GoalCard extends StatelessWidget {
   final Map<String, dynamic> goal;
   final ValueChanged<String>? onGoalControl;
 
-  String _statusLabel(String status) {
+  String _statusLabel(String status, AppLocalizations l10n) {
     switch (status) {
       case 'active':
       case 'running':
-        return '进行中';
+        return l10n.chatGoalStatusActive;
       case 'paused':
-        return '已暂停';
+        return l10n.chatGoalStatusPaused;
       case 'completed':
       case 'done':
-        return '已完成';
+        return l10n.chatGoalStatusCompleted;
       case 'cancelled':
       case 'canceled':
-        return '已取消';
+        return l10n.chatGoalStatusCancelled;
       default:
         return status;
     }
@@ -348,18 +355,23 @@ class GoalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final objective =
-        readString(goal['objective']) ?? readString(goal['title']) ?? '未命名目标';
+        readString(goal['objective']) ??
+        readString(goal['title']) ??
+        l10n.chatGoalUntitled;
     final status = readString(goal['status']) ?? 'active';
     final criterion = readString(goal['completion_criterion']);
     final turnsUsed = readInt(goal['turns_used']);
     final tokensUsed = readInt(goal['tokens_used']);
     final wallClockMs = readInt(goal['wall_clock_ms']);
     final stats = <String>[
-      if (turnsUsed != null) '轮次 $turnsUsed',
-      if (tokensUsed != null) 'tokens ${formatTokenCount(tokensUsed)}',
+      if (turnsUsed != null) l10n.chatGoalTurns(turnsUsed),
+      if (tokensUsed != null) l10n.chatGoalTokens(formatTokenCount(tokensUsed)),
       if (wallClockMs != null)
-        '用时 ${formatDurationLabel(wallClockMs) ?? '${wallClockMs}ms'}',
+        l10n.chatGoalTime(
+          formatDurationLabel(wallClockMs) ?? '${wallClockMs}ms',
+        ),
     ];
     final badgeColor = switch (status) {
       'paused' => tokens.warning,
@@ -384,7 +396,7 @@ class GoalCard extends StatelessWidget {
               Icon(Icons.flag_outlined, size: 16, color: tokens.brand),
               const SizedBox(width: 6),
               Text(
-                '目标',
+                l10n.chatGoalTitle,
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: tokens.textSecondary,
                   fontWeight: FontWeight.w600,
@@ -399,7 +411,7 @@ class GoalCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  _statusLabel(status),
+                  _statusLabel(status, l10n),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: badgeColor,
                     fontWeight: FontWeight.w600,
@@ -455,7 +467,7 @@ class GoalCard extends StatelessWidget {
                 onPressed: onGoalControl == null
                     ? null
                     : () => onGoalControl!('pause'),
-                child: const Text('暂停'),
+                child: Text(l10n.chatGoalPause),
               ),
               TextButton(
                 key: const Key('goal-resume-button'),
@@ -466,7 +478,7 @@ class GoalCard extends StatelessWidget {
                 onPressed: onGoalControl == null
                     ? null
                     : () => onGoalControl!('resume'),
-                child: const Text('恢复'),
+                child: Text(l10n.chatGoalResume),
               ),
               TextButton(
                 key: const Key('goal-cancel-button'),
@@ -477,7 +489,7 @@ class GoalCard extends StatelessWidget {
                 onPressed: onGoalControl == null
                     ? null
                     : () => onGoalControl!('cancel'),
-                child: const Text('取消'),
+                child: Text(l10n.commonCancel),
               ),
             ],
           ),
@@ -504,6 +516,7 @@ class _TodoCardState extends State<TodoCard> {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final todos = widget.todos;
     if (todos.isEmpty) return const SizedBox.shrink();
     var done = 0;
@@ -530,7 +543,7 @@ class _TodoCardState extends State<TodoCard> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '任务清单',
+                  l10n.chatTodoTitle,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: tokens.textSecondary,
                     fontWeight: FontWeight.w600,
@@ -562,7 +575,9 @@ class _TodoCardState extends State<TodoCard> {
                 ),
                 onPressed: () => setState(() => _expanded = !_expanded),
                 child: Text(
-                  _expanded ? '收起' : '查看全部 ${todos.length} 项',
+                  _expanded
+                      ? l10n.chatShowLess
+                      : l10n.chatTodoShowAll(todos.length),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: tokens.brand,
                     fontWeight: FontWeight.w600,
@@ -586,11 +601,12 @@ class _TodoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final title =
         readString(todo['title']) ??
         readString(todo['content']) ??
         readString(todo['text']) ??
-        '未命名任务';
+        l10n.chatTodoUntitled;
     final status = readString(todo['status']) ?? 'pending';
     final done = status == 'done' || status == 'completed';
     final inProgress = status == 'in_progress' || status == 'inProgress';

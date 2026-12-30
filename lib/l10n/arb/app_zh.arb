@@ -1,6 +1,554 @@
 {
   "@@locale": "zh",
   "appTitle": "Kimi",
+  "chatActivityRanCommand": "执行了 {count} 条命令",
+  "@chatActivityRanCommand": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatActivityRanCommands": "执行了 {count} 条命令",
+  "@chatActivityRanCommands": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatActivityRunning": "正在执行 {summary}",
+  "@chatActivityRunning": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "chatApprovalAllowOnce": "允许一次",
+  "chatApprovalAllowSession": "本次会话允许",
+  "chatApprovalExpandParams": "展开参数",
+  "chatApprovalExpired": "已过期",
+  "chatApprovalNeedsConfirm": "需要你的确认",
+  "chatApprovalReject": "拒绝",
+  "chatApprovalRemaining": "剩余 {time}",
+  "@chatApprovalRemaining": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "chatApprovalRisk": "风险：{risk}",
+  "@chatApprovalRisk": {
+    "placeholders": {
+      "risk": {
+        "type": "String"
+      }
+    }
+  },
+  "chatApprovalToolFallback": "工具",
+  "chatAssistantReplying": "正在回复…",
+  "chatAttachmentFallback": "附件",
+  "chatBackToBottom": "回到底部",
+  "chatCodeExpandLines": "展开全部（{count} 行）",
+  "@chatCodeExpandLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatCompactConfirm": "确认压缩",
+  "chatCompactDialogBody": "压缩后会话历史保留但模型上下文将精简",
+  "chatCompactDialogTitle": "压缩上下文",
+  "chatCompactFailed": "压缩失败：{error}",
+  "@chatCompactFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCompactInstructionHint": "可选：压缩指令（如重点保留未完成步骤）",
+  "chatCompactQueued": "已加入压缩队列",
+  "chatCompactStarted": "已开始压缩",
+  "chatCompactionAuto": "自动压缩",
+  "chatCompactionCount": "压缩 {count} 条",
+  "@chatCompactionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatCompactionFailed": "压缩失败：{error}",
+  "@chatCompactionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCompactionInstruction": "指令：{instruction}",
+  "@chatCompactionInstruction": {
+    "placeholders": {
+      "instruction": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCompactionLabel": "已压缩上下文",
+  "chatCompactionManual": "手动压缩",
+  "chatConfirm": "确定",
+  "chatContextBreakdown": "上下文构成",
+  "chatContextCompactAction": "压缩上下文（Compact）",
+  "chatContextCompacting": "正在压缩上下文",
+  "chatContextCompactingShort": "压缩中…",
+  "chatContextItemsEmpty": "暂无上下文条目",
+  "chatContextItemsLoadFailed": "条目加载失败：{error}",
+  "@chatContextItemsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatContextItemsLoading": "正在加载上下文条目…",
+  "chatContextItemsTitle": "上下文条目",
+  "chatContextItemsUnavailable": "上下文明细暂不可用",
+  "chatContextMaxUnknown": "上下文上限未知，仅展示已用 token",
+  "chatContextModelOnly": "只看模型可见上下文",
+  "chatContextModelOnlyHint": "隐藏压缩边界之前的历史对话（纯界面过滤）",
+  "chatContextNoPreview": "(无摘要)",
+  "chatContextRefreshUsage": "刷新用量",
+  "chatContextRemainingTokens": "剩余可用 {tokens} tokens",
+  "@chatContextRemainingTokens": {
+    "placeholders": {
+      "tokens": {
+        "type": "int"
+      }
+    }
+  },
+  "chatContextRoleAssistant": "模型回复",
+  "chatContextRoleCompaction": "压缩摘要",
+  "chatContextRoleDefinition": "工具定义",
+  "chatContextRoleOther": "其他",
+  "chatContextRoleReminder": "系统提醒",
+  "chatContextRoleSkill": "技能",
+  "chatContextRoleSystem": "系统提示词",
+  "chatContextRoleTool": "工具结果",
+  "chatContextRoleUser": "用户消息",
+  "chatContextSegmentCount": "{label} · {count} 项",
+  "@chatContextSegmentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chatContextSubmittingCompact": "正在提交压缩请求…",
+  "chatContextUsageTitle": "上下文占用",
+  "chatCopied": "已复制",
+  "chatCopy": "复制",
+  "chatDraftHint": "描述你想完成的任务…",
+  "chatErrorInParens": "（{message}）",
+  "@chatErrorInParens": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "chatFirstMessageHint": "发送第一条消息后会在此处落盘会话",
+  "chatForkFromHere": "Fork 从此处分叉",
+  "chatGoalPause": "暂停",
+  "chatGoalResume": "恢复",
+  "chatGoalStatusActive": "进行中",
+  "chatGoalStatusCancelled": "已取消",
+  "chatGoalStatusCompleted": "已完成",
+  "chatGoalStatusPaused": "已暂停",
+  "chatGoalTime": "用时 {duration}",
+  "@chatGoalTime": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "chatGoalTitle": "目标",
+  "chatGoalTokens": "tokens {count}",
+  "@chatGoalTokens": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chatGoalTurns": "轮次 {count}",
+  "@chatGoalTurns": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatGoalUntitled": "未命名目标",
+  "chatHistoryLoadFailed": "加载历史失败：{error}",
+  "@chatHistoryLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatInputHint": "输入消息…",
+  "chatInteractionApprovalEnded": "该审批已结束",
+  "chatInteractionDecidedBy": "已由 {by} 处理为 {label}",
+  "@chatInteractionDecidedBy": {
+    "placeholders": {
+      "by": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chatInteractionExpiredApproval": "该审批已过期",
+  "chatInteractionExpiredQuestion": "该问题已过期",
+  "chatInteractionOtherMember": "其他成员",
+  "chatInteractionQuestionEnded": "该问答已结束",
+  "chatInteractionRefreshHint": "不会自动重发，请刷新状态确认最新结果",
+  "chatInteractionRefreshStatus": "刷新状态",
+  "chatInteractionSubmitted": "已提交",
+  "chatInteractionSubmitting": "正在提交…",
+  "chatInteractionUnknownWarning": "提交结果未知，请先刷新状态核对",
+  "chatLoadingOlderHistory": "正在加载更早的历史…",
+  "chatMemberCursor": "光标位置：{cursor}",
+  "@chatMemberCursor": {
+    "placeholders": {
+      "cursor": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMemberTyping": "{name} 正在编辑草稿…",
+  "@chatMemberTyping": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatModelPickerTitle": "模型与思考",
+  "chatModelUpdateFailed": "更新模型失败：{error}",
+  "@chatModelUpdateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatNewSessionTitle": "新会话",
+  "chatNoMessages": "暂无消息",
+  "chatNoModels": "暂无可用模型",
+  "chatNoticeFallbackTitle": "提示",
+  "chatOffline": "当前离线，请检查网络连接",
+  "chatOfflineQueued": "离线中，消息将保存在本机并在恢复后自动发送",
+  "chatOnlineCount": "{count} 人在线",
+  "@chatOnlineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatOptimisticDispatching": "投递中…",
+  "chatOptimisticExpired": "已过期，已退回草稿",
+  "chatOptimisticFailed": "发送失败 · 点击重试",
+  "chatOptimisticLateDelivered": "已送达（迟到）",
+  "chatOptimisticQueued": "排队中",
+  "chatOptimisticQueuedAt": "排队中（第 {position} 位）",
+  "@chatOptimisticQueuedAt": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "chatOptimisticSending": "发送中…",
+  "chatOptimisticSteer": "已插队引导",
+  "chatOptimisticStopped": "已停止",
+  "chatOptimisticSubmitted": "已送达",
+  "chatOptimisticWithdrawn": "已撤回",
+  "chatOutboxPendingNotice": "还有 {count} 条未投递消息保留在发送队列中",
+  "@chatOutboxPendingNotice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatOutcomeAnswered": "已回答",
+  "chatOutcomeApproved": "批准",
+  "chatOutcomeCancelled": "取消",
+  "chatOutcomeDismissed": "已忽略",
+  "chatOutcomeHandled": "已处理",
+  "chatOutcomeRejected": "拒绝",
+  "chatPermissionAutoDesc": "所有操作和判断自动完成；只有计划模式下的计划仍会等你审阅",
+  "chatPermissionAutoTitle": "完全自动",
+  "chatPermissionChangeFailed": "切换权限模式失败：{error}",
+  "@chatPermissionChangeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPermissionManualDesc": "仅自动读取，其余操作逐一向你确认",
+  "chatPermissionManualTitle": "始终询问",
+  "chatPermissionSheetTitle": "权限",
+  "chatPermissionTooltip": "权限模式",
+  "chatPermissionYoloDesc": "自动完成常规修改和命令；高危操作、提问和计划仍会问你",
+  "chatPermissionYoloTitle": "必要时询问",
+  "chatPhaseAwaitingApproval": "等待你的确认",
+  "chatPhaseAwaitingQuestion": "等待你的回答",
+  "chatPhaseBackgroundRunning": "后台任务运行中",
+  "chatPhaseBackgroundRunningCount": "后台任务运行中 · {count} 个",
+  "@chatPhaseBackgroundRunningCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPhaseCompacting": "压缩上下文中",
+  "chatPhaseFailed": "回复失败",
+  "chatPhaseFailedRecoverable": "回复失败，可重试",
+  "chatPhaseGenerating": "正在生成回复",
+  "chatPhaseInterrupted": "已停止",
+  "chatPhaseRetrying": "连接中断，第 {attempt} 次重试…",
+  "@chatPhaseRetrying": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPhaseScheduledCompaction": "已安排压缩，将在本轮结束后执行",
+  "chatPhaseStopping": "正在停止…",
+  "chatPhaseThinking": "思考中…",
+  "chatPhaseToolRunning": "正在运行工具",
+  "chatPhaseToolRunningWithName": "正在运行工具 · {tool}",
+  "@chatPhaseToolRunningWithName": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPresenceSheetTitle": "在线成员与正在编辑",
+  "chatQuestionAwaiting": "等待你的回答",
+  "chatQuestionCount": "{count} 个问题",
+  "@chatQuestionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatQuestionFallback": "问题 {number}",
+  "@chatQuestionFallback": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "chatQuestionMultiSelect": "可多选",
+  "chatQuestionOtherHint": "其他（自定义回答）",
+  "chatQuestionSkip": "跳过/忽略",
+  "chatQuestionSubmit": "提交回答",
+  "chatQueueAhead": "前方还有 {count} 条排队消息 · 查看队列",
+  "@chatQueueAhead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatQueueWaitingCount": "排队等待 {count} 条",
+  "@chatQueueWaitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatReconnectNow": "立即重连",
+  "chatReconnecting": "连接中断，正在重连…",
+  "chatRecoveryFeedbackTitle": "运行时自愈反馈 · 第 {attempt} 次",
+  "@chatRecoveryFeedbackTitle": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      }
+    }
+  },
+  "chatRecoveryRecord": "自动恢复记录 · {summary}",
+  "@chatRecoveryRecord": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRetryCountdown": "{seconds} 秒后重试",
+  "@chatRetryCountdown": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chatRetryNow": "立即重试",
+  "chatSendTooltip": "发送",
+  "chatShowAll": "展开全部",
+  "chatShowLess": "收起",
+  "chatSkillFallback": "技能",
+  "chatStartNewChat": "开始新的对话",
+  "chatSteerAction": "插队",
+  "chatSteerBadge": "插队引导",
+  "chatStopActiveSubtitle": "仅停止当前正在生成的回复，队列中的消息继续执行",
+  "chatStopActiveTitle": "停止当前回复",
+  "chatStopAllPendingSubtitle": "同时撤回队列中的待执行消息",
+  "chatStopAllPendingTitle": "停止并撤回全部排队",
+  "chatStopFailed": "停止失败：{error}",
+  "@chatStopFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatStopSheetTitle": "停止",
+  "chatStopTooltip": "停止",
+  "chatSyncing": "连接不稳定，正在同步状态…",
+  "chatThinkingDone": "思考过程",
+  "chatThinkingDuration": "思考过程 · {duration}",
+  "@chatThinkingDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "chatThinkingEmpty": "（暂无思考内容）",
+  "chatThinkingLevel": "思考等级",
+  "chatThinkingStreaming": "正在思考…",
+  "chatTimelineForkedConversation": "分叉会话",
+  "chatTimelineNotice": "通知",
+  "chatTimelineNotification": "通知",
+  "chatTimelineRuntimeFeedback": "运行时反馈",
+  "chatTimelineSystemEvent": "系统事件",
+  "chatTodoShowAll": "查看全部 {count} 项",
+  "@chatTodoShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTodoTitle": "任务清单",
+  "chatTodoUntitled": "未命名任务",
+  "chatToolAskQuestion": "提问",
+  "chatToolAwaitingApproval": "待审批",
+  "chatToolDispatchMany": "调度 {count} 个子代理",
+  "@chatToolDispatchMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatToolDispatchOne": "调度 1 个子代理",
+  "chatToolError": "错误",
+  "chatToolGoal": "目标",
+  "chatToolMatches": "{target} · {count} 处匹配",
+  "@chatToolMatches": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "chatToolMediaCount": "媒体 {count} 项",
+  "@chatToolMediaCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatToolNoDetails": "暂无更多详情",
+  "chatToolOutput": "输出",
+  "chatToolParams": "参数",
+  "chatToolPlanReview": "计划审阅",
+  "chatToolPlanReviewWithState": "计划审阅 · {state}",
+  "@chatToolPlanReviewWithState": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "chatToolPreparing": "{tool} · 正在准备参数…",
+  "@chatToolPreparing": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
+  "chatToolSkill": "技能",
+  "chatToolTaskId": "任务 {id}",
+  "@chatToolTaskId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "chatToolTodoProgress": "{done}/{total} 已完成",
+  "@chatToolTodoProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "chatToolUpdateTodos": "更新任务清单",
+  "chatUntitledSession": "未命名会话",
+  "chatWithdraw": "撤回",
+  "chatWithdrawAll": "一并撤回",
+  "chatWithdrawFailed": "撤回未投递消息失败：{error}",
+  "@chatWithdrawFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "commonBack": "返回",
   "commonCancel": "取消",
   "commonClose": "关闭",

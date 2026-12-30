@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 
 /// 内置轻量后备输入区（正式 Composer 由装配层通过 `ChatDetailPage.composer`
 /// 注入；本组件仅作占位与独立测试用）。
@@ -10,13 +11,13 @@ class FallbackComposer extends StatefulWidget {
     this.isRunning = false,
     this.onSend,
     this.onStop,
-    this.hintText = '输入消息…',
+    this.hintText,
   });
 
   final bool isRunning;
   final ValueChanged<String>? onSend;
   final VoidCallback? onStop;
-  final String hintText;
+  final String? hintText;
 
   @override
   State<FallbackComposer> createState() => _FallbackComposerState();
@@ -43,6 +44,7 @@ class _FallbackComposerState extends State<FallbackComposer> {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final canSend = _controller.text.trim().isNotEmpty;
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
@@ -63,7 +65,7 @@ class _FallbackComposerState extends State<FallbackComposer> {
               maxLines: 4,
               style: theme.textTheme.bodyMedium,
               decoration: InputDecoration(
-                hintText: widget.hintText,
+                hintText: widget.hintText ?? l10n.chatInputHint,
                 filled: false,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
@@ -81,7 +83,7 @@ class _FallbackComposerState extends State<FallbackComposer> {
           if (widget.isRunning)
             IconButton(
               key: const Key('fallback-composer-stop-button'),
-              tooltip: '停止',
+              tooltip: l10n.chatStopTooltip,
               style: IconButton.styleFrom(
                 backgroundColor: tokens.danger,
                 foregroundColor: Colors.white,
@@ -94,7 +96,7 @@ class _FallbackComposerState extends State<FallbackComposer> {
           else
             IconButton(
               key: const Key('fallback-composer-send-button'),
-              tooltip: '发送',
+              tooltip: l10n.chatSendTooltip,
               style: IconButton.styleFrom(
                 backgroundColor: canSend ? tokens.brand : tokens.bgSurface,
                 foregroundColor: canSend ? Colors.white : tokens.textTertiary,

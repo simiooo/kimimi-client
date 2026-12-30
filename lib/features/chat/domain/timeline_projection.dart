@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../../../l10n/l10n.dart';
+
 import 'conversation_state.dart';
 import 'item_model.dart';
 import 'json_read.dart';
@@ -365,7 +367,7 @@ List<UiTimelineEntry> projectTimeline(
   bool activityRunFolding = true,
 }) {
   final turns = _sortedTurns(state.turns);
-  final zh = locale.toLowerCase().startsWith('zh');
+  final l10n = L10n.forCode(locale);
   final turnEntries = <UiTimelineEntry>[];
   var recoveryCounter = 0;
 
@@ -380,12 +382,12 @@ List<UiTimelineEntry> projectTimeline(
             state,
             turn,
             List<ToolCallItem>.from(pendingTools),
-            zh: zh,
+            l10n: l10n,
           ),
         );
       } else {
         for (final tool in pendingTools) {
-          turnEntries.add(_buildToolFold(state, turn, tool));
+          turnEntries.add(_buildToolFold(state, turn, tool, l10n: l10n));
         }
       }
       pendingTools.clear();
@@ -402,7 +404,7 @@ List<UiTimelineEntry> projectTimeline(
         if (item.isRecoveryFeedback) {
           recoveryCounter += 1;
           turnEntries.add(
-            _buildRecoveryNotice(state, turn, item, recoveryCounter),
+            _buildRecoveryNotice(state, turn, item, recoveryCounter, l10n),
           );
         } else {
           turnEntries.add(
@@ -433,15 +435,15 @@ List<UiTimelineEntry> projectTimeline(
           ),
         );
       } else if (item is ReasoningItem) {
-        turnEntries.add(_buildThinkingFold(state, turn, item, zh: zh));
+        turnEntries.add(_buildThinkingFold(state, turn, item, l10n: l10n));
       } else if (item is SystemItem) {
         if (item.isCompaction) {
           turnEntries.add(_buildCompactionDivider(state, turn, item));
         } else {
-          turnEntries.add(_buildSystemItemNotice(state, turn, item));
+          turnEntries.add(_buildSystemItemNotice(state, turn, item, l10n));
         }
       } else if (item is NotificationItem) {
-        turnEntries.add(_buildNotificationNotice(state, turn, item));
+        turnEntries.add(_buildNotificationNotice(state, turn, item, l10n));
       }
     }
     flushTools();
@@ -500,7 +502,7 @@ List<UiTimelineEntry> projectTimeline(
 
   final notice = state.lastNotice;
   if (notice != null) {
-    entries.add(_buildGatewayNoticeEntry(state, notice));
+    entries.add(_buildGatewayNoticeEntry(state, notice, l10n));
   }
 
   return List<UiTimelineEntry>.unmodifiable(entries);
@@ -530,18 +532,18 @@ ThinkingFoldEntry _buildThinkingFold(
   ConversationState state,
   ChatTurn turn,
   ReasoningItem item, {
-  required bool zh,
+  required AppLocalizations l10n,
 }) {
   final key = 'thinking:${item.itemId}';
   final isStreaming = item.isRunning;
   final String summaryLine;
   if (isStreaming) {
-    summaryLine = zh ? '正在思考…' : 'Thinking…';
+    summaryLine = l10n.chatThinkingStreaming;
   } else if (item.durationMs != null) {
-    final label = formatDurationLabel(item.durationMs);
-    summaryLine = zh ? '思考过程 · $label' : 'Thought · $label';
+    final label = formatDurationLabel(item.durationMs) ?? '';
+    summaryLine = l10n.chatThinkingDuration(label);
   } else {
-    summaryLine = zh ? '思考过程' : 'Thought';
+    summaryLine = l10n.chatThinkingDone;
   }
   return ThinkingFoldEntry(
     key: key,
@@ -559,8 +561,9 @@ ThinkingFoldEntry _buildThinkingFold(
 ToolFoldEntry _buildToolFold(
   ConversationState state,
   ChatTurn turn,
-  ToolCallItem item,
-) {
+  ToolCallItem item, {
+  required AppLocalizations l10n,
+}) {
   final key = 'tool:${item.itemId}';
   final durationMs = item.durationMs;
   return ToolFoldEntry(
@@ -569,7 +572,7 @@ ToolFoldEntry _buildToolFold(
     itemId: item.itemId,
     toolName: item.name,
     normalizedToolName: _normalizeToolName(item.name),
-    summary: _toolSummary(item),
+    summary: _toolSummary(item, l10n),
     stage: item.stage,
     isRunning: item.isRunning,
     isAwaitingApproval: item.isAwaitingApproval,
@@ -597,11 +600,11 @@ ActivityRunGroupEntry _buildActivityGroup(
   ConversationState state,
   ChatTurn turn,
   List<ToolCallItem> tools, {
-  required bool zh,
+  required AppLocalizations l10n,
 }) {
   final key = 'activity:${tools.first.itemId}';
   final toolEntries = tools
-      .map((item) => _buildToolFold(state, turn, item))
+      .map((item) => _buildToolFold(state, turn, item, l10n: l10n))
       .toList(growable: false);
   ToolFoldEntry? runningEntry;
   for (final entry in toolEntries.reversed) {
@@ -622,12 +625,11 @@ ActivityRunGroupEntry _buildActivityGroup(
   final n = toolEntries.length;
   final String title;
   if (isRunning) {
-    final activeSummary = runningEntry.summary;
-    title = zh ? '正在执行 $activeSummary' : 'Running $activeSummary';
-  } else if (zh) {
-    title = n == 1 ? '执行了 1 条命令' : '执行了 $n 条命令';
+    title = l10n.chatActivityRunning(runningEntry.summary);
+  } else if (n == 1) {
+    title = l10n.chatActivityRanCommand(n);
   } else {
-    title = 'Ran $n command${n == 1 ? '' : 's'}';
+    title = l10n.chatActivityRanCommands(n);
   }
   return ActivityRunGroupEntry(
     key: key,
@@ -668,6 +670,7 @@ SystemNoticeEntry _buildRecoveryNotice(
   ChatTurn turn,
   UserMessageItem item,
   int ordinalCount,
+  AppLocalizations l10n,
 ) {
   final key = 'recovery:${item.itemId}';
   final metadata = item.metadata;
@@ -682,8 +685,10 @@ SystemNoticeEntry _buildRecoveryNotice(
     turnId: turn.turnId,
     sourceItemId: item.itemId,
     kind: 'recovery_feedback',
-    title: '运行时自愈反馈 · 第 $attempt 次',
-    summaryLine: summaryLine.isEmpty ? 'Runtime feedback' : summaryLine,
+    title: L10n.current.chatRecoveryFeedbackTitle(attempt),
+    summaryLine: summaryLine.isEmpty
+        ? L10n.current.chatTimelineRuntimeFeedback
+        : summaryLine,
     body: body,
     severity: 'info',
     expanded: state.ui.isExpanded(key),
@@ -695,6 +700,7 @@ SystemNoticeEntry _buildNotificationNotice(
   ConversationState state,
   ChatTurn turn,
   NotificationItem item,
+  AppLocalizations l10n,
 ) {
   final key = 'notification:${item.itemId}';
   final title = item.title.isNotEmpty ? item.title : item.notificationType;
@@ -705,7 +711,7 @@ SystemNoticeEntry _buildNotificationNotice(
     sourceItemId: item.itemId,
     noticeId: item.notificationId,
     kind: 'notification',
-    title: title.isEmpty ? 'Notification' : title,
+    title: title.isEmpty ? l10n.chatTimelineNotification : title,
     summaryLine: summaryLine.isEmpty ? title : summaryLine,
     body: item.body,
     severity: item.severity,
@@ -717,11 +723,15 @@ SystemNoticeEntry _buildSystemItemNotice(
   ConversationState state,
   ChatTurn turn,
   SystemItem item,
+  AppLocalizations l10n,
 ) {
   final key = 'system:${item.itemId}';
-  final title = item.isForkBoundary
-      ? 'Forked conversation${item.source != null ? ' · ${item.source}' : ''}'
-      : 'System event${item.kind.isNotEmpty ? ' · ${item.kind}' : ''}';
+  final baseTitle = item.isForkBoundary
+      ? l10n.chatTimelineForkedConversation
+      : l10n.chatTimelineSystemEvent;
+  final suffix = item.isForkBoundary ? item.source : item.kind;
+  final title =
+      '$baseTitle${suffix != null && suffix.isNotEmpty ? ' · $suffix' : ''}';
   final body = item.summary ?? '';
   return SystemNoticeEntry(
     key: key,
@@ -739,10 +749,11 @@ SystemNoticeEntry _buildSystemItemNotice(
 SystemNoticeEntry _buildGatewayNoticeEntry(
   ConversationState state,
   Map<String, dynamic> notice,
+  AppLocalizations l10n,
 ) {
   final noticeId = readString(notice['notice_id']) ?? readString(notice['id']);
   final code = readString(notice['code']);
-  final title = readString(notice['title']) ?? code ?? 'Notice';
+  final title = readString(notice['title']) ?? code ?? l10n.chatTimelineNotice;
   final body =
       readString(notice['detail']) ??
       readString(notice['msg']) ??
@@ -905,7 +916,7 @@ String? _partialJsonString(String text, String key) {
   return null;
 }
 
-String _toolSummary(ToolCallItem item) {
+String _toolSummary(ToolCallItem item, AppLocalizations l10n) {
   final normalized = _normalizeToolName(item.name);
   final fallbackName = item.name.isEmpty ? 'tool' : item.name;
 
@@ -924,7 +935,7 @@ String _toolSummary(ToolCallItem item) {
       normalized == 'runcommand') {
     final command = _inputString(item, ['command', 'cmd', 'script']);
     if (command != null) return '\$ ${_firstLine(command)}';
-    if (item.isInputStage) return '$fallbackName · preparing parameters…';
+    if (item.isInputStage) return l10n.chatToolPreparing(fallbackName);
     final inputLine = _firstLine(item.inputText);
     if (inputLine.isNotEmpty) return '\$ $inputLine';
     return fallbackName;
@@ -936,7 +947,7 @@ String _toolSummary(ToolCallItem item) {
       final range = _readRange(item);
       return range == null ? path : '$path:$range';
     }
-    if (item.isInputStage) return '$fallbackName · preparing parameters…';
+    if (item.isInputStage) return l10n.chatToolPreparing(fallbackName);
     return path ?? fallbackName;
   }
 
@@ -950,7 +961,7 @@ String _toolSummary(ToolCallItem item) {
     if (path != null) {
       return stats == null ? path : '$path $stats';
     }
-    if (item.isInputStage) return '$fallbackName · preparing parameters…';
+    if (item.isInputStage) return l10n.chatToolPreparing(fallbackName);
     return fallbackName;
   }
 
@@ -962,10 +973,12 @@ String _toolSummary(ToolCallItem item) {
     final pattern = _inputString(item, ['pattern', 'query', 'glob', 'regex']);
     final hits = _hitCount(item);
     if (pattern != null) {
-      return hits == null ? pattern : '$pattern · $hits matches';
+      return hits == null ? pattern : l10n.chatToolMatches(hits, pattern);
     }
-    if (item.isInputStage) return '$fallbackName · preparing parameters…';
-    return hits == null ? fallbackName : '$fallbackName · $hits matches';
+    if (item.isInputStage) return l10n.chatToolPreparing(fallbackName);
+    return hits == null
+        ? fallbackName
+        : l10n.chatToolMatches(hits, fallbackName);
   }
 
   if (normalized == 'agent' ||
@@ -982,7 +995,9 @@ String _toolSummary(ToolCallItem item) {
     if (description != null) return description;
     final refs = item.agentRefs.length;
     if (refs > 0) {
-      return 'Dispatch $refs sub-agent${refs == 1 ? '' : 's'}';
+      return refs == 1
+          ? l10n.chatToolDispatchOne
+          : l10n.chatToolDispatchMany(refs);
     }
     return fallbackName;
   }
@@ -996,23 +1011,24 @@ String _toolSummary(ToolCallItem item) {
       final review = display['review'];
       if (review is Map) {
         final state = readString(review['state']);
-        if (state != null) return 'Plan review · $state';
+        if (state != null) return l10n.chatToolPlanReviewWithState(state);
       }
     }
-    return 'Plan review';
+    return l10n.chatToolPlanReview;
   }
 
   if (normalized == 'todo' ||
       normalized == 'todowrite' ||
       normalized == 'updateplan' ||
       normalized == 'updatetodos') {
-    final progress = _todoProgress(item);
-    return progress ?? 'Update todos';
+    final progress = _todoProgress(item, l10n);
+    return progress ?? l10n.chatToolUpdateTodos;
   }
 
   if (normalized == 'goal' || normalized == 'updategoal') {
     final objective = _inputString(item, ['objective', 'title', 'goal']);
-    return objective == null ? 'Goal' : 'Goal · $objective';
+    final label = l10n.chatToolGoal;
+    return objective == null ? label : '$label · $objective';
   }
 
   if (normalized == 'askquestion' ||
@@ -1020,12 +1036,14 @@ String _toolSummary(ToolCallItem item) {
       normalized == 'question' ||
       normalized == 'ask') {
     final question = _askQuestionSummary(item);
-    return question == null ? 'Ask question' : 'Ask question · $question';
+    final label = l10n.chatToolAskQuestion;
+    return question == null ? label : '$label · $question';
   }
 
   if (normalized == 'skill' || normalized == 'skillactivate') {
     final name = _inputString(item, ['name', 'skill', 'skill_name']);
-    return name == null ? 'Skill' : 'Skill · $name';
+    final label = l10n.chatToolSkill;
+    return name == null ? label : '$label · $name';
   }
 
   if (normalized == 'backgroundtask' ||
@@ -1038,7 +1056,7 @@ String _toolSummary(ToolCallItem item) {
 
   final scalar = _firstScalar(item);
   if (scalar != null) return '$fallbackName · $scalar';
-  if (item.isInputStage) return '$fallbackName · preparing parameters…';
+  if (item.isInputStage) return l10n.chatToolPreparing(fallbackName);
   return fallbackName;
 }
 
@@ -1094,7 +1112,7 @@ int? _hitCount(ToolCallItem item) {
   return null;
 }
 
-String? _todoProgress(ToolCallItem item) {
+String? _todoProgress(ToolCallItem item, AppLocalizations l10n) {
   final lists = <dynamic>[];
   final fields = item.fields;
   if (fields != null) {
@@ -1121,7 +1139,7 @@ String? _todoProgress(ToolCallItem item) {
       }
     }
     final total = entries.length;
-    final base = '$done/$total done';
+    final base = l10n.chatToolTodoProgress(done, total);
     return current == null ? base : '$base · $current';
   }
   return null;
