@@ -229,6 +229,12 @@ class HostApiClient {
   /// 当前 host 的 42901 冷却剩余毫秒数（0 表示未封禁）。
   int get banCooldownRemainingMs => _banGuard.remainingMs(_hostKey);
 
+  /// 重置 401 刷新失败通知闩锁（重新配置/重新登录后调用，使后续 401 能再次
+  /// 通知 `onAuthFailed`）。
+  void resetAuthFailureLatch() {
+    _refreshCoordinator?.reset();
+  }
+
   bool get isBanned => banCooldownRemainingMs > 0;
 
   TimeoutProfile get _currentTimeoutProfile {
@@ -633,11 +639,13 @@ class HostApiClient {
         headers: Map<String, dynamic>.from(baseOptions.headers),
       );
       try {
-        return await _attemptWithRetries(
+        final replayed = await _attemptWithRetries(
           replayOptions,
           token,
           replayableBody: replayableBody,
         );
+        coordinator.clearAuthFailureLatch();
+        return replayed;
       } on GatewayApiException catch (replayError) {
         if (replayError.kind == ApiErrorKind.unauthorized &&
             replayError.httpStatus == 401) {

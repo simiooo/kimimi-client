@@ -6,6 +6,8 @@ import 'package:kimi_client/app/di/host_session_hub.dart';
 import 'package:kimi_client/core/connection/gateway_socket.dart';
 import 'package:kimi_client/core/db/database.dart';
 
+import '../../core/api/fake_http_client_adapter.dart';
+
 void main() {
   group('buildGatewayWsUri', () {
     test('converts schemes and normalizes /api/v1/ws path', () {
@@ -95,6 +97,51 @@ void main() {
       await rt.dispose();
       hub.dispose();
       await db.customSelect('SELECT 1').get();
+      await db.close();
+    });
+
+    test('HostRuntime 构造创建的 apiClient 具备刷新能力（401 调用 onAuthRefresh）', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      final adapter = FakeHttpClientAdapter();
+      final hub = HostSessionHub(db: db, adapterFactory: () => adapter);
+      var token = 'old-token';
+      var refreshCalls = 0;
+      final rt = HostRuntime(
+        config: const HostRuntimeConfig(
+          hostId: 'hr',
+          mode: 'direct',
+          baseUrl: 'http://127.0.0.1:6666',
+          ownerUserKey: 'u1',
+        ),
+        hub: hub,
+        db: db,
+        tokenProvider: () => token,
+        onAuthRefresh: () async {
+          refreshCalls++;
+          token = 'new-token';
+          return true;
+        },
+      );
+      adapter.fallback = (request) {
+        if (request.authorization == 'Bearer new-token') {
+          return FakeHttpClientAdapter.responseJson(<String, dynamic>{
+            'code': 0,
+            'msg': 'ok',
+            'data': <String, dynamic>{'ok': true},
+          });
+        }
+        return FakeHttpClientAdapter.responseJson(<String, dynamic>{
+          'code': 40101,
+          'msg': 'expired',
+        }, statusCode: 401);
+      };
+      final resp = await rt.apiClient.get('/api/v1/meta');
+      expect(resp.code, 0);
+      expect(refreshCalls, 1);
+      expect(adapter.requestCount, 2);
+      expect(adapter.requests.last.authorization, 'Bearer new-token');
+      await rt.dispose();
+      hub.dispose();
       await db.close();
     });
   });

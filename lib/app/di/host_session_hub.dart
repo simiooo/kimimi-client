@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 
 import 'package:kimi_client/app/di/command_transport_bridge.dart';
@@ -18,7 +19,8 @@ class _HostClientEntry {
     required this.commandPort,
     required this.qualityMonitor,
     this.tokenProvider,
-    this.refreshToken,
+    this.refreshHandler,
+    this.authFailedHandler,
   });
 
   final String hostId;
@@ -28,8 +30,12 @@ class _HostClientEntry {
   final CommandTransportBridge bridge;
   final SessionCommandPort commandPort;
   final LinkQualityMonitor qualityMonitor;
+
+  /// 以下回调为可变引用：同 `baseUrl`/`mode` 复用 entry 时热更新，
+  /// `apiClient` 内部闭包每次读取最新值，绝不重建已创建的 Dio。
   String? Function()? tokenProvider;
-  TokenRefreshFn? refreshToken;
+  TokenRefreshFn? refreshHandler;
+  void Function()? authFailedHandler;
 }
 
 /// 按 `hostId` 复用与缓存网络客户端、`SessionCommandPort` 与链路质量评估器。
@@ -49,12 +55,14 @@ class HostSessionHub {
       required String hostKey,
     })?
     apiClientFactory,
+    HttpClientAdapter Function()? adapterFactory,
     SessionCommandPort Function({
       required String mode,
       required CommandTransportBridge bridge,
     })?
     commandPortFactory,
   }) : _customApiClientFactory = apiClientFactory,
+       _httpClientAdapterFactory = adapterFactory,
        _commandPortFactory = commandPortFactory ?? _defaultCommandPort;
 
   final AppDatabase db;
@@ -65,6 +73,7 @@ class HostSessionHub {
     required String hostKey,
   })?
   _customApiClientFactory;
+  final HttpClientAdapter Function()? _httpClientAdapterFactory;
   final SessionCommandPort Function({
     required String mode,
     required CommandTransportBridge bridge,
@@ -81,6 +90,7 @@ class HostSessionHub {
     required String hostKey,
     TokenRefreshFn? refreshToken,
     void Function()? onAuthFailed,
+    HttpClientAdapter? httpClientAdapter,
   }) {
     return HostApiClient(
       baseUrl: baseUrl,
@@ -89,6 +99,7 @@ class HostSessionHub {
       hostKey: hostKey,
       refreshToken: refreshToken,
       onAuthFailed: onAuthFailed,
+      httpClientAdapter: httpClientAdapter,
     );
   }
 
@@ -117,10 +128,12 @@ class HostSessionHub {
     final canReuse =
         existing != null &&
         existing.baseUrl == baseUrl &&
-        existing.mode == normalizedMode &&
-        (refreshToken == null || existing.refreshToken != null);
+        existing.mode == normalizedMode;
     if (existing != null && canReuse) {
       if (tokenProvider != null) existing.tokenProvider = tokenProvider;
+      if (refreshToken != null) existing.refreshHandler = refreshToken;
+      if (onAuthFailed != null) existing.authFailedHandler = onAuthFailed;
+      existing.apiClient.resetAuthFailureLatch();
       return existing.apiClient;
     }
     if (existing != null) {
@@ -128,6 +141,18 @@ class HostSessionHub {
     }
     late _HostClientEntry entry;
     String? readToken() => entry.tokenProvider?.call();
+    Future<String> readRefreshToken() {
+      final handler = entry.refreshHandler;
+      if (handler == null) {
+        throw StateError('No refresh handler configured for host $hostId');
+      }
+      return handler();
+    }
+
+    void notifyAuthFailed() {
+      entry.authFailedHandler?.call();
+    }
+
     final quality = LinkQualityMonitor(hostId: hostId);
     final customFactory = _customApiClientFactory;
     final apiClient = customFactory != null
@@ -142,8 +167,9 @@ class HostSessionHub {
             accessTokenProvider: readToken,
             qualityMonitor: quality,
             hostKey: 'host_$hostId',
-            refreshToken: refreshToken,
-            onAuthFailed: onAuthFailed,
+            refreshToken: readRefreshToken,
+            onAuthFailed: notifyAuthFailed,
+            httpClientAdapter: _httpClientAdapterFactory?.call(),
           );
     final bridge = CommandTransportBridge(
       client: apiClient,
@@ -163,7 +189,8 @@ class HostSessionHub {
       commandPort: commandPort,
       qualityMonitor: quality,
       tokenProvider: tokenProvider,
-      refreshToken: refreshToken,
+      refreshHandler: refreshToken,
+      authFailedHandler: onAuthFailed,
     );
     _entries[hostId] = entry;
     return apiClient;

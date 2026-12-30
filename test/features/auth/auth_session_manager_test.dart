@@ -1,12 +1,35 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kimi_client/core/api/exceptions.dart';
+import 'package:kimi_client/core/api/models.dart';
 import 'package:kimi_client/core/db/database.dart';
 import 'package:kimi_client/features/auth/data/auth_session_manager.dart';
+import 'package:kimi_client/features/auth/domain/auth_models.dart';
 
 import 'auth_test_support.dart';
+
+class _RecordingAuthCredentialStore implements AuthCredentialStore {
+  final List<String> writes = <String>[];
+  final Map<String, String> _values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    writes.add(key);
+    _values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    _values.remove(key);
+  }
+}
 
 void main() {
   late AppDatabase db;
@@ -78,7 +101,7 @@ void main() {
         await store.read('gateway_base_url:h1'),
         'http://192.168.31.47:18800',
       );
-      expect(await store.read('active_host_id'), 'h1');
+      expect(await store.read('active_host_id'), isNull);
     });
 
     test(
@@ -368,6 +391,156 @@ void main() {
       );
       await manager.logout(hostId: 'h1');
       expect(notifications, greaterThan(0));
+    });
+  });
+
+  group('弱网/5xx 刷新失败保留 token', () {
+    test('refreshAccessToken 超时/断网/5xx/解析异常保留本地 token', () async {
+      await manager.login(
+        hostId: 'h1',
+        baseUrl: 'http://h:18800',
+        username: 'alice',
+        password: 'pw',
+      );
+      final failures = <Object>[
+        GatewayApiException(ApiError.timeout(msg: 'timed out')),
+        networkException(),
+        GatewayApiException(
+          ApiError.fromEnvelope(code: -503, msg: 'down', httpStatus: 503),
+        ),
+        const FormatException('bad json'),
+      ];
+      for (final failure in failures) {
+        api.onRefresh = () async => throw failure;
+        final token = await manager.refreshAccessToken(hostId: 'h1');
+        expect(token, isNull, reason: '$failure');
+        expect(await store.read('access_token:h1'), 'access-1');
+        expect(await store.read('gateway_refresh:h1'), 'refresh-1');
+        expect(manager.isAuthenticated, isTrue);
+        expect(manager.activeHostId, 'h1');
+      }
+    });
+
+    test('restoreSession 刷新分支弱网失败保留 token', () async {
+      await store.write('access_token:h1', 'expired-access');
+      await store.write('gateway_refresh:h1', 'refresh-old');
+      api.onMe = () async => throw unauthorizedException();
+      api.onRefresh = () async => throw networkException();
+      final session = await manager.restoreSession(
+        hostId: 'h1',
+        baseUrl: 'http://h:18800',
+      );
+      expect(session, isNull);
+      expect(await store.read('access_token:h1'), 'expired-access');
+      expect(await store.read('gateway_refresh:h1'), 'refresh-old');
+    });
+
+    test('服务端明确 401 / 40102 才清除 token', () async {
+      await store.write('access_token:h1', 'a1');
+      await store.write('gateway_refresh:h1', 'r1');
+      api.onRefresh = () async => throw unauthorizedException();
+      expect(await manager.refreshAccessToken(hostId: 'h1'), isNull);
+      expect(await store.read('access_token:h1'), isNull);
+      expect(await store.read('gateway_refresh:h1'), isNull);
+
+      await store.write('access_token:h2', 'a2');
+      await store.write('gateway_refresh:h2', 'r2');
+      api.onRefresh = () async => throw GatewayApiException(
+        ApiError.fromEnvelope(code: 40102, msg: 'revoked', httpStatus: 401),
+      );
+      expect(await manager.refreshAccessToken(hostId: 'h2'), isNull);
+      expect(await store.read('access_token:h2'), isNull);
+      expect(await store.read('gateway_refresh:h2'), isNull);
+    });
+  });
+
+  group('per-host 单飞刷新', () {
+    test('5 个并发 refreshAccessToken 只调用底层 api.refresh 一次', () async {
+      await store.write('gateway_refresh:h1', 'refresh-old');
+      final gate = Completer<AuthSessionData>();
+      api.onRefresh = () => gate.future;
+      final futures = List<Future<String?>>.generate(
+        5,
+        (_) => manager.refreshAccessToken(hostId: 'h1'),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(api.refreshCalls, 1);
+      gate.complete(
+        sampleSession(accessToken: 'access-new', refreshToken: 'refresh-new'),
+      );
+      final tokens = await Future.wait(futures);
+      expect(tokens, everyElement('access-new'));
+      expect(api.refreshCalls, 1);
+      expect(await store.read('access_token:h1'), 'access-new');
+      expect(await store.read('gateway_refresh:h1'), 'refresh-new');
+    });
+
+    test('restoreSession 刷新与并发 refreshAccessToken 共享同一 in-flight', () async {
+      await store.write('access_token:h1', 'expired-access');
+      await store.write('gateway_refresh:h1', 'refresh-old');
+      api.onMe = () async => throw unauthorizedException();
+      final gate = Completer<AuthSessionData>();
+      api.onRefresh = () => gate.future;
+      final restore = manager.restoreSession(
+        hostId: 'h1',
+        baseUrl: 'http://h:18800',
+      );
+      final refreshes = List<Future<String?>>.generate(
+        5,
+        (_) => manager.refreshAccessToken(hostId: 'h1'),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(api.refreshCalls, 1);
+      gate.complete(
+        sampleSession(accessToken: 'access-new', refreshToken: 'refresh-new'),
+      );
+      final restored = await restore;
+      expect(restored, isNotNull);
+      expect(await Future.wait(refreshes), everyElement('access-new'));
+      expect(api.refreshCalls, 1);
+    });
+
+    test('并发 restoreSession 只调用一次 me()', () async {
+      await store.write('access_token:h1', 'access-1');
+      await store.write('gateway_refresh:h1', 'refresh-1');
+      final gate = Completer<AuthUser>();
+      api.onMe = () => gate.future;
+      final f1 = manager.restoreSession(hostId: 'h1', baseUrl: 'http://h:1');
+      final f2 = manager.restoreSession(hostId: 'h1', baseUrl: 'http://h:1');
+      await Future<void>.delayed(Duration.zero);
+      expect(api.meCalls, 1);
+      gate.complete(
+        const AuthUser(userId: 'u_1', username: 'alice', systemRole: 'admin'),
+      );
+      expect(await f1, isNotNull);
+      expect(await f2, isNotNull);
+      expect(api.meCalls, 1);
+    });
+  });
+
+  group('持久化顺序', () {
+    test('先写 refreshToken 再写 accessToken，且不写全局 active_host_id', () async {
+      final recording = _RecordingAuthCredentialStore();
+      final recordingManager = AuthSessionManager(
+        api: api,
+        credentialStore: recording,
+      );
+      addTearDown(recordingManager.dispose);
+      await recordingManager.login(
+        hostId: 'h1',
+        baseUrl: 'http://h:18800',
+        username: 'alice',
+        password: 'pw',
+      );
+      final refreshIndex = recording.writes.indexOf('gateway_refresh:h1');
+      final accessIndex = recording.writes.indexOf('access_token:h1');
+      expect(refreshIndex, isNonNegative);
+      expect(accessIndex, isNonNegative);
+      expect(refreshIndex, lessThan(accessIndex));
+      expect(recording.writes, isNot(contains('active_host_id')));
     });
   });
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:kimi_protocol/kimi_protocol.dart';
 
+import 'package:kimi_client/core/api/auth_refresh.dart';
 import 'package:kimi_client/core/api/host_api_client.dart';
 import 'package:kimi_client/core/connection/connection_state.dart';
 import 'package:kimi_client/core/connection/gateway_socket.dart';
@@ -71,13 +72,29 @@ class HostRuntime {
     required this.db,
     this.tokenProvider,
     this.onAuthRefresh,
+    this.onAuthFailed,
     this.socketFactory,
   }) {
+    final refreshCallback = onAuthRefresh;
+    TokenRefreshFn? refreshToken;
+    if (refreshCallback != null) {
+      refreshToken = () async {
+        final ok = await refreshCallback();
+        if (!ok) throw StateError('auth refresh failed');
+        final token = tokenProvider?.call();
+        if (token == null || token.isEmpty) {
+          throw StateError('empty token after refresh');
+        }
+        return token;
+      };
+    }
     final hubClient = hub.configureHost(
       hostId: config.hostId,
       mode: config.mode,
       baseUrl: config.baseUrl,
       tokenProvider: tokenProvider,
+      refreshToken: refreshToken,
+      onAuthFailed: onAuthFailed,
     );
     _apiClient = hubClient;
     _commandPort = hub.commandPortFor(config.hostId);
@@ -114,6 +131,7 @@ class HostRuntime {
   final AppDatabase db;
   final String Function()? tokenProvider;
   final Future<bool> Function()? onAuthRefresh;
+  final void Function()? onAuthFailed;
   final GatewaySocket Function(String baseUrl)? socketFactory;
 
   late final HostApiClient _apiClient;
@@ -233,11 +251,15 @@ class HostRuntime {
 
 /// 多 Host 运行时池：按 `hostId` 隔离各自的连接与同步状态。
 class HostRuntimeManager {
-  HostRuntimeManager({required this.db, HostSessionHub? hub})
-    : _hub = hub ?? HostSessionHub(db: db);
+  HostRuntimeManager({
+    required this.db,
+    HostSessionHub? hub,
+    this.socketFactory,
+  }) : _hub = hub ?? HostSessionHub(db: db);
 
   final AppDatabase db;
   final HostSessionHub _hub;
+  final GatewaySocket Function(String baseUrl)? socketFactory;
   final Map<String, HostRuntime> _runtimes = <String, HostRuntime>{};
   bool _disposed = false;
 
@@ -252,6 +274,7 @@ class HostRuntimeManager {
     required HostRuntimeConfig config,
     String Function()? tokenProvider,
     Future<bool> Function()? onAuthRefresh,
+    void Function()? onAuthFailed,
   }) async {
     if (_disposed) throw StateError('HostRuntimeManager is disposed');
     final existing = _runtimes[config.hostId];
@@ -270,6 +293,8 @@ class HostRuntimeManager {
       db: db,
       tokenProvider: tokenProvider,
       onAuthRefresh: onAuthRefresh,
+      onAuthFailed: onAuthFailed,
+      socketFactory: socketFactory,
     );
     _runtimes[config.hostId] = rt;
     return rt;
