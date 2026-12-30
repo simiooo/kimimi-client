@@ -659,6 +659,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get adminSegConnections => 'Clients';
+
+  @override
+  String get adminSegDiagnostics => 'Tools';
+
+  @override
+  String get adminSegEvents => 'Queues';
+
+  @override
+  String get adminSegOverview => 'Overview';
+
+  @override
+  String get adminSegProcess => 'Process';
+
+  @override
   String get adminSessionCandidates => 'Candidate sessions';
 
   @override
@@ -2996,7 +3011,110 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbUnrecognizedInput => 'Couldn\'t recognize this input';
 
   @override
+  String permConclusionLine(String outcome, String source) {
+    return 'You now: $outcome · $source';
+  }
+
+  @override
+  String get permConclusionUnknown =>
+      'Your role info is incomplete; the rules are below';
+
+  @override
+  String get permOutcomeAdminFull => 'Full access as admin';
+
+  @override
+  String get permOutcomeManageOnly => 'Can manage access, cannot post';
+
+  @override
+  String get permOutcomeNoAccess => 'No access';
+
+  @override
+  String get permOutcomeReadOnly => 'Read only';
+
+  @override
+  String get permOutcomeReadWrite => 'Read and write';
+
+  @override
+  String get permOverviewCurrentAdmin => 'Current: Admin';
+
+  @override
+  String get permOverviewCurrentMember => 'Current: Member';
+
+  @override
+  String get permOverviewInstanceDesc =>
+      'Admins have full access to every project, session and member. Regular members follow the project and session rules below.';
+
+  @override
+  String get permOverviewInstanceTitle => 'Instance (computer)';
+
+  @override
+  String permOverviewProjectCurrent(String role) {
+    return 'Current: $role';
+  }
+
+  @override
+  String get permOverviewProjectDesc =>
+      'Viewers can only read; editors can read and write; owners can manage members and the permission list. If you have not joined a project you usually cannot access it until invited or claimed by an admin (admins can open it by default).';
+
+  @override
+  String get permOverviewProjectTitle => 'Project permissions';
+
+  @override
+  String get permOverviewRoleEditor => 'Editor';
+
+  @override
+  String get permOverviewRoleNone => 'Not joined';
+
+  @override
+  String get permOverviewRoleOwner => 'Owner';
+
+  @override
+  String get permOverviewRoleViewer => 'Viewer';
+
+  @override
+  String get permOverviewSessionDesc =>
+      'Inherits project permissions by default. When set to selected members, the session list takes priority: anyone not on the list cannot read or write session content, and the project owner keeps management access only.';
+
+  @override
+  String permOverviewSessionInList(String role) {
+    return 'My role: $role';
+  }
+
+  @override
+  String get permOverviewSessionInherited => 'Current: inherits project';
+
+  @override
+  String get permOverviewSessionMembers => 'Current: selected members';
+
+  @override
+  String get permOverviewSessionNotInList => 'Not on the list';
+
+  @override
+  String get permOverviewSessionTitle => 'Session permissions';
+
+  @override
+  String get permSheetTitle => 'Permission rules';
+
+  @override
+  String get permSourceInstanceAdmin => 'From instance admin';
+
+  @override
+  String get permSourceNotJoined => 'Not joined to project';
+
+  @override
+  String get permSourceProjectRole => 'From project role';
+
+  @override
+  String get permSourceSessionMembers => 'From session member list';
+
+  @override
+  String get permSourceSessionRestricted => 'Restricted by session member list';
+
+  @override
   String get permissionRulesTitle => 'Permission rules';
+
+  @override
+  String get pickerErrorHint => 'Try again, or enter the folder path manually';
 
   @override
   String get prevCloseTab => 'Close tab';
@@ -4006,6 +4124,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessAclDiscard => 'Discard changes';
 
   @override
+  String get sessAclErrorTitle => 'Couldn\'t load permission settings';
+
+  @override
   String get sessAclInheritedHint =>
       'Currently following project permissions; members are determined by the project';
 
@@ -4022,6 +4143,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sessAclLoadForbidden =>
       'You don\'t have permission to view session permissions (requires session owner or project owner)';
+
+  @override
+  String get sessAclLoadingHint => 'Loading session permissions…';
 
   @override
   String get sessAclLocked =>

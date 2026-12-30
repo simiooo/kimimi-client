@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/muse_ui.dart';
+import '../../../app/ui/spring_segmented.dart';
 import '../../../l10n/l10n.dart';
 import '../../sessions/presentation/kimi_lucide_icons.dart';
 
@@ -143,7 +144,10 @@ class ProjectMembersPage extends ConsumerStatefulWidget {
   ConsumerState<ProjectMembersPage> createState() => _ProjectMembersPageState();
 }
 
-class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
+class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+  int _tabIndex = 0;
   List<ProjectMemberItem> _serverMembers = const <ProjectMemberItem>[];
   List<JoinRequestItem> _requests = const <JoinRequestItem>[];
   final Map<String, String> _pendingRoles = <String, String>{};
@@ -207,11 +211,32 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTab.index,
+    );
+    _tabIndex = _tabController.index;
+    _tabController.addListener(_onTabChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _loadMembers();
       if (_canManage) _loadRequests();
     });
+  }
+
+  @override
+  void dispose() {
+    _tabController.removeListener(_onTabChanged);
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  void _onTabChanged() {
+    if (!mounted) return;
+    final next = _tabController.index;
+    if (next == _tabIndex) return;
+    setState(() => _tabIndex = next);
   }
 
   Future<void> _loadMembers({bool showLoading = true}) async {
@@ -474,99 +499,108 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
         if (didPop) return;
         _handleLeaveWithPending();
       },
-      child: DefaultTabController(
-        length: 2,
-        initialIndex: widget.initialTab.index,
-        child: MuseScaffold(
-          bottomNavigationBar: _hasPending
-              ? SafeArea(
-                  top: false,
-                  child: Container(
-                    key: const ValueKey('members-pending-bar'),
-                    margin: EdgeInsets.fromLTRB(
-                      tokens.space4,
-                      tokens.space2,
-                      tokens.space4,
-                      tokens.space3,
-                    ),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: tokens.space4,
-                      vertical: tokens.space3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tokens.bgElevated,
-                      borderRadius: BorderRadius.circular(32),
-                    ),
-                    child: Row(
-                      children: [
-                        TextButton(
-                          key: const ValueKey('discard-members-button'),
-                          onPressed: _saving ? null : _discardChanges,
-                          child: Text(l10n.projUndo),
-                        ),
-                        SizedBox(width: tokens.space2),
-                        Expanded(
-                          child: FilledButton(
-                            key: const ValueKey('save-members-button'),
-                            onPressed: (_saving || _ownerMissing)
-                                ? null
-                                : _saveChanges,
-                            child: _saving
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Text(l10n.projSaveChanges(_pendingCount)),
-                          ),
-                        ),
-                      ],
-                    ),
+      child: MuseScaffold(
+        bottomNavigationBar: _hasPending
+            ? SafeArea(
+                top: false,
+                child: Container(
+                  key: const ValueKey('members-pending-bar'),
+                  margin: EdgeInsets.fromLTRB(
+                    tokens.space4,
+                    tokens.space2,
+                    tokens.space4,
+                    tokens.space3,
                   ),
-                )
-              : null,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: Text(
-                      widget.project.displayName.isEmpty
-                          ? l10n.projMembersTitle
-                          : l10n.projProjectMembersTitle(
-                              widget.project.displayName,
-                            ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge,
-                    ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: tokens.space4,
+                    vertical: tokens.space3,
                   ),
-                  TabBar(
-                    tabs: [
-                      Tab(
-                        key: const Key('members-tab'),
-                        text: l10n.projMembersTitle,
+                  decoration: BoxDecoration(
+                    color: tokens.bgElevated,
+                    borderRadius: BorderRadius.circular(32),
+                  ),
+                  child: Row(
+                    children: [
+                      TextButton(
+                        key: const ValueKey('discard-members-button'),
+                        onPressed: _saving ? null : _discardChanges,
+                        child: Text(l10n.projUndo),
                       ),
-                      Tab(
-                        key: const Key('join-requests-tab'),
-                        text: l10n.projMenuJoinRequests,
+                      SizedBox(width: tokens.space2),
+                      Expanded(
+                        child: FilledButton(
+                          key: const ValueKey('save-members-button'),
+                          onPressed: (_saving || _ownerMissing)
+                              ? null
+                              : _saveChanges,
+                          child: _saving
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Text(l10n.projSaveChanges(_pendingCount)),
+                        ),
                       ),
                     ],
                   ),
-                  Expanded(
-                    child: TabBarView(
-                      children: [
-                        _buildMembersTab(theme),
-                        _buildRequestsTab(theme),
-                      ],
-                    ),
+                ),
+              )
+            : null,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Text(
+                    widget.project.displayName.isEmpty
+                        ? l10n.projMembersTitle
+                        : l10n.projProjectMembersTitle(
+                            widget.project.displayName,
+                          ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleLarge,
                   ),
-                ],
-              ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: SpringSegmented<int>(
+                    height: 42,
+                    options: <SegmentOption<int>>[
+                      SegmentOption<int>(
+                        value: 0,
+                        key: const Key('members-tab'),
+                        label: l10n.projMembersTitle,
+                      ),
+                      SegmentOption<int>(
+                        value: 1,
+                        key: const Key('join-requests-tab'),
+                        label: l10n.projMenuJoinRequests,
+                      ),
+                    ],
+                    selected: _tabIndex,
+                    onChanged: (index) {
+                      if (_tabController.index != index) {
+                        _tabController.animateTo(index);
+                      }
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildMembersTab(theme),
+                      _buildRequestsTab(theme),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),

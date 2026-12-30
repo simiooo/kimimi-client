@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_client/app/theme/kimi_icons.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../l10n/l10n.dart';
 import '../data/host_service.dart';
 import '../domain/host_address_selector.dart';
@@ -53,22 +54,52 @@ class AddOrEditHostPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          hostId == null ? l10n.hostAddComputer : l10n.hostEditComputer,
-        ),
-      ),
-      body: SafeArea(
-        child: _HostForm(
-          hostId: hostId,
-          initialImportText: initialImportText,
-          onSaved: onSaved,
-          onInviteLink: onInviteLink,
-          readClipboard: readClipboard,
-          scanQrCode: scanQrCode,
-          addressProbe: addressProbe,
-          service: service,
+    final tokens = KimiTokens.of(context);
+    return MuseScaffold(
+      child: SafeArea(
+        top: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    tokens.space4,
+                    tokens.space2,
+                    tokens.space4,
+                    tokens.space2,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      hostId == null
+                          ? l10n.hostAddComputer
+                          : l10n.hostEditComputer,
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: _HostForm(
+                hostId: hostId,
+                initialImportText: initialImportText,
+                onSaved: onSaved,
+                onInviteLink: onInviteLink,
+                readClipboard: readClipboard,
+                scanQrCode: scanQrCode,
+                addressProbe: addressProbe,
+                service: service,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -208,6 +239,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
   bool _loadingExisting = false;
   bool _moreExpanded = false;
   bool _importExpanded = false;
+  String _quickSelected = 'scan';
   AppHostProfile? _existing;
   String? _errorMessage;
   String? _importNotice;
@@ -373,6 +405,30 @@ class _HostFormState extends ConsumerState<_HostForm> {
         _importNotice = null;
       });
     }
+  }
+
+  void _handleQuickScan() {
+    if (_scanning) return;
+    if (_quickSelected != 'scan') {
+      setState(() => _quickSelected = 'scan');
+    }
+    _scanQr();
+  }
+
+  void _handleQuickPaste() {
+    if (_quickSelected != 'paste') {
+      setState(() => _quickSelected = 'paste');
+    }
+    _importFromClipboard();
+  }
+
+  void _handleQuickTextImport() {
+    setState(() {
+      _quickSelected = 'text';
+      final next = !(_moreExpanded && _importExpanded);
+      _moreExpanded = next;
+      _importExpanded = next;
+    });
   }
 
   void _parseImportField() {
@@ -620,14 +676,11 @@ class _HostFormState extends ConsumerState<_HostForm> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _QuickImportRow(
+                          selected: _quickSelected,
                           scanning: _scanning,
-                          onScan: _scanQr,
-                          onPaste: _importFromClipboard,
-                          onTextImport: () => setState(() {
-                            final next = !(_moreExpanded && _importExpanded);
-                            _moreExpanded = next;
-                            _importExpanded = next;
-                          }),
+                          onScan: _handleQuickScan,
+                          onPaste: _handleQuickPaste,
+                          onTextImport: _handleQuickTextImport,
                         ),
                         if (_importNotice != null) ...[
                           SizedBox(height: tokens.space2),
@@ -859,8 +912,21 @@ class _HostFormState extends ConsumerState<_HostForm> {
                         Row(
                           children: [
                             Expanded(
-                              child: OutlinedButton(
+                              child: FilledButton(
                                 key: const ValueKey('host-test-button'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: tokens.bgElevated,
+                                  foregroundColor: tokens.textPrimary,
+                                  disabledBackgroundColor:
+                                      _hostButtonDisabledBg(tokens),
+                                  disabledForegroundColor: tokens.textTertiary,
+                                  minimumSize: const Size.fromHeight(48),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: tokens.space3,
+                                  ),
+                                  elevation: 0,
+                                  shape: _hostButtonShape,
+                                ),
                                 onPressed: _testing ? null : _testConnection,
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
@@ -871,20 +937,20 @@ class _HostFormState extends ConsumerState<_HostForm> {
                                         height: 16,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: tokens.textSecondary,
+                                          color: tokens.textTertiary,
                                         ),
                                       )
                                     else
-                                      Icon(
-                                        KimiIcons.wifi,
-                                        size: 18,
-                                        color: tokens.textSecondary,
-                                      ),
+                                      const Icon(KimiIcons.wifi, size: 18),
                                     SizedBox(width: tokens.space2),
-                                    Text(
-                                      _testing
-                                          ? l10n.hostChecking
-                                          : l10n.hostCheckConnection,
+                                    Flexible(
+                                      child: Text(
+                                        _testing
+                                            ? l10n.hostChecking
+                                            : l10n.hostCheckConnection,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -894,27 +960,46 @@ class _HostFormState extends ConsumerState<_HostForm> {
                             Expanded(
                               child: FilledButton(
                                 key: const ValueKey('save-host-button'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: tokens.brand,
+                                  foregroundColor: Colors.white,
+                                  disabledBackgroundColor:
+                                      _hostButtonDisabledBg(tokens),
+                                  disabledForegroundColor: tokens.textTertiary,
+                                  minimumSize: const Size.fromHeight(48),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: tokens.space3,
+                                  ),
+                                  elevation: 0,
+                                  shape: _hostButtonShape,
+                                ),
                                 onPressed: _saving ? null : _save,
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     if (_saving)
-                                      const SizedBox(
-                                        key: ValueKey('save-host-progress'),
+                                      SizedBox(
+                                        key: const ValueKey(
+                                          'save-host-progress',
+                                        ),
                                         width: 16,
                                         height: 16,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: Colors.white,
+                                          color: tokens.textTertiary,
                                         ),
                                       )
                                     else
                                       const Icon(KimiIcons.check, size: 18),
                                     SizedBox(width: tokens.space2),
-                                    Text(
-                                      _saving
-                                          ? l10n.hostSaving
-                                          : l10n.commonSave,
+                                    Flexible(
+                                      child: Text(
+                                        _saving
+                                            ? l10n.hostSaving
+                                            : l10n.commonSave,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -951,6 +1036,19 @@ class _HostFormState extends ConsumerState<_HostForm> {
     );
   }
 
+  static final RoundedSuperellipseBorder _hostButtonShape =
+      RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide.none,
+      );
+
+  Color _hostButtonDisabledBg(KimiTokens tokens) {
+    return Color.alphaBlend(
+      tokens.textPrimary.withValues(alpha: 0.06),
+      tokens.bgCanvas,
+    );
+  }
+
   Widget _label(KimiTokens tokens, String text) {
     return Text(
       text,
@@ -965,12 +1063,14 @@ class _HostFormState extends ConsumerState<_HostForm> {
 
 class _QuickImportRow extends StatelessWidget {
   const _QuickImportRow({
+    required this.selected,
     required this.scanning,
     required this.onScan,
     required this.onPaste,
     required this.onTextImport,
   });
 
+  final String selected;
   final bool scanning;
   final VoidCallback onScan;
   final VoidCallback onPaste;
@@ -978,80 +1078,41 @@ class _QuickImportRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    return Wrap(
-      spacing: tokens.space2,
-      runSpacing: tokens.space2,
-      children: [
-        _ImportPill(
+    return SpringSegmented<String>(
+      height: 46,
+      allowReselect: true,
+      options: <SegmentOption<String>>[
+        SegmentOption<String>(
+          value: 'scan',
           key: const ValueKey('host-scan-qr-button'),
-          icon: KimiIcons.scanLine,
           label: l10n.hostQuickScan,
-          onTap: scanning ? null : onScan,
+          icon: KimiIcons.scanLine,
         ),
-        _ImportPill(
+        SegmentOption<String>(
+          value: 'paste',
           key: const ValueKey('host-import-clipboard-button'),
-          icon: KimiIcons.clipboard,
           label: l10n.hostQuickPasteImport,
-          onTap: onPaste,
+          icon: KimiIcons.clipboard,
         ),
-        _ImportPill(
+        SegmentOption<String>(
+          value: 'text',
           key: const ValueKey('host-import-text-toggle'),
-          icon: Icons.keyboard_alt_outlined,
           label: l10n.hostQuickTextImport,
-          onTap: onTextImport,
+          icon: Icons.keyboard_alt_outlined,
         ),
       ],
-    );
-  }
-}
-
-class _ImportPill extends StatelessWidget {
-  const _ImportPill({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    return Material(
-      color: tokens.bgSurface,
-      shape: RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.circular(tokens.radiusPill),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: tokens.space3,
-            vertical: tokens.space2,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 16, color: tokens.brand),
-              SizedBox(width: tokens.space1 + 2),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: tokens.fontSm,
-                  fontWeight: FontWeight.w600,
-                  color: tokens.textPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      selected: selected,
+      onChanged: (value) {
+        switch (value) {
+          case 'scan':
+            onScan();
+          case 'paste':
+            onPaste();
+          case 'text':
+            onTextImport();
+        }
+      },
     );
   }
 }
@@ -1114,113 +1175,40 @@ class _ModeSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    return Container(
-      padding: EdgeInsets.all(tokens.space1),
-      decoration: BoxDecoration(
-        color: tokens.bgSurface,
-        borderRadius: BorderRadius.circular(tokens.radiusLg),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: SizedBox(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SpringSegmented<HostMode>(
+          height: 46,
+          options: <SegmentOption<HostMode>>[
+            SegmentOption<HostMode>(
+              value: HostMode.gateway,
               key: const ValueKey('host-mode-gateway'),
-              child: _ModeChip(
-                label: hostModeLabel(HostMode.gateway, l10n),
-                hint: hostModeHint(HostMode.gateway, l10n),
-                icon: Icons.hub_outlined,
-                selected: mode == HostMode.gateway,
-                onTap: () => onChanged(HostMode.gateway),
-              ),
+              label: hostModeLabel(HostMode.gateway, l10n),
+              icon: Icons.hub_outlined,
             ),
-          ),
-          SizedBox(width: tokens.space1),
-          Expanded(
-            child: SizedBox(
+            SegmentOption<HostMode>(
+              value: HostMode.direct,
               key: const ValueKey('host-mode-direct'),
-              child: _ModeChip(
-                label: hostModeLabel(HostMode.direct, l10n),
-                hint: hostModeHint(HostMode.direct, l10n),
-                icon: Icons.bolt_outlined,
-                selected: mode == HostMode.direct,
-                onTap: () => onChanged(HostMode.direct),
-              ),
+              label: hostModeLabel(HostMode.direct, l10n),
+              icon: Icons.bolt_outlined,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ModeChip extends StatelessWidget {
-  const _ModeChip({
-    required this.label,
-    required this.hint,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final String hint;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(tokens.radiusMd),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(tokens.radiusMd),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          padding: EdgeInsets.symmetric(vertical: tokens.space2),
-          decoration: BoxDecoration(
-            color: selected ? tokens.bgElevated : Colors.transparent,
-            borderRadius: BorderRadius.circular(tokens.radiusMd),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    icon,
-                    size: 16,
-                    color: selected ? tokens.brand : tokens.textSecondary,
-                  ),
-                  SizedBox(width: tokens.space1 + 2),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: tokens.fontSm,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: selected ? tokens.brand : tokens.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 2),
-              Text(
-                hint,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: tokens.fontXs,
-                  color: selected ? tokens.brand : tokens.textTertiary,
-                ),
-              ),
-            ],
+          ],
+          selected: mode,
+          onChanged: onChanged,
+        ),
+        SizedBox(height: tokens.space2),
+        Padding(
+          padding: EdgeInsets.only(left: tokens.space1),
+          child: Text(
+            hostModeHint(mode, l10n),
+            style: TextStyle(
+              fontSize: tokens.fontXs,
+              color: tokens.textTertiary,
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

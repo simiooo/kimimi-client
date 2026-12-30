@@ -1223,6 +1223,36 @@ abstract class AppLocalizations {
   /// **'Retry failed: {error}'**
   String adminRetryFailed(String error);
 
+  /// No description provided for @adminSegConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Clients'**
+  String get adminSegConnections;
+
+  /// No description provided for @adminSegDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get adminSegDiagnostics;
+
+  /// No description provided for @adminSegEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Queues'**
+  String get adminSegEvents;
+
+  /// No description provided for @adminSegOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get adminSegOverview;
+
+  /// No description provided for @adminSegProcess.
+  ///
+  /// In en, this message translates to:
+  /// **'Process'**
+  String get adminSegProcess;
+
   /// No description provided for @adminSessionCandidates.
   ///
   /// In en, this message translates to:
@@ -5291,11 +5321,197 @@ abstract class AppLocalizations {
   /// **'Couldn\'t recognize this input'**
   String get onbUnrecognizedInput;
 
+  /// No description provided for @permConclusionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'You now: {outcome} · {source}'**
+  String permConclusionLine(String outcome, String source);
+
+  /// No description provided for @permConclusionUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Your role info is incomplete; the rules are below'**
+  String get permConclusionUnknown;
+
+  /// No description provided for @permOutcomeAdminFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full access as admin'**
+  String get permOutcomeAdminFull;
+
+  /// No description provided for @permOutcomeManageOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Can manage access, cannot post'**
+  String get permOutcomeManageOnly;
+
+  /// No description provided for @permOutcomeNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'No access'**
+  String get permOutcomeNoAccess;
+
+  /// No description provided for @permOutcomeReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only'**
+  String get permOutcomeReadOnly;
+
+  /// No description provided for @permOutcomeReadWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Read and write'**
+  String get permOutcomeReadWrite;
+
+  /// No description provided for @permOverviewCurrentAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Current: Admin'**
+  String get permOverviewCurrentAdmin;
+
+  /// No description provided for @permOverviewCurrentMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Current: Member'**
+  String get permOverviewCurrentMember;
+
+  /// No description provided for @permOverviewInstanceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Admins have full access to every project, session and member. Regular members follow the project and session rules below.'**
+  String get permOverviewInstanceDesc;
+
+  /// No description provided for @permOverviewInstanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance (computer)'**
+  String get permOverviewInstanceTitle;
+
+  /// No description provided for @permOverviewProjectCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current: {role}'**
+  String permOverviewProjectCurrent(String role);
+
+  /// No description provided for @permOverviewProjectDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewers can only read; editors can read and write; owners can manage members and the permission list. If you have not joined a project you usually cannot access it until invited or claimed by an admin (admins can open it by default).'**
+  String get permOverviewProjectDesc;
+
+  /// No description provided for @permOverviewProjectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Project permissions'**
+  String get permOverviewProjectTitle;
+
+  /// No description provided for @permOverviewRoleEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Editor'**
+  String get permOverviewRoleEditor;
+
+  /// No description provided for @permOverviewRoleNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not joined'**
+  String get permOverviewRoleNone;
+
+  /// No description provided for @permOverviewRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get permOverviewRoleOwner;
+
+  /// No description provided for @permOverviewRoleViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer'**
+  String get permOverviewRoleViewer;
+
+  /// No description provided for @permOverviewSessionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Inherits project permissions by default. When set to selected members, the session list takes priority: anyone not on the list cannot read or write session content, and the project owner keeps management access only.'**
+  String get permOverviewSessionDesc;
+
+  /// No description provided for @permOverviewSessionInList.
+  ///
+  /// In en, this message translates to:
+  /// **'My role: {role}'**
+  String permOverviewSessionInList(String role);
+
+  /// No description provided for @permOverviewSessionInherited.
+  ///
+  /// In en, this message translates to:
+  /// **'Current: inherits project'**
+  String get permOverviewSessionInherited;
+
+  /// No description provided for @permOverviewSessionMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Current: selected members'**
+  String get permOverviewSessionMembers;
+
+  /// No description provided for @permOverviewSessionNotInList.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on the list'**
+  String get permOverviewSessionNotInList;
+
+  /// No description provided for @permOverviewSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session permissions'**
+  String get permOverviewSessionTitle;
+
+  /// No description provided for @permSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission rules'**
+  String get permSheetTitle;
+
+  /// No description provided for @permSourceInstanceAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'From instance admin'**
+  String get permSourceInstanceAdmin;
+
+  /// No description provided for @permSourceNotJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Not joined to project'**
+  String get permSourceNotJoined;
+
+  /// No description provided for @permSourceProjectRole.
+  ///
+  /// In en, this message translates to:
+  /// **'From project role'**
+  String get permSourceProjectRole;
+
+  /// No description provided for @permSourceSessionMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'From session member list'**
+  String get permSourceSessionMembers;
+
+  /// No description provided for @permSourceSessionRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Restricted by session member list'**
+  String get permSourceSessionRestricted;
+
   /// No description provided for @permissionRulesTitle.
   ///
   /// In en, this message translates to:
   /// **'Permission rules'**
   String get permissionRulesTitle;
+
+  /// No description provided for @pickerErrorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again, or enter the folder path manually'**
+  String get pickerErrorHint;
 
   /// No description provided for @prevCloseTab.
   ///
@@ -7025,6 +7241,12 @@ abstract class AppLocalizations {
   /// **'Discard changes'**
   String get sessAclDiscard;
 
+  /// No description provided for @sessAclErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load permission settings'**
+  String get sessAclErrorTitle;
+
   /// No description provided for @sessAclInheritedHint.
   ///
   /// In en, this message translates to:
@@ -7054,6 +7276,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You don\'t have permission to view session permissions (requires session owner or project owner)'**
   String get sessAclLoadForbidden;
+
+  /// No description provided for @sessAclLoadingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading session permissions…'**
+  String get sessAclLoadingHint;
 
   /// No description provided for @sessAclLocked.
   ///

@@ -641,6 +641,21 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get adminSegConnections => '连接';
+
+  @override
+  String get adminSegDiagnostics => '诊断';
+
+  @override
+  String get adminSegEvents => '队列';
+
+  @override
+  String get adminSegOverview => '概览';
+
+  @override
+  String get adminSegProcess => '进程';
+
+  @override
   String get adminSessionCandidates => '候选会话';
 
   @override
@@ -2878,7 +2893,109 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onbUnrecognizedInput => '没认出这段内容';
 
   @override
+  String permConclusionLine(String outcome, String source) {
+    return '我当前：$outcome · $source';
+  }
+
+  @override
+  String get permConclusionUnknown => '当前角色未完整获取，规则如下';
+
+  @override
+  String get permOutcomeAdminFull => '系统管理员全权';
+
+  @override
+  String get permOutcomeManageOnly => '可管理权限但不可发言';
+
+  @override
+  String get permOutcomeNoAccess => '无访问权限';
+
+  @override
+  String get permOutcomeReadOnly => '仅可查看';
+
+  @override
+  String get permOutcomeReadWrite => '可读写';
+
+  @override
+  String get permOverviewCurrentAdmin => '当前：管理员';
+
+  @override
+  String get permOverviewCurrentMember => '当前：普通成员';
+
+  @override
+  String get permOverviewInstanceDesc =>
+      '管理员拥有全部权限，可管理所有项目、会话与成员；普通成员继续按下面的项目与会话权限判断。';
+
+  @override
+  String get permOverviewInstanceTitle => '实例（电脑）';
+
+  @override
+  String permOverviewProjectCurrent(String role) {
+    return '当前：$role';
+  }
+
+  @override
+  String get permOverviewProjectDesc =>
+      '只读成员仅可查看；可编辑成员可读写项目内容；所有者可管理成员与权限名单。未加入项目时通常无法访问，需管理员认领或邀请加入（管理员可设默认开放）。';
+
+  @override
+  String get permOverviewProjectTitle => '项目权限';
+
+  @override
+  String get permOverviewRoleEditor => '可编辑';
+
+  @override
+  String get permOverviewRoleNone => '未加入';
+
+  @override
+  String get permOverviewRoleOwner => '所有者';
+
+  @override
+  String get permOverviewRoleViewer => '只读';
+
+  @override
+  String get permOverviewSessionDesc =>
+      '默认继承项目权限；设为「指定成员」后以会话名单为准，不在名单内无法读写会话内容，项目所有者仅保留管理权限。';
+
+  @override
+  String permOverviewSessionInList(String role) {
+    return '我的角色：$role';
+  }
+
+  @override
+  String get permOverviewSessionInherited => '当前：继承项目';
+
+  @override
+  String get permOverviewSessionMembers => '当前：指定成员';
+
+  @override
+  String get permOverviewSessionNotInList => '我不在名单内';
+
+  @override
+  String get permOverviewSessionTitle => '会话权限';
+
+  @override
+  String get permSheetTitle => '权限规则说明';
+
+  @override
+  String get permSourceInstanceAdmin => '来自实例管理员';
+
+  @override
+  String get permSourceNotJoined => '未加入项目';
+
+  @override
+  String get permSourceProjectRole => '来自项目角色';
+
+  @override
+  String get permSourceSessionMembers => '来自会话成员名单';
+
+  @override
+  String get permSourceSessionRestricted => '被会话成员限制';
+
+  @override
   String get permissionRulesTitle => '权限规则说明';
+
+  @override
+  String get pickerErrorHint => '可以重试，或手动输入文件夹路径';
 
   @override
   String get prevCloseTab => '关闭标签';
@@ -3853,6 +3970,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessAclDiscard => '放弃更改';
 
   @override
+  String get sessAclErrorTitle => '暂时无法读取权限设置';
+
+  @override
   String get sessAclInheritedHint => '当前继承项目权限，成员由所属项目决定';
 
   @override
@@ -3866,6 +3986,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sessAclLoadForbidden => '没有权限查看会话权限（需要会话所有者或项目所有者权限）';
+
+  @override
+  String get sessAclLoadingHint => '正在加载会话权限…';
 
   @override
   String get sessAclLocked => '会话权限当前被其他操作占用，请稍后重试';

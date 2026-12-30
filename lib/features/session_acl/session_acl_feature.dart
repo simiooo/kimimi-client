@@ -4,4 +4,5 @@ library;
 export 'application/session_acl_controller.dart';
 export 'data/session_acl_api.dart';
 export 'domain/session_acl_models.dart';
+export 'ui/permission_overview_card.dart';
 export 'ui/session_acl_page.dart';

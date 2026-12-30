@@ -428,6 +428,11 @@
       }
     }
   },
+  "adminSegConnections": "连接",
+  "adminSegDiagnostics": "诊断",
+  "adminSegEvents": "队列",
+  "adminSegOverview": "概览",
+  "adminSegProcess": "进程",
   "adminSessionCandidates": "候选会话",
   "adminSessionIdHint": "输入要恢复的会话 ID",
   "adminSessionIdLabel": "会话 ID",
@@ -1827,7 +1832,62 @@
   "onbSubtitle": "随时连上你的电脑",
   "onbTitle": "灵感，接着聊",
   "onbUnrecognizedInput": "没认出这段内容",
+  "permConclusionLine": "我当前：{outcome} · {source}",
+  "@permConclusionLine": {
+    "placeholders": {
+      "outcome": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "permConclusionUnknown": "当前角色未完整获取，规则如下",
+  "permOutcomeAdminFull": "系统管理员全权",
+  "permOutcomeManageOnly": "可管理权限但不可发言",
+  "permOutcomeNoAccess": "无访问权限",
+  "permOutcomeReadOnly": "仅可查看",
+  "permOutcomeReadWrite": "可读写",
+  "permOverviewCurrentAdmin": "当前：管理员",
+  "permOverviewCurrentMember": "当前：普通成员",
+  "permOverviewInstanceDesc": "管理员拥有全部权限，可管理所有项目、会话与成员；普通成员继续按下面的项目与会话权限判断。",
+  "permOverviewInstanceTitle": "实例（电脑）",
+  "permOverviewProjectCurrent": "当前：{role}",
+  "@permOverviewProjectCurrent": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "permOverviewProjectDesc": "只读成员仅可查看；可编辑成员可读写项目内容；所有者可管理成员与权限名单。未加入项目时通常无法访问，需管理员认领或邀请加入（管理员可设默认开放）。",
+  "permOverviewProjectTitle": "项目权限",
+  "permOverviewRoleEditor": "可编辑",
+  "permOverviewRoleNone": "未加入",
+  "permOverviewRoleOwner": "所有者",
+  "permOverviewRoleViewer": "只读",
+  "permOverviewSessionDesc": "默认继承项目权限；设为「指定成员」后以会话名单为准，不在名单内无法读写会话内容，项目所有者仅保留管理权限。",
+  "permOverviewSessionInList": "我的角色：{role}",
+  "@permOverviewSessionInList": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "permOverviewSessionInherited": "当前：继承项目",
+  "permOverviewSessionMembers": "当前：指定成员",
+  "permOverviewSessionNotInList": "我不在名单内",
+  "permOverviewSessionTitle": "会话权限",
+  "permSheetTitle": "权限规则说明",
+  "permSourceInstanceAdmin": "来自实例管理员",
+  "permSourceNotJoined": "未加入项目",
+  "permSourceProjectRole": "来自项目角色",
+  "permSourceSessionMembers": "来自会话成员名单",
+  "permSourceSessionRestricted": "被会话成员限制",
   "permissionRulesTitle": "权限规则说明",
+  "pickerErrorHint": "可以重试，或手动输入文件夹路径",
   "prevCloseTab": "关闭标签",
   "prevCollapseLine": "收起该行",
   "prevConversionConverting": "正在转换预览…",
@@ -2500,11 +2560,13 @@
   "sessAclCannotAddMember": "无法添加该成员",
   "sessAclDirty": "有未保存更改",
   "sessAclDiscard": "放弃更改",
+  "sessAclErrorTitle": "暂时无法读取权限设置",
   "sessAclInheritedHint": "当前继承项目权限，成员由所属项目决定",
   "sessAclInheritedSubtitle": "继承所属项目成员与角色",
   "sessAclInheritedTitle": "跟随项目权限",
   "sessAclInvalidResponse": "会话权限响应格式异常",
   "sessAclLoadForbidden": "没有权限查看会话权限（需要会话所有者或项目所有者权限）",
+  "sessAclLoadingHint": "正在加载会话权限…",
   "sessAclLocked": "会话权限当前被其他操作占用，请稍后重试",
   "sessAclLockedBy": "会话权限当前被 {holder} 占用，请稍后重试",
   "@sessAclLockedBy": {
