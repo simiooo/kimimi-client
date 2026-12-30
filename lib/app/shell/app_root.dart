@@ -152,7 +152,6 @@ class _KimimiRootState extends ConsumerState<_KimimiRoot>
       services: widget.services,
       onboardingCompleted: widget.onboardingNotifier,
       messengerKey: _messengerKey,
-      activateHost: (hostId) => activateHostForRef(ref, hostId),
       onBeforeOpenSession: () {
         ref.read(shellActiveTabProvider.notifier).select(ShellTab.projects);
       },

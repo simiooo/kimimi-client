@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'settings_test_support.dart';
 
 void main() {
-  testWidgets('settings page renders English labels under en locale', (
+  testWidgets('settings page renders global English labels under en locale', (
     tester,
   ) async {
     setTestSurface(tester, const Size(390, 844));
@@ -44,11 +44,12 @@ void main() {
       expect(finder, findsWidgets);
     }
 
-    expect(find.text('alice'), findsOneWidget);
-    expect(find.text('Admin'), findsOneWidget);
-    expect(find.text('Mac mini'), findsOneWidget);
-    expect(find.text('Connected'), findsOneWidget);
-    expect(find.text('Version 1.4.0'), findsOneWidget);
+    // 英文界面下同样不展示任何单台电脑信息
+    expect(find.text('alice'), findsNothing);
+    expect(find.text('Admin'), findsNothing);
+    expect(find.text('Mac mini'), findsNothing);
+    expect(find.text('Connected'), findsNothing);
+    expect(find.text('Version 1.4.0'), findsNothing);
 
     await expectVisible(find.text('Theme mode'));
     expect(find.text('System'), findsOneWidget);
@@ -73,9 +74,9 @@ void main() {
     await pumpFrames(tester);
     expect(archivedCalls, 1);
 
-    await expectVisible(find.text('Connection status'));
-    await expectVisible(find.text('Connection & Device Maintenance'));
     await expectVisible(find.text('Storage & Cache').first);
+    expect(find.text('Connection status'), findsNothing);
+    expect(find.text('Connection & Device Maintenance'), findsNothing);
     expect(find.byKey(const ValueKey('change-password-tile')), findsNothing);
     expect(find.byKey(const ValueKey('logout-tile')), findsNothing);
     await expectVisible(find.text('Version 1.0.0'));

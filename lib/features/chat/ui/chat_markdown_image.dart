@@ -12,6 +12,7 @@ import '../../../app/theme/kimi_theme.dart';
 import '../../../core/api/exceptions.dart';
 import '../../../core/api/host_api_client.dart';
 import '../../../l10n/l10n.dart';
+import '../../hosts/state/hosts_providers.dart';
 import '../../preview/preview_feature.dart';
 import 'chat_image_source.dart';
 
@@ -335,35 +336,50 @@ class HttpChatImageBytesLoader {
   }
 }
 
-/// 聊天图片默认加载器 provider：复用当前激活电脑的鉴权客户端与有界缓存。
+ChatImageBytesLoader _unavailableChatImageLoader(String reason) {
+  return (src, {sessionId, workspaceId}) async {
+    throw ChatImageLoadException(reason);
+  };
+}
+
+/// 按显式 `hostId` 构造的聊天图片加载器：复用该电脑的鉴权客户端与有界缓存。
+///
+/// family 按电脑实例隔离加载器，缓存 key 也包含 `hostKey = hostId`，
+/// 多电脑图片缓存互不串用。
+final chatImageLoaderForHostProvider =
+    Provider.family<ChatImageBytesLoader, String>((ref, hostId) {
+      final services = ref.watch(appServicesProvider);
+      final profile = ref.watch(hostProfileProvider(hostId));
+      final baseUrl = (profile?.preferredBaseUrl ?? '').trim();
+      if (profile == null || baseUrl.isEmpty) {
+        return _unavailableChatImageLoader('no active host');
+      }
+      HostApiClient client;
+      try {
+        client = services.hostHub.apiClientFor(profile.hostId);
+      } catch (_) {
+        try {
+          client = services.configureHost(profile);
+        } catch (_) {
+          return _unavailableChatImageLoader('host client unavailable');
+        }
+      }
+      final loader = HttpChatImageBytesLoader(
+        hostApiClient: client,
+        baseUrl: baseUrl,
+        hostKey: profile.hostId,
+        cache: _sharedChatImageCache,
+      );
+      return loader.load;
+    });
+
+/// 兼容旧调用方的图片加载器：取电脑列表第一台（不读取全局激活态）。
 final chatImageLoaderProvider = Provider<ChatImageBytesLoader>((ref) {
-  final services = ref.watch(appServicesProvider);
-  final host = ref.watch(activeHostProvider);
-  final baseUrl = (host?.preferredBaseUrl ?? '').trim();
-  if (host == null || baseUrl.isEmpty) {
-    return (src, {sessionId, workspaceId}) async {
-      throw const ChatImageLoadException('no active host');
-    };
+  final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
+  if (hosts.isEmpty) {
+    return _unavailableChatImageLoader('no active host');
   }
-  HostApiClient client;
-  try {
-    client = services.hostHub.apiClientFor(host.hostId);
-  } catch (_) {
-    try {
-      client = services.configureHost(host);
-    } catch (_) {
-      return (src, {sessionId, workspaceId}) async {
-        throw const ChatImageLoadException('host client unavailable');
-      };
-    }
-  }
-  final loader = HttpChatImageBytesLoader(
-    hostApiClient: client,
-    baseUrl: baseUrl,
-    hostKey: host.hostId,
-    cache: _sharedChatImageCache,
-  );
-  return loader.load;
+  return ref.watch(chatImageLoaderForHostProvider(hosts.first.hostId));
 });
 
 /// Markdown 内联图片：紧凑占位加载 → 压缩缩略图淡入 → 点击查看未压缩原图。
@@ -371,6 +387,7 @@ class ChatMarkdownImage extends ConsumerStatefulWidget {
   const ChatMarkdownImage({
     super.key,
     required this.src,
+    this.hostId,
     this.sessionId,
     this.workspaceId,
     this.loadBytes,
@@ -379,6 +396,7 @@ class ChatMarkdownImage extends ConsumerStatefulWidget {
   });
 
   final String src;
+  final String? hostId;
   final String? sessionId;
   final String? workspaceId;
   final ChatImageBytesLoader? loadBytes;
@@ -406,6 +424,7 @@ class _ChatMarkdownImageState extends ConsumerState<ChatMarkdownImage> {
   void didUpdateWidget(covariant ChatMarkdownImage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.src != widget.src ||
+        oldWidget.hostId != widget.hostId ||
         oldWidget.sessionId != widget.sessionId ||
         oldWidget.workspaceId != widget.workspaceId ||
         oldWidget.loadBytes != widget.loadBytes) {
@@ -429,8 +448,7 @@ class _ChatMarkdownImageState extends ConsumerState<ChatMarkdownImage> {
     final workspaceId = _trimOrNull(widget.workspaceId);
     final Future<Uint8List> pending;
     try {
-      final ChatImageBytesLoader loader =
-          widget.loadBytes ?? ref.read(chatImageLoaderProvider);
+      final ChatImageBytesLoader loader = widget.loadBytes ?? _resolveLoader();
       pending = loader(cleaned, sessionId: sessionId, workspaceId: workspaceId);
     } catch (error) {
       _loading = false;
@@ -460,6 +478,14 @@ class _ChatMarkdownImageState extends ConsumerState<ChatMarkdownImage> {
         });
       },
     );
+  }
+
+  ChatImageBytesLoader _resolveLoader() {
+    final hostId = widget.hostId?.trim() ?? '';
+    if (hostId.isNotEmpty) {
+      return ref.read(chatImageLoaderForHostProvider(hostId));
+    }
+    return ref.read(chatImageLoaderProvider);
   }
 
   String? _trimOrNull(String? value) {
@@ -506,7 +532,12 @@ class _ChatMarkdownImageState extends ConsumerState<ChatMarkdownImage> {
   @override
   Widget build(BuildContext context) {
     if (widget.loadBytes == null) {
-      ref.watch(chatImageLoaderProvider);
+      final hostId = widget.hostId?.trim() ?? '';
+      if (hostId.isNotEmpty) {
+        ref.watch(chatImageLoaderForHostProvider(hostId));
+      } else {
+        ref.watch(chatImageLoaderProvider);
+      }
     }
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);

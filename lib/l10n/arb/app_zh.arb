@@ -2899,6 +2899,7 @@
   "settingsReadingData": "正在读取数据…",
   "settingsReauthButton": "登录状态已失效 · 去重新登录",
   "settingsReconnectAttempts": "重连次数",
+  "settingsReconnectFailed": "重连失败，请稍后重试",
   "settingsReconnectNow": "立即重连",
   "settingsReconnectingNow": "重连中…",
   "settingsRefreshDone": "刷新完成",

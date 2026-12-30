@@ -65,15 +65,10 @@ class HostsNotifier extends Notifier<HostsState> {
     try {
       final hosts = await _service.listHosts();
       if (_disposed) return;
-      var active = state.activeHostId;
-      if (active == null || !hosts.any((h) => h.hostId == active)) {
-        active = hosts.isEmpty ? null : hosts.first.hostId;
-      }
       _safeSet(
         state.copyWith(
           hosts: hosts,
-          activeHostId: active,
-          clearActiveHostId: active == null,
+          clearActiveHostId: true,
           loading: false,
           clearError: true,
         ),
@@ -167,9 +162,6 @@ class HostsNotifier extends Notifier<HostsState> {
     );
     if (!_disposed) {
       await load();
-      if (!_disposed && state.activeHostId == null) {
-        _safeSet(state.copyWith(activeHostId: saved.hostId));
-      }
     }
     return saved;
   }
@@ -185,11 +177,10 @@ class HostsNotifier extends Notifier<HostsState> {
     return deleted;
   }
 
-  /// 切换当前激活主机。
+  /// 已废弃：不再有全局「当前电脑」。保留签名以兼容旧调用，调用无副作用。
+  @Deprecated('不再有全局当前电脑：请改用显式 hostId 与 host-scoped providers')
   void setActiveHost(String hostId) {
-    final exists = state.hosts.any((h) => h.hostId == hostId);
-    if (!exists) return;
-    _safeSet(state.copyWith(activeHostId: hostId));
+    // 空操作：避免任何调用方隐式改变全局激活态。
   }
 
   /// 表单「测试连接」委托给 [HostService]。

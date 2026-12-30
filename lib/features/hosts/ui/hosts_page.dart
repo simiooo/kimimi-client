@@ -120,9 +120,14 @@ class _HostsPageState extends ConsumerState<HostsPage> {
   }
 
   Future<void> _openDetail(AppHostProfile host) async {
-    final callback = widget.onOpenHostDetail;
-    if (callback != null) {
-      callback(host);
+    final detailCallback = widget.onOpenHostDetail;
+    if (detailCallback != null) {
+      detailCallback(host);
+      return;
+    }
+    final selectedCallback = widget.onHostSelected;
+    if (selectedCallback != null) {
+      selectedCallback(host);
       return;
     }
     await Navigator.of(context).push<void>(

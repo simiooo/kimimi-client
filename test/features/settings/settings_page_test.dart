@@ -1,108 +1,90 @@
-import 'package:drift/drift.dart' hide isNull, isNotNull;
-import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kimi_client/core/connection/connection_state.dart';
-import 'package:kimi_client/core/db/database.dart';
 import 'package:kimi_client/features/settings/settings_feature.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'settings_test_support.dart';
 
 void main() {
-  late AppDatabase db;
-
-  setUp(() {
-    db = AppDatabase(NativeDatabase.memory());
-  });
-
-  tearDown(() async {
-    await db.close();
-  });
-
-  Future<void> seedUserAssets() async {
-    await db
-        .into(db.composerStates)
-        .insert(
-          ComposerStatesCompanion.insert(
-            hostId: 'host-a',
-            ownerUserKey: 'alice',
-            scopeKey: 's:sess-1:a:main',
-            snapshotBlob: Uint8List.fromList(<int>[1, 2, 3]),
-            plainTextPreview: const Value('未发送草稿'),
-            createdAtMs: 1000,
-            updatedAtMs: 1000,
-          ),
-        );
-    await db
-        .into(db.localOutbox)
-        .insert(
-          LocalOutboxCompanion.insert(
-            hostId: 'host-a',
-            promptId: 'prompt-1',
-            ownerUserKey: 'alice',
-            scopeKey: 's:sess-1:a:main',
-            firstPayloadSource: 'fixed_payload',
-            frozenPayloadJson: '{"content":"hi"}',
-            deliveryState: OutboxDeliveryStates.queuedLocal,
-            createdAtMs: 1000,
-            updatedAtMs: 1000,
-          ),
-        );
-    await db
-        .into(db.cachedProjects)
-        .insert(
-          CachedProjectsCompanion.insert(
-            hostId: 'host-a',
-            workspaceId: 'ws-1',
-            payloadJson: '{}',
-            updatedAtMs: 1000,
-          ),
-        );
-  }
-
-  testWidgets('renders profile, theme switching, entries and logout gating', (
+  testWidgets('renders global settings and ignores per-computer legacy props', (
     tester,
   ) async {
     setTestSurface(tester, const Size(390, 844));
-    await seedUserAssets();
 
     final themeChanges = <ThemeMode>[];
+    final localeChanges = <String>[];
     var openAdminCalls = 0;
     var openCacheCalls = 0;
     var openArchivedCalls = 0;
+    var manageCalls = 0;
+    var permissionCalls = 0;
 
     await tester.pumpWidget(
       buildTestApp(
         SettingsPage(
+          // 旧参数：设置页不再展示任何单台电脑的用户、状态、维护或账号操作。
           userName: 'alice',
           systemRole: 'admin',
           hostName: 'Mac mini',
           gatewayUrl: 'http://192.168.31.47:18800',
           gatewayVersion: '1.4.0',
+          hostStatusLabel: '已连接 · 已认证',
           isAdmin: true,
+          showAdminEntry: true,
+          appVersion: '1.0.0',
           connectionSnapshot: const ConnectionSnapshot(
             phase: ConnectionPhase.online,
             rttMs: 42,
           ),
           onThemeModeChanged: themeChanges.add,
+          onLocaleModeChanged: localeChanges.add,
           onOpenArchived: () => openArchivedCalls++,
           onOpenGatewayAdmin: () => openAdminCalls++,
           onOpenCacheStorage: () => openCacheCalls++,
+          onManageHost: () => manageCalls++,
+          onOpenPermissionRules: () => permissionCalls++,
         ),
       ),
     );
     await pumpFrames(tester);
 
-    expect(find.text('alice'), findsOneWidget);
-    expect(find.text('管理员'), findsOneWidget);
-    expect(find.text('Mac mini'), findsOneWidget);
-    expect(find.text('版本 1.4.0'), findsOneWidget);
+    // 实例元素一律不再出现
+    expect(find.text('alice'), findsNothing);
+    expect(find.text('管理员'), findsNothing);
+    expect(find.text('Mac mini'), findsNothing);
+    expect(find.text('版本 1.4.0'), findsNothing);
+    expect(find.text('已连接 · 已认证'), findsNothing);
+    expect(find.byKey(const ValueKey('settings-profile-card')), findsNothing);
     expect(
-      tester
-          .widget<Text>(find.byKey(const ValueKey('settings-connection-phase')))
-          .data,
-      '已连接',
+      find.byKey(const ValueKey('connection-diagnostics-tile')),
+      findsNothing,
     );
+    expect(
+      find.byKey(const ValueKey('settings-permission-rules-tile')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('admin-entry-tile')), findsNothing);
+    expect(find.byKey(const ValueKey('logout-tile')), findsNothing);
+    expect(find.byKey(const ValueKey('change-password-tile')), findsNothing);
+    expect(find.byKey(const ValueKey('account-management-tile')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('profile-connection-action')),
+      findsNothing,
+    );
+
+    // 全局项正常渲染
+    expect(find.byKey(const ValueKey('theme-settings-tile')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('language-settings-tile')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('archived-projects-tile')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('cache-storage-tile')), findsOneWidget);
+    expect(find.text('版本 1.0.0'), findsOneWidget);
 
     Future<void> pickTheme(String optionKey) async {
       await scrollToAndTap(
@@ -128,6 +110,15 @@ void main() {
 
     await scrollToAndTap(
       tester,
+      find.byKey(const ValueKey('language-settings-tile')),
+    );
+    await pumpFrames(tester, frames: 25);
+    await tester.tap(find.byKey(const ValueKey('language-option-en')));
+    await pumpFrames(tester, frames: 25);
+    expect(localeChanges, <String>['en']);
+
+    await scrollToAndTap(
+      tester,
       find.byKey(const ValueKey('archived-projects-tile')),
     );
     expect(openArchivedCalls, 1);
@@ -138,134 +129,64 @@ void main() {
     );
     expect(openCacheCalls, 1);
 
-    await scrollToAndTap(
-      tester,
-      find.byKey(const ValueKey('admin-entry-tile')),
-    );
-    expect(openAdminCalls, 1);
-
-    expect(find.byKey(const ValueKey('logout-tile')), findsNothing);
-    expect(find.byKey(const ValueKey('change-password-tile')), findsNothing);
-    expect(find.byKey(const ValueKey('account-management-tile')), findsNothing);
-    expect(
-      find.byKey(const ValueKey('settings-permission-rules-tile')),
-      findsNothing,
-    );
-
-    expect(await db.select(db.composerStates).get(), hasLength(1));
-    expect(await db.select(db.localOutbox).get(), hasLength(1));
-    expect(await db.select(db.cachedProjects).get(), hasLength(1));
+    // 旧实例回调绝不会从设置页触发
+    expect(openAdminCalls, 0);
+    expect(manageCalls, 0);
+    expect(permissionCalls, 0);
 
     await disposeTree(tester);
   });
 
   testWidgets(
-    'non-admin hides admin entry and can open connection diagnostics',
+    'cache entry falls back to /settings/cache route when no callback',
     (tester) async {
       setTestSurface(tester, const Size(390, 844));
-      await seedUserAssets();
-
-      await tester.pumpWidget(
-        buildTestApp(
-          SettingsPage(
-            userName: 'bob',
-            systemRole: 'member',
-            connectionSnapshot: const ConnectionSnapshot(
-              phase: ConnectionPhase.online,
-            ),
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: <RouteBase>[
+          GoRoute(
+            path: '/',
+            builder: (context, state) =>
+                const SettingsPage(appVersion: '2.0.0'),
           ),
-        ),
+          GoRoute(
+            path: '/settings/cache',
+            builder: (context, state) =>
+                const Scaffold(body: Text('cache-storage-route-page')),
+          ),
+        ],
       );
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await pumpFrames(tester);
-
-      expect(find.text('bob'), findsOneWidget);
-      expect(find.text('成员'), findsOneWidget);
-      expect(find.byKey(const ValueKey('admin-entry-tile')), findsNothing);
-      expect(
-        find.byKey(const ValueKey('connection-diagnostics-tile')),
-        findsOneWidget,
-      );
-
-      await scrollToAndTap(
-        tester,
-        find.byKey(const ValueKey('connection-diagnostics-tile')),
-      );
+      final cacheTile = find.byKey(const ValueKey('cache-storage-tile'));
+      await tester.ensureVisible(cacheTile);
+      await tester.pump();
+      await tester.tap(cacheTile);
       await pumpFrames(tester, frames: 25);
-      expect(
-        find.byKey(const ValueKey('connection-status-card')),
-        findsOneWidget,
-      );
-      expect(
-        tester
-            .widget<Text>(find.byKey(const ValueKey('connection-phase-label')))
-            .data,
-        '已连接',
-      );
+      expect(find.text('cache-storage-route-page'), findsOneWidget);
       await disposeTree(tester);
     },
   );
 
-  testWidgets('showAdminEntry reveals admin tile for non-admin', (
+  testWidgets('cacheStorageBuilder still opens custom cache page', (
     tester,
   ) async {
     setTestSurface(tester, const Size(390, 844));
-    var openAdminCalls = 0;
     await tester.pumpWidget(
       buildTestApp(
         SettingsPage(
-          userName: 'carol',
-          systemRole: 'member',
-          showAdminEntry: true,
-          onOpenGatewayAdmin: () => openAdminCalls++,
+          cacheStorageBuilder: (_) =>
+              const Scaffold(body: Text('custom-cache-page')),
         ),
       ),
     );
     await pumpFrames(tester);
-    expect(find.byKey(const ValueKey('admin-entry-tile')), findsOneWidget);
     await scrollToAndTap(
       tester,
-      find.byKey(const ValueKey('admin-entry-tile')),
+      find.byKey(const ValueKey('cache-storage-tile')),
     );
-    expect(openAdminCalls, 1);
+    await pumpFrames(tester, frames: 25);
+    expect(find.text('custom-cache-page'), findsOneWidget);
     await disposeTree(tester);
   });
-
-  testWidgets(
-    'per-host account controls live on computer detail, not global settings',
-    (tester) async {
-      setTestSurface(tester, const Size(390, 844));
-      var permCalls = 0;
-      var manageCalls = 0;
-      await tester.pumpWidget(
-        buildTestApp(
-          SettingsPage(
-            hostName: '办公电脑',
-            hostStatusLabel: '已连接 · 未认证',
-            onManageHost: () => manageCalls++,
-            onOpenPermissionRules: () => permCalls++,
-          ),
-        ),
-      );
-      await pumpFrames(tester);
-
-      expect(find.text('办公电脑'), findsOneWidget);
-      expect(find.text('已连接 · 未认证'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('account-management-tile')),
-        findsNothing,
-      );
-      expect(find.byKey(const ValueKey('change-password-tile')), findsNothing);
-      expect(find.byKey(const ValueKey('logout-tile')), findsNothing);
-
-      await tester.tap(find.byKey(const ValueKey('profile-connection-action')));
-      expect(manageCalls, 1);
-
-      await scrollToAndTap(
-        tester,
-        find.byKey(const ValueKey('settings-permission-rules-tile')),
-      );
-      expect(permCalls, 1);
-      await disposeTree(tester);
-    },
-  );
 }

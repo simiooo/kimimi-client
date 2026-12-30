@@ -124,8 +124,18 @@ void main() {
       expect(find.text('本机网络'), findsOneWidget);
       expect(find.byKey(const ValueKey('edit-host-h1')), findsOneWidget);
       expect(find.byKey(const ValueKey('delete-host-h1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('set-active-host-h1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('set-active-host-h1')), findsNothing);
+      expect(find.text('设为当前电脑'), findsNothing);
+      expect(find.text('当前'), findsNothing);
       expect(find.byKey(const ValueKey('refresh-host-h1')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('host-detail-diagnostics')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('host-detail-maintenance')),
+        findsOneWidget,
+      );
       expect(find.text('已连接 · 已认证'), findsOneWidget);
       expect(find.text('账号与认证'), findsOneWidget);
       expect(find.text('仅作用于「家里电脑」'), findsOneWidget);

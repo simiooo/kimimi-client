@@ -36,7 +36,7 @@ void main() {
     await db.close();
   });
 
-  test('load populates hosts and picks first host as active', () async {
+  test('load populates hosts without any global active host', () async {
     await repo.upsertHost(
       hostId: 'h1',
       name: '家里电脑',
@@ -55,7 +55,7 @@ void main() {
     await notifier.load();
     final state = container.read(hostsNotifierProvider);
     expect(state.hosts.map((h) => h.hostId).toList(), ['h1', 'h2']);
-    expect(state.activeHostId, 'h1');
+    expect(state.activeHostId, isNull);
     expect(state.loading, isFalse);
     expect(state.errorMessage, isNull);
   });
@@ -136,10 +136,10 @@ void main() {
     );
     final state = container.read(hostsNotifierProvider);
     expect(state.hosts.single.hostId, saved.hostId);
-    expect(state.activeHostId, saved.hostId);
+    expect(state.activeHostId, isNull);
   });
 
-  test('deleteHost removes host and updates active host', () async {
+  test('deleteHost removes host and keeps activeHostId null', () async {
     await repo.upsertHost(
       hostId: 'h1',
       name: '家里电脑',
@@ -156,15 +156,15 @@ void main() {
     );
     final notifier = container.read(hostsNotifierProvider.notifier);
     await notifier.load();
-    expect(container.read(hostsNotifierProvider).activeHostId, 'h1');
+    expect(container.read(hostsNotifierProvider).activeHostId, isNull);
     await notifier.deleteHost('h1');
     final state = container.read(hostsNotifierProvider);
     expect(state.hosts.map((h) => h.hostId).toList(), ['h2']);
-    expect(state.activeHostId, 'h2');
+    expect(state.activeHostId, isNull);
     expect(repo.deleteCalls.single.purgeDrafts, isFalse);
   });
 
-  test('setActiveHost switches active host only when it exists', () async {
+  test('setActiveHost is a deprecated no-op and never changes state', () async {
     await repo.upsertHost(
       hostId: 'h1',
       name: 'A',
@@ -181,10 +181,12 @@ void main() {
     );
     final notifier = container.read(hostsNotifierProvider.notifier);
     await notifier.load();
+    // ignore: deprecated_member_use_from_same_package
     notifier.setActiveHost('h2');
-    expect(container.read(hostsNotifierProvider).activeHostId, 'h2');
+    expect(container.read(hostsNotifierProvider).activeHostId, isNull);
+    // ignore: deprecated_member_use_from_same_package
     notifier.setActiveHost('missing');
-    expect(container.read(hostsNotifierProvider).activeHostId, 'h2');
+    expect(container.read(hostsNotifierProvider).activeHostId, isNull);
   });
 
   test('probe completing after container dispose does not throw', () async {

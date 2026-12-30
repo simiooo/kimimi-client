@@ -2899,6 +2899,7 @@
   "settingsReadingData": "Reading data…",
   "settingsReauthButton": "Session expired · Sign in again",
   "settingsReconnectAttempts": "Reconnect attempts",
+  "settingsReconnectFailed": "Reconnect failed. Please try again later.",
   "settingsReconnectNow": "Reconnect now",
   "settingsReconnectingNow": "Reconnecting…",
   "settingsRefreshDone": "Refresh complete",

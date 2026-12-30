@@ -33,6 +33,7 @@ typedef ChatStopCallback = Future<StopResult?> Function(
 class ChatDetailPage extends StatefulWidget {
   const ChatDetailPage({
     super.key,
+    this.hostId,
     required this.sessionId,
     this.title = '',
     this.projectName,
@@ -91,6 +92,9 @@ class ChatDetailPage extends StatefulWidget {
     this.scrollPositionStore,
     this.scrollPositionScopeKey,
   });
+
+  /// 显式绑定的电脑实例 ID（图片等按该实例鉴权加载）。
+  final String? hostId;
 
   final String sessionId;
 
@@ -940,6 +944,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                 onOpenQueue: widget.onOpenQueue,
                 onRetryNotice: widget.onRetryNotice,
                 onRefreshHistory: widget.onRefreshHistory,
+                hostId: widget.hostId,
                 sessionId: widget.sessionId,
                 workspaceId: widget.workspaceId,
               ),
