@@ -8,6 +8,7 @@ import 'package:kimi_client/app/services/session_workspace_service.dart';
 import 'package:kimi_client/app/theme/kimi_theme.dart';
 import 'package:kimi_client/core/connection/connection_state.dart';
 import 'package:kimi_client/app/ui/kimimi_ui_kit.dart';
+import 'package:kimi_client/features/chat/data/chat_scroll_position_store.dart';
 import 'package:kimi_client/features/chat/domain/conversation_domain.dart';
 import 'package:kimi_client/features/chat/ui/chat_ui.dart';
 import 'package:kimi_client/features/composer/composer_feature.dart';
@@ -85,6 +86,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       GlobalKey<ComposerBarState>();
   List<ComposerModelOption> _catalogModels = const <ComposerModelOption>[];
   bool _catalogRequested = false;
+  String? _draftScrollScopeKey;
 
   Future<void> _loadModelCatalog(SessionWorkspaceController controller) async {
     try {
@@ -455,6 +457,33 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
           cursorLabel: editor.isTyping ? L10n.of(context).compTyping : null,
         ),
     ];
+    ChatScrollPositionStore? scrollStore;
+    String? scrollScope;
+    try {
+      scrollStore = ref.watch(chatScrollPositionStoreProvider);
+      final host = ref.watch(activeHostProvider);
+      final sessionKey =
+          sid ??
+          widget.sessionId ??
+          controller.draftUlid ??
+          widget.draftUlid ??
+          'new';
+      scrollScope =
+          '${host?.hostId ?? ''}|$sessionKey|${controller.activeAgentId}';
+      if (sid == null) {
+        _draftScrollScopeKey = scrollScope;
+      } else if (_draftScrollScopeKey != null &&
+          _draftScrollScopeKey != scrollScope) {
+        final draftScope = _draftScrollScopeKey!;
+        _draftScrollScopeKey = null;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          unawaited(scrollStore!.migrate(draftScope, scrollScope!));
+        });
+      }
+    } catch (_) {
+      scrollStore = null;
+      scrollScope = null;
+    }
     return ChatDetailPage(
       sessionId: sid ?? 'new',
       title: controller.title,
@@ -539,6 +568,8 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       composer: draft == null
           ? null
           : _buildComposer(context, controller, draft, state),
+      scrollPositionStore: scrollStore,
+      scrollPositionScopeKey: scrollScope,
     );
   }
 
