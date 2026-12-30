@@ -20,7 +20,7 @@ permissions:
 
 env:
   PUB_CACHE: /home/runner/.pub-cache
-  ANDROID_HOME: ${{ runner.env.ANDROID_HOME }}
+  ANDROID_HOME: /usr/local/lib/android/sdk
 
 jobs:
   static-checks:
