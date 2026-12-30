@@ -304,10 +304,10 @@ mixin _SessionListControllerMixin on Notifier<SessionListState>
       }
       if (!_isMounted || seq != _loadSeq) return;
 
-      final merged = <SessionListItem>[
+      final merged = sortSessionsByActivity(<SessionListItem>[
         for (final session in result.items)
           _mergeDraft(session, drafts[session.id]),
-      ];
+      ]);
 
       state = state.copyWith(
         items: merged,
@@ -353,11 +353,11 @@ mixin _SessionListControllerMixin on Notifier<SessionListState>
       );
       if (!_isMounted || seq != _loadSeq) return;
       final existingIds = {for (final item in state.items) item.id};
-      final appended = <SessionListItem>[
+      final appended = sortSessionsByActivity(<SessionListItem>[
         ...state.items,
         for (final session in result.items)
           if (!existingIds.contains(session.id)) session,
-      ];
+      ]);
       state = state.copyWith(
         items: appended,
         isLoadingMore: false,

@@ -518,7 +518,7 @@ void main() {
       );
     });
 
-    testWidgets('展开面板底部「新建会话」与「查看全部会话」回调正确', (tester) async {
+    testWidgets('项目头新建会话按钮与菜单「查看全部会话」回调正确', (tester) async {
       final dataSource = FakeProjectsDataSource()
         ..projects = [_project('ws1', name: 'Alpha')];
       final sessions = FakeInlineSessionsDataSource();
@@ -546,10 +546,12 @@ void main() {
       expect(draftUlid, isNotNull);
       expect(draftUlid!.length, 26);
 
+      await tester.tap(find.byKey(const ValueKey('project-menu-ws1')));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const ValueKey('project-view-all-sessions-ws1')),
       );
-      await _pumpFrames(tester, frames: 4);
+      await tester.pumpAndSettle();
       expect(opened?.workspaceId, 'ws1');
     });
 
