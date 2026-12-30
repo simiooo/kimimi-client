@@ -1838,6 +1838,113 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compUploadFailed => '上传失败';
 
   @override
+  String get draftCloudUnavailable => '云端草稿摘要暂不可用，显示本机草稿';
+
+  @override
+  String get draftDeleteBody => '删除后无法恢复，确定删除这条草稿吗？';
+
+  @override
+  String get draftDeleteCloudOnlyBody => '该草稿仅在云端摘要中存在，本地删除不影响其他设备已同步内容。';
+
+  @override
+  String get draftDeleteFailed => '删除草稿失败';
+
+  @override
+  String draftDeleteFailedWith(String error) {
+    return '删除草稿失败：$error';
+  }
+
+  @override
+  String get draftDeleteSharedBody => '仅从本机移除草稿记录，不影响共享协作者。删除后无法恢复。';
+
+  @override
+  String get draftDeleteTitle => '删除草稿？';
+
+  @override
+  String get draftDeleteTooltip => '删除草稿';
+
+  @override
+  String get draftEmptySubtitle => '未发送的文字、图片与命令会自动保存在这里';
+
+  @override
+  String get draftEmptyTitle => '草稿箱空空如也';
+
+  @override
+  String get draftEmptyWithAttachments => '（空草稿 · 含附件或命令）';
+
+  @override
+  String get draftLoadError => '读取草稿失败';
+
+  @override
+  String get draftLoadFailed => '读取本机草稿失败';
+
+  @override
+  String draftLoadFailedWith(String error) {
+    return '读取本机草稿失败：$error';
+  }
+
+  @override
+  String get draftNewDraft => '返回会话新建草稿';
+
+  @override
+  String get draftRefresh => '刷新';
+
+  @override
+  String get draftRemoveLocalOnly => '仅移除本机记录';
+
+  @override
+  String get draftRemoveSharedTitle => '移除共享草稿？';
+
+  @override
+  String get draftRemoveSharedTooltip => '仅从本机移除草稿记录，不影响共享协作者';
+
+  @override
+  String get draftShowBoundRecords => '显示已绑定记录';
+
+  @override
+  String get draftTagBound => '已绑定';
+
+  @override
+  String get draftTagCloud => '云端草稿';
+
+  @override
+  String get draftTagShared => '共享草稿';
+
+  @override
+  String get draftTagSideChat => '侧聊';
+
+  @override
+  String get draftTagUnsent => '未发送';
+
+  @override
+  String draftTimeToday(String time) {
+    return '今天 $time';
+  }
+
+  @override
+  String draftTimeYesterday(String time) {
+    return '昨天 $time';
+  }
+
+  @override
+  String draftTitleFallback(String id) {
+    return '草稿 · $id';
+  }
+
+  @override
+  String draftTitleNewSession(String id) {
+    return '新建会话草稿 · $id';
+  }
+
+  @override
+  String get draftTitleNewSessionPlain => '新建会话草稿';
+
+  @override
+  String draftTitleSession(String id) {
+    return '会话草稿 · $id';
+  }
+
+  @override
   String get hostAddComputer => '添加电脑';
 
   @override
@@ -2302,6 +2409,340 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onbUnrecognizedInput => '没认出这段内容';
 
   @override
+  String get projAdd => '添加';
+
+  @override
+  String get projAddFolder => '添加文件夹';
+
+  @override
+  String get projAddMember => '添加成员';
+
+  @override
+  String get projAddMemberUserIdRequired => '请输入用户 ID 或用户名';
+
+  @override
+  String projAdditionalFolders(int count) {
+    return '+$count 个文件夹';
+  }
+
+  @override
+  String get projApprove => '同意';
+
+  @override
+  String get projArchived => '已归档';
+
+  @override
+  String get projBackToStart => '回到起始位置';
+
+  @override
+  String get projChooseDefaultDir => '请选择默认文件夹';
+
+  @override
+  String get projChooseFolder => '选择文件夹';
+
+  @override
+  String projCreateFolderFailed(String error) {
+    return '新建文件夹失败：$error';
+  }
+
+  @override
+  String get projDefaultDirNotice => '修改默认文件夹只影响新会话，已有会话的工作目录保持不变';
+
+  @override
+  String get projDefaultDirectory => '默认目录';
+
+  @override
+  String get projDefaultFolder => '默认文件夹';
+
+  @override
+  String get projDirAlreadyAdded => '该目录已在列表中';
+
+  @override
+  String get projDiscardChanges => '放弃更改';
+
+  @override
+  String get projEditProject => '编辑项目';
+
+  @override
+  String get projEmpty => '还没有项目';
+
+  @override
+  String get projErrorDuplicateDir => '存在重复目录';
+
+  @override
+  String get projErrorLastOwner => '至少需要保留一位项目所有者';
+
+  @override
+  String get projErrorPathForbidden => '目录不在允许范围内';
+
+  @override
+  String projErrorRequestFailed(int code) {
+    return '请求失败（$code）';
+  }
+
+  @override
+  String get projFolderEmpty => '此文件夹为空';
+
+  @override
+  String get projFolderForbidden => '该文件夹不在可访问范围内';
+
+  @override
+  String get projFolderNameDots => '文件夹名称不能包含 ..';
+
+  @override
+  String get projFolderNameEmpty => '文件夹名称不能为空';
+
+  @override
+  String get projFolderNameHint => '文件夹名称';
+
+  @override
+  String get projFolderNameInvalid => '文件夹名称不合法';
+
+  @override
+  String get projFolderNameSlash => '文件夹名称不能包含 / 或 \\';
+
+  @override
+  String get projFolderNotFound => '文件夹不存在';
+
+  @override
+  String get projGo => '前往';
+
+  @override
+  String get projHasDraft => '项目有草稿';
+
+  @override
+  String get projHideArchived => '隐藏已归档';
+
+  @override
+  String get projInvalidBrowseResponse => '目录浏览响应格式错误';
+
+  @override
+  String get projInvalidCreateResponse => '创建项目响应格式错误';
+
+  @override
+  String get projInvalidHomeResponse => '宿主目录响应格式错误';
+
+  @override
+  String get projInvalidJoinRequestResponse => '加入申请响应格式错误';
+
+  @override
+  String get projInvalidPrimaryDirResponse => '更新主目录响应格式错误';
+
+  @override
+  String get projInvalidUpdateResponse => '更新项目响应格式错误';
+
+  @override
+  String get projJoinRequestsNoPermission => '仅项目所有者可查看加入申请';
+
+  @override
+  String get projKeepEditing => '继续编辑';
+
+  @override
+  String get projLoadFailedRetry => '加载失败 · 点击重试';
+
+  @override
+  String projLoadFailedRetryDetail(String error) {
+    return '加载失败 · 点击重试（$error）';
+  }
+
+  @override
+  String get projLoadFolderFailed => '加载文件夹失败';
+
+  @override
+  String get projManualPath => '手动输入路径';
+
+  @override
+  String get projManualPathHint => '输入完整路径';
+
+  @override
+  String get projMemberAdded => '已添加成员';
+
+  @override
+  String get projMembersSaved => '已保存更改';
+
+  @override
+  String get projMembersTitle => '成员';
+
+  @override
+  String get projMenuClaim => '认领项目';
+
+  @override
+  String get projMenuEdit => '编辑';
+
+  @override
+  String get projMenuJoinRequests => '加入申请';
+
+  @override
+  String get projMenuMembers => '成员';
+
+  @override
+  String get projMenuRequestJoin => '申请加入';
+
+  @override
+  String get projMenuRestore => '恢复';
+
+  @override
+  String get projMenuTooltip => '项目菜单';
+
+  @override
+  String get projMenuViewMembers => '查看成员';
+
+  @override
+  String get projNameHint => '留空则使用文件夹名称';
+
+  @override
+  String get projNameLabel => '项目名称（可选）';
+
+  @override
+  String get projNewFolder => '新建文件夹';
+
+  @override
+  String get projNewProject => '新建项目';
+
+  @override
+  String get projNoFolderSelected => '未选择文件夹';
+
+  @override
+  String get projNoFolders => '暂无文件夹';
+
+  @override
+  String get projNoJoinRequests => '暂无待处理的加入申请';
+
+  @override
+  String get projNoMatch => '没有匹配的项目';
+
+  @override
+  String get projNoMembers => '暂无项目成员';
+
+  @override
+  String get projNoOtherFolders => '暂无其他文件夹';
+
+  @override
+  String projOtherFolders(int count) {
+    return '其他文件夹（$count）';
+  }
+
+  @override
+  String projPendingRemove(String name) {
+    return '待移除：$name';
+  }
+
+  @override
+  String get projProcessing => '处理中…';
+
+  @override
+  String projProjectMembersTitle(String name) {
+    return '$name · 成员';
+  }
+
+  @override
+  String projRefreshFailed(String error) {
+    return '刷新失败：$error';
+  }
+
+  @override
+  String get projReject => '拒绝';
+
+  @override
+  String get projRemoveFolder => '移除文件夹';
+
+  @override
+  String get projRemoveMember => '移除成员';
+
+  @override
+  String get projRequestApproved => '已同意加入申请';
+
+  @override
+  String get projRequestRejected => '已拒绝加入申请';
+
+  @override
+  String get projRoleAdmin => '管理员';
+
+  @override
+  String get projRoleEditor => '可编辑';
+
+  @override
+  String get projRoleLabel => '角色';
+
+  @override
+  String get projRoleMember => '成员';
+
+  @override
+  String get projRoleNone => '未加入';
+
+  @override
+  String get projRoleOwner => '所有者';
+
+  @override
+  String get projRoleViewer => '只读';
+
+  @override
+  String projSaveChanges(int count) {
+    return '保存 $count 项更改';
+  }
+
+  @override
+  String get projSearchHint => '搜索项目名称或文件夹';
+
+  @override
+  String get projSelectCurrentFolder => '选择当前文件夹';
+
+  @override
+  String projSessionCount(int count) {
+    return '$count 个会话';
+  }
+
+  @override
+  String get projSetDefault => '设默认';
+
+  @override
+  String projSnackArchiveFailed(String error) {
+    return '归档失败：$error';
+  }
+
+  @override
+  String get projSnackArchived => '已归档项目';
+
+  @override
+  String projSnackClaimFailed(String error) {
+    return '认领失败：$error';
+  }
+
+  @override
+  String get projSnackClaimed => '已认领项目';
+
+  @override
+  String projSnackJoinFailed(String error) {
+    return '申请失败：$error';
+  }
+
+  @override
+  String get projSnackJoinRequested => '已提交加入申请';
+
+  @override
+  String projSnackRestoreFailed(String error) {
+    return '恢复失败：$error';
+  }
+
+  @override
+  String get projSnackRestored => '已恢复项目';
+
+  @override
+  String get projUndo => '撤销';
+
+  @override
+  String get projUnsavedBody => '离开后，这些成员更改将不会保留。';
+
+  @override
+  String get projUnsavedTitle => '还有未保存的更改';
+
+  @override
+  String get projUntitled => '未命名项目';
+
+  @override
+  String get projUserIdLabel => '用户 ID / 用户名';
+
+  @override
   String routeActionFailed(String error) {
     return '操作失败：$error';
   }
@@ -2478,6 +2919,276 @@ class AppLocalizationsZh extends AppLocalizations {
   String routeUpdateModelFailed(String error) {
     return '更新模型失败：$error';
   }
+
+  @override
+  String get sessAclAdd => '添加';
+
+  @override
+  String get sessAclAddMember => '添加成员';
+
+  @override
+  String get sessAclCannotAddMember => '无法添加该成员';
+
+  @override
+  String get sessAclDirty => '有未保存更改';
+
+  @override
+  String get sessAclDiscard => '放弃更改';
+
+  @override
+  String get sessAclInheritedHint => '当前继承项目权限，成员由所属项目决定';
+
+  @override
+  String get sessAclInheritedSubtitle => '继承所属项目成员与角色';
+
+  @override
+  String get sessAclInheritedTitle => '跟随项目权限';
+
+  @override
+  String get sessAclInvalidResponse => '会话权限响应格式异常';
+
+  @override
+  String get sessAclLoadForbidden => '没有权限查看会话权限（需要会话所有者或项目所有者权限）';
+
+  @override
+  String get sessAclLocked => '会话权限当前被其他操作占用，请稍后重试';
+
+  @override
+  String sessAclLockedBy(String holder) {
+    return '会话权限当前被 $holder 占用，请稍后重试';
+  }
+
+  @override
+  String get sessAclMemberExists => '该成员已在列表中';
+
+  @override
+  String get sessAclMembersEmpty => '还没有指定成员，仅添加的成员与管理员可访问此会话';
+
+  @override
+  String get sessAclMembersHeading => '会话成员';
+
+  @override
+  String get sessAclMembersSubtitle => '仅添加的成员与管理员可访问此会话';
+
+  @override
+  String get sessAclMembersTitle => '指定成员可见';
+
+  @override
+  String get sessAclOwner => '会话所有者';
+
+  @override
+  String get sessAclReadOnlyHint => '仅会话所有者或项目管理员可修改会话权限';
+
+  @override
+  String get sessAclRemoveMember => '移除成员';
+
+  @override
+  String sessAclRequestFailed(int code) {
+    return '请求失败（$code）';
+  }
+
+  @override
+  String get sessAclRequestFailedPlain => '请求失败';
+
+  @override
+  String get sessAclRoleEditor => '编辑者（可发消息）';
+
+  @override
+  String get sessAclRoleEditorShort => '编辑者';
+
+  @override
+  String get sessAclRoleViewer => '查看者（只读）';
+
+  @override
+  String get sessAclRoleViewerShort => '查看者';
+
+  @override
+  String get sessAclSave => '保存权限';
+
+  @override
+  String get sessAclSaveForbidden => '没有权限修改会话权限（需要会话所有者或项目所有者权限）';
+
+  @override
+  String get sessAclSaved => '权限已保存';
+
+  @override
+  String get sessAclSaving => '保存中...';
+
+  @override
+  String get sessAclSearchHint => '搜索用户名或输入用户 ID';
+
+  @override
+  String get sessAclSearching => '搜索中…';
+
+  @override
+  String get sessAclStalePayload => '请求内容已变化，请重新保存';
+
+  @override
+  String get sessAclTitle => '会话权限';
+
+  @override
+  String get sessAclUserIdHint => '输入用户 ID';
+
+  @override
+  String get sessAclUserIdRequired => '请输入用户 ID';
+
+  @override
+  String get sessAclVisibilityTitle => '访问方式';
+
+  @override
+  String sessArchiveFailed(String error) {
+    return '归档失败：$error';
+  }
+
+  @override
+  String get sessArchived => '已归档';
+
+  @override
+  String get sessCloseSearch => '关闭搜索';
+
+  @override
+  String sessDeleteFailed(String error) {
+    return '删除失败：$error';
+  }
+
+  @override
+  String sessDeleteMessage(String title) {
+    return '删除后将移除会话记录（磁盘文件不会被自动删除），确认删除会话 $title？';
+  }
+
+  @override
+  String get sessDeleteTitle => '删除会话？';
+
+  @override
+  String get sessDeleted => '已删除会话';
+
+  @override
+  String get sessEmpty => '还没有会话，点击右下角开始新对话';
+
+  @override
+  String sessErrorRequestFailed(int code) {
+    return '请求失败（$code）';
+  }
+
+  @override
+  String get sessFilterAll => '全部';
+
+  @override
+  String get sessFilterDraft => '草稿';
+
+  @override
+  String get sessFilterRunning => '运行中';
+
+  @override
+  String get sessForkAfterSubtitle => '保留到所选轮结束为止的完整历史（含该轮回复），输入框为空。';
+
+  @override
+  String get sessForkAfterTitle => '保留到此轮结束（继续干别的）';
+
+  @override
+  String get sessForkCloneOnlyHint => '当前入口仅支持克隆会话；如需按轮次分叉，请在会话内选择具体轮次分叉。';
+
+  @override
+  String get sessForkCloneSubtitle => '完整复制当前进度；进行中的步骤标记为已停止，不会重跑。';
+
+  @override
+  String get sessForkCloneTitle => '克隆当前进度为新会话';
+
+  @override
+  String get sessForkConfirm => '确认分叉';
+
+  @override
+  String get sessForkEditSubtitle => '移除该轮旧问答，并把原问题填回新会话输入框供修改。';
+
+  @override
+  String get sessForkEditTitle => '修改这条问题重新问（推荐）';
+
+  @override
+  String sessForkFailed(String error) {
+    return '分叉失败：$error';
+  }
+
+  @override
+  String get sessForkNeedTurn => '请在会话内选择具体轮次分叉';
+
+  @override
+  String get sessForkTitleField => '新会话标题（可选）';
+
+  @override
+  String get sessLoadFailedRetry => '加载失败 · 点击重试';
+
+  @override
+  String get sessLoadMore => '加载更多';
+
+  @override
+  String get sessNewSession => '新建会话';
+
+  @override
+  String get sessNoMatch => '没有匹配的会话';
+
+  @override
+  String get sessOptionsUnpin => '取消置顶';
+
+  @override
+  String get sessPageTitle => '会话';
+
+  @override
+  String sessPinFailed(String error) {
+    return '置顶失败：$error';
+  }
+
+  @override
+  String sessRefreshFailed(String error) {
+    return '刷新失败：$error';
+  }
+
+  @override
+  String sessRenameFailed(String error) {
+    return '重命名失败：$error';
+  }
+
+  @override
+  String get sessRenameHint => '输入会话标题';
+
+  @override
+  String sessRestoreFailed(String error) {
+    return '恢复失败：$error';
+  }
+
+  @override
+  String get sessRestored => '已恢复';
+
+  @override
+  String get sessRowDraftPrefix => '[草稿]';
+
+  @override
+  String get sessRowOptionsTooltip => '选项';
+
+  @override
+  String get sessRowOtherMember => '其他成员';
+
+  @override
+  String get sessRowRestore => '恢复';
+
+  @override
+  String sessRowTypingDrafting(String name) {
+    return '$name 正在起草…';
+  }
+
+  @override
+  String get sessSearchHint => '搜索会话标题或草稿';
+
+  @override
+  String get sessSearchSessions => '搜索会话';
+
+  @override
+  String get sessSideChatTag => '侧聊';
+
+  @override
+  String get sessUndo => '撤销';
+
+  @override
+  String get sessUntitledSession => '未命名会话';
 
   @override
   String get sessionOptionsArchive => '归档';

@@ -3317,6 +3317,192 @@ abstract class AppLocalizations {
   /// **'Upload failed'**
   String get compUploadFailed;
 
+  /// No description provided for @draftCloudUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud draft summaries are unavailable. Showing local drafts'**
+  String get draftCloudUnavailable;
+
+  /// No description provided for @draftDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone. Delete this draft?'**
+  String get draftDeleteBody;
+
+  /// No description provided for @draftDeleteCloudOnlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This draft only exists in the cloud summary; removing it locally does not affect content synced on other devices.'**
+  String get draftDeleteCloudOnlyBody;
+
+  /// No description provided for @draftDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete draft'**
+  String get draftDeleteFailed;
+
+  /// No description provided for @draftDeleteFailedWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete draft: {error}'**
+  String draftDeleteFailedWith(String error);
+
+  /// No description provided for @draftDeleteSharedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes the draft record from this device only and does not affect collaborators. This cannot be undone.'**
+  String get draftDeleteSharedBody;
+
+  /// No description provided for @draftDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete draft?'**
+  String get draftDeleteTitle;
+
+  /// No description provided for @draftDeleteTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete draft'**
+  String get draftDeleteTooltip;
+
+  /// No description provided for @draftEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsent text, images, and commands are saved here automatically'**
+  String get draftEmptySubtitle;
+
+  /// No description provided for @draftEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No drafts yet'**
+  String get draftEmptyTitle;
+
+  /// No description provided for @draftEmptyWithAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'(Empty draft · has attachments or commands)'**
+  String get draftEmptyWithAttachments;
+
+  /// No description provided for @draftLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load drafts'**
+  String get draftLoadError;
+
+  /// No description provided for @draftLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to read local drafts'**
+  String get draftLoadFailed;
+
+  /// No description provided for @draftLoadFailedWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to read local drafts: {error}'**
+  String draftLoadFailedWith(String error);
+
+  /// No description provided for @draftNewDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new draft'**
+  String get draftNewDraft;
+
+  /// No description provided for @draftRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get draftRefresh;
+
+  /// No description provided for @draftRemoveLocalOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from this device'**
+  String get draftRemoveLocalOnly;
+
+  /// No description provided for @draftRemoveSharedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove shared draft?'**
+  String get draftRemoveSharedTitle;
+
+  /// No description provided for @draftRemoveSharedTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the draft record from this device only; collaborators are unaffected'**
+  String get draftRemoveSharedTooltip;
+
+  /// No description provided for @draftShowBoundRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Show bound records'**
+  String get draftShowBoundRecords;
+
+  /// No description provided for @draftTagBound.
+  ///
+  /// In en, this message translates to:
+  /// **'Bound'**
+  String get draftTagBound;
+
+  /// No description provided for @draftTagCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud'**
+  String get draftTagCloud;
+
+  /// No description provided for @draftTagShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared'**
+  String get draftTagShared;
+
+  /// No description provided for @draftTagSideChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Side Chat'**
+  String get draftTagSideChat;
+
+  /// No description provided for @draftTagUnsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsent'**
+  String get draftTagUnsent;
+
+  /// No description provided for @draftTimeToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today {time}'**
+  String draftTimeToday(String time);
+
+  /// No description provided for @draftTimeYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday {time}'**
+  String draftTimeYesterday(String time);
+
+  /// No description provided for @draftTitleFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft · {id}'**
+  String draftTitleFallback(String id);
+
+  /// No description provided for @draftTitleNewSession.
+  ///
+  /// In en, this message translates to:
+  /// **'New session draft · {id}'**
+  String draftTitleNewSession(String id);
+
+  /// No description provided for @draftTitleNewSessionPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'New session draft'**
+  String get draftTitleNewSessionPlain;
+
+  /// No description provided for @draftTitleSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session draft · {id}'**
+  String draftTitleSession(String id);
+
   /// No description provided for @hostAddComputer.
   ///
   /// In en, this message translates to:
@@ -4211,6 +4397,618 @@ abstract class AppLocalizations {
   /// **'Couldn\'t recognize this input'**
   String get onbUnrecognizedInput;
 
+  /// No description provided for @projAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get projAdd;
+
+  /// No description provided for @projAddFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add folder'**
+  String get projAddFolder;
+
+  /// No description provided for @projAddMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Add member'**
+  String get projAddMember;
+
+  /// No description provided for @projAddMemberUserIdRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a user ID or username'**
+  String get projAddMemberUserIdRequired;
+
+  /// No description provided for @projAdditionalFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} folders'**
+  String projAdditionalFolders(int count);
+
+  /// No description provided for @projApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get projApprove;
+
+  /// No description provided for @projArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get projArchived;
+
+  /// No description provided for @projBackToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to starting folder'**
+  String get projBackToStart;
+
+  /// No description provided for @projChooseDefaultDir.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a default folder'**
+  String get projChooseDefaultDir;
+
+  /// No description provided for @projChooseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get projChooseFolder;
+
+  /// No description provided for @projCreateFolderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to create folder: {error}'**
+  String projCreateFolderFailed(String error);
+
+  /// No description provided for @projDefaultDirNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing the default folder only affects new sessions; existing sessions keep their working directory'**
+  String get projDefaultDirNotice;
+
+  /// No description provided for @projDefaultDirectory.
+  ///
+  /// In en, this message translates to:
+  /// **'Default directory'**
+  String get projDefaultDirectory;
+
+  /// No description provided for @projDefaultFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Default folder'**
+  String get projDefaultFolder;
+
+  /// No description provided for @projDirAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is already in the list'**
+  String get projDirAlreadyAdded;
+
+  /// No description provided for @projDiscardChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes'**
+  String get projDiscardChanges;
+
+  /// No description provided for @projEditProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit project'**
+  String get projEditProject;
+
+  /// No description provided for @projEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No projects yet'**
+  String get projEmpty;
+
+  /// No description provided for @projErrorDuplicateDir.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate directory'**
+  String get projErrorDuplicateDir;
+
+  /// No description provided for @projErrorLastOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one project owner is required'**
+  String get projErrorLastOwner;
+
+  /// No description provided for @projErrorPathForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Directory is outside the allowed range'**
+  String get projErrorPathForbidden;
+
+  /// No description provided for @projErrorRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed ({code})'**
+  String projErrorRequestFailed(int code);
+
+  /// No description provided for @projFolderEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is empty'**
+  String get projFolderEmpty;
+
+  /// No description provided for @projFolderForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is outside the accessible range'**
+  String get projFolderForbidden;
+
+  /// No description provided for @projFolderNameDots.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder name cannot contain ..'**
+  String get projFolderNameDots;
+
+  /// No description provided for @projFolderNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder name cannot be empty'**
+  String get projFolderNameEmpty;
+
+  /// No description provided for @projFolderNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder name'**
+  String get projFolderNameHint;
+
+  /// No description provided for @projFolderNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid folder name'**
+  String get projFolderNameInvalid;
+
+  /// No description provided for @projFolderNameSlash.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder name cannot contain / or \\'**
+  String get projFolderNameSlash;
+
+  /// No description provided for @projFolderNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder not found'**
+  String get projFolderNotFound;
+
+  /// No description provided for @projGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get projGo;
+
+  /// No description provided for @projHasDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Project has drafts'**
+  String get projHasDraft;
+
+  /// No description provided for @projHideArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide archived'**
+  String get projHideArchived;
+
+  /// No description provided for @projInvalidBrowseResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid directory browse response'**
+  String get projInvalidBrowseResponse;
+
+  /// No description provided for @projInvalidCreateResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid create project response'**
+  String get projInvalidCreateResponse;
+
+  /// No description provided for @projInvalidHomeResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid home directory response'**
+  String get projInvalidHomeResponse;
+
+  /// No description provided for @projInvalidJoinRequestResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid join request response'**
+  String get projInvalidJoinRequestResponse;
+
+  /// No description provided for @projInvalidPrimaryDirResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid set primary directory response'**
+  String get projInvalidPrimaryDirResponse;
+
+  /// No description provided for @projInvalidUpdateResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid update project response'**
+  String get projInvalidUpdateResponse;
+
+  /// No description provided for @projJoinRequestsNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Only project owners can view join requests'**
+  String get projJoinRequestsNoPermission;
+
+  /// No description provided for @projKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get projKeepEditing;
+
+  /// No description provided for @projLoadFailedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Load failed · Tap to retry'**
+  String get projLoadFailedRetry;
+
+  /// No description provided for @projLoadFailedRetryDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Load failed · Tap to retry ({error})'**
+  String projLoadFailedRetryDetail(String error);
+
+  /// No description provided for @projLoadFolderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load folders'**
+  String get projLoadFolderFailed;
+
+  /// No description provided for @projManualPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter path manually'**
+  String get projManualPath;
+
+  /// No description provided for @projManualPathHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter full path'**
+  String get projManualPathHint;
+
+  /// No description provided for @projMemberAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Member added'**
+  String get projMemberAdded;
+
+  /// No description provided for @projMembersSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved'**
+  String get projMembersSaved;
+
+  /// No description provided for @projMembersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get projMembersTitle;
+
+  /// No description provided for @projMenuClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim project'**
+  String get projMenuClaim;
+
+  /// No description provided for @projMenuEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get projMenuEdit;
+
+  /// No description provided for @projMenuJoinRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Join requests'**
+  String get projMenuJoinRequests;
+
+  /// No description provided for @projMenuMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get projMenuMembers;
+
+  /// No description provided for @projMenuRequestJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Request to join'**
+  String get projMenuRequestJoin;
+
+  /// No description provided for @projMenuRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get projMenuRestore;
+
+  /// No description provided for @projMenuTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Project menu'**
+  String get projMenuTooltip;
+
+  /// No description provided for @projMenuViewMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'View members'**
+  String get projMenuViewMembers;
+
+  /// No description provided for @projNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank to use the folder name'**
+  String get projNameHint;
+
+  /// No description provided for @projNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Project name (optional)'**
+  String get projNameLabel;
+
+  /// No description provided for @projNewFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get projNewFolder;
+
+  /// No description provided for @projNewProject.
+  ///
+  /// In en, this message translates to:
+  /// **'New project'**
+  String get projNewProject;
+
+  /// No description provided for @projNoFolderSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'No folder selected'**
+  String get projNoFolderSelected;
+
+  /// No description provided for @projNoFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'No folders'**
+  String get projNoFolders;
+
+  /// No description provided for @projNoJoinRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending join requests'**
+  String get projNoJoinRequests;
+
+  /// No description provided for @projNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching projects'**
+  String get projNoMatch;
+
+  /// No description provided for @projNoMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'No project members yet'**
+  String get projNoMembers;
+
+  /// No description provided for @projNoOtherFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'No other folders'**
+  String get projNoOtherFolders;
+
+  /// No description provided for @projOtherFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Other folders ({count})'**
+  String projOtherFolders(int count);
+
+  /// No description provided for @projPendingRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending removal: {name}'**
+  String projPendingRemove(String name);
+
+  /// No description provided for @projProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing…'**
+  String get projProcessing;
+
+  /// No description provided for @projProjectMembersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · Members'**
+  String projProjectMembersTitle(String name);
+
+  /// No description provided for @projRefreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh failed: {error}'**
+  String projRefreshFailed(String error);
+
+  /// No description provided for @projReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get projReject;
+
+  /// No description provided for @projRemoveFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove folder'**
+  String get projRemoveFolder;
+
+  /// No description provided for @projRemoveMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove member'**
+  String get projRemoveMember;
+
+  /// No description provided for @projRequestApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Join request approved'**
+  String get projRequestApproved;
+
+  /// No description provided for @projRequestRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Join request rejected'**
+  String get projRequestRejected;
+
+  /// No description provided for @projRoleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get projRoleAdmin;
+
+  /// No description provided for @projRoleEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Editor'**
+  String get projRoleEditor;
+
+  /// No description provided for @projRoleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get projRoleLabel;
+
+  /// No description provided for @projRoleMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get projRoleMember;
+
+  /// No description provided for @projRoleNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not joined'**
+  String get projRoleNone;
+
+  /// No description provided for @projRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get projRoleOwner;
+
+  /// No description provided for @projRoleViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer'**
+  String get projRoleViewer;
+
+  /// No description provided for @projSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {count} changes'**
+  String projSaveChanges(int count);
+
+  /// No description provided for @projSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search project names or folders'**
+  String get projSearchHint;
+
+  /// No description provided for @projSelectCurrentFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Select this folder'**
+  String get projSelectCurrentFolder;
+
+  /// No description provided for @projSessionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sessions'**
+  String projSessionCount(int count);
+
+  /// No description provided for @projSetDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Make default'**
+  String get projSetDefault;
+
+  /// No description provided for @projSnackArchiveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive failed: {error}'**
+  String projSnackArchiveFailed(String error);
+
+  /// No description provided for @projSnackArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Project archived'**
+  String get projSnackArchived;
+
+  /// No description provided for @projSnackClaimFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim failed: {error}'**
+  String projSnackClaimFailed(String error);
+
+  /// No description provided for @projSnackClaimed.
+  ///
+  /// In en, this message translates to:
+  /// **'Project claimed'**
+  String get projSnackClaimed;
+
+  /// No description provided for @projSnackJoinFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed: {error}'**
+  String projSnackJoinFailed(String error);
+
+  /// No description provided for @projSnackJoinRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Join request submitted'**
+  String get projSnackJoinRequested;
+
+  /// No description provided for @projSnackRestoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore failed: {error}'**
+  String projSnackRestoreFailed(String error);
+
+  /// No description provided for @projSnackRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Project restored'**
+  String get projSnackRestored;
+
+  /// No description provided for @projUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get projUndo;
+
+  /// No description provided for @projUnsavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your member changes will be lost if you leave.'**
+  String get projUnsavedBody;
+
+  /// No description provided for @projUnsavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get projUnsavedTitle;
+
+  /// No description provided for @projUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled project'**
+  String get projUntitled;
+
+  /// No description provided for @projUserIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'User ID / Username'**
+  String get projUserIdLabel;
+
   /// No description provided for @routeActionFailed.
   ///
   /// In en, this message translates to:
@@ -4522,6 +5320,498 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to update model: {error}'**
   String routeUpdateModelFailed(String error);
+
+  /// No description provided for @sessAclAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get sessAclAdd;
+
+  /// No description provided for @sessAclAddMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Add member'**
+  String get sessAclAddMember;
+
+  /// No description provided for @sessAclCannotAddMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot add this member'**
+  String get sessAclCannotAddMember;
+
+  /// No description provided for @sessAclDirty.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get sessAclDirty;
+
+  /// No description provided for @sessAclDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes'**
+  String get sessAclDiscard;
+
+  /// No description provided for @sessAclInheritedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Currently following project permissions; members are determined by the project'**
+  String get sessAclInheritedHint;
+
+  /// No description provided for @sessAclInheritedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Inherit members and roles from the project'**
+  String get sessAclInheritedSubtitle;
+
+  /// No description provided for @sessAclInheritedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow project permissions'**
+  String get sessAclInheritedTitle;
+
+  /// No description provided for @sessAclInvalidResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid session permissions response'**
+  String get sessAclInvalidResponse;
+
+  /// No description provided for @sessAclLoadForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have permission to view session permissions (requires session owner or project owner)'**
+  String get sessAclLoadForbidden;
+
+  /// No description provided for @sessAclLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Session permissions are currently locked by another operation. Try again later'**
+  String get sessAclLocked;
+
+  /// No description provided for @sessAclLockedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Session permissions are currently locked by {holder}. Try again later'**
+  String sessAclLockedBy(String holder);
+
+  /// No description provided for @sessAclMemberExists.
+  ///
+  /// In en, this message translates to:
+  /// **'This member is already in the list'**
+  String get sessAclMemberExists;
+
+  /// No description provided for @sessAclMembersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No specific members yet. Only added members and admins can access this session'**
+  String get sessAclMembersEmpty;
+
+  /// No description provided for @sessAclMembersHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Session members'**
+  String get sessAclMembersHeading;
+
+  /// No description provided for @sessAclMembersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only added members and admins can access this session'**
+  String get sessAclMembersSubtitle;
+
+  /// No description provided for @sessAclMembersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Specific members'**
+  String get sessAclMembersTitle;
+
+  /// No description provided for @sessAclOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Session owner'**
+  String get sessAclOwner;
+
+  /// No description provided for @sessAclReadOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the session owner or project admin can change session permissions'**
+  String get sessAclReadOnlyHint;
+
+  /// No description provided for @sessAclRemoveMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove member'**
+  String get sessAclRemoveMember;
+
+  /// No description provided for @sessAclRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed ({code})'**
+  String sessAclRequestFailed(int code);
+
+  /// No description provided for @sessAclRequestFailedPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed'**
+  String get sessAclRequestFailedPlain;
+
+  /// No description provided for @sessAclRoleEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Editor (can send messages)'**
+  String get sessAclRoleEditor;
+
+  /// No description provided for @sessAclRoleEditorShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Editor'**
+  String get sessAclRoleEditorShort;
+
+  /// No description provided for @sessAclRoleViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer (read-only)'**
+  String get sessAclRoleViewer;
+
+  /// No description provided for @sessAclRoleViewerShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer'**
+  String get sessAclRoleViewerShort;
+
+  /// No description provided for @sessAclSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save permissions'**
+  String get sessAclSave;
+
+  /// No description provided for @sessAclSaveForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have permission to change session permissions (requires session owner or project owner)'**
+  String get sessAclSaveForbidden;
+
+  /// No description provided for @sessAclSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions saved'**
+  String get sessAclSaved;
+
+  /// No description provided for @sessAclSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get sessAclSaving;
+
+  /// No description provided for @sessAclSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search usernames or enter a user ID'**
+  String get sessAclSearchHint;
+
+  /// No description provided for @sessAclSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching…'**
+  String get sessAclSearching;
+
+  /// No description provided for @sessAclStalePayload.
+  ///
+  /// In en, this message translates to:
+  /// **'The request content has changed. Please save again'**
+  String get sessAclStalePayload;
+
+  /// No description provided for @sessAclTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session permissions'**
+  String get sessAclTitle;
+
+  /// No description provided for @sessAclUserIdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a user ID'**
+  String get sessAclUserIdHint;
+
+  /// No description provided for @sessAclUserIdRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a user ID'**
+  String get sessAclUserIdRequired;
+
+  /// No description provided for @sessAclVisibilityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Access'**
+  String get sessAclVisibilityTitle;
+
+  /// No description provided for @sessArchiveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive failed: {error}'**
+  String sessArchiveFailed(String error);
+
+  /// No description provided for @sessArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get sessArchived;
+
+  /// No description provided for @sessCloseSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Close search'**
+  String get sessCloseSearch;
+
+  /// No description provided for @sessDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete failed: {error}'**
+  String sessDeleteFailed(String error);
+
+  /// No description provided for @sessDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the session record (files on disk are not deleted automatically). Delete session {title}?'**
+  String sessDeleteMessage(String title);
+
+  /// No description provided for @sessDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete session?'**
+  String get sessDeleteTitle;
+
+  /// No description provided for @sessDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Session deleted'**
+  String get sessDeleted;
+
+  /// No description provided for @sessEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions yet. Tap the button at the bottom right to start a new one'**
+  String get sessEmpty;
+
+  /// No description provided for @sessErrorRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed ({code})'**
+  String sessErrorRequestFailed(int code);
+
+  /// No description provided for @sessFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get sessFilterAll;
+
+  /// No description provided for @sessFilterDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get sessFilterDraft;
+
+  /// No description provided for @sessFilterRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get sessFilterRunning;
+
+  /// No description provided for @sessForkAfterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the complete history through the selected turn (including its reply), with an empty input box.'**
+  String get sessForkAfterSubtitle;
+
+  /// No description provided for @sessForkAfterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep up to this turn (then continue elsewhere)'**
+  String get sessForkAfterTitle;
+
+  /// No description provided for @sessForkCloneOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From here you can only clone the session. To fork by turn, choose a specific turn inside the session.'**
+  String get sessForkCloneOnlyHint;
+
+  /// No description provided for @sessForkCloneSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the current progress in full; in-progress steps are marked stopped and will not re-run.'**
+  String get sessForkCloneSubtitle;
+
+  /// No description provided for @sessForkCloneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clone current progress as a new session'**
+  String get sessForkCloneTitle;
+
+  /// No description provided for @sessForkConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Fork'**
+  String get sessForkConfirm;
+
+  /// No description provided for @sessForkEditSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the old Q&A for that turn and put the original question back in the new session\'s input box for editing.'**
+  String get sessForkEditSubtitle;
+
+  /// No description provided for @sessForkEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit this question and ask again (Recommended)'**
+  String get sessForkEditTitle;
+
+  /// No description provided for @sessForkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fork failed: {error}'**
+  String sessForkFailed(String error);
+
+  /// No description provided for @sessForkNeedTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a specific turn in the session to fork'**
+  String get sessForkNeedTurn;
+
+  /// No description provided for @sessForkTitleField.
+  ///
+  /// In en, this message translates to:
+  /// **'New session title (optional)'**
+  String get sessForkTitleField;
+
+  /// No description provided for @sessLoadFailedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Load failed · Tap to retry'**
+  String get sessLoadFailedRetry;
+
+  /// No description provided for @sessLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get sessLoadMore;
+
+  /// No description provided for @sessNewSession.
+  ///
+  /// In en, this message translates to:
+  /// **'New session'**
+  String get sessNewSession;
+
+  /// No description provided for @sessNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching sessions'**
+  String get sessNoMatch;
+
+  /// No description provided for @sessOptionsUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get sessOptionsUnpin;
+
+  /// No description provided for @sessPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get sessPageTitle;
+
+  /// No description provided for @sessPinFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to pin: {error}'**
+  String sessPinFailed(String error);
+
+  /// No description provided for @sessRefreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh failed: {error}'**
+  String sessRefreshFailed(String error);
+
+  /// No description provided for @sessRenameFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename failed: {error}'**
+  String sessRenameFailed(String error);
+
+  /// No description provided for @sessRenameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter session title'**
+  String get sessRenameHint;
+
+  /// No description provided for @sessRestoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore failed: {error}'**
+  String sessRestoreFailed(String error);
+
+  /// No description provided for @sessRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored'**
+  String get sessRestored;
+
+  /// No description provided for @sessRowDraftPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'[Draft]'**
+  String get sessRowDraftPrefix;
+
+  /// No description provided for @sessRowOptionsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Options'**
+  String get sessRowOptionsTooltip;
+
+  /// No description provided for @sessRowOtherMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Another member'**
+  String get sessRowOtherMember;
+
+  /// No description provided for @sessRowRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get sessRowRestore;
+
+  /// No description provided for @sessRowTypingDrafting.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is drafting…'**
+  String sessRowTypingDrafting(String name);
+
+  /// No description provided for @sessSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search session titles or drafts'**
+  String get sessSearchHint;
+
+  /// No description provided for @sessSearchSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Search sessions'**
+  String get sessSearchSessions;
+
+  /// No description provided for @sessSideChatTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Side Chat'**
+  String get sessSideChatTag;
+
+  /// No description provided for @sessUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get sessUndo;
+
+  /// No description provided for @sessUntitledSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled session'**
+  String get sessUntitledSession;
 
   /// No description provided for @sessionOptionsArchive.
   ///

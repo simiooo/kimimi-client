@@ -1890,6 +1890,119 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compUploadFailed => 'Upload failed';
 
   @override
+  String get draftCloudUnavailable =>
+      'Cloud draft summaries are unavailable. Showing local drafts';
+
+  @override
+  String get draftDeleteBody => 'This cannot be undone. Delete this draft?';
+
+  @override
+  String get draftDeleteCloudOnlyBody =>
+      'This draft only exists in the cloud summary; removing it locally does not affect content synced on other devices.';
+
+  @override
+  String get draftDeleteFailed => 'Failed to delete draft';
+
+  @override
+  String draftDeleteFailedWith(String error) {
+    return 'Failed to delete draft: $error';
+  }
+
+  @override
+  String get draftDeleteSharedBody =>
+      'Removes the draft record from this device only and does not affect collaborators. This cannot be undone.';
+
+  @override
+  String get draftDeleteTitle => 'Delete draft?';
+
+  @override
+  String get draftDeleteTooltip => 'Delete draft';
+
+  @override
+  String get draftEmptySubtitle =>
+      'Unsent text, images, and commands are saved here automatically';
+
+  @override
+  String get draftEmptyTitle => 'No drafts yet';
+
+  @override
+  String get draftEmptyWithAttachments =>
+      '(Empty draft · has attachments or commands)';
+
+  @override
+  String get draftLoadError => 'Failed to load drafts';
+
+  @override
+  String get draftLoadFailed => 'Failed to read local drafts';
+
+  @override
+  String draftLoadFailedWith(String error) {
+    return 'Failed to read local drafts: $error';
+  }
+
+  @override
+  String get draftNewDraft => 'Start a new draft';
+
+  @override
+  String get draftRefresh => 'Refresh';
+
+  @override
+  String get draftRemoveLocalOnly => 'Remove from this device';
+
+  @override
+  String get draftRemoveSharedTitle => 'Remove shared draft?';
+
+  @override
+  String get draftRemoveSharedTooltip =>
+      'Remove the draft record from this device only; collaborators are unaffected';
+
+  @override
+  String get draftShowBoundRecords => 'Show bound records';
+
+  @override
+  String get draftTagBound => 'Bound';
+
+  @override
+  String get draftTagCloud => 'Cloud';
+
+  @override
+  String get draftTagShared => 'Shared';
+
+  @override
+  String get draftTagSideChat => 'Side Chat';
+
+  @override
+  String get draftTagUnsent => 'Unsent';
+
+  @override
+  String draftTimeToday(String time) {
+    return 'Today $time';
+  }
+
+  @override
+  String draftTimeYesterday(String time) {
+    return 'Yesterday $time';
+  }
+
+  @override
+  String draftTitleFallback(String id) {
+    return 'Draft · $id';
+  }
+
+  @override
+  String draftTitleNewSession(String id) {
+    return 'New session draft · $id';
+  }
+
+  @override
+  String get draftTitleNewSessionPlain => 'New session draft';
+
+  @override
+  String draftTitleSession(String id) {
+    return 'Session draft · $id';
+  }
+
+  @override
   String get hostAddComputer => 'Add computer';
 
   @override
@@ -2394,6 +2507,345 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbUnrecognizedInput => 'Couldn\'t recognize this input';
 
   @override
+  String get projAdd => 'Add';
+
+  @override
+  String get projAddFolder => 'Add folder';
+
+  @override
+  String get projAddMember => 'Add member';
+
+  @override
+  String get projAddMemberUserIdRequired => 'Enter a user ID or username';
+
+  @override
+  String projAdditionalFolders(int count) {
+    return '+$count folders';
+  }
+
+  @override
+  String get projApprove => 'Approve';
+
+  @override
+  String get projArchived => 'Archived';
+
+  @override
+  String get projBackToStart => 'Back to starting folder';
+
+  @override
+  String get projChooseDefaultDir => 'Select a default folder';
+
+  @override
+  String get projChooseFolder => 'Choose folder';
+
+  @override
+  String projCreateFolderFailed(String error) {
+    return 'Failed to create folder: $error';
+  }
+
+  @override
+  String get projDefaultDirNotice =>
+      'Changing the default folder only affects new sessions; existing sessions keep their working directory';
+
+  @override
+  String get projDefaultDirectory => 'Default directory';
+
+  @override
+  String get projDefaultFolder => 'Default folder';
+
+  @override
+  String get projDirAlreadyAdded => 'This folder is already in the list';
+
+  @override
+  String get projDiscardChanges => 'Discard changes';
+
+  @override
+  String get projEditProject => 'Edit project';
+
+  @override
+  String get projEmpty => 'No projects yet';
+
+  @override
+  String get projErrorDuplicateDir => 'Duplicate directory';
+
+  @override
+  String get projErrorLastOwner => 'At least one project owner is required';
+
+  @override
+  String get projErrorPathForbidden => 'Directory is outside the allowed range';
+
+  @override
+  String projErrorRequestFailed(int code) {
+    return 'Request failed ($code)';
+  }
+
+  @override
+  String get projFolderEmpty => 'This folder is empty';
+
+  @override
+  String get projFolderForbidden =>
+      'This folder is outside the accessible range';
+
+  @override
+  String get projFolderNameDots => 'Folder name cannot contain ..';
+
+  @override
+  String get projFolderNameEmpty => 'Folder name cannot be empty';
+
+  @override
+  String get projFolderNameHint => 'Folder name';
+
+  @override
+  String get projFolderNameInvalid => 'Invalid folder name';
+
+  @override
+  String get projFolderNameSlash => 'Folder name cannot contain / or \\';
+
+  @override
+  String get projFolderNotFound => 'Folder not found';
+
+  @override
+  String get projGo => 'Go';
+
+  @override
+  String get projHasDraft => 'Project has drafts';
+
+  @override
+  String get projHideArchived => 'Hide archived';
+
+  @override
+  String get projInvalidBrowseResponse => 'Invalid directory browse response';
+
+  @override
+  String get projInvalidCreateResponse => 'Invalid create project response';
+
+  @override
+  String get projInvalidHomeResponse => 'Invalid home directory response';
+
+  @override
+  String get projInvalidJoinRequestResponse => 'Invalid join request response';
+
+  @override
+  String get projInvalidPrimaryDirResponse =>
+      'Invalid set primary directory response';
+
+  @override
+  String get projInvalidUpdateResponse => 'Invalid update project response';
+
+  @override
+  String get projJoinRequestsNoPermission =>
+      'Only project owners can view join requests';
+
+  @override
+  String get projKeepEditing => 'Keep editing';
+
+  @override
+  String get projLoadFailedRetry => 'Load failed · Tap to retry';
+
+  @override
+  String projLoadFailedRetryDetail(String error) {
+    return 'Load failed · Tap to retry ($error)';
+  }
+
+  @override
+  String get projLoadFolderFailed => 'Failed to load folders';
+
+  @override
+  String get projManualPath => 'Enter path manually';
+
+  @override
+  String get projManualPathHint => 'Enter full path';
+
+  @override
+  String get projMemberAdded => 'Member added';
+
+  @override
+  String get projMembersSaved => 'Changes saved';
+
+  @override
+  String get projMembersTitle => 'Members';
+
+  @override
+  String get projMenuClaim => 'Claim project';
+
+  @override
+  String get projMenuEdit => 'Edit';
+
+  @override
+  String get projMenuJoinRequests => 'Join requests';
+
+  @override
+  String get projMenuMembers => 'Members';
+
+  @override
+  String get projMenuRequestJoin => 'Request to join';
+
+  @override
+  String get projMenuRestore => 'Restore';
+
+  @override
+  String get projMenuTooltip => 'Project menu';
+
+  @override
+  String get projMenuViewMembers => 'View members';
+
+  @override
+  String get projNameHint => 'Leave blank to use the folder name';
+
+  @override
+  String get projNameLabel => 'Project name (optional)';
+
+  @override
+  String get projNewFolder => 'New folder';
+
+  @override
+  String get projNewProject => 'New project';
+
+  @override
+  String get projNoFolderSelected => 'No folder selected';
+
+  @override
+  String get projNoFolders => 'No folders';
+
+  @override
+  String get projNoJoinRequests => 'No pending join requests';
+
+  @override
+  String get projNoMatch => 'No matching projects';
+
+  @override
+  String get projNoMembers => 'No project members yet';
+
+  @override
+  String get projNoOtherFolders => 'No other folders';
+
+  @override
+  String projOtherFolders(int count) {
+    return 'Other folders ($count)';
+  }
+
+  @override
+  String projPendingRemove(String name) {
+    return 'Pending removal: $name';
+  }
+
+  @override
+  String get projProcessing => 'Processing…';
+
+  @override
+  String projProjectMembersTitle(String name) {
+    return '$name · Members';
+  }
+
+  @override
+  String projRefreshFailed(String error) {
+    return 'Refresh failed: $error';
+  }
+
+  @override
+  String get projReject => 'Reject';
+
+  @override
+  String get projRemoveFolder => 'Remove folder';
+
+  @override
+  String get projRemoveMember => 'Remove member';
+
+  @override
+  String get projRequestApproved => 'Join request approved';
+
+  @override
+  String get projRequestRejected => 'Join request rejected';
+
+  @override
+  String get projRoleAdmin => 'Admin';
+
+  @override
+  String get projRoleEditor => 'Editor';
+
+  @override
+  String get projRoleLabel => 'Role';
+
+  @override
+  String get projRoleMember => 'Member';
+
+  @override
+  String get projRoleNone => 'Not joined';
+
+  @override
+  String get projRoleOwner => 'Owner';
+
+  @override
+  String get projRoleViewer => 'Viewer';
+
+  @override
+  String projSaveChanges(int count) {
+    return 'Save $count changes';
+  }
+
+  @override
+  String get projSearchHint => 'Search project names or folders';
+
+  @override
+  String get projSelectCurrentFolder => 'Select this folder';
+
+  @override
+  String projSessionCount(int count) {
+    return '$count sessions';
+  }
+
+  @override
+  String get projSetDefault => 'Make default';
+
+  @override
+  String projSnackArchiveFailed(String error) {
+    return 'Archive failed: $error';
+  }
+
+  @override
+  String get projSnackArchived => 'Project archived';
+
+  @override
+  String projSnackClaimFailed(String error) {
+    return 'Claim failed: $error';
+  }
+
+  @override
+  String get projSnackClaimed => 'Project claimed';
+
+  @override
+  String projSnackJoinFailed(String error) {
+    return 'Request failed: $error';
+  }
+
+  @override
+  String get projSnackJoinRequested => 'Join request submitted';
+
+  @override
+  String projSnackRestoreFailed(String error) {
+    return 'Restore failed: $error';
+  }
+
+  @override
+  String get projSnackRestored => 'Project restored';
+
+  @override
+  String get projUndo => 'Undo';
+
+  @override
+  String get projUnsavedBody =>
+      'Your member changes will be lost if you leave.';
+
+  @override
+  String get projUnsavedTitle => 'Unsaved changes';
+
+  @override
+  String get projUntitled => 'Untitled project';
+
+  @override
+  String get projUserIdLabel => 'User ID / Username';
+
+  @override
   String routeActionFailed(String error) {
     return 'Action failed: $error';
   }
@@ -2577,6 +3029,293 @@ class AppLocalizationsEn extends AppLocalizations {
   String routeUpdateModelFailed(String error) {
     return 'Failed to update model: $error';
   }
+
+  @override
+  String get sessAclAdd => 'Add';
+
+  @override
+  String get sessAclAddMember => 'Add member';
+
+  @override
+  String get sessAclCannotAddMember => 'Cannot add this member';
+
+  @override
+  String get sessAclDirty => 'Unsaved changes';
+
+  @override
+  String get sessAclDiscard => 'Discard changes';
+
+  @override
+  String get sessAclInheritedHint =>
+      'Currently following project permissions; members are determined by the project';
+
+  @override
+  String get sessAclInheritedSubtitle =>
+      'Inherit members and roles from the project';
+
+  @override
+  String get sessAclInheritedTitle => 'Follow project permissions';
+
+  @override
+  String get sessAclInvalidResponse => 'Invalid session permissions response';
+
+  @override
+  String get sessAclLoadForbidden =>
+      'You don\'t have permission to view session permissions (requires session owner or project owner)';
+
+  @override
+  String get sessAclLocked =>
+      'Session permissions are currently locked by another operation. Try again later';
+
+  @override
+  String sessAclLockedBy(String holder) {
+    return 'Session permissions are currently locked by $holder. Try again later';
+  }
+
+  @override
+  String get sessAclMemberExists => 'This member is already in the list';
+
+  @override
+  String get sessAclMembersEmpty =>
+      'No specific members yet. Only added members and admins can access this session';
+
+  @override
+  String get sessAclMembersHeading => 'Session members';
+
+  @override
+  String get sessAclMembersSubtitle =>
+      'Only added members and admins can access this session';
+
+  @override
+  String get sessAclMembersTitle => 'Specific members';
+
+  @override
+  String get sessAclOwner => 'Session owner';
+
+  @override
+  String get sessAclReadOnlyHint =>
+      'Only the session owner or project admin can change session permissions';
+
+  @override
+  String get sessAclRemoveMember => 'Remove member';
+
+  @override
+  String sessAclRequestFailed(int code) {
+    return 'Request failed ($code)';
+  }
+
+  @override
+  String get sessAclRequestFailedPlain => 'Request failed';
+
+  @override
+  String get sessAclRoleEditor => 'Editor (can send messages)';
+
+  @override
+  String get sessAclRoleEditorShort => 'Editor';
+
+  @override
+  String get sessAclRoleViewer => 'Viewer (read-only)';
+
+  @override
+  String get sessAclRoleViewerShort => 'Viewer';
+
+  @override
+  String get sessAclSave => 'Save permissions';
+
+  @override
+  String get sessAclSaveForbidden =>
+      'You don\'t have permission to change session permissions (requires session owner or project owner)';
+
+  @override
+  String get sessAclSaved => 'Permissions saved';
+
+  @override
+  String get sessAclSaving => 'Saving...';
+
+  @override
+  String get sessAclSearchHint => 'Search usernames or enter a user ID';
+
+  @override
+  String get sessAclSearching => 'Searching…';
+
+  @override
+  String get sessAclStalePayload =>
+      'The request content has changed. Please save again';
+
+  @override
+  String get sessAclTitle => 'Session permissions';
+
+  @override
+  String get sessAclUserIdHint => 'Enter a user ID';
+
+  @override
+  String get sessAclUserIdRequired => 'Enter a user ID';
+
+  @override
+  String get sessAclVisibilityTitle => 'Access';
+
+  @override
+  String sessArchiveFailed(String error) {
+    return 'Archive failed: $error';
+  }
+
+  @override
+  String get sessArchived => 'Archived';
+
+  @override
+  String get sessCloseSearch => 'Close search';
+
+  @override
+  String sessDeleteFailed(String error) {
+    return 'Delete failed: $error';
+  }
+
+  @override
+  String sessDeleteMessage(String title) {
+    return 'This removes the session record (files on disk are not deleted automatically). Delete session $title?';
+  }
+
+  @override
+  String get sessDeleteTitle => 'Delete session?';
+
+  @override
+  String get sessDeleted => 'Session deleted';
+
+  @override
+  String get sessEmpty =>
+      'No sessions yet. Tap the button at the bottom right to start a new one';
+
+  @override
+  String sessErrorRequestFailed(int code) {
+    return 'Request failed ($code)';
+  }
+
+  @override
+  String get sessFilterAll => 'All';
+
+  @override
+  String get sessFilterDraft => 'Draft';
+
+  @override
+  String get sessFilterRunning => 'Running';
+
+  @override
+  String get sessForkAfterSubtitle =>
+      'Keep the complete history through the selected turn (including its reply), with an empty input box.';
+
+  @override
+  String get sessForkAfterTitle =>
+      'Keep up to this turn (then continue elsewhere)';
+
+  @override
+  String get sessForkCloneOnlyHint =>
+      'From here you can only clone the session. To fork by turn, choose a specific turn inside the session.';
+
+  @override
+  String get sessForkCloneSubtitle =>
+      'Copy the current progress in full; in-progress steps are marked stopped and will not re-run.';
+
+  @override
+  String get sessForkCloneTitle => 'Clone current progress as a new session';
+
+  @override
+  String get sessForkConfirm => 'Fork';
+
+  @override
+  String get sessForkEditSubtitle =>
+      'Remove the old Q&A for that turn and put the original question back in the new session\'s input box for editing.';
+
+  @override
+  String get sessForkEditTitle =>
+      'Edit this question and ask again (Recommended)';
+
+  @override
+  String sessForkFailed(String error) {
+    return 'Fork failed: $error';
+  }
+
+  @override
+  String get sessForkNeedTurn =>
+      'Select a specific turn in the session to fork';
+
+  @override
+  String get sessForkTitleField => 'New session title (optional)';
+
+  @override
+  String get sessLoadFailedRetry => 'Load failed · Tap to retry';
+
+  @override
+  String get sessLoadMore => 'Load more';
+
+  @override
+  String get sessNewSession => 'New session';
+
+  @override
+  String get sessNoMatch => 'No matching sessions';
+
+  @override
+  String get sessOptionsUnpin => 'Unpin';
+
+  @override
+  String get sessPageTitle => 'Sessions';
+
+  @override
+  String sessPinFailed(String error) {
+    return 'Failed to pin: $error';
+  }
+
+  @override
+  String sessRefreshFailed(String error) {
+    return 'Refresh failed: $error';
+  }
+
+  @override
+  String sessRenameFailed(String error) {
+    return 'Rename failed: $error';
+  }
+
+  @override
+  String get sessRenameHint => 'Enter session title';
+
+  @override
+  String sessRestoreFailed(String error) {
+    return 'Restore failed: $error';
+  }
+
+  @override
+  String get sessRestored => 'Restored';
+
+  @override
+  String get sessRowDraftPrefix => '[Draft]';
+
+  @override
+  String get sessRowOptionsTooltip => 'Options';
+
+  @override
+  String get sessRowOtherMember => 'Another member';
+
+  @override
+  String get sessRowRestore => 'Restore';
+
+  @override
+  String sessRowTypingDrafting(String name) {
+    return '$name is drafting…';
+  }
+
+  @override
+  String get sessSearchHint => 'Search session titles or drafts';
+
+  @override
+  String get sessSearchSessions => 'Search sessions';
+
+  @override
+  String get sessSideChatTag => 'Side Chat';
+
+  @override
+  String get sessUndo => 'Undo';
+
+  @override
+  String get sessUntitledSession => 'Untitled session';
 
   @override
   String get sessionOptionsArchive => 'Archive';

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../../sessions/presentation/kimi_lucide_icons.dart';
 
 import '../application/projects_providers.dart';
@@ -13,7 +14,7 @@ enum ProjectMembersTab { members, joinRequests }
 
 String _memberErrorText(Object error) {
   if (error is ProjectsApiException && error.isLastOwner) {
-    return '至少需要保留一位项目所有者';
+    return L10n.current.projErrorLastOwner;
   }
   return projectsErrorText(error);
 }
@@ -48,7 +49,7 @@ class _AddProjectMemberDialogState extends State<AddProjectMemberDialog> {
   void _confirm() {
     final userId = _userIdController.text.trim();
     if (userId.isEmpty) {
-      setState(() => _errorText = '请输入用户 ID 或用户名');
+      setState(() => _errorText = L10n.of(context).projAddMemberUserIdRequired);
       return;
     }
     Navigator.of(context).pop((userId: userId, role: _role));
@@ -56,8 +57,9 @@ class _AddProjectMemberDialogState extends State<AddProjectMemberDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     return AlertDialog(
-      title: const Text('添加成员'),
+      title: Text(l10n.projAddMember),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,9 +68,9 @@ class _AddProjectMemberDialogState extends State<AddProjectMemberDialog> {
             key: const Key('add-member-userid-field'),
             controller: _userIdController,
             autofocus: true,
-            decoration: const InputDecoration(
-              labelText: '用户 ID / 用户名',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.projUserIdLabel,
+              border: const OutlineInputBorder(),
             ),
             onSubmitted: (_) => _confirm(),
           ),
@@ -76,14 +78,20 @@ class _AddProjectMemberDialogState extends State<AddProjectMemberDialog> {
           DropdownButtonFormField<String>(
             key: const Key('add-member-role-field'),
             initialValue: _role,
-            decoration: const InputDecoration(
-              labelText: '角色',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.projRoleLabel,
+              border: const OutlineInputBorder(),
             ),
-            items: const [
-              DropdownMenuItem(value: 'viewer', child: Text('只读')),
-              DropdownMenuItem(value: 'editor', child: Text('可编辑')),
-              DropdownMenuItem(value: 'owner', child: Text('所有者')),
+            items: [
+              DropdownMenuItem(
+                value: 'viewer',
+                child: Text(l10n.projRoleViewer),
+              ),
+              DropdownMenuItem(
+                value: 'editor',
+                child: Text(l10n.projRoleEditor),
+              ),
+              DropdownMenuItem(value: 'owner', child: Text(l10n.projRoleOwner)),
             ],
             onChanged: (value) {
               if (value != null) setState(() => _role = value);
@@ -104,12 +112,12 @@ class _AddProjectMemberDialogState extends State<AddProjectMemberDialog> {
         TextButton(
           key: const Key('add-member-cancel-button'),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('add-member-confirm-button'),
           onPressed: _confirm,
-          child: const Text('添加'),
+          child: Text(l10n.projAdd),
         ),
       ],
     );
@@ -361,29 +369,32 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
     if (failures.isNotEmpty) {
       _showSnack(failures.first);
     } else if (successCount > 0) {
-      _showSnack('已保存更改');
+      _showSnack(L10n.of(context).projMembersSaved);
     }
   }
 
   Future<void> _handleLeaveWithPending() async {
     final discard = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('还有未保存的更改'),
-        content: const Text('离开后，这些成员更改将不会保留。'),
-        actions: [
-          TextButton(
-            key: const ValueKey('keep-editing-button'),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('继续编辑'),
-          ),
-          FilledButton(
-            key: const ValueKey('discard-and-leave-button'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('放弃更改'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final l10n = L10n.of(dialogContext);
+        return AlertDialog(
+          title: Text(l10n.projUnsavedTitle),
+          content: Text(l10n.projUnsavedBody),
+          actions: [
+            TextButton(
+              key: const ValueKey('keep-editing-button'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.projKeepEditing),
+            ),
+            FilledButton(
+              key: const ValueKey('discard-and-leave-button'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.projDiscardChanges),
+            ),
+          ],
+        );
+      },
     );
     if (!mounted || discard != true) return;
     _discardChanges();
@@ -400,13 +411,14 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
       builder: (_) => const AddProjectMemberDialog(),
     );
     if (!mounted || result == null) return;
+    final l10n = L10n.of(context);
     try {
       await ref
           .read(projectsDataSourceProvider)
           .putMember(_workspaceId, result.userId, result.role);
       if (!mounted) return;
       await _loadMembers(showLoading: false);
-      _showSnack('已添加成员');
+      _showSnack(l10n.projMemberAdded);
     } catch (error) {
       if (!mounted) return;
       _showSnack(_memberErrorText(error));
@@ -415,6 +427,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
 
   Future<void> _approveRequest(JoinRequestItem request) async {
     if (_decidingRequestIds.contains(request.id)) return;
+    final l10n = L10n.of(context);
     setState(() => _decidingRequestIds.add(request.id));
     try {
       await ref.read(projectsDataSourceProvider).approveJoinRequest(request.id);
@@ -426,7 +439,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
             .toList(growable: false);
       });
       await _loadMembers(showLoading: false);
-      _showSnack('已同意加入申请');
+      _showSnack(l10n.projRequestApproved);
     } catch (error) {
       if (!mounted) return;
       setState(() => _decidingRequestIds.remove(request.id));
@@ -436,6 +449,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
 
   Future<void> _rejectRequest(JoinRequestItem request) async {
     if (_decidingRequestIds.contains(request.id)) return;
+    final l10n = L10n.of(context);
     setState(() => _decidingRequestIds.add(request.id));
     try {
       await ref.read(projectsDataSourceProvider).rejectJoinRequest(request.id);
@@ -446,7 +460,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
             .where((r) => r.id != request.id)
             .toList(growable: false);
       });
-      _showSnack('已拒绝加入申请');
+      _showSnack(l10n.projRequestRejected);
     } catch (error) {
       if (!mounted) return;
       setState(() => _decidingRequestIds.remove(request.id));
@@ -458,6 +472,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     return PopScope(
       canPop: !_hasPending,
       onPopInvokedWithResult: (didPop, result) {
@@ -471,15 +486,18 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
           appBar: AppBar(
             title: Text(
               widget.project.displayName.isEmpty
-                  ? '成员'
-                  : '${widget.project.displayName} · 成员',
+                  ? l10n.projMembersTitle
+                  : l10n.projProjectMembersTitle(widget.project.displayName),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            bottom: const TabBar(
+            bottom: TabBar(
               tabs: [
-                Tab(key: Key('members-tab'), text: '成员'),
-                Tab(key: Key('join-requests-tab'), text: '加入申请'),
+                Tab(key: const Key('members-tab'), text: l10n.projMembersTitle),
+                Tab(
+                  key: const Key('join-requests-tab'),
+                  text: l10n.projMenuJoinRequests,
+                ),
               ],
             ),
           ),
@@ -513,7 +531,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                         TextButton(
                           key: const ValueKey('discard-members-button'),
                           onPressed: _saving ? null : _discardChanges,
-                          child: const Text('撤销'),
+                          child: Text(l10n.projUndo),
                         ),
                         SizedBox(width: tokens.space2),
                         Expanded(
@@ -530,7 +548,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : Text('保存 $_pendingCount 项更改'),
+                                : Text(l10n.projSaveChanges(_pendingCount)),
                           ),
                         ),
                       ],
@@ -544,6 +562,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
   }
 
   Widget _buildMembersTab(ThemeData theme) {
+    final l10n = L10n.of(context);
     if (_membersLoading) {
       return const Center(
         child: CircularProgressIndicator(key: Key('members-loading')),
@@ -554,7 +573,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
         child: TextButton(
           key: const Key('members-retry-button'),
           onPressed: _loadMembers,
-          child: Text('加载失败 · 点击重试（$_membersError）'),
+          child: Text(l10n.projLoadFailedRetryDetail(_membersError ?? '')),
         ),
       );
     }
@@ -575,7 +594,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                   key: const Key('add-member-button'),
                   onPressed: _saving ? null : _addMember,
                   icon: const Icon(KimiLucideIcons.userPlus, size: 16),
-                  label: const Text('添加成员'),
+                  label: Text(l10n.projAddMember),
                 ),
               ),
             ),
@@ -605,7 +624,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                     SizedBox(width: tokens.space2),
                     Expanded(
                       child: Text(
-                        '至少需要保留一位项目所有者',
+                        l10n.projErrorLastOwner,
                         style: TextStyle(
                           fontSize: tokens.fontSm,
                           color: tokens.danger,
@@ -622,7 +641,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
               padding: const EdgeInsets.all(32),
               child: Center(
                 child: Text(
-                  '暂无项目成员',
+                  l10n.projNoMembers,
                   key: const Key('members-empty'),
                   style: theme.textTheme.bodyMedium,
                 ),
@@ -648,8 +667,11 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                       SizedBox(width: tokens.space2),
                       Expanded(
                         child: Text(
-                          '待移除：'
-                          '${_serverMembers.firstWhere((m) => m.userId == userId).effectiveName}',
+                          l10n.projPendingRemove(
+                            _serverMembers
+                                .firstWhere((m) => m.userId == userId)
+                                .effectiveName,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -767,7 +789,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                     DropdownMenuItem<String>(
                       value: role,
                       child: Text(
-                        roleLabelZh(role),
+                        roleLabel(role, L10n.of(context)),
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
@@ -787,14 +809,14 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  roleLabelZh(member.role),
+                  roleLabel(member.role, L10n.of(context)),
                   style: theme.textTheme.labelSmall,
                 ),
               ),
             if (_canManage)
               IconButton(
                 key: ValueKey('remove-member-${member.userId}'),
-                tooltip: '移除成员',
+                tooltip: L10n.of(context).projRemoveMember,
                 onPressed: _saving ? null : () => _removeMember(member),
                 icon: const Icon(KimiLucideIcons.x, size: 18),
               ),
@@ -805,10 +827,11 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
   }
 
   Widget _buildRequestsTab(ThemeData theme) {
+    final l10n = L10n.of(context);
     if (!_canManage) {
       return Center(
         child: Text(
-          '仅项目所有者可查看加入申请',
+          l10n.projJoinRequestsNoPermission,
           key: const Key('join-requests-no-permission'),
           style: theme.textTheme.bodyMedium,
         ),
@@ -824,7 +847,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
         child: TextButton(
           key: const Key('join-requests-retry-button'),
           onPressed: _loadRequests,
-          child: Text('加载失败 · 点击重试（$_requestsError）'),
+          child: Text(l10n.projLoadFailedRetryDetail(_requestsError ?? '')),
         ),
       );
     }
@@ -832,7 +855,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
     if (pending.isEmpty) {
       return Center(
         child: Text(
-          '暂无待处理的加入申请',
+          l10n.projNoJoinRequests,
           key: const Key('join-requests-empty'),
           style: theme.textTheme.bodyMedium,
         ),
@@ -884,7 +907,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    roleLabelZh(request.requestedRole),
+                    roleLabel(request.requestedRole, L10n.of(context)),
                     style: theme.textTheme.labelSmall,
                   ),
                 ),
@@ -917,13 +940,17 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                 TextButton(
                   key: ValueKey('reject-request-${request.id}'),
                   onPressed: deciding ? null : () => _rejectRequest(request),
-                  child: const Text('拒绝'),
+                  child: Text(L10n.of(context).projReject),
                 ),
                 const SizedBox(width: 8),
                 FilledButton.tonal(
                   key: ValueKey('approve-request-${request.id}'),
                   onPressed: deciding ? null : () => _approveRequest(request),
-                  child: Text(deciding ? '处理中…' : '同意'),
+                  child: Text(
+                    deciding
+                        ? L10n.of(context).projProcessing
+                        : L10n.of(context).projApprove,
+                  ),
                 ),
               ],
             ),

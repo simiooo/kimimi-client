@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/db/database.dart';
+import '../../../l10n/l10n.dart';
 import '../../composer/domain/draft_scope.dart';
 import '../data/draft_cloud_loader.dart';
 import '../domain/draft_box_models.dart';
@@ -88,7 +89,7 @@ class DraftBoxController extends ChangeNotifier {
         try {
           cloudDrafts = await loader();
         } catch (_) {
-          cloudError = '云端草稿摘要暂不可用，显示本机草稿';
+          cloudError = L10n.current.draftCloudUnavailable;
         }
         if (_disposed || generation != _loadGeneration) return;
       }
@@ -153,7 +154,7 @@ class DraftBoxController extends ChangeNotifier {
       return true;
     } catch (error) {
       if (_disposed) return false;
-      _lastDeleteError = '删除草稿失败：${_plainError(error)}';
+      _lastDeleteError = L10n.current.draftDeleteFailedWith(_plainError(error));
       _notifyIfAlive();
       return false;
     } finally {
@@ -192,7 +193,9 @@ class DraftBoxController extends ChangeNotifier {
 
   String _localErrorText(Object error) {
     final text = _plainError(error);
-    return text.isEmpty ? '读取本机草稿失败' : '读取本机草稿失败：$text';
+    return text.isEmpty
+        ? L10n.current.draftLoadFailed
+        : L10n.current.draftLoadFailedWith(text);
   }
 
   String _plainError(Object error) {

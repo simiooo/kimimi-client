@@ -1,4 +1,5 @@
 import '../../../core/api/exceptions.dart';
+import '../../../l10n/l10n.dart';
 
 /// 会话 ACL 可见性取值（与 Gateway `session_acl.mode` 对齐）。
 abstract final class SessionAclVisibilities {
@@ -302,30 +303,30 @@ bool isSessionAclLockConflict(Object error) {
   return false;
 }
 
-/// 统一把异常转成中文可读错误文案。
+/// 统一把异常转成可读错误文案。
 String sessionAclErrorText(Object error, {bool duringLoad = false}) {
+  final l10n = L10n.current;
   if (error is GatewayApiException) {
     if (isSessionAclForbidden(error)) {
-      final prefix = duringLoad ? '没有权限查看会话权限' : '没有权限修改会话权限';
-      return '$prefix（需要会话所有者或项目所有者权限）';
+      return duringLoad ? l10n.sessAclLoadForbidden : l10n.sessAclSaveForbidden;
     }
     if (isSessionAclLockConflict(error)) {
       final holder = error.details?['holder_name'];
       if (holder is String && holder.trim().isNotEmpty) {
-        return '会话权限当前被 ${holder.trim()} 占用，请稍后重试';
+        return l10n.sessAclLockedBy(holder.trim());
       }
-      return '会话权限当前被其他操作占用，请稍后重试';
+      return l10n.sessAclLocked;
     }
     if (error.code == 42002 || error.reason == 'IDEMPOTENCY_KEY_REUSED') {
-      return '请求内容已变化，请重新保存';
+      return l10n.sessAclStalePayload;
     }
     final msg = error.msg.trim();
     if (msg.isNotEmpty) return msg;
-    return '请求失败（${error.code}）';
+    return l10n.sessAclRequestFailed(error.code);
   }
   final text = error.toString();
   if (text.startsWith('Exception: ')) {
     return text.substring('Exception: '.length);
   }
-  return text.isEmpty ? '请求失败' : text;
+  return text.isEmpty ? l10n.sessAclRequestFailedPlain : text;
 }

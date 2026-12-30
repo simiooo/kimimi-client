@@ -1,6 +1,8 @@
 /// 项目、成员、加入申请与宿主目录浏览的不可变 UI 数据模型。
 library;
 
+import '../../../l10n/l10n.dart';
+
 int _asInt(Object? raw, {int fallback = 0}) {
   if (raw is int) return raw;
   if (raw is num && raw.isFinite) return raw.toInt();
@@ -54,22 +56,23 @@ String normalizeDirPath(String raw) {
   return value;
 }
 
-/// 成员角色中文短标签（界面只显示中文，wire 值保持原样）。
-String roleLabelZh(String role) {
+/// 成员角色展示短标签（wire 值保持原样）。
+String roleLabel(String role, [AppLocalizations? l10n]) {
+  final copy = l10n ?? L10n.current;
   switch (role.trim().toLowerCase()) {
     case 'owner':
-      return '所有者';
+      return copy.projRoleOwner;
     case 'editor':
-      return '可编辑';
+      return copy.projRoleEditor;
     case 'viewer':
-      return '只读';
+      return copy.projRoleViewer;
     case 'admin':
-      return '管理员';
+      return copy.projRoleAdmin;
     case 'none':
-      return '未加入';
+      return copy.projRoleNone;
     default:
       final trimmed = role.trim();
-      return trimmed.isEmpty ? '成员' : trimmed;
+      return trimmed.isEmpty ? copy.projRoleMember : trimmed;
   }
 }
 
@@ -218,7 +221,7 @@ class ProjectItem {
     final trimmed = name.trim();
     if (trimmed.isNotEmpty) return trimmed;
     final base = directoryBasename(root);
-    return base.isEmpty ? '未命名项目' : base;
+    return base.isEmpty ? L10n.current.projUntitled : base;
   }
 
   bool get isOwnerOrAdmin => myRole == 'owner' || myRole == 'admin';

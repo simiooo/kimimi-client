@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 
+import '../../../l10n/l10n.dart';
 import '../data/sessions_data_source.dart';
 import '../domain/session_models.dart';
 
@@ -32,13 +33,20 @@ final draftSummaryProvider = Provider<DraftSummaryLoader>(
 
 /// 会话列表本地筛选 chip。
 enum SessionFilter {
-  all('全部'),
-  running('运行中'),
-  draft('草稿');
+  all,
+  running,
+  draft;
 
-  const SessionFilter(this.label);
-
-  final String label;
+  String label(AppLocalizations l10n) {
+    switch (this) {
+      case SessionFilter.all:
+        return l10n.sessFilterAll;
+      case SessionFilter.running:
+        return l10n.sessFilterRunning;
+      case SessionFilter.draft:
+        return l10n.sessFilterDraft;
+    }
+  }
 }
 
 const Object _unset = Object();
@@ -132,7 +140,7 @@ class SessionListState {
 String sessionErrorText(Object error) {
   if (error is CommandException) {
     final msg = error.message.trim();
-    return msg.isEmpty ? '请求失败（${error.code}）' : msg;
+    return msg.isEmpty ? L10n.current.sessErrorRequestFailed(error.code) : msg;
   }
   final text = error.toString();
   if (text.startsWith('Exception: ')) {

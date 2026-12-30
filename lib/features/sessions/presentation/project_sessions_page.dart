@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'kimi_lucide_icons.dart';
 
+import '../../../l10n/l10n.dart';
 import '../application/sessions_providers.dart';
 import '../domain/session_ids.dart';
 import '../domain/session_models.dart';
@@ -165,7 +166,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
     } catch (error) {
       if (!mounted) return;
       notifier.replaceItem(current);
-      _showSnack('置顶失败：${sessionErrorText(error)}');
+      _showSnack(L10n.of(context).sessPinFailed(sessionErrorText(error)));
     }
   }
 
@@ -223,25 +224,31 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
       try {
         await port.restoreSession(current.id);
       } catch (error) {
-        if (mounted) _showSnack('恢复失败：${sessionErrorText(error)}');
+        if (mounted) {
+          _showSnack(
+            L10n.of(context).sessRestoreFailed(sessionErrorText(error)),
+          );
+        }
         return;
       }
       if (!mounted) return;
       notifier.replaceItem(current.copyWith(isArchived: false));
-      _showSnack('已恢复');
+      _showSnack(L10n.of(context).sessRestored);
       return;
     }
     try {
       await port.archiveSession(current.id);
     } catch (error) {
-      if (mounted) _showSnack('归档失败：${sessionErrorText(error)}');
+      if (mounted) {
+        _showSnack(L10n.of(context).sessArchiveFailed(sessionErrorText(error)));
+      }
       return;
     }
     if (!mounted) return;
     notifier.replaceItem(current.copyWith(isArchived: true));
     _showSnackWithAction(
-      '已归档',
-      actionLabel: '撤销',
+      L10n.of(context).sessArchived,
+      actionLabel: L10n.of(context).sessUndo,
       onAction: () async {
         try {
           await port.restoreSession(current.id);
@@ -249,9 +256,13 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
           ref
               .read(provider.notifier)
               .replaceItem(current.copyWith(isArchived: false));
-          _showSnack('已恢复');
+          _showSnack(L10n.of(context).sessRestored);
         } catch (error) {
-          if (mounted) _showSnack('恢复失败：${sessionErrorText(error)}');
+          if (mounted) {
+            _showSnack(
+              L10n.of(context).sessRestoreFailed(sessionErrorText(error)),
+            );
+          }
         }
       },
     );
@@ -269,9 +280,11 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
       await ref.read(sessionCommandPortProvider).deleteSession(current.id);
       if (!mounted) return;
       notifier.removeItem(current.id);
-      _showSnack('已删除会话');
+      _showSnack(L10n.of(context).sessDeleted);
     } catch (error) {
-      if (mounted) _showSnack('删除失败：${sessionErrorText(error)}');
+      if (mounted) {
+        _showSnack(L10n.of(context).sessDeleteFailed(sessionErrorText(error)));
+      }
     }
   }
 
@@ -281,9 +294,10 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
     final state = ref.watch(provider);
     final notifier = ref.read(provider.notifier);
     final scheme = Theme.of(context).colorScheme;
+    final l10n = L10n.of(context);
     final title = (widget.projectName ?? '').trim().isNotEmpty
         ? widget.projectName!.trim()
-        : '会话';
+        : l10n.sessPageTitle;
     final root = (widget.projectRoot ?? '').trim();
     return Scaffold(
       appBar: AppBar(
@@ -318,7 +332,9 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
         actions: [
           IconButton(
             key: const Key('toggle-search-button'),
-            tooltip: _searchOpen ? '关闭搜索' : '搜索会话',
+            tooltip: _searchOpen
+                ? l10n.sessCloseSearch
+                : l10n.sessSearchSessions,
             icon: Icon(
               _searchOpen ? KimiLucideIcons.x : KimiLucideIcons.search,
             ),
@@ -343,7 +359,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
                 autofocus: true,
                 onChanged: notifier.setSearchQuery,
                 decoration: InputDecoration(
-                  hintText: '搜索会话标题或草稿',
+                  hintText: l10n.sessSearchHint,
                   prefixIcon: const Icon(KimiLucideIcons.search, size: 18),
                   isDense: true,
                   border: OutlineInputBorder(
@@ -368,7 +384,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
                 children: [
                   Expanded(
                     child: Text(
-                      '刷新失败：${state.errorMessage}',
+                      l10n.sessRefreshFailed(state.errorMessage ?? ''),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12),
@@ -377,7 +393,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
                   TextButton(
                     key: const Key('sessions-stale-retry-button'),
                     onPressed: () => notifier.refresh(silent: false),
-                    child: const Text('重试'),
+                    child: Text(l10n.commonRetry),
                   ),
                 ],
               ),
@@ -389,12 +405,13 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
         key: const Key('new-session-draft-button'),
         onPressed: _startNewDraft,
         icon: const Icon(KimiLucideIcons.plus, size: 20),
-        label: const Text('新建会话'),
+        label: Text(l10n.sessNewSession),
       ),
     );
   }
 
   Widget _buildFilterChips(SessionFilter active, SessionListNotifier notifier) {
+    final l10n = L10n.of(context);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -403,7 +420,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
           for (final filter in SessionFilter.values) ...[
             ChoiceChip(
               key: ValueKey('session-filter-${filter.name}'),
-              label: Text(filter.label),
+              label: Text(filter.label(l10n)),
               selected: active == filter,
               onSelected: (_) => notifier.setFilter(filter),
             ),
@@ -415,6 +432,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
   }
 
   Widget _buildContent(SessionListState state, SessionListNotifier notifier) {
+    final l10n = L10n.of(context);
     if (!state.hasLoadedOnce || (state.isLoading && state.items.isEmpty)) {
       return const _SessionsSkeleton();
     }
@@ -423,7 +441,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
         child: TextButton(
           key: const Key('sessions-retry-button'),
           onPressed: () => notifier.refresh(silent: false),
-          child: const Text('加载失败 · 点击重试'),
+          child: Text(l10n.sessLoadFailedRetry),
         ),
       );
     }
@@ -437,7 +455,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            filtered ? '没有匹配的会话' : '还没有会话，点击右下角开始新对话',
+            filtered ? l10n.sessNoMatch : l10n.sessEmpty,
             key: Key(filtered ? 'sessions-no-match' : 'sessions-empty'),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium,
@@ -469,11 +487,11 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Center(
                   child: state.isLoadingMore
-                      ? const Text('加载中…')
+                      ? Text(l10n.commonLoading)
                       : TextButton(
                           key: const Key('load-more-button'),
                           onPressed: notifier.loadMore,
-                          child: const Text('加载更多'),
+                          child: Text(l10n.sessLoadMore),
                         ),
                 ),
               );

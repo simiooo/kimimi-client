@@ -1,6 +1,7 @@
 import 'package:ulid/ulid.dart';
 
 import '../../../core/api/host_api_client.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/session_acl_models.dart';
 
 /// 会话级 ACL 接口抽象（测试注入 fake）。
@@ -43,7 +44,7 @@ class HttpSessionAclApi implements SessionAclApi {
     final response = await client.get(_aclPath(sessionId));
     final data = response.dataMap;
     if (data == null) {
-      throw const FormatException('会话权限响应格式异常');
+      throw FormatException(L10n.current.sessAclInvalidResponse);
     }
     return SessionAclModel.fromJson(data, sessionIdFallback: sessionId);
   }
@@ -72,7 +73,7 @@ class HttpSessionAclApi implements SessionAclApi {
     );
     final data = response.dataMap;
     if (data == null) {
-      throw const FormatException('会话权限响应格式异常');
+      throw FormatException(L10n.current.sessAclInvalidResponse);
     }
     return SessionAclModel.fromJson(data, sessionIdFallback: sessionId);
   }

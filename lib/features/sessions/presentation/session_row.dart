@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'kimi_lucide_icons.dart';
 
+import '../../../l10n/l10n.dart';
 import '../domain/session_models.dart';
 
 const Color kSessionAmber = Color(0xFFD29922);
@@ -162,13 +163,13 @@ class SessionRow extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Expanded(child: _buildTexts(theme, scheme)),
+              Expanded(child: _buildTexts(theme, scheme, L10n.of(context))),
               const SizedBox(width: 6),
               SessionActivityIcon(session: session),
               if (session.unreadCount > 0) _buildUnread(scheme, theme),
               IconButton(
                 key: ValueKey('session-options-${session.id}'),
-                tooltip: '选项',
+                tooltip: L10n.of(context).sessRowOptionsTooltip,
                 visualDensity: VisualDensity.compact,
                 icon: Icon(
                   KimiLucideIcons.moreHorizontal,
@@ -198,7 +199,9 @@ class SessionRow extends StatelessWidget {
               icon: session.isArchived
                   ? KimiLucideIcons.archiveRestore
                   : KimiLucideIcons.archive,
-              label: session.isArchived ? '恢复' : '归档',
+              label: session.isArchived
+                  ? L10n.of(context).sessRowRestore
+                  : L10n.of(context).sessionOptionsArchive,
               borderRadius: BorderRadius.circular(12),
             ),
           if (onDelete != null)
@@ -208,7 +211,7 @@ class SessionRow extends StatelessWidget {
               backgroundColor: scheme.error,
               foregroundColor: scheme.onError,
               icon: KimiLucideIcons.trash2,
-              label: '删除',
+              label: L10n.of(context).commonDelete,
               borderRadius: BorderRadius.circular(12),
             ),
         ],
@@ -217,7 +220,11 @@ class SessionRow extends StatelessWidget {
     );
   }
 
-  Widget _buildTexts(ThemeData theme, ColorScheme scheme) {
+  Widget _buildTexts(
+    ThemeData theme,
+    ColorScheme scheme,
+    AppLocalizations l10n,
+  ) {
     final titleStyle = theme.textTheme.titleSmall?.copyWith(
       fontWeight: FontWeight.w600,
     );
@@ -226,7 +233,9 @@ class SessionRow extends StatelessWidget {
         ? session.lastMessagePreview.trim()
         : formatSessionTime(session.updatedAtMs);
     final typingName = session.otherTypingUserName?.trim() ?? '';
-    final displayTypingName = typingName.isEmpty ? '其他成员' : typingName;
+    final displayTypingName = typingName.isEmpty
+        ? l10n.sessRowOtherMember
+        : typingName;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -261,7 +270,7 @@ class SessionRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  '侧聊',
+                  l10n.sessSideChatTag,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: scheme.primary,
                   ),
@@ -277,7 +286,7 @@ class SessionRow extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: '[草稿] ',
+                    text: '${l10n.sessRowDraftPrefix} ',
                     style: TextStyle(
                       color: kSessionDraftOrange,
                       fontWeight: FontWeight.w600,
@@ -309,7 +318,7 @@ class SessionRow extends StatelessWidget {
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    '$displayTypingName 正在起草…',
+                    l10n.sessRowTypingDrafting(displayTypingName),
                     key: ValueKey('typing-line-${session.id}'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

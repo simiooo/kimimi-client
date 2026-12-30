@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'kimi_lucide_icons.dart';
 
+import '../../../l10n/l10n.dart';
 import '../application/sessions_providers.dart';
 import '../domain/session_ids.dart';
 import '../domain/session_models.dart';
@@ -66,6 +67,7 @@ class SessionOptionsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = L10n.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -84,7 +86,7 @@ class SessionOptionsSheet extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
           child: Text(
-            'Options',
+            l10n.sessionOptionsTitle,
             key: const Key('session-options-title'),
             style: theme.textTheme.titleLarge?.copyWith(
               fontSize: 20,
@@ -97,7 +99,9 @@ class SessionOptionsSheet extends StatelessWidget {
           key: const Key('options-item-pin'),
           labelKey: const Key('options-label-pin'),
           icon: KimiLucideIcons.pin,
-          label: session.pinned ? 'Unpin' : 'Pin',
+          label: session.pinned
+              ? l10n.sessOptionsUnpin
+              : l10n.sessionOptionsPin,
           danger: false,
           onTap: callbacks.onPin,
         ),
@@ -106,7 +110,7 @@ class SessionOptionsSheet extends StatelessWidget {
           key: const Key('options-item-rename'),
           labelKey: const Key('options-label-rename'),
           icon: KimiLucideIcons.pencil,
-          label: 'Rename',
+          label: l10n.sessionOptionsRename,
           danger: false,
           onTap: callbacks.onRename,
         ),
@@ -115,7 +119,7 @@ class SessionOptionsSheet extends StatelessWidget {
           key: const Key('options-item-fork'),
           labelKey: const Key('options-label-fork'),
           icon: KimiLucideIcons.gitFork,
-          label: 'Fork session',
+          label: l10n.sessionOptionsFork,
           danger: false,
           onTap: callbacks.onFork,
         ),
@@ -124,7 +128,7 @@ class SessionOptionsSheet extends StatelessWidget {
           key: const Key('options-item-side-chat'),
           labelKey: const Key('options-label-side-chat'),
           icon: KimiLucideIcons.messageCircle,
-          label: 'Side Chat',
+          label: l10n.sessionOptionsSideChat,
           danger: false,
           onTap: callbacks.onSideChat,
         ),
@@ -135,7 +139,9 @@ class SessionOptionsSheet extends StatelessWidget {
           icon: session.isArchived
               ? KimiLucideIcons.archiveRestore
               : KimiLucideIcons.archive,
-          label: session.isArchived ? 'Restore' : 'Archive',
+          label: session.isArchived
+              ? l10n.sessionOptionsRestore
+              : l10n.sessionOptionsArchive,
           danger: false,
           onTap: session.isArchived ? callbacks.onRestore : callbacks.onArchive,
         ),
@@ -144,7 +150,7 @@ class SessionOptionsSheet extends StatelessWidget {
           key: const Key('options-item-delete'),
           labelKey: const Key('options-label-delete'),
           icon: KimiLucideIcons.trash2,
-          label: 'Delete',
+          label: l10n.sessionOptionsDelete,
           danger: true,
           onTap: callbacks.onDelete,
         ),
@@ -268,27 +274,31 @@ class _RenameSessionDialogState extends State<RenameSessionDialog> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
+      final l10n = L10n.of(context);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text('重命名失败：${sessionErrorText(error)}')),
+          SnackBar(
+            content: Text(l10n.sessRenameFailed(sessionErrorText(error))),
+          ),
         );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     final canSave = !_saving && _controller.text.trim().isNotEmpty;
     return AlertDialog(
-      title: const Text('重命名'),
+      title: Text(l10n.sessionOptionsRename),
       content: TextField(
         key: const Key('rename-title-field'),
         controller: _controller,
         autofocus: true,
         textInputAction: TextInputAction.done,
-        decoration: const InputDecoration(
-          hintText: '输入会话标题',
-          border: OutlineInputBorder(),
+        decoration: InputDecoration(
+          hintText: l10n.sessRenameHint,
+          border: const OutlineInputBorder(),
         ),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) {
@@ -300,12 +310,12 @@ class _RenameSessionDialogState extends State<RenameSessionDialog> {
         TextButton(
           key: const Key('rename-cancel-button'),
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('rename-save-button'),
           onPressed: canSave ? _submit : null,
-          child: const Text('保存'),
+          child: Text(l10n.commonSave),
         ),
       ],
     );
@@ -377,7 +387,7 @@ class _ForkSessionDialogState extends State<ForkSessionDialog> {
 
   void _selectMode(ForkMode mode) {
     if (mode != ForkMode.clone && !_hasTurnId) {
-      setState(() => _hint = '请在会话内选择具体轮次分叉');
+      setState(() => _hint = L10n.of(context).sessForkNeedTurn);
       return;
     }
     setState(() {
@@ -389,7 +399,7 @@ class _ForkSessionDialogState extends State<ForkSessionDialog> {
   Future<void> _submit() async {
     if (_saving) return;
     if (_mode != ForkMode.clone && !_hasTurnId) {
-      setState(() => _hint = '请在会话内选择具体轮次分叉');
+      setState(() => _hint = L10n.of(context).sessForkNeedTurn);
       return;
     }
     setState(() {
@@ -421,10 +431,11 @@ class _ForkSessionDialogState extends State<ForkSessionDialog> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
+      final l10n = L10n.of(context);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text('分叉失败：${sessionErrorText(error)}')),
+          SnackBar(content: Text(l10n.sessForkFailed(sessionErrorText(error)))),
         );
     }
   }
@@ -433,9 +444,10 @@ class _ForkSessionDialogState extends State<ForkSessionDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = L10n.of(context);
     return AlertDialog(
       scrollable: true,
-      title: const Text('分叉会话'),
+      title: Text(l10n.sessionOptionsFork),
       content: SizedBox(
         width: double.maxFinite,
         child: Column(
@@ -446,8 +458,8 @@ class _ForkSessionDialogState extends State<ForkSessionDialog> {
               theme,
               scheme,
               mode: ForkMode.forkAfter,
-              title: '保留到此轮结束（继续干别的）',
-              subtitle: '保留到所选轮结束为止的完整历史（含该轮回复），输入框为空。',
+              title: l10n.sessForkAfterTitle,
+              subtitle: l10n.sessForkAfterSubtitle,
               enabled: _hasTurnId,
             ),
             const SizedBox(height: 8),
@@ -455,8 +467,8 @@ class _ForkSessionDialogState extends State<ForkSessionDialog> {
               theme,
               scheme,
               mode: ForkMode.forkToEdit,
-              title: '修改这条问题重新问（推荐）',
-              subtitle: '移除该轮旧问答，并把原问题填回新会话输入框供修改。',
+              title: l10n.sessForkEditTitle,
+              subtitle: l10n.sessForkEditSubtitle,
               enabled: _hasTurnId,
             ),
             const SizedBox(height: 8),
@@ -464,15 +476,15 @@ class _ForkSessionDialogState extends State<ForkSessionDialog> {
               theme,
               scheme,
               mode: ForkMode.clone,
-              title: '克隆当前进度为新会话',
-              subtitle: '完整复制当前进度；进行中的步骤标记为已停止，不会重跑。',
+              title: l10n.sessForkCloneTitle,
+              subtitle: l10n.sessForkCloneSubtitle,
               enabled: true,
             ),
             if (!_hasTurnId)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  '当前入口仅支持克隆会话；如需按轮次分叉，请在会话内选择具体轮次分叉。',
+                  l10n.sessForkCloneOnlyHint,
                   key: const Key('fork-turn-hint'),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
@@ -493,9 +505,9 @@ class _ForkSessionDialogState extends State<ForkSessionDialog> {
             TextField(
               key: const Key('fork-title-field'),
               controller: _titleController,
-              decoration: const InputDecoration(
-                labelText: '新会话标题（可选）',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.sessForkTitleField,
+                border: const OutlineInputBorder(),
               ),
             ),
           ],
@@ -505,12 +517,12 @@ class _ForkSessionDialogState extends State<ForkSessionDialog> {
         TextButton(
           key: const Key('fork-cancel-button'),
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('fork-confirm-button'),
           onPressed: _saving ? null : _submit,
-          child: const Text('确认分叉'),
+          child: Text(l10n.sessForkConfirm),
         ),
       ],
     );
@@ -602,18 +614,21 @@ class DeleteSessionConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final title = sessionTitle.trim().isEmpty ? '未命名会话' : sessionTitle.trim();
+    final l10n = L10n.of(context);
+    final title = sessionTitle.trim().isEmpty
+        ? l10n.sessUntitledSession
+        : sessionTitle.trim();
     return AlertDialog(
-      title: const Text('删除会话？'),
+      title: Text(l10n.sessDeleteTitle),
       content: Text(
-        '删除后将移除会话记录（磁盘文件不会被自动删除），确认删除会话 $title？',
+        l10n.sessDeleteMessage(title),
         key: const Key('delete-confirm-message'),
       ),
       actions: [
         TextButton(
           key: const Key('delete-cancel-button'),
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('delete-confirm-button'),
@@ -622,7 +637,7 @@ class DeleteSessionConfirmDialog extends StatelessWidget {
             foregroundColor: scheme.onError,
           ),
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('删除'),
+          child: Text(l10n.commonDelete),
         ),
       ],
     );
