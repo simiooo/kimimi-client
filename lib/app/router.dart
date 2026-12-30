@@ -17,7 +17,6 @@ class AppRouter {
     required this.services,
     required this.onboardingCompleted,
     required this.messengerKey,
-    required this.activateHost,
     required this.onBeforeOpenSession,
   }) {
     router = GoRouter(
@@ -58,7 +57,9 @@ class AppRouter {
         ),
         GoRoute(
           path: '/projects/archived',
-          builder: (context, state) => const ArchivedProjectsRoutePage(),
+          builder: (context, state) => ArchivedProjectsRoutePage(
+            hostId: state.uri.queryParameters['hostId'],
+          ),
         ),
         GoRoute(
           path: '/notifications',
@@ -78,6 +79,7 @@ class AppRouter {
             code: state.uri.queryParameters['code'] ?? '',
             raw: state.uri.queryParameters['raw'] ?? '',
             token: state.uri.queryParameters['token'] ?? '',
+            returnTo: state.uri.queryParameters['returnTo'],
           ),
         ),
         ShellRoute(
@@ -94,6 +96,7 @@ class AppRouter {
                 workspaceId: state.pathParameters['workspaceId'] ?? '',
                 projectName: state.uri.queryParameters['name'],
                 projectRoot: state.uri.queryParameters['root'],
+                hostId: state.uri.queryParameters['hostId'],
               ),
             ),
             GoRoute(
@@ -119,7 +122,9 @@ class AppRouter {
             ),
             GoRoute(
               path: '/settings/admin',
-              builder: (context, state) => const GatewayAdminRoutePage(),
+              builder: (context, state) => GatewayAdminRoutePage(
+                hostId: state.uri.queryParameters['hostId'],
+              ),
             ),
             GoRoute(
               path: '/settings/accounts',
@@ -134,6 +139,7 @@ class AppRouter {
                 draftUlid: state.uri.queryParameters['draftUlid'] ?? '',
                 agentId: state.uri.queryParameters['agentId'] ?? 'main',
                 projectName: state.uri.queryParameters['projectName'],
+                hostId: state.uri.queryParameters['hostId'],
               ),
             ),
             GoRoute(
@@ -144,6 +150,7 @@ class AppRouter {
                 agentId: state.uri.queryParameters['agentId'] ?? 'main',
                 initialTitle: state.uri.queryParameters['title'] ?? '',
                 projectName: state.uri.queryParameters['projectName'],
+                hostId: state.uri.queryParameters['hostId'],
               ),
             ),
           ],
@@ -155,9 +162,6 @@ class AppRouter {
   final AppServices services;
   final ValueNotifier<bool> onboardingCompleted;
   final GlobalKey<ScaffoldMessengerState> messengerKey;
-
-  /// 切换/激活电脑（由根 Widget 注入 Riverpod 动作）。
-  final Future<void> Function(String hostId) activateHost;
 
   /// 打开会话前的导航状态钩子（切回项目 Tab）。
   final VoidCallback onBeforeOpenSession;
@@ -257,9 +261,9 @@ class AppRouter {
     if (result.isOk && result.deepLink != null) {
       final link = result.deepLink!;
       onBeforeOpenSession();
-      await activateHost(link.hostId);
       final uri = sessionUri(
         sessionId: link.sessionId,
+        hostId: link.hostId,
         workspaceId: link.workspaceId,
         interactionId: link.interactionId,
       );

@@ -4564,6 +4564,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsReconnectAttempts => '重连次数';
 
   @override
+  String get settingsReconnectFailed => '重连失败，请稍后重试';
+
+  @override
   String get settingsReconnectNow => '立即重连';
 
   @override

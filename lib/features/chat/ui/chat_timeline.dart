@@ -23,6 +23,7 @@ class ChatTimelineActions {
     this.onOpenQueue,
     this.onRetryNotice,
     this.onRefreshHistory,
+    this.hostId,
     this.sessionId,
     this.workspaceId,
     this.imageBytesLoader,
@@ -36,6 +37,7 @@ class ChatTimelineActions {
   final VoidCallback? onOpenQueue;
   final ValueChanged<String>? onRetryNotice;
   final VoidCallback? onRefreshHistory;
+  final String? hostId;
   final String? sessionId;
   final String? workspaceId;
   final ChatImageBytesLoader? imageBytesLoader;
@@ -334,6 +336,7 @@ class _AssistantMessageWidget extends StatelessWidget {
             : ChatMarkdown(
                 entry.text,
                 isStreaming: entry.isStreaming,
+                hostId: actions.hostId,
                 sessionId: actions.sessionId,
                 workspaceId: actions.workspaceId,
                 imageBytesLoader: actions.imageBytesLoader,

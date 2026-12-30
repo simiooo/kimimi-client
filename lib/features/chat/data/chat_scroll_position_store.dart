@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/di/app_providers.dart';
 import '../../../core/db/daos.dart';
+import '../../hosts/state/hosts_providers.dart';
 
 /// 单个会话的滚动位置快照（不可变、可序列化）。
 ///
@@ -252,16 +253,23 @@ class SettingsChatScrollPositionStore implements ChatScrollPositionStore {
   }
 }
 
-/// 会话滚动位置存储 provider（按当前激活设备与用户隔离）。
+/// 按显式 `hostId` 隔离的会话滚动位置存储 provider（多电脑互不串位）。
+final chatScrollPositionStoreForHostProvider =
+    Provider.family<ChatScrollPositionStore, String>((ref, hostId) {
+      final services = ref.watch(appServicesProvider);
+      final owner = services.ownerUserKeyFor(hostId);
+      return SettingsChatScrollPositionStore(
+        repository: SettingsRepository(services.db),
+        ownerUserKey: owner,
+        hostId: hostId,
+      );
+    });
+
+/// 兼容旧调用方的滚动位置存储：取电脑列表第一台（不读取全局激活态）。
 final chatScrollPositionStoreProvider = Provider<ChatScrollPositionStore>((
   ref,
 ) {
-  final services = ref.watch(appServicesProvider);
-  final host = ref.watch(activeHostProvider);
-  final owner = ref.watch(activeOwnerUserKeyProvider);
-  return SettingsChatScrollPositionStore(
-    repository: SettingsRepository(services.db),
-    ownerUserKey: owner,
-    hostId: host?.hostId ?? '',
-  );
+  final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
+  final hostId = hosts.isEmpty ? '' : hosts.first.hostId;
+  return ref.watch(chatScrollPositionStoreForHostProvider(hostId));
 });

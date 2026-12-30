@@ -225,7 +225,7 @@ void main() {
   });
 
   testWidgets(
-    'tapping host card opens detail page and set-active works there',
+    'tapping host card opens detail page without any current-computer marker',
     (tester) async {
       await seedHost(hostId: 'h1', name: 'A');
       await seedHost(
@@ -239,6 +239,7 @@ void main() {
       );
       await container.read(hostsNotifierProvider.notifier).load();
       await tester.pump();
+      expect(find.text('当前'), findsNothing);
       await openDetail(tester, 'h2');
       expect(find.byType(HostDetailPage), findsOneWidget);
       expect(
@@ -247,17 +248,61 @@ void main() {
             .data,
         'B',
       );
-      expect(container.read(hostsNotifierProvider).activeHostId, 'h1');
-
-      final setActive = find.byKey(const ValueKey('set-active-host-h2'));
-      await tester.ensureVisible(setActive);
-      await tester.pump();
-      await tester.tap(setActive);
-      await tester.pump();
-      expect(container.read(hostsNotifierProvider).activeHostId, 'h2');
-      expect(find.text('已设为当前电脑'), findsOneWidget);
+      expect(container.read(hostsNotifierProvider).activeHostId, isNull);
+      expect(find.byKey(const ValueKey('set-active-host-h2')), findsNothing);
+      expect(find.text('设为当前电脑'), findsNothing);
+      expect(find.byKey(const ValueKey('edit-host-h2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('refresh-host-h2')), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'card tap falls back to onHostSelected when detail callback null',
+    (tester) async {
+      await seedHost();
+      AppHostProfile? selected;
+      await tester.pumpWidget(
+        wrap(
+          HostsPage(autoLoad: false, onHostSelected: (host) => selected = host),
+        ),
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HostsPage)),
+      );
+      await container.read(hostsNotifierProvider.notifier).load();
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('host-card-h1')));
+      await tester.pump();
+      expect(selected?.hostId, 'h1');
+      expect(find.byType(HostDetailPage), findsNothing);
+    },
+  );
+
+  testWidgets('card tap prefers onOpenHostDetail over onHostSelected', (
+    tester,
+  ) async {
+    await seedHost();
+    AppHostProfile? opened;
+    var selected = 0;
+    await tester.pumpWidget(
+      wrap(
+        HostsPage(
+          autoLoad: false,
+          onOpenHostDetail: (host) => opened = host,
+          onHostSelected: (_) => selected++,
+        ),
+      ),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HostsPage)),
+    );
+    await container.read(hostsNotifierProvider.notifier).load();
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('host-card-h1')));
+    await tester.pump();
+    expect(opened?.hostId, 'h1');
+    expect(selected, 0);
+  });
 
   testWidgets('onOpenHostDetail overrides default detail navigation', (
     tester,

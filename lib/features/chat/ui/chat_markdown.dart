@@ -20,6 +20,7 @@ class ChatMarkdown extends StatelessWidget {
     this.isStreaming = false,
     this.onLinkTap,
     this.padding = EdgeInsets.zero,
+    this.hostId,
     this.sessionId,
     this.workspaceId,
     this.imageBytesLoader,
@@ -29,6 +30,7 @@ class ChatMarkdown extends StatelessWidget {
   final bool isStreaming;
   final void Function(String url, String title)? onLinkTap;
   final EdgeInsetsGeometry padding;
+  final String? hostId;
   final String? sessionId;
   final String? workspaceId;
   final ChatImageBytesLoader? imageBytesLoader;
@@ -155,6 +157,7 @@ class ChatMarkdown extends StatelessWidget {
           onLinkTap: onLinkTap,
           imageBuilder: (context, imageUrl, width, height) => ChatMarkdownImage(
             src: imageUrl,
+            hostId: hostId,
             sessionId: sessionId,
             workspaceId: workspaceId,
             loadBytes: imageBytesLoader,

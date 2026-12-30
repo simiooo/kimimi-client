@@ -4,14 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kimi_client/app/di/app_providers.dart';
 import 'package:kimi_client/app/di/host_runtime.dart';
+import 'package:kimi_client/app/services/app_services.dart';
 import 'package:kimi_client/app/services/session_workspace_service.dart';
 import 'package:kimi_client/app/theme/kimi_theme.dart';
 import 'package:kimi_client/core/connection/connection_state.dart';
+import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/app/ui/kimimi_ui_kit.dart';
 import 'package:kimi_client/features/chat/data/chat_scroll_position_store.dart';
 import 'package:kimi_client/features/chat/domain/conversation_domain.dart';
 import 'package:kimi_client/features/chat/ui/chat_ui.dart';
 import 'package:kimi_client/features/composer/composer_feature.dart';
+import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/preview/preview_feature.dart';
 import 'package:kimi_client/features/queue/queue_feature.dart';
 import 'package:kimi_client/features/session_acl/session_acl_feature.dart';
@@ -26,6 +29,7 @@ import 'package:ulid/ulid.dart';
 class SessionWorkspacePage extends ConsumerStatefulWidget {
   const SessionWorkspacePage({
     super.key,
+    this.hostId,
     this.sessionId,
     this.workspaceId = '',
     this.draftUlid,
@@ -46,7 +50,8 @@ class SessionWorkspacePage extends ConsumerStatefulWidget {
     this.onSessionCreated,
     this.onBack,
     this.onOpenSession,
-  }) : sessionId = 'test_session',
+  }) : hostId = null,
+       sessionId = 'test_session',
        workspaceId = '',
        draftUlid = null,
        agentId = 'main',
@@ -54,6 +59,8 @@ class SessionWorkspacePage extends ConsumerStatefulWidget {
        projectName = null,
        depsBuilder = null;
 
+  /// 显式绑定的电脑实例 ID；为空时回退到电脑列表第一台（兼容旧入口）。
+  final String? hostId;
   final String? sessionId;
   final String workspaceId;
   final String? draftUlid;
@@ -168,10 +175,34 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     }
   }
 
+  Future<AppHostProfile?> _resolveHostProfile(AppServices services) async {
+    final explicit = widget.hostId?.trim() ?? '';
+    final hosts = ref.read(hostsNotifierProvider).hosts;
+    if (explicit.isNotEmpty) {
+      for (final item in hosts) {
+        if (item.hostId == explicit) return item;
+      }
+      try {
+        final row = await HostProfileRepository(services.db).getHost(explicit);
+        if (row != null) return AppHostProfile.fromRow(row);
+      } catch (_) {}
+      return null;
+    }
+    if (hosts.isNotEmpty) return hosts.first;
+    return null;
+  }
+
   Future<SessionWorkspaceDeps> _buildProductionDeps() async {
     final services = ref.read(appServicesProvider);
-    final host = ref.read(activeHostProvider);
-    if (host == null) throw StateError(L10n.current.routeAddHostFirst);
+    final host = await _resolveHostProfile(services);
+    if (host == null) {
+      final explicit = widget.hostId?.trim() ?? '';
+      throw StateError(
+        explicit.isNotEmpty
+            ? L10n.current.hostDetailNotFound
+            : L10n.current.routeAddHostFirst,
+      );
+    }
     final baseUrl = host.preferredBaseUrl ?? '';
     if (baseUrl.isEmpty) throw StateError(L10n.current.routeHostNoAddress);
     final owner = services.ownerUserKeyFor(host.hostId);
@@ -186,8 +217,8 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
         mode: host.mode.wireValue,
         ownerUserKey: owner,
         workspaceId: widget.workspaceId,
-        commandPort: services.hostHub.commandPortFor(host.hostId),
-        apiClient: services.hostHub.apiClientFor(host.hostId),
+        commandPort: ref.read(commandPortForHostProvider(host.hostId)),
+        apiClient: ref.read(hostApiClientForHostProvider(host.hostId)),
         sessionId: widget.sessionId,
         draftUlid: widget.draftUlid,
         initialAgentId: widget.agentId,
@@ -457,19 +488,22 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
           cursorLabel: editor.isTyping ? L10n.of(context).compTyping : null,
         ),
     ];
+    final resolvedHostId = controller.deps.hostId.isNotEmpty
+        ? controller.deps.hostId
+        : (widget.hostId?.trim() ?? '');
     ChatScrollPositionStore? scrollStore;
     String? scrollScope;
     try {
-      scrollStore = ref.watch(chatScrollPositionStoreProvider);
-      final host = ref.watch(activeHostProvider);
+      scrollStore = ref.watch(
+        chatScrollPositionStoreForHostProvider(resolvedHostId),
+      );
       final sessionKey =
           sid ??
           widget.sessionId ??
           controller.draftUlid ??
           widget.draftUlid ??
           'new';
-      scrollScope =
-          '${host?.hostId ?? ''}|$sessionKey|${controller.activeAgentId}';
+      scrollScope = '$resolvedHostId|$sessionKey|${controller.activeAgentId}';
       if (sid == null) {
         _draftScrollScopeKey = scrollScope;
       } else if (_draftScrollScopeKey != null &&
@@ -485,6 +519,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       scrollScope = null;
     }
     return ChatDetailPage(
+      hostId: resolvedHostId.isEmpty ? null : resolvedHostId,
       sessionId: sid ?? 'new',
       title: controller.title,
       projectName: widget.projectName ?? controller.projectName,

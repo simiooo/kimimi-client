@@ -1,19 +1,14 @@
-import 'dart:async';
-
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/ui/kimimi_ui_kit.dart';
-import '../../../l10n/l10n.dart';
-
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../core/connection/connection_state.dart';
+import '../../../l10n/l10n.dart';
 import '../data/admin_gateway_api.dart';
-import '../domain/settings_formatters.dart';
-import 'connection_diagnostics_page.dart';
-import 'gateway_admin_page.dart';
 
-/// 设置主页：Muse 风格灰底白卡，包含账户/状态卡、外观与语言、已归档入口、
-/// 连接诊断与设备维护、存储缓存入口与账号安全（退出登录不删除本地草稿与未发送消息）。
+/// 设置主页（纯本机 / 应用级设置）：外观与语言、已归档入口、存储缓存入口与
+/// 版本号。电脑实例的用户、连接状态、认证与维护入口都挂在各自电脑详情下。
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
     super.key,
@@ -64,10 +59,10 @@ class SettingsPage extends StatefulWidget {
   final String? gatewayVersion;
   final String? appVersion;
 
-  /// 是否展示「连接与设备维护」入口。
+  /// 兼容旧参数：设置页不再展示单实例维护入口。
   final bool isAdmin;
 
-  /// 非管理员也展示管理入口时置为 true（进入后由 403 友好提示兜底）。
+  /// 兼容旧参数：设置页不再展示单实例维护入口。
   final bool showAdminEntry;
 
   final ThemeMode themeMode;
@@ -76,6 +71,8 @@ class SettingsPage extends StatefulWidget {
 
   final ValueChanged<ThemeMode>? onThemeModeChanged;
   final VoidCallback? onOpenArchived;
+
+  /// 兼容旧参数：连接诊断已迁到电脑详情。
   final VoidCallback? onOpenConnectionDiagnostics;
   final VoidCallback? onReconnectNow;
   final Future<void> Function()? onRefreshProbes;
@@ -84,6 +81,7 @@ class SettingsPage extends StatefulWidget {
   final VoidCallback? onOpenCacheStorage;
   final WidgetBuilder? cacheStorageBuilder;
 
+  /// 兼容旧参数：维护后台已迁到电脑详情。
   final VoidCallback? onOpenGatewayAdmin;
   final WidgetBuilder? gatewayAdminBuilder;
   final AdminGatewayApi? adminApi;
@@ -91,17 +89,18 @@ class SettingsPage extends StatefulWidget {
   final ValueChanged<bool>? onToggleLiveDiag;
   final List<String> sessionCandidates;
 
+  /// 兼容旧参数：账号操作已迁到电脑详情。
   final VoidCallback? onChangePassword;
   final VoidCallback? onOpenAccountManagement;
   final VoidCallback? onLogout;
 
-  /// 合并连接与认证后的三态状态文案（由外层按实例计算传入）。
+  /// 兼容旧参数：三态连接文案已迁到电脑详情。
   final String? hostStatusLabel;
 
-  /// 打开当前电脑详情（含账号与认证管理）的回调。
+  /// 兼容旧参数：电脑详情入口已迁到电脑列表。
   final VoidCallback? onManageHost;
 
-  /// 打开三级权限规则说明。
+  /// 兼容旧参数：权限说明已迁到电脑详情。
   final VoidCallback? onOpenPermissionRules;
 
   @override
@@ -137,59 +136,6 @@ class _SettingsPageState extends State<SettingsPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  String get _displayName {
-    final name = widget.userName?.trim() ?? '';
-    return name.isEmpty ? L10n.of(context).settingsGuestUser : name;
-  }
-
-  String get _roleLabel {
-    final l10n = L10n.of(context);
-    switch ((widget.systemRole ?? '').trim().toLowerCase()) {
-      case 'admin':
-        return l10n.settingsRoleAdmin;
-      case 'member':
-        return l10n.settingsRoleMember;
-      case 'owner':
-        return l10n.settingsRoleOwner;
-      default:
-        return l10n.settingsRoleGuest;
-    }
-  }
-
-  Color _phaseColor(KimiTokens tokens, ConnectionPhase phase) {
-    switch (phase) {
-      case ConnectionPhase.online:
-        return tokens.success;
-      case ConnectionPhase.connecting:
-      case ConnectionPhase.reconnecting:
-        return tokens.warning;
-      case ConnectionPhase.offline:
-        return tokens.danger;
-      case ConnectionPhase.disconnected:
-        return tokens.textTertiary;
-    }
-  }
-
-  void _openConnectionDiagnostics() {
-    if (widget.onOpenConnectionDiagnostics != null) {
-      widget.onOpenConnectionDiagnostics!.call();
-      return;
-    }
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => ConnectionDiagnosticsPage(
-          initialSnapshot: widget.connectionSnapshot,
-          connectionStream: widget.connectionStream,
-          hostUrl: widget.gatewayUrl,
-          onReconnectNow: widget.onReconnectNow,
-          onRefreshProbes: widget.onRefreshProbes,
-          onReAuth: widget.onReAuth,
-          statusLabelOverride: widget.hostStatusLabel,
-        ),
-      ),
-    );
-  }
-
   void _openCacheStorage() {
     if (widget.onOpenCacheStorage != null) {
       widget.onOpenCacheStorage!.call();
@@ -201,36 +147,13 @@ class _SettingsPageState extends State<SettingsPage> {
           .push<void>(MaterialPageRoute<void>(builder: builder));
       return;
     }
+    try {
+      context.push('/settings/cache');
+      return;
+    } catch (_) {
+      // 独立 widget 场景未挂载路由时回退为轻量提示。
+    }
     _showSnack(L10n.of(context).settingsStorageNotConfigured);
-  }
-
-  void _openGatewayAdmin() {
-    if (widget.onOpenGatewayAdmin != null) {
-      widget.onOpenGatewayAdmin!.call();
-      return;
-    }
-    final builder = widget.gatewayAdminBuilder;
-    if (builder != null) {
-      Navigator.of(context)
-          .push<void>(MaterialPageRoute<void>(builder: builder));
-      return;
-    }
-    final api = widget.adminApi;
-    if (api != null) {
-      Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (_) => GatewayAdminPage(
-            api: api,
-            currentUserId: widget.userId,
-            saveBytesCallback: widget.saveBytesCallback,
-            onToggleLiveDiag: widget.onToggleLiveDiag,
-            sessionCandidates: widget.sessionCandidates,
-          ),
-        ),
-      );
-      return;
-    }
-    _showSnack(L10n.of(context).settingsAdminNotConfigured);
   }
 
   void _openArchivedProjects() {
@@ -250,8 +173,6 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    final snapshot = widget.connectionSnapshot;
-    final showAdminEntry = widget.isAdmin || widget.showAdminEntry;
 
     return MuseScaffold(
       child: ListView(
@@ -263,8 +184,6 @@ class _SettingsPageState extends State<SettingsPage> {
           96,
         ),
         children: [
-          _centered(_buildProfileCard(tokens, l10n, snapshot)),
-          const SizedBox(height: kMuseSectionGap),
           _centered(
             MuseGroupCard(
               child: Column(
@@ -298,40 +217,6 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: kMuseSectionGap),
           _centered(
             MuseGroupCard(
-              child: Column(
-                children: [
-                  MuseMenuRow(
-                    key: const ValueKey('connection-diagnostics-tile'),
-                    icon: Icons.network_check_outlined,
-                    title: l10n.settingsConnectionStatusTitle,
-                    onTap: _openConnectionDiagnostics,
-                  ),
-                  if (widget.onOpenPermissionRules != null) ...[
-                    const MuseRowDivider(),
-                    MuseMenuRow(
-                      key: const ValueKey('settings-permission-rules-tile'),
-                      icon: Icons.shield_outlined,
-                      title: l10n.permissionRulesTitle,
-                      onTap: widget.onOpenPermissionRules,
-                    ),
-                  ],
-                  if (showAdminEntry) ...[
-                    const MuseRowDivider(),
-                    MuseMenuRow(
-                      key: const ValueKey('admin-entry-tile'),
-                      icon: Icons.tune_outlined,
-                      title: l10n.settingsMaintenanceTitle,
-                      subtitle: l10n.settingsMaintenanceSubtitle,
-                      onTap: _openGatewayAdmin,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: kMuseSectionGap),
-          _centered(
-            MuseGroupCard(
               child: MuseMenuRow(
                 key: const ValueKey('cache-storage-tile'),
                 icon: Icons.storage_outlined,
@@ -346,6 +231,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Center(
               child: Text(
                 l10n.settingsVersionLabel(widget.appVersion!),
+                key: const ValueKey('settings-version-label'),
                 style: TextStyle(
                   fontSize: tokens.fontXs,
                   color: tokens.textTertiary,
@@ -353,142 +239,6 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProfileCard(
-    KimiTokens tokens,
-    AppLocalizations l10n,
-    ConnectionSnapshot snapshot,
-  ) {
-    final phaseColor = _phaseColor(tokens, snapshot.phase);
-    final statusText =
-        widget.hostStatusLabel ??
-        connectionPhaseLabel(
-          snapshot.phase,
-          attempt: snapshot.attempt,
-          l10n: l10n,
-        );
-    final hostLabel = widget.hostName?.trim().isNotEmpty == true
-        ? widget.hostName!.trim()
-        : l10n.settingsNoHost;
-    final showManageLink = widget.onManageHost != null;
-
-    return MuseGroupCard(
-      key: const ValueKey('settings-profile-card'),
-      padding: const EdgeInsets.all(kMuseCardPadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  hostLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.textPrimary,
-                  ),
-                ),
-              ),
-              if (widget.userName?.trim().isNotEmpty == true) ...[
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    _roleLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: tokens.fontXs,
-                      fontWeight: FontWeight.w500,
-                      color: tokens.textTertiary,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            _displayName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13.5, color: tokens.textSecondary),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 12,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: phaseColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    statusText,
-                    key: const ValueKey('settings-connection-phase'),
-                    style: TextStyle(
-                      fontSize: tokens.fontSm,
-                      fontWeight: FontWeight.w500,
-                      color: tokens.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          if (widget.gatewayVersion?.trim().isNotEmpty == true)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                l10n.settingsVersionLabel(widget.gatewayVersion!.trim()),
-                style: TextStyle(
-                  fontSize: tokens.fontXs,
-                  color: tokens.textTertiary,
-                ),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Divider(height: 1, thickness: 1, color: tokens.borderSubtle),
-          ),
-          const SizedBox(height: 2),
-          TextButton(
-            key: const ValueKey('profile-connection-action'),
-            onPressed: showManageLink
-                ? widget.onManageHost
-                : _openConnectionDiagnostics,
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 10),
-              minimumSize: const Size(0, 44),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              alignment: Alignment.centerLeft,
-              foregroundColor: tokens.brand,
-              textStyle: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            child: Text(
-              showManageLink
-                  ? l10n.settingsManageThisComputer
-                  : l10n.settingsConnectionStatusSubtitle,
-            ),
-          ),
         ],
       ),
     );

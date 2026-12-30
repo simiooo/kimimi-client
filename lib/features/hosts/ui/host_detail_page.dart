@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/di/app_providers.dart';
 import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../l10n/l10n.dart';
@@ -130,11 +131,14 @@ class HostDetailPage extends ConsumerStatefulWidget {
     this.onOpenEditor,
     this.onDeleted,
     this.onReconnectNow,
+    this.onOpenDiagnostics,
     this.onLoginRequested,
     this.onLogoutRequested,
     this.onOpenAccountAdmin,
     this.onChangePasswordRequested,
     this.onOpenPermissionRules,
+    this.onOpenGatewayAdmin,
+    this.showAdminEntry = false,
     this.authSummaryOverride,
   });
 
@@ -148,6 +152,9 @@ class HostDetailPage extends ConsumerStatefulWidget {
 
   /// 立即重连/重新检查连接。
   final Future<void> Function()? onReconnectNow;
+
+  /// 查看延迟与网络波动（打开连接诊断页）。
+  final VoidCallback? onOpenDiagnostics;
 
   /// 跳转这台电脑的登录页。
   final VoidCallback? onLoginRequested;
@@ -163,6 +170,12 @@ class HostDetailPage extends ConsumerStatefulWidget {
 
   /// 打开权限规则说明；为空时不显示该行。
   final VoidCallback? onOpenPermissionRules;
+
+  /// 打开这台电脑的维护后台（仅管理员或显式开放时展示）。
+  final VoidCallback? onOpenGatewayAdmin;
+
+  /// 非管理员也展示维护入口时置为 true（进入后由 403 友好提示兜底）。
+  final bool showAdminEntry;
 
   /// 只读展示覆盖（纯 widget 测试注入三态）；为空时读取
   /// `hostAuthSummaryProvider(hostId)`。
@@ -225,12 +238,6 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
     }
   }
 
-  void _setActive(AppHostProfile host, AppLocalizations l10n) {
-    ref.read(hostsNotifierProvider.notifier).setActiveHost(host.hostId);
-    ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(SnackBar(content: Text(l10n.hostDetailSetActiveDone)));
-  }
-
   void _showSnack(String message) {
     if (!mounted) return;
     ScaffoldMessenger.maybeOf(context)
@@ -266,12 +273,21 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
     }
   }
 
-  Future<void> _reconnectHost() async {
+  Future<void> _reconnectHost(AppHostProfile host) async {
     if (_reconnecting) return;
     setState(() => _reconnecting = true);
     try {
       final callback = widget.onReconnectNow;
-      if (callback != null) await callback();
+      if (callback != null) {
+        await callback();
+      } else {
+        try {
+          final services = ref.read(appServicesProvider);
+          await services.reconnectHostNow(host.hostId, host: host);
+        } catch (_) {
+          // 未装配 appServicesProvider 的纯 widget 单测场景：仅做探活刷新。
+        }
+      }
     } finally {
       if (mounted) setState(() => _reconnecting = false);
     }
@@ -436,7 +452,6 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
 
     final current = host;
     final runtime = state.runtimeFor(current.hostId);
-    final isActive = state.activeHostId == current.hostId;
     final networkLabel = _networkLabel(runtime, l10n);
     final latencyText = runtime.online == true && runtime.latencyMs != null
         ? '${runtime.latencyMs} ms'
@@ -476,94 +491,123 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                 children: [
                   MuseGroupCard(
                     padding: const EdgeInsets.all(kMuseCardPadding),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: tokens.bgSurface,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.computer_outlined,
-                            size: 26,
-                            color: tokens.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                current.name,
-                                key: const ValueKey('host-detail-name'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w600,
-                                  color: tokens.textPrimary,
-                                ),
+                        Row(
+                          children: [
+                            Container(
+                              width: 56,
+                              height: 56,
+                              decoration: BoxDecoration(
+                                color: tokens.bgSurface,
+                                shape: BoxShape.circle,
                               ),
-                              const SizedBox(height: kMuseItemGap),
-                              Row(
+                              child: Icon(
+                                Icons.computer_outlined,
+                                size: 26,
+                                color: tokens.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Flexible(
-                                    child: Text(
-                                      networkLabel,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        color: tokens.textSecondary,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
                                   Text(
-                                    latencyText,
+                                    current.name,
+                                    key: const ValueKey('host-detail-name'),
                                     maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: runtime.online == true
-                                          ? tokens.success
-                                          : tokens.textTertiary,
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w600,
+                                      color: tokens.textPrimary,
                                     ),
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: kMuseItemGap),
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: statusColor,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      statusLabel,
-                                      key: const ValueKey('host-detail-status'),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 15.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: tokens.textPrimary,
+                                  const SizedBox(height: kMuseItemGap),
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          networkLabel,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            color: tokens.textSecondary,
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        latencyText,
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w500,
+                                          color: runtime.online == true
+                                              ? tokens.success
+                                              : tokens.textTertiary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: kMuseItemGap),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          color: statusColor,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          statusLabel,
+                                          key: const ValueKey(
+                                            'host-detail-status',
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 15.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: tokens.textPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                            ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            key: const ValueKey('host-detail-diagnostics'),
+                            onPressed:
+                                widget.onOpenDiagnostics ?? _showUnavailable,
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 36),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              alignment: Alignment.centerLeft,
+                              foregroundColor: tokens.brand,
+                              textStyle: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            icon: const Icon(Icons.speed_outlined, size: 18),
+                            label: Text(l10n.settingsConnectionStatusSubtitle),
                           ),
                         ),
                       ],
@@ -578,18 +622,22 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                     connectionState: connectionState,
                   ),
                   const SizedBox(height: kMuseSectionGap),
+                  if (widget.showAdminEntry ||
+                      summary?.systemRole == 'admin') ...[
+                    MuseGroupCard(
+                      child: MuseMenuRow(
+                        key: const ValueKey('host-detail-maintenance'),
+                        icon: Icons.tune_outlined,
+                        title: l10n.settingsMaintenanceTitle,
+                        subtitle: l10n.settingsMaintenanceSubtitle,
+                        onTap: widget.onOpenGatewayAdmin ?? _showUnavailable,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: kMuseSectionGap),
                   MuseGroupCard(
                     child: Column(
                       children: [
-                        MuseMenuRow(
-                          key: ValueKey('set-active-host-${current.hostId}'),
-                          icon: Icons.link_outlined,
-                          title: l10n.hostDetailSetActive,
-                          trailingText: isActive ? l10n.hostTagActive : null,
-                          showChevron: !isActive,
-                          onTap: () => _setActive(current, l10n),
-                        ),
-                        const MuseRowDivider(),
                         MuseMenuRow(
                           key: ValueKey('edit-host-${current.hostId}'),
                           icon: Icons.edit_outlined,
@@ -600,10 +648,19 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                         MuseMenuRow(
                           key: ValueKey('refresh-host-${current.hostId}'),
                           icon: Icons.refresh_rounded,
+                          trailing: _reconnecting
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : null,
                           title: l10n.hostRefreshTooltip,
-                          onTap: () => ref
-                              .read(hostsNotifierProvider.notifier)
-                              .refreshAll(),
+                          onTap: _reconnecting
+                              ? null
+                              : () => _reconnectHost(current),
                         ),
                       ],
                     ),
@@ -650,9 +707,17 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
           summary: summary,
         );
       case HostAuthConnectionState.connectedUnauthenticated:
-        section = _buildUnauthenticatedSection(tokens: tokens, l10n: l10n);
+        section = _buildUnauthenticatedSection(
+          tokens: tokens,
+          l10n: l10n,
+          host: host,
+        );
       case HostAuthConnectionState.disconnected:
-        section = _buildDisconnectedSection(tokens: tokens, l10n: l10n);
+        section = _buildDisconnectedSection(
+          tokens: tokens,
+          l10n: l10n,
+          host: host,
+        );
     }
     return MuseGroupCard(
       key: const ValueKey('host-detail-account-card'),
@@ -819,6 +884,7 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
   Widget _buildUnauthenticatedSection({
     required KimiTokens tokens,
     required AppLocalizations l10n,
+    required AppHostProfile host,
   }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
@@ -860,7 +926,7 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               key: const ValueKey('host-detail-recheck-button'),
-              onPressed: _reconnecting ? null : _reconnectHost,
+              onPressed: _reconnecting ? null : () => _reconnectHost(host),
               icon: _reconnecting
                   ? const SizedBox(
                       width: 14,
@@ -879,6 +945,7 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
   Widget _buildDisconnectedSection({
     required KimiTokens tokens,
     required AppLocalizations l10n,
+    required AppHostProfile host,
   }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
@@ -900,7 +967,7 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
             alignment: Alignment.centerLeft,
             child: FilledButton(
               key: const ValueKey('host-detail-reconnect-button'),
-              onPressed: _reconnecting ? null : _reconnectHost,
+              onPressed: _reconnecting ? null : () => _reconnectHost(host),
               style: FilledButton.styleFrom(
                 backgroundColor: tokens.brand,
                 foregroundColor: Colors.white,

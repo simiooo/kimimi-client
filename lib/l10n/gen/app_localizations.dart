@@ -8339,6 +8339,12 @@ abstract class AppLocalizations {
   /// **'Reconnect attempts'**
   String get settingsReconnectAttempts;
 
+  /// No description provided for @settingsReconnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect failed. Please try again later.'**
+  String get settingsReconnectFailed;
+
   /// No description provided for @settingsReconnectNow.
   ///
   /// In en, this message translates to:

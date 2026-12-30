@@ -8,9 +8,11 @@ import 'package:kimi_client/app/shell/app_shell.dart';
 import 'package:kimi_client/app/pages/session_workspace_page.dart';
 import 'package:kimi_client/app/theme/kimi_theme.dart';
 import 'package:kimi_client/app/ui/muse_ui.dart';
+import 'package:kimi_client/core/connection/connection_state.dart';
 import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/drafts/drafts_feature.dart';
+import 'package:kimi_client/features/hosts/domain/host_auth_connection_status.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/notifications/notifications_feature.dart';
 import 'package:kimi_client/features/hosts/state/host_auth_summary_provider.dart';
@@ -210,7 +212,7 @@ class _OnboardingRoutePageState extends ConsumerState<OnboardingRoutePage> {
           await services.readAccessToken(saved.hostId);
           services.configureHost(saved);
           await ref.read(hostsNotifierProvider.notifier).load();
-          ref.read(hostsNotifierProvider.notifier).setActiveHost(saved.hostId);
+          ref.invalidate(hostAuthSummaryProvider(saved.hostId));
           return true;
         } catch (_) {
           return false;
@@ -232,7 +234,8 @@ class DraftsRoutePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final services = ref.watch(appServicesProvider);
-    final host = ref.watch(activeHostProvider);
+    final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
+    final host = hosts.isEmpty ? null : hosts.first;
     final hostId = host?.hostId ?? 'global';
     final owner = services.ownerUserKeyFor(hostId);
     DraftCloudLoader? cloudLoader;
@@ -256,6 +259,7 @@ class DraftsRoutePage extends ConsumerWidget {
       cloudDraftsLoader: cloudLoader,
       onOpenDraft: (item, scope) {
         final parts = item.parts;
+        final itemHostId = item.hostId.trim();
         ref.read(shellActiveTabProvider.notifier).select(ShellTab.projects);
         if (parts.kind == DraftScopeKind.newSession) {
           final draftUlid = scope.draftUlid ?? parts.draftUlid ?? '';
@@ -264,6 +268,7 @@ class DraftsRoutePage extends ConsumerWidget {
             queryParameters: <String, String>{
               'workspaceId': scope.workspaceId,
               'draftUlid': draftUlid,
+              if (itemHostId.isNotEmpty) 'hostId': itemHostId,
               if (scope.agentId != 'main') 'agentId': scope.agentId,
             },
           );
@@ -273,6 +278,7 @@ class DraftsRoutePage extends ConsumerWidget {
         if (parts.kind == DraftScopeKind.session && scope.sessionId != null) {
           final uri = sessionUri(
             sessionId: scope.sessionId!,
+            hostId: itemHostId.isEmpty ? null : itemHostId,
             workspaceId: scope.workspaceId,
             agentId: scope.agentId,
           );
@@ -283,6 +289,15 @@ class DraftsRoutePage extends ConsumerWidget {
   }
 }
 
+String? _sanitizeReturnTo(String? raw) {
+  final trimmed = raw?.trim() ?? '';
+  if (trimmed.isEmpty) return null;
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return null;
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null || uri.hasScheme || uri.hasAuthority) return null;
+  return trimmed;
+}
+
 Future<void> _completeAuthAndEnterProjects(
   BuildContext context,
   WidgetRef ref,
@@ -290,6 +305,7 @@ Future<void> _completeAuthAndEnterProjects(
   required String hostId,
   required String baseUrl,
   required AuthSessionData session,
+  String? returnTo,
   bool markOnboarding = false,
 }) async {
   services.rememberSession(hostId: hostId, baseUrl: baseUrl, session: session);
@@ -319,22 +335,43 @@ Future<void> _completeAuthAndEnterProjects(
     );
   }
   await services.readAccessToken(hostId);
+  final resolvedHostId = saved?.hostId ?? hostId;
+  if (saved != null && saved.hostId != hostId) {
+    services.rememberSession(
+      hostId: saved.hostId,
+      baseUrl: effectiveBase,
+      session: session,
+    );
+    await services.readAccessToken(saved.hostId);
+  }
   if (saved != null && (saved.preferredBaseUrl ?? '').isNotEmpty) {
     services.configureHost(saved);
+    try {
+      await services.reconnectHostNow(saved.hostId, host: saved);
+    } catch (_) {}
   }
   await ref.read(hostsNotifierProvider.notifier).load();
-  if (saved != null) {
-    ref.read(hostsNotifierProvider.notifier).setActiveHost(saved.hostId);
-  } else {
-    ref.read(hostsNotifierProvider.notifier).setActiveHost(hostId);
-  }
+  ref.invalidate(hostAuthSummaryProvider(resolvedHostId));
+  try {
+    await ref.read(hostAuthSummaryProvider(resolvedHostId).future);
+  } catch (_) {}
   if (markOnboarding) {
     try {
       await services.onboardingPrefs.setCompleted();
     } catch (_) {}
     ref.read(onboardingCompletedNotifierProvider).value = true;
   }
-  if (context.mounted) context.go('/projects');
+  if (!context.mounted) return;
+  final safeReturn = _sanitizeReturnTo(returnTo);
+  if (safeReturn != null) {
+    context.go(safeReturn);
+    return;
+  }
+  if (context.canPop()) {
+    context.pop();
+    return;
+  }
+  context.go('/projects');
 }
 
 /// 统一认证路由页：解析 `/login` 的 query 并渲染 [AuthFlowPage]。
@@ -347,6 +384,7 @@ class LoginRoutePage extends ConsumerStatefulWidget {
     this.code = '',
     this.raw = '',
     this.token = '',
+    this.returnTo,
   });
 
   final String? hostId;
@@ -355,6 +393,7 @@ class LoginRoutePage extends ConsumerStatefulWidget {
   final String code;
   final String raw;
   final String token;
+  final String? returnTo;
 
   @override
   ConsumerState<LoginRoutePage> createState() => _LoginRoutePageState();
@@ -468,6 +507,7 @@ class _LoginRoutePageState extends ConsumerState<LoginRoutePage> {
             hostId: _hostId,
             baseUrl: widget.baseUrl,
             session: session,
+            returnTo: widget.returnTo,
             markOnboarding: markOnboarding,
           ),
         );
@@ -476,99 +516,134 @@ class _LoginRoutePageState extends ConsumerState<LoginRoutePage> {
   }
 }
 
-/// 项目会话列表路由页。
+/// 项目会话列表路由页（显式绑定 `hostId`，不读取全局激活电脑）。
 class ProjectSessionsRoutePage extends ConsumerWidget {
   const ProjectSessionsRoutePage({
     super.key,
     required this.workspaceId,
     this.projectName,
     this.projectRoot,
+    this.hostId,
   });
 
   final String workspaceId;
   final String? projectName;
   final String? projectRoot;
+  final String? hostId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final host = ref.watch(activeHostProvider);
-    final hostId = host?.hostId;
-    String? titleOf(String sessionId) {
-      try {
-        final items = ref.read(sessionListProvider(workspaceId)).items;
-        for (final item in items) {
-          if (item.id == sessionId && item.title.trim().isNotEmpty) {
-            return item.title.trim();
+    final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
+    final explicit = hostId?.trim() ?? '';
+    final fallbackHostId = hosts.isEmpty ? null : hosts.first.hostId;
+    final resolvedHostId = explicit.isNotEmpty ? explicit : fallbackHostId;
+    final hostKnown =
+        resolvedHostId != null &&
+        hosts.any((host) => host.hostId == resolvedHostId);
+
+    Widget buildPage(WidgetRef scopedRef) {
+      String? titleOf(String sessionId) {
+        try {
+          final items = scopedRef.read(sessionListProvider(workspaceId)).items;
+          for (final item in items) {
+            if (item.id == sessionId && item.title.trim().isNotEmpty) {
+              return item.title.trim();
+            }
           }
-        }
-      } catch (_) {}
-      return null;
+        } catch (_) {}
+        return null;
+      }
+
+      return ProjectSessionsPage(
+        workspaceId: workspaceId,
+        projectName: projectName,
+        projectRoot: projectRoot,
+        onOpenSession: (sessionId) {
+          unawaited(
+            openSessionRoute(
+              scopedRef,
+              context,
+              sessionId: sessionId,
+              hostId: resolvedHostId,
+              workspaceId: workspaceId,
+              title: titleOf(sessionId),
+              projectName: projectName,
+              tab: ShellTab.projects,
+            ),
+          );
+        },
+        onCreateDraftSession: (draftUlid, ws) {
+          scopedRef
+              .read(shellActiveTabProvider.notifier)
+              .select(ShellTab.projects);
+          final uri = Uri(
+            path: '/session/new',
+            queryParameters: <String, String>{
+              'workspaceId': ws,
+              'draftUlid': draftUlid,
+              if (resolvedHostId != null && resolvedHostId.isNotEmpty)
+                'hostId': resolvedHostId,
+              if (projectName != null && projectName!.trim().isNotEmpty)
+                'projectName': projectName!.trim(),
+            },
+          );
+          context.push(uri.toString());
+        },
+        onOpenSideChat: (session) {
+          unawaited(
+            openSessionRoute(
+              scopedRef,
+              context,
+              sessionId: session.id,
+              hostId: resolvedHostId,
+              workspaceId: workspaceId,
+              title: session.title.trim().isEmpty ? null : session.title.trim(),
+              projectName: projectName,
+              tab: ShellTab.projects,
+            ),
+          );
+        },
+        onForkCreated: (result) {
+          if (result.sessionId.isEmpty) {
+            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+              SnackBar(content: Text(L10n.of(context).routeForkStarted)),
+            );
+            return;
+          }
+          unawaited(
+            openSessionRoute(
+              scopedRef,
+              context,
+              sessionId: result.sessionId,
+              hostId: resolvedHostId,
+              workspaceId: workspaceId,
+              projectName: projectName,
+              tab: ShellTab.projects,
+            ),
+          );
+        },
+      );
     }
 
-    return ProjectSessionsPage(
-      workspaceId: workspaceId,
-      projectName: projectName,
-      projectRoot: projectRoot,
-      onOpenSession: (sessionId) {
-        unawaited(
-          openSessionRoute(
-            ref,
-            context,
-            sessionId: sessionId,
-            hostId: hostId,
-            workspaceId: workspaceId,
-            title: titleOf(sessionId),
-            projectName: projectName,
-            tab: ShellTab.projects,
-          ),
-        );
-      },
-      onCreateDraftSession: (draftUlid, ws) {
-        ref.read(shellActiveTabProvider.notifier).select(ShellTab.projects);
-        final uri = Uri(
-          path: '/session/new',
-          queryParameters: <String, String>{
-            'workspaceId': ws,
-            'draftUlid': draftUlid,
-            if (projectName != null && projectName!.trim().isNotEmpty)
-              'projectName': projectName!.trim(),
-          },
-        );
-        context.push(uri.toString());
-      },
-      onOpenSideChat: (session) {
-        unawaited(
-          openSessionRoute(
-            ref,
-            context,
-            sessionId: session.id,
-            hostId: hostId,
-            workspaceId: workspaceId,
-            title: session.title.trim().isEmpty ? null : session.title.trim(),
-            projectName: projectName,
-            tab: ShellTab.projects,
-          ),
-        );
-      },
-      onForkCreated: (result) {
-        if (result.sessionId.isEmpty) {
-          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-            SnackBar(content: Text(L10n.of(context).routeForkStarted)),
-          );
-          return;
-        }
-        unawaited(
-          openSessionRoute(
-            ref,
-            context,
-            sessionId: result.sessionId,
-            hostId: hostId,
-            workspaceId: workspaceId,
-            projectName: projectName,
-            tab: ShellTab.projects,
-          ),
-        );
-      },
+    if (!hostKnown) return buildPage(ref);
+    final targetHostId = resolvedHostId;
+    final dataSource = ref.watch(
+      sessionsListDataSourceForHostProvider(targetHostId),
+    );
+    final draftSummary = ref.watch(draftSummaryForHostProvider(targetHostId));
+    final commandPort = ref.watch(commandPortForHostProvider(targetHostId));
+    return ProviderScope(
+      overrides: [
+        sessionsListDataSourceProvider.overrideWithValue(dataSource),
+        draftSummaryProvider.overrideWithValue(draftSummary),
+        sessionCommandPortProvider.overrideWithValue(commandPort),
+        // Riverpod 3 中未在子作用域直接覆盖的 provider 会从父容器解析，
+        // 因此显式覆盖会话列表 notifier，保证其依赖命中本作用域的 host 数据源。
+        sessionListProvider.overrideWith2(
+          (workspaceId) => SessionListNotifier(workspaceId),
+        ),
+      ],
+      child: Consumer(builder: (context, scopedRef, _) => buildPage(scopedRef)),
     );
   }
 }
@@ -592,7 +667,7 @@ Future<String> _resolveDefaultHostName(
   return trimmed.isEmpty ? L10n.current.routeDefaultHostName : trimmed;
 }
 
-/// 管理员账号管理路由页（当前激活电脑上的账号、邀请码管理）。
+/// 管理员账号管理路由页（显式电脑实例上的账号、邀请码管理）。
 class AccountManagementRoutePage extends ConsumerWidget {
   const AccountManagementRoutePage({super.key, this.hostId});
 
@@ -600,29 +675,43 @@ class AccountManagementRoutePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final active = ref.watch(activeHostProvider);
     final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
     final services = ref.watch(appServicesProvider);
-    final targetId = (hostId != null && hostId!.trim().isNotEmpty)
-        ? hostId!.trim()
-        : active?.hostId;
+    final explicit = hostId?.trim() ?? '';
     AppHostProfile? profile;
-    for (final item in hosts) {
-      if (item.hostId == targetId) {
-        profile = item;
-        break;
+    if (explicit.isNotEmpty) {
+      for (final item in hosts) {
+        if (item.hostId == explicit) {
+          profile = item;
+          break;
+        }
+      }
+    } else {
+      for (final item in hosts) {
+        if (item.mode == HostMode.gateway) {
+          profile = item;
+          break;
+        }
       }
     }
-    if (profile == null && active != null && active.hostId == targetId) {
-      profile = active;
-    }
-    if (targetId == null || profile == null) {
+    if (profile == null) {
       return MuseScaffold(
-        child: Center(child: Text(L10n.of(context).shellProjectsNoHost)),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              L10n.of(context).shellProjectsNoHost,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
       );
     }
     final resolvedHost = profile;
-    services.configureHost(resolvedHost);
+    final targetId = resolvedHost.hostId;
+    try {
+      services.configureHost(resolvedHost);
+    } catch (_) {}
     final baseUrl = resolvedHost.preferredBaseUrl ?? '';
     final session = services
         .authManagerFor(hostId: targetId, baseUrl: baseUrl)
@@ -671,7 +760,6 @@ class HostDetailRoutePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
-    final active = ref.watch(activeHostProvider);
     final services = ref.watch(appServicesProvider);
     AppHostProfile? profile;
     for (final item in hosts) {
@@ -680,8 +768,8 @@ class HostDetailRoutePage extends ConsumerWidget {
         break;
       }
     }
-    profile ??= (active != null && active.hostId == hostId ? active : null);
-    final baseUrl = profile?.preferredBaseUrl ?? '';
+    final currentProfile = profile;
+    final baseUrl = currentProfile?.preferredBaseUrl ?? '';
 
     void openLogin() {
       context.push(
@@ -695,13 +783,134 @@ class HostDetailRoutePage extends ConsumerWidget {
       );
     }
 
+    Future<void> refreshHostState() async {
+      try {
+        await services.reconnectHostNow(
+          hostId,
+          host: ref.read(hostProfileProvider(hostId)) ?? currentProfile,
+        );
+      } catch (_) {}
+      await ref.read(hostsNotifierProvider.notifier).probeHost(hostId);
+      ref.invalidate(hostAuthSummaryProvider(hostId));
+      try {
+        await ref.read(hostAuthSummaryProvider(hostId).future);
+      } catch (_) {}
+    }
+
     Future<void> logoutThisHost() async {
       final manager = services.authManagerFor(hostId: hostId, baseUrl: baseUrl);
       await manager.logout(hostId: hostId, baseUrl: baseUrl);
       services.clearSession(hostId);
       final rt = services.runtimeManager.runtimeFor(hostId);
       rt?.socket?.disconnect();
+      try {
+        await services.reconnectHostNow(
+          hostId,
+          host: ref.read(hostProfileProvider(hostId)) ?? currentProfile,
+        );
+      } catch (_) {}
+      await ref.read(hostsNotifierProvider.notifier).probeHost(hostId);
       ref.invalidate(hostAuthSummaryProvider(hostId));
+      try {
+        await ref.read(hostAuthSummaryProvider(hostId).future);
+      } catch (_) {}
+    }
+
+    void openDiagnostics() {
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => Consumer(
+            builder: (ctx, r, _) {
+              final summary = r.watch(hostAuthSummaryProvider(hostId)).value;
+              final hostRt = r.watch(
+                hostsNotifierProvider.select((st) => st.runtimeFor(hostId)),
+              );
+              final raw =
+                  services.runtimeManager
+                      .runtimeFor(hostId)
+                      ?.currentConnection ??
+                  const ConnectionSnapshot();
+              final state =
+                  summary?.connectionState ??
+                  resolveHostAuthConnectionState(
+                    connected: hostRt.online == true,
+                    authenticated: false,
+                  );
+              final label = hostAuthConnectionLabel(state, L10n.of(ctx));
+              final needsLogin =
+                  state == HostAuthConnectionState.connectedUnauthenticated;
+              ConnectionSnapshot snapshotFor(
+                HostAuthConnectionState nextState,
+                HostRuntimeState nextRt,
+              ) {
+                final latest =
+                    services.runtimeManager
+                        .runtimeFor(hostId)
+                        ?.currentConnection ??
+                    raw;
+                return ConnectionSnapshot(
+                  phase: nextState == HostAuthConnectionState.disconnected
+                      ? ConnectionPhase.offline
+                      : ConnectionPhase.online,
+                  rttMs: latest.rttMs ?? nextRt.latencyMs,
+                  attempt: latest.attempt,
+                  lastSeenAtMs: latest.lastSeenAtMs,
+                  nextRetryAtMs: latest.nextRetryAtMs,
+                  isWeakNetwork: latest.isWeakNetwork,
+                  upstreamDegraded: latest.upstreamDegraded,
+                  lastError: latest.lastError,
+                  authRequired:
+                      nextState ==
+                      HostAuthConnectionState.connectedUnauthenticated,
+                );
+              }
+
+              return ConnectionDiagnosticsPage(
+                initialSnapshot: snapshotFor(state, hostRt),
+                statusLabelOverride: label,
+                needsLoginOverride: needsLogin,
+                hostUrl: baseUrl.isNotEmpty ? baseUrl : null,
+                gatewayInstanceId: hostRt.gatewayInstanceId,
+                onReconnectNow: () async {
+                  await refreshHostState();
+                },
+                onRefreshProbes: () async {
+                  await r
+                      .read(hostsNotifierProvider.notifier)
+                      .probeHost(hostId);
+                  r.invalidate(hostAuthSummaryProvider(hostId));
+                  try {
+                    await r.read(hostAuthSummaryProvider(hostId).future);
+                  } catch (_) {}
+                },
+                onRefreshSnapshot: () async {
+                  await r
+                      .read(hostsNotifierProvider.notifier)
+                      .probeHost(hostId);
+                  r.invalidate(hostAuthSummaryProvider(hostId));
+                  HostAuthSummary? latestSummary;
+                  try {
+                    latestSummary = await r.read(
+                      hostAuthSummaryProvider(hostId).future,
+                    );
+                  } catch (_) {}
+                  final latestRt = r
+                      .read(hostsNotifierProvider)
+                      .runtimeFor(hostId);
+                  final nextState =
+                      latestSummary?.connectionState ??
+                      resolveHostAuthConnectionState(
+                        connected: latestRt.online == true,
+                        authenticated: false,
+                      );
+                  return snapshotFor(nextState, latestRt);
+                },
+                onReAuth: openLogin,
+              );
+            },
+          ),
+        ),
+      );
     }
 
     return HostDetailPage(
@@ -716,15 +925,8 @@ class HostDetailRoutePage extends ConsumerWidget {
           context.go('/hosts');
         }
       },
-      onReconnectNow: () async {
-        final rt = services.runtimeManager.runtimeFor(hostId);
-        rt?.socket?.reconnectNow();
-        await ref.read(hostsNotifierProvider.notifier).probeHost(hostId);
-        ref.invalidate(hostAuthSummaryProvider(hostId));
-        try {
-          await ref.read(hostAuthSummaryProvider(hostId).future);
-        } catch (_) {}
-      },
+      onReconnectNow: refreshHostState,
+      onOpenDiagnostics: openDiagnostics,
       onLoginRequested: openLogin,
       onLogoutRequested: logoutThisHost,
       onOpenAccountAdmin: () {
@@ -735,8 +937,23 @@ class HostDetailRoutePage extends ConsumerWidget {
           ).toString(),
         );
       },
+      onOpenGatewayAdmin: currentProfile != null
+          ? () {
+              context.push(
+                Uri(
+                  path: '/settings/admin',
+                  queryParameters: <String, String>{'hostId': hostId},
+                ).toString(),
+              );
+            }
+          : null,
+      showAdminEntry: currentProfile?.mode == HostMode.gateway,
       onChangePasswordRequested: () async {
-        if (profile != null) services.configureHost(profile);
+        if (currentProfile != null) {
+          try {
+            services.configureHost(currentProfile);
+          } catch (_) {}
+        }
         final api = HttpAccountAdminApi(
           client: services.hostHub.apiClientFor(hostId),
         );
@@ -750,9 +967,10 @@ class HostDetailRoutePage extends ConsumerWidget {
         openLogin();
       },
       onOpenPermissionRules: () {
-        final role = ref
-            .read(hostAuthSummaryProvider(hostId))
-            .value
+        var role = ref.read(hostAuthSummaryProvider(hostId)).value?.systemRole;
+        role ??= services
+            .authManagerFor(hostId: hostId, baseUrl: baseUrl)
+            .session
             ?.systemRole;
         unawaited(showPermissionOverviewSheet(context, systemRole: role));
       },
@@ -761,16 +979,27 @@ class HostDetailRoutePage extends ConsumerWidget {
 }
 
 /// 已归档项目查看列表路由页（由设置页「已归档」进入）。
-class ArchivedProjectsRoutePage extends StatelessWidget {
-  const ArchivedProjectsRoutePage({super.key});
+class ArchivedProjectsRoutePage extends ConsumerWidget {
+  const ArchivedProjectsRoutePage({super.key, this.hostId});
+
+  final String? hostId;
 
   @override
-  Widget build(BuildContext context) {
-    return ArchivedProjectsPage(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
+    final explicit = hostId?.trim() ?? '';
+    final fallbackHostId = hosts.isEmpty ? null : hosts.first.hostId;
+    final resolvedHostId = explicit.isNotEmpty ? explicit : fallbackHostId;
+    final hostKnown =
+        resolvedHostId != null &&
+        hosts.any((host) => host.hostId == resolvedHostId);
+    final page = ArchivedProjectsPage(
       onOpenProject: (project) {
         final uri = Uri(
           pathSegments: <String>['projects', project.workspaceId, 'sessions'],
           queryParameters: <String, String>{
+            if (resolvedHostId != null && resolvedHostId.isNotEmpty)
+              'hostId': resolvedHostId,
             if (project.displayName.trim().isNotEmpty)
               'name': project.displayName.trim(),
             if (project.root.trim().isNotEmpty) 'root': project.root.trim(),
@@ -778,6 +1007,20 @@ class ArchivedProjectsRoutePage extends StatelessWidget {
         );
         context.push(uri.toString());
       },
+    );
+    if (!hostKnown) return page;
+    final targetHostId = resolvedHostId;
+    final dataSource = ref.watch(
+      projectsDataSourceForHostProvider(targetHostId),
+    );
+    return ProviderScope(
+      overrides: [
+        projectsDataSourceProvider.overrideWithValue(dataSource),
+        projectsRepositoryProvider.overrideWithValue(
+          ProjectsRepository(dataSource),
+        ),
+      ],
+      child: page,
     );
   }
 }
@@ -816,10 +1059,7 @@ class HostEditorRoutePage extends ConsumerWidget {
           services.configureHost(saved);
         } catch (_) {}
         await ref.read(hostsNotifierProvider.notifier).load();
-        final state = ref.read(hostsNotifierProvider);
-        if (state.activeHostId == null) {
-          ref.read(hostsNotifierProvider.notifier).setActiveHost(saved.hostId);
-        }
+        ref.invalidate(hostAuthSummaryProvider(saved.hostId));
         if (!context.mounted) return;
         final baseUrl = saved.preferredBaseUrl ?? '';
         if (saved.mode == HostMode.gateway &&
@@ -856,15 +1096,13 @@ class HostEditorRoutePage extends ConsumerWidget {
   }
 }
 
-/// 缓存与存储管理路由页。
+/// 缓存与存储管理路由页（应用级清理，覆盖本机全部电脑数据）。
 class CacheStorageRoutePage extends ConsumerWidget {
   const CacheStorageRoutePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final services = ref.watch(appServicesProvider);
-    final host = ref.watch(activeHostProvider);
-    final authManager = ref.watch(authSessionManagerProvider);
     return CacheStoragePage(
       maintenance: RepositoryCacheMaintenanceGateway(
         MaintenanceRepository(services.db),
@@ -873,43 +1111,65 @@ class CacheStorageRoutePage extends ConsumerWidget {
         await MaintenanceRepository(services.db).clearRebuildableCache();
       },
       database: services.db,
-      hostId: host?.hostId,
-      hostName: host?.name,
-      userName: authManager.session?.username,
     );
   }
 }
 
-/// 本机管理（诊断）路由页。
+/// 本机管理（诊断）路由页（显式绑定电脑实例）。
 class GatewayAdminRoutePage extends ConsumerWidget {
-  const GatewayAdminRoutePage({super.key});
+  const GatewayAdminRoutePage({super.key, this.hostId});
+
+  final String? hostId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final services = ref.watch(appServicesProvider);
-    final host = ref.watch(activeHostProvider);
+    final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    if (host == null) {
+    final explicit = hostId?.trim() ?? '';
+    AppHostProfile? target;
+    if (explicit.isNotEmpty) {
+      for (final item in hosts) {
+        if (item.hostId == explicit) {
+          target = item;
+          break;
+        }
+      }
+    } else {
+      for (final item in hosts) {
+        if (item.mode == HostMode.gateway) {
+          target = item;
+          break;
+        }
+      }
+    }
+    if (target == null) {
       return Scaffold(
         backgroundColor: tokens.bgCanvas,
         appBar: AppBar(title: Text(l10n.routeLocalAdminTitle)),
-        body: Center(child: Text(l10n.routeAddHostFirst)),
+        body: Center(child: Text(l10n.shellProjectsNoHost)),
       );
     }
+    final targetHost = target;
     try {
-      if (!services.hostHub.hasHost(host.hostId)) {
-        services.configureHost(host);
+      if (!services.hostHub.hasHost(targetHost.hostId)) {
+        services.configureHost(targetHost);
       }
     } catch (_) {}
-    final client = services.hostHub.apiClientFor(host.hostId);
-    final bridge = services.hostHub.bridgeFor(host.hostId);
+    final client = services.hostHub.apiClientFor(targetHost.hostId);
+    final bridge = services.hostHub.bridgeFor(targetHost.hostId);
+    final baseUrl = targetHost.preferredBaseUrl ?? '';
+    final manager = services.authManagerFor(
+      hostId: targetHost.hostId,
+      baseUrl: baseUrl,
+    );
     return GatewayAdminPage(
       api: HttpAdminGatewayApi(
         client: client,
         downloadBytes: bridge.downloadBytes,
       ),
-      currentUserId: ref.read(authSessionManagerProvider).session?.userId,
+      currentUserId: manager.session?.userId,
       autoLoad: services.enableNetworkIO,
     );
   }
@@ -924,6 +1184,7 @@ class SessionRoutePage extends ConsumerWidget {
     this.agentId = 'main',
     this.initialTitle = '',
     this.projectName,
+    this.hostId,
   });
 
   final String sessionId;
@@ -931,6 +1192,7 @@ class SessionRoutePage extends ConsumerWidget {
   final String agentId;
   final String initialTitle;
   final String? projectName;
+  final String? hostId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -945,6 +1207,7 @@ class SessionRoutePage extends ConsumerWidget {
     void openSession(String nextId) {
       final uri = sessionUri(
         sessionId: nextId,
+        hostId: hostId,
         workspaceId: workspaceId,
         agentId: agentId,
         projectName: projectName,
@@ -953,6 +1216,7 @@ class SessionRoutePage extends ConsumerWidget {
     }
 
     return SessionWorkspacePage(
+      hostId: hostId,
       sessionId: sessionId,
       workspaceId: workspaceId,
       agentId: agentId,
@@ -973,12 +1237,14 @@ class NewSessionRoutePage extends ConsumerWidget {
     required this.draftUlid,
     this.agentId = 'main',
     this.projectName,
+    this.hostId,
   });
 
   final String workspaceId;
   final String draftUlid;
   final String agentId;
   final String? projectName;
+  final String? hostId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1002,6 +1268,7 @@ class NewSessionRoutePage extends ConsumerWidget {
     void openSession(String nextId) {
       final uri = sessionUri(
         sessionId: nextId,
+        hostId: hostId,
         workspaceId: workspaceId,
         agentId: agentId,
         projectName: projectName,
@@ -1010,6 +1277,7 @@ class NewSessionRoutePage extends ConsumerWidget {
     }
 
     return SessionWorkspacePage(
+      hostId: hostId,
       workspaceId: workspaceId,
       draftUlid: draftUlid,
       agentId: agentId,

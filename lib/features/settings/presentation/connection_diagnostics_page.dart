@@ -31,7 +31,7 @@ class ConnectionDiagnosticsPage extends StatefulWidget {
   final Stream<ConnectionSnapshot>? connectionStream;
   final String? hostUrl;
   final String? gatewayInstanceId;
-  final VoidCallback? onReconnectNow;
+  final FutureOr<void> Function()? onReconnectNow;
   final Future<void> Function()? onRefreshProbes;
   final VoidCallback? onReAuth;
   final List<int> rttHistory;
@@ -125,16 +125,36 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
 
   Future<void> _handleReconnectNow() async {
     if (_reconnectCoolingDown) return;
-    _reconnectCoolingDown = true;
-    widget.onReconnectNow?.call();
-    await _applyFreshSnapshot();
-    _reconnectTimer?.cancel();
-    _reconnectTimer = Timer(const Duration(seconds: 2), () {
+    setState(() {
+      _reconnectCoolingDown = true;
+      _probeMessage = null;
+    });
+    try {
+      final result = widget.onReconnectNow?.call();
+      if (result is Future<void>) {
+        await result;
+      } else if (result is Future<dynamic>) {
+        await result;
+      }
+      await _applyFreshSnapshot();
+      _reconnectTimer?.cancel();
+      _reconnectTimer = Timer(const Duration(seconds: 2), () {
+        _reconnectTimer = null;
+        if (!mounted) return;
+        setState(() => _reconnectCoolingDown = false);
+      });
+      if (mounted) setState(() {});
+    } catch (_) {
+      _reconnectTimer?.cancel();
       _reconnectTimer = null;
       if (!mounted) return;
       setState(() => _reconnectCoolingDown = false);
-    });
-    setState(() {});
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(L10n.of(context).settingsReconnectFailed)),
+        );
+    }
   }
 
   Future<void> _handleRefreshProbes() async {

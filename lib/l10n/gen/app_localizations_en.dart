@@ -4747,6 +4747,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsReconnectAttempts => 'Reconnect attempts';
 
   @override
+  String get settingsReconnectFailed =>
+      'Reconnect failed. Please try again later.';
+
+  @override
   String get settingsReconnectNow => 'Reconnect now';
 
   @override
