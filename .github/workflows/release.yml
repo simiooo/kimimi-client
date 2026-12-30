@@ -27,7 +27,7 @@ env:
   PUB_CACHE: /home/runner/.pub-cache
 
 jobs:
-  verify:
+  verify_static:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.meta.outputs.version }}
@@ -37,7 +37,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Setup Flutter (SDK cache; pub cached separately with restore-keys)
+      - name: Setup Flutter
         uses: subosito/flutter-action@v2.24.0
         with:
           channel: stable
@@ -85,15 +85,44 @@ jobs:
           flutter pub get
           (cd packages/kimi_protocol && dart pub get)
 
-      - name: Verify code before packaging
+      - name: Static checks and protocol tests
         run: |
           python3 tool/merge_l10n.py --check
-          cd packages/kimi_protocol && dart test && cd ../..
-          flutter analyze
-          flutter test --concurrency=2
+          cd packages/kimi_protocol && dart analyze && dart test && cd ../..
+          flutter analyze --no-pub
+
+  verify_tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2.24.0
+        with:
+          channel: stable
+          flutter-version: "3.50.4"
+          architecture: x64
+          cache: true
+          pub-cache: "false"
+
+      - name: Cache pub packages (prefix restore-keys)
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PUB_CACHE }}
+          key: pub-cache-${{ runner.os }}-flutter3.50.4-${{ hashFiles('pubspec.lock', 'packages/kimi_protocol/pubspec.lock') }}
+          restore-keys: |
+            pub-cache-${{ runner.os }}-flutter3.50.4-
+            pub-cache-${{ runner.os }}-
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Run Flutter tests
+        run: flutter test --no-pub --concurrency=2
 
   build-android:
-    needs: verify
+    needs: [verify_static, verify_tests]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -149,18 +178,6 @@ jobs:
           mkdir -p "$ANDROID_HOME/licenses"
           printf "8933bad161af4178b1185d1a37dfdc30cc6b5a67\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > "$ANDROID_HOME/licenses/android-sdk-license"
 
-      - name: Ensure Android platform 37 installed
-        shell: bash
-        run: |
-          if [ ! -f "$ANDROID_HOME/platforms/android-37/android.jar" ]; then
-            SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)"
-            if [ -z "$SDKMANAGER" ]; then SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
-            echo "Using sdkmanager: $SDKMANAGER"
-            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-            "$SDKMANAGER" "platforms;android-37"
-          fi
-          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
-
       - name: Decode persistent release keystore
         env:
           KIMI_KEYSTORE_BASE64: ${{ secrets.KIMI_KEYSTORE_BASE64 }}
@@ -182,7 +199,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="${{ needs.verify.outputs.version }}"
+          VERSION="${{ needs.verify_static.outputs.version }}"
           BUILD_NUMBER="${{ github.run_number }}"
           flutter build apk --release --target-platform=${{ matrix.target }} --build-name="$VERSION" --build-number="$BUILD_NUMBER"
           out="build/app/outputs/flutter-apk"
@@ -201,20 +218,20 @@ jobs:
       - name: Upload single ABI APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: kimimi-client-apk-${{ matrix.abi }}-${{ needs.verify.outputs.version }}
+          name: kimimi-client-apk-${{ matrix.abi }}-${{ needs.verify_static.outputs.version }}
           path: dist/*.apk
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
 
   publish-release:
-    needs: [verify, build-android]
+    needs: [verify_static, verify_tests, build-android]
     runs-on: ubuntu-latest
     steps:
       - name: Download all ABI APKs
         uses: actions/download-artifact@v4
         with:
-          pattern: kimimi-client-apk-*-${{ needs.verify.outputs.version }}
+          pattern: kimimi-client-apk-*-${{ needs.verify_static.outputs.version }}
           path: dist
           merge-multiple: true
 
@@ -222,7 +239,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="${{ needs.verify.outputs.version }}"
+          VERSION="${{ needs.verify_static.outputs.version }}"
           for abi in arm64-v8a armeabi-v7a x86_64; do
             f="dist/kimimi-client_${VERSION}_android-${abi}.apk"
             [ -s "$f" ] || { echo "Missing APK: $f" >&2; exit 1; }
@@ -232,7 +249,7 @@ jobs:
 
       - name: Write release notes
         run: |
-          VERSION="${{ needs.verify.outputs.version }}"
+          VERSION="${{ needs.verify_static.outputs.version }}"
           cat > dist/RELEASE_NOTES.md <<EOF
           ## kimimi-client ${VERSION} (Android)
 
@@ -257,7 +274,7 @@ jobs:
       - name: Upload APK bundle artifact
         uses: actions/upload-artifact@v4
         with:
-          name: kimimi-client-apks-${{ needs.verify.outputs.version }}
+          name: kimimi-client-apks-${{ needs.verify_static.outputs.version }}
           path: |
             dist/*.apk
             dist/SHA256SUMS.txt
@@ -267,9 +284,9 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.verify.outputs.tag }}
-          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
-          VERSION: ${{ needs.verify.outputs.version }}
+          TAG: ${{ needs.verify_static.outputs.tag }}
+          PRERELEASE: ${{ needs.verify_static.outputs.prerelease }}
+          VERSION: ${{ needs.verify_static.outputs.version }}
         shell: bash
         run: |
           set -euo pipefail
