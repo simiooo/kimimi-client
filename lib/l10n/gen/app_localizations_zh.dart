@@ -1414,6 +1414,18 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get chatImageOriginal => '原图';
+
+  @override
+  String get chatImageOutOfScope => '图片不在可访问目录内';
+
+  @override
+  String get chatImageUnavailable => '图片暂时无法显示';
+
+  @override
+  String get chatImageViewOriginal => '查看原图';
+
+  @override
   String get chatInputHint => '输入消息…';
 
   @override

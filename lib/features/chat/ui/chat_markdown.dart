@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
 import '../../../l10n/l10n.dart';
+import 'chat_markdown_image.dart';
 
 /// 助手正文 Markdown 渲染（`gpt_markdown` 1.4.2 封装）。
 ///
@@ -19,12 +20,18 @@ class ChatMarkdown extends StatelessWidget {
     this.isStreaming = false,
     this.onLinkTap,
     this.padding = EdgeInsets.zero,
+    this.sessionId,
+    this.workspaceId,
+    this.imageBytesLoader,
   });
 
   final String data;
   final bool isStreaming;
   final void Function(String url, String title)? onLinkTap;
   final EdgeInsetsGeometry padding;
+  final String? sessionId;
+  final String? workspaceId;
+  final ChatImageBytesLoader? imageBytesLoader;
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +153,14 @@ class ChatMarkdown extends StatelessWidget {
           animation: GptMarkdownAnimation.none,
           blockAnimation: GptMarkdownBlockAnimation.none,
           onLinkTap: onLinkTap,
+          imageBuilder: (context, imageUrl, width, height) => ChatMarkdownImage(
+            src: imageUrl,
+            sessionId: sessionId,
+            workspaceId: workspaceId,
+            loadBytes: imageBytesLoader,
+            requestedWidth: width,
+            requestedHeight: height,
+          ),
           inlineCodeStyle: inlineCodeStyle,
           styleSheet: styleSheet,
           codeBuilder: (context, name, code, closed) => ChatCodeBlock(

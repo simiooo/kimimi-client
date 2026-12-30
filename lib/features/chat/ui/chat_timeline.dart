@@ -8,6 +8,7 @@ import '../../../app/theme/kimi_theme.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/conversation_domain.dart';
 import 'chat_markdown.dart';
+import 'chat_markdown_image.dart';
 import 'chat_models.dart';
 import 'chat_view_controller.dart';
 
@@ -22,6 +23,9 @@ class ChatTimelineActions {
     this.onOpenQueue,
     this.onRetryNotice,
     this.onRefreshHistory,
+    this.sessionId,
+    this.workspaceId,
+    this.imageBytesLoader,
   });
 
   final ValueChanged<String>? onForkFromTurn;
@@ -32,6 +36,9 @@ class ChatTimelineActions {
   final VoidCallback? onOpenQueue;
   final ValueChanged<String>? onRetryNotice;
   final VoidCallback? onRefreshHistory;
+  final String? sessionId;
+  final String? workspaceId;
+  final ChatImageBytesLoader? imageBytesLoader;
 }
 
 /// 依据 [UiTimelineEntry] 类型分派构建单个条目的 Widget。
@@ -46,7 +53,7 @@ Widget buildTimelineEntryWidget(
     if (entry.isUser) {
       return _UserMessageWidget(entry: entry, actions: actions);
     }
-    return _AssistantMessageWidget(entry: entry);
+    return _AssistantMessageWidget(entry: entry, actions: actions);
   }
   if (entry is ThinkingFoldEntry) {
     return ThinkingFoldWidget(
@@ -303,9 +310,10 @@ class _UserMessageWidget extends StatelessWidget {
 }
 
 class _AssistantMessageWidget extends StatelessWidget {
-  const _AssistantMessageWidget({required this.entry});
+  const _AssistantMessageWidget({required this.entry, required this.actions});
 
   final TurnMessageEntry entry;
+  final ChatTimelineActions actions;
 
   @override
   Widget build(BuildContext context) {
@@ -323,7 +331,13 @@ class _AssistantMessageWidget extends StatelessWidget {
                   color: tokens.textTertiary,
                 ),
               )
-            : ChatMarkdown(entry.text, isStreaming: entry.isStreaming),
+            : ChatMarkdown(
+                entry.text,
+                isStreaming: entry.isStreaming,
+                sessionId: actions.sessionId,
+                workspaceId: actions.workspaceId,
+                imageBytesLoader: actions.imageBytesLoader,
+              ),
       ),
     );
   }

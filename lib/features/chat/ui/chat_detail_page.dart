@@ -507,6 +507,8 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
                 onOpenQueue: widget.onOpenQueue,
                 onRetryNotice: widget.onRetryNotice,
                 onRefreshHistory: widget.onRefreshHistory,
+                sessionId: widget.sessionId,
+                workspaceId: widget.workspaceId,
               ),
               locale: effectiveLocale,
             ),
