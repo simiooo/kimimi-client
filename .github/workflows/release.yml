@@ -138,7 +138,6 @@ jobs:
             target: android-arm
           - abi: x86_64
             target: android-x64
-    env:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
