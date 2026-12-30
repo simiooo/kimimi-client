@@ -64,7 +64,7 @@ SessionListItem _session(
 
 void main() {
   group('ProjectSessionsPage', () {
-    testWidgets('首次加载显示骨架，完成后渲染会话列表与项目副标题', (tester) async {
+    testWidgets('首次加载显示骨架，完成后渲染会话列表与项目名称（不显示根路径）', (tester) async {
       final dataSource = FakeSessionsListDataSource(
         items: [_session('s1', title: 'Fix login')],
       );
@@ -74,7 +74,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('sessions-skeleton')), findsNothing);
       expect(find.text('Alpha Project'), findsOneWidget);
-      expect(find.text('/home/u/alpha'), findsOneWidget);
+      expect(find.byKey(const Key('project-sessions-title')), findsOneWidget);
+      expect(find.text('/home/u/alpha'), findsNothing);
+      expect(find.byKey(const Key('project-sessions-root')), findsNothing);
       expect(find.text('Fix login'), findsOneWidget);
       expect(dataSource.fetchArgs.single.workspaceId, 'ws1');
     });
@@ -245,7 +247,7 @@ void main() {
       expect(find.byKey(const Key('unread-dot-s1')), findsNothing);
     });
 
-    testWidgets('筛选 chips：运行中/草稿本地过滤', (tester) async {
+    testWidgets('信息流不渲染筛选 chips，运行中/草稿/空闲会话全部展示', (tester) async {
       final dataSource = FakeSessionsListDataSource(
         items: [
           _session('s1', title: 'Running', busy: true),
@@ -257,17 +259,42 @@ void main() {
       await tester.pumpWidget(_wrapPage(dataSource: dataSource, port: port));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(const Key('session-filter-all')), findsNothing);
+      expect(find.byKey(const Key('session-filter-running')), findsNothing);
+      expect(find.byKey(const Key('session-filter-draft')), findsNothing);
       expect(find.text('Running'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('session-filter-running')));
-      await tester.pump();
-      expect(find.text('Running'), findsOneWidget);
-      expect(find.text('Draft'), findsNothing);
-      expect(find.text('Idle'), findsNothing);
-
-      await tester.tap(find.byKey(const Key('session-filter-draft')));
-      await tester.pump();
-      expect(find.text('Running'), findsNothing);
       expect(find.text('Draft'), findsOneWidget);
+      expect(find.text('Idle'), findsOneWidget);
+      expect(find.byKey(const Key('session-row-s1')), findsOneWidget);
+      expect(find.byKey(const Key('session-row-s2')), findsOneWidget);
+      expect(find.byKey(const Key('session-row-s3')), findsOneWidget);
+    });
+
+    testWidgets('每张会话卡为独立白色超椭圆卡片，新建入口在顶栏且无右下角 FAB', (tester) async {
+      final dataSource = FakeSessionsListDataSource(
+        items: [
+          _session('s1', title: 'Fix login'),
+          _session('s2', title: 'Next'),
+        ],
+      );
+      final port = FakeSessionCommandPort();
+      await tester.pumpWidget(_wrapPage(dataSource: dataSource, port: port));
+      await tester.pumpAndSettle();
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byKey(const Key('new-session-draft-button')), findsOneWidget);
+      final row = find.byKey(const Key('session-row-s1'));
+      final materialFinder = find.ancestor(
+        of: row,
+        matching: find.byType(Material),
+      );
+      final shapes = tester
+          .widgetList<Material>(materialFinder)
+          .map((m) => m.shape)
+          .whereType<RoundedSuperellipseBorder>()
+          .toList();
+      expect(shapes, isNotEmpty);
+      expect(shapes.first.borderRadius, BorderRadius.circular(26));
+      expect(shapes.first.side, BorderSide.none);
     });
 
     testWidgets('load more 按钮加载下一页并追加去重', (tester) async {

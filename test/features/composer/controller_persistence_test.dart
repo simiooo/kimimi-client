@@ -466,6 +466,18 @@ void main() {
       expect(cmdMap.get('command_display_label'), '/skill:review');
       expect(cmdMap.has('active_builtin_action'), isFalse);
 
+      // 已选技能时选内置命令互斥：拒绝写入，绝不静默清空技能。
+      expect(
+        controller.trySelectBuiltinAction('compact', draftArg: '保留数据库迁移'),
+        isFalse,
+      );
+      expect(cmdMap.get('mode'), 'skill');
+      expect(controller.commandState.selectedSkills.single.name, 'review');
+      expect(cmdMap.has('active_builtin_action'), isFalse);
+
+      controller.clearCommandState();
+      expect(controller.commandState.mode, ComposerCommandModes.normal);
+
       controller.selectBuiltinAction('compact', draftArg: '保留数据库迁移');
       expect(cmdMap.get('mode'), 'builtin_action');
       expect(cmdMap.get('selected_skills'), '[]');

@@ -2026,7 +2026,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compCmdCompactDesc => 'Compact the current session context';
 
   @override
+  String get compCmdCompactTitle => 'Compact context';
+
+  @override
   String get compCmdForkDesc => 'Fork the current session';
+
+  @override
+  String get compCmdForkTitle => 'Fork session';
 
   @override
   String get compCmdGoalArgHint => 'Goal description';
@@ -2035,19 +2041,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compCmdGoalDesc => 'Set the session goal';
 
   @override
+  String get compCmdGoalTitle => 'Set goal';
+
+  @override
   String get compCmdPlanDesc => 'Toggle Plan mode';
+
+  @override
+  String get compCmdPlanTitle => 'Plan mode';
 
   @override
   String get compCmdReloadDesc => 'Reload the session';
 
   @override
+  String get compCmdReloadTitle => 'Reload';
+
+  @override
   String get compCmdSwarmDesc => 'Toggle Swarm mode';
+
+  @override
+  String get compCmdSwarmTitle => 'Swarm mode';
 
   @override
   String get compCmdUndoDesc => 'Undo the last turn';
 
   @override
+  String get compCmdUndoTitle => 'Undo turn';
+
+  @override
+  String compCommandMutexBuiltin(String name) {
+    return '\"$name\" conflicts with the active command. Remove it first';
+  }
+
+  @override
+  String get compCommandMutexBuiltinWhenSkills =>
+      'Remove selected skills before adding a built-in command';
+
+  @override
+  String get compCommandMutexSkillWhenBuiltin =>
+      'Remove the active command before adding a skill';
+
+  @override
+  String get compCommandMutexTag => 'Conflict';
+
+  @override
   String get compCommandSearchHint => 'Type a command or search skills';
+
+  @override
+  String compCommandSkillAlreadyAdded(String name) {
+    return '\"$name\" is already added';
+  }
 
   @override
   String get compCommandTooltip => 'Commands';

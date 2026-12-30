@@ -3587,11 +3587,23 @@ abstract class AppLocalizations {
   /// **'Compact the current session context'**
   String get compCmdCompactDesc;
 
+  /// No description provided for @compCmdCompactTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact context'**
+  String get compCmdCompactTitle;
+
   /// No description provided for @compCmdForkDesc.
   ///
   /// In en, this message translates to:
   /// **'Fork the current session'**
   String get compCmdForkDesc;
+
+  /// No description provided for @compCmdForkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fork session'**
+  String get compCmdForkTitle;
 
   /// No description provided for @compCmdGoalArgHint.
   ///
@@ -3605,11 +3617,23 @@ abstract class AppLocalizations {
   /// **'Set the session goal'**
   String get compCmdGoalDesc;
 
+  /// No description provided for @compCmdGoalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set goal'**
+  String get compCmdGoalTitle;
+
   /// No description provided for @compCmdPlanDesc.
   ///
   /// In en, this message translates to:
   /// **'Toggle Plan mode'**
   String get compCmdPlanDesc;
+
+  /// No description provided for @compCmdPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan mode'**
+  String get compCmdPlanTitle;
 
   /// No description provided for @compCmdReloadDesc.
   ///
@@ -3617,11 +3641,23 @@ abstract class AppLocalizations {
   /// **'Reload the session'**
   String get compCmdReloadDesc;
 
+  /// No description provided for @compCmdReloadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get compCmdReloadTitle;
+
   /// No description provided for @compCmdSwarmDesc.
   ///
   /// In en, this message translates to:
   /// **'Toggle Swarm mode'**
   String get compCmdSwarmDesc;
+
+  /// No description provided for @compCmdSwarmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Swarm mode'**
+  String get compCmdSwarmTitle;
 
   /// No description provided for @compCmdUndoDesc.
   ///
@@ -3629,11 +3665,47 @@ abstract class AppLocalizations {
   /// **'Undo the last turn'**
   String get compCmdUndoDesc;
 
+  /// No description provided for @compCmdUndoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo turn'**
+  String get compCmdUndoTitle;
+
+  /// No description provided for @compCommandMutexBuiltin.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" conflicts with the active command. Remove it first'**
+  String compCommandMutexBuiltin(String name);
+
+  /// No description provided for @compCommandMutexBuiltinWhenSkills.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove selected skills before adding a built-in command'**
+  String get compCommandMutexBuiltinWhenSkills;
+
+  /// No description provided for @compCommandMutexSkillWhenBuiltin.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the active command before adding a skill'**
+  String get compCommandMutexSkillWhenBuiltin;
+
+  /// No description provided for @compCommandMutexTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflict'**
+  String get compCommandMutexTag;
+
   /// No description provided for @compCommandSearchHint.
   ///
   /// In en, this message translates to:
   /// **'Type a command or search skills'**
   String get compCommandSearchHint;
+
+  /// No description provided for @compCommandSkillAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" is already added'**
+  String compCommandSkillAlreadyAdded(String name);
 
   /// No description provided for @compCommandTooltip.
   ///
