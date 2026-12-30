@@ -266,7 +266,7 @@ abstract final class KimiTheme {
         modalBackgroundColor: t.bgElevated,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        showDragHandle: true,
+        showDragHandle: false,
         dragHandleColor: t.borderStrong,
         shape: RoundedSuperellipseBorder(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),

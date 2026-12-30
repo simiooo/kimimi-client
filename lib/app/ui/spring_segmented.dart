@@ -8,11 +8,19 @@ import '../theme/kimi_theme.dart';
 /// 单个分段选项：[label] 建议 2–6 字短词。
 @immutable
 class SegmentOption<T> {
-  const SegmentOption({required this.value, required this.label, this.icon});
+  const SegmentOption({
+    required this.value,
+    required this.label,
+    this.icon,
+    this.key,
+  });
 
   final T value;
   final String label;
   final IconData? icon;
+
+  /// 选项按钮外层 widget key（用于兼容既有页面按 key 点击/断言）。
+  final Key? key;
 }
 
 /// 滑动胶囊分段选择器：单个 `AnimatedAlign` 指示器柔和滑动，无控制器需释放。
@@ -24,6 +32,7 @@ class SpringSegmented<T> extends StatelessWidget {
     required this.onChanged,
     this.height = 42,
     this.compact = false,
+    this.allowReselect = false,
   });
 
   final List<SegmentOption<T>> options;
@@ -31,6 +40,9 @@ class SpringSegmented<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
   final double height;
   final bool compact;
+
+  /// 为 true 时重复点击当前已选项也会触发 [onChanged]（用于动作型分段项）。
+  final bool allowReselect;
 
   void _fireHaptic() {
     try {
@@ -53,15 +65,21 @@ class SpringSegmented<T> extends StatelessWidget {
     final duration = reduceMotion
         ? Duration.zero
         : const Duration(milliseconds: 260);
-    final radius = BorderRadius.circular(tokens.radiusPill);
+    final trackColor = Color.alphaBlend(
+      tokens.textPrimary.withValues(alpha: 0.07),
+      tokens.bgCanvas,
+    );
+    final shape = RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(24),
+      side: BorderSide.none,
+    );
 
     return SizedBox(
       height: height,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: tokens.bgSurface,
-          borderRadius: radius,
-        ),
+      child: Material(
+        color: trackColor,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
             Positioned.fill(
@@ -69,16 +87,23 @@ class SpringSegmented<T> extends StatelessWidget {
                 key: const ValueKey('spring_segmented_indicator'),
                 alignment: Alignment(alignmentX, 0),
                 duration: duration,
-                curve: Curves.easeInOutCubic,
+                curve: Curves.easeOutCubic,
                 child: FractionallySizedBox(
-                  widthFactor: count == 0 ? 1 : 1 / count,
+                  widthFactor: 1 / count,
                   heightFactor: 1,
                   child: Padding(
-                    padding: const EdgeInsets.all(3),
+                    padding: const EdgeInsets.all(3.5),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: tokens.bgElevated,
-                        borderRadius: radius,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: const <BoxShadow>[
+                          BoxShadow(
+                            color: Color(0x14000000),
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -89,15 +114,20 @@ class SpringSegmented<T> extends StatelessWidget {
               children: [
                 for (var i = 0; i < count; i++)
                   Expanded(
-                    child: _SegmentButton<T>(
-                      option: options[i],
-                      selected: i == selectedIndex,
-                      compact: compact,
-                      onTap: () {
-                        if (options[i].value == selected) return;
-                        _fireHaptic();
-                        onChanged(options[i].value);
-                      },
+                    child: KeyedSubtree(
+                      key: options[i].key,
+                      child: _SegmentButton<T>(
+                        option: options[i],
+                        selected: i == selectedIndex,
+                        compact: compact,
+                        onTap: () {
+                          if (!allowReselect && options[i].value == selected) {
+                            return;
+                          }
+                          _fireHaptic();
+                          onChanged(options[i].value);
+                        },
+                      ),
                     ),
                   ),
               ],
@@ -159,7 +189,7 @@ class _SegmentButton<T> extends StatelessWidget {
                     duration: const Duration(milliseconds: 200),
                     style: TextStyle(
                       fontSize: compact ? tokens.fontSm : tokens.fontBase,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                       color: color,
                       fontFamilyFallback: kimiFontFallback,
                     ),

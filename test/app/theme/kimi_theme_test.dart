@@ -130,7 +130,7 @@ void main() {
       expect(light.appBarTheme.elevation, 0);
       expect(light.appBarTheme.scrolledUnderElevation, 0);
       expect(light.dividerTheme.thickness, 1);
-      expect(light.bottomSheetTheme.showDragHandle, isTrue);
+      expect(light.bottomSheetTheme.showDragHandle, isFalse);
       expect(light.bottomSheetTheme.shape, isA<RoundedSuperellipseBorder>());
       final inputTheme = light.inputDecorationTheme;
       final focused = inputTheme.focusedBorder as OutlineInputBorder;

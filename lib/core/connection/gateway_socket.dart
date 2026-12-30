@@ -735,6 +735,22 @@ class GatewaySocket implements SyncTransport {
     unawaited(_startConnect(reconnecting: true));
   }
 
+  /// 用户手动点击「立即重连」：清除手动断开与鉴权冷却锁，立即发起一次连接尝试。
+  ///
+  /// 与 [onAppResumed] 不同，该方法用于明确用户手势，会重置 `_authFailures`
+  /// 和 `_authRequired` 门禁以突破鉴权失败后的停连状态；若新尝试仍鉴权失败，
+  /// 会由 `_handleAuthRequired` 再次如实置回 `authRequired`。
+  void reconnectNow() {
+    if (_disposed) return;
+    _manualDisconnect = false;
+    _cancelReconnectTimer();
+    _authFailures = 0;
+    _authRequired = false;
+    unawaited(
+      _startConnect(reconnecting: _phase == ConnectionPhase.reconnecting),
+    );
+  }
+
   /// 主动断开（不触发自动重连）。
   void disconnect() {
     if (_disposed) return;
