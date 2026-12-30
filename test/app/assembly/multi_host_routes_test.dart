@@ -110,7 +110,6 @@ void main() {
     expect(apiClientReads, isNot(contains('h1')));
     expect(commandPortReads, contains('h2'));
     expect(commandPortReads, isNot(contains('h1')));
-    expect(container.read(hostsNotifierProvider).activeHostId, isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
@@ -328,7 +327,6 @@ void main() {
       tester.element(find.byType(MaterialApp).first),
     );
     expect(container.read(hostsNotifierProvider).hosts, hasLength(2));
-    expect(container.read(hostsNotifierProvider).activeHostId, isNull);
 
     await harness.services.handleDeepLink(
       'kimiapp://session/s_dl?host_id=h2&workspace_id=ws1',
@@ -348,7 +346,6 @@ void main() {
     );
     expect(workspace.hostId, 'h2');
     final state = container.read(hostsNotifierProvider);
-    expect(state.activeHostId, isNull);
     expect(state.hosts.map((host) => host.hostId).toList(), ['h1', 'h2']);
     expect(tester.takeException(), isNull);
   });
@@ -530,7 +527,6 @@ void main() {
     );
     final location = router.routerDelegate.currentConfiguration.uri;
     expect(location.path, '/projects');
-    expect(container.read(hostsNotifierProvider).activeHostId, isNull);
     expect(harness.services.tokenFor('h2'), 'access-2');
     expect(harness.services.ownerUserKeyFor('h2'), 'u_2');
     expect(harness.services.tokenFor('h1'), isNull);
@@ -607,7 +603,6 @@ void main() {
     final location = router.routerDelegate.currentConfiguration.uri;
     expect(location.toString(), isNot(contains('evil.example.com')));
     expect(location.path, '/projects');
-    expect(container.read(hostsNotifierProvider).activeHostId, isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });

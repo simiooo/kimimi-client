@@ -54,7 +54,6 @@ class HostRuntimeState {
 class HostsState {
   const HostsState({
     this.hosts = const <AppHostProfile>[],
-    this.activeHostId,
     this.runtime = const <String, HostRuntimeState>{},
     this.loading = false,
     this.errorMessage,
@@ -62,9 +61,6 @@ class HostsState {
 
   final List<AppHostProfile> hosts;
 
-  /// 已废弃：不再存在全局「当前电脑」；恒为 null，保留字段仅为兼容旧调用。
-  @Deprecated('不再有全局当前电脑')
-  final String? activeHostId;
   final Map<String, HostRuntimeState> runtime;
   final bool loading;
   final String? errorMessage;
@@ -75,8 +71,6 @@ class HostsState {
 
   HostsState copyWith({
     List<AppHostProfile>? hosts,
-    String? activeHostId,
-    bool clearActiveHostId = false,
     Map<String, HostRuntimeState>? runtime,
     bool? loading,
     String? errorMessage,
@@ -84,9 +78,6 @@ class HostsState {
   }) {
     return HostsState(
       hosts: hosts ?? this.hosts,
-      activeHostId: clearActiveHostId
-          ? null
-          : (activeHostId ?? this.activeHostId),
       runtime: runtime ?? this.runtime,
       loading: loading ?? this.loading,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),

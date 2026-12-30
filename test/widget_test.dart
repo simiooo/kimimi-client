@@ -170,7 +170,10 @@ void main() {
     await tester.tap(navTab('设置'));
     await pumpUntil(
       tester,
-      () => find.text('未登录用户').evaluate().isNotEmpty,
+      () => find
+          .byKey(const ValueKey('theme-settings-tile'))
+          .evaluate()
+          .isNotEmpty,
       reason: '设置页渲染',
     );
   });

@@ -248,7 +248,6 @@ void main() {
             .data,
         'B',
       );
-      expect(container.read(hostsNotifierProvider).activeHostId, isNull);
       expect(find.byKey(const ValueKey('set-active-host-h2')), findsNothing);
       expect(find.text('设为当前电脑'), findsNothing);
       expect(find.byKey(const ValueKey('edit-host-h2')), findsOneWidget);

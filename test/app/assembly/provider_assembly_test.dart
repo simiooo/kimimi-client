@@ -39,7 +39,6 @@ void main() {
       addTearDown(container.dispose);
 
       await container.read(hostsNotifierProvider.notifier).load();
-      expect(container.read(hostsNotifierProvider).activeHostId, isNull);
 
       expect(
         container.read(hostRepositoryProvider),
@@ -92,7 +91,6 @@ void main() {
       expect(port2, isA<DirectKapCommandAdapter>());
       expect(identical(port1, port2), isFalse);
       expect(hub.apiClientFor('h2').baseUrl, 'http://127.0.0.1:19900');
-      expect(container.read(hostsNotifierProvider).activeHostId, isNull);
     },
   );
 
@@ -108,7 +106,6 @@ void main() {
     addTearDown(container.dispose);
 
     await container.read(hostsNotifierProvider.notifier).load();
-    expect(container.read(activeHostProvider), isNull);
     expect(container.read(projectsDataSourceProvider), isNotNull);
     expect(container.read(sessionsListDataSourceProvider), isNotNull);
     expect(container.read(sessionCommandPortProvider), isNotNull);

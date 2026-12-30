@@ -55,7 +55,6 @@ void main() {
     await notifier.load();
     final state = container.read(hostsNotifierProvider);
     expect(state.hosts.map((h) => h.hostId).toList(), ['h1', 'h2']);
-    expect(state.activeHostId, isNull);
     expect(state.loading, isFalse);
     expect(state.errorMessage, isNull);
   });
@@ -136,7 +135,6 @@ void main() {
     );
     final state = container.read(hostsNotifierProvider);
     expect(state.hosts.single.hostId, saved.hostId);
-    expect(state.activeHostId, isNull);
   });
 
   test('deleteHost removes host and keeps activeHostId null', () async {
@@ -156,37 +154,10 @@ void main() {
     );
     final notifier = container.read(hostsNotifierProvider.notifier);
     await notifier.load();
-    expect(container.read(hostsNotifierProvider).activeHostId, isNull);
     await notifier.deleteHost('h1');
     final state = container.read(hostsNotifierProvider);
     expect(state.hosts.map((h) => h.hostId).toList(), ['h2']);
-    expect(state.activeHostId, isNull);
     expect(repo.deleteCalls.single.purgeDrafts, isFalse);
-  });
-
-  test('setActiveHost is a deprecated no-op and never changes state', () async {
-    await repo.upsertHost(
-      hostId: 'h1',
-      name: 'A',
-      mode: HostModes.gateway,
-      lanBaseUrl: 'http://a:18800',
-      nowMs: 100,
-    );
-    await repo.upsertHost(
-      hostId: 'h2',
-      name: 'B',
-      mode: HostModes.gateway,
-      lanBaseUrl: 'http://b:18800',
-      nowMs: 200,
-    );
-    final notifier = container.read(hostsNotifierProvider.notifier);
-    await notifier.load();
-    // ignore: deprecated_member_use_from_same_package
-    notifier.setActiveHost('h2');
-    expect(container.read(hostsNotifierProvider).activeHostId, isNull);
-    // ignore: deprecated_member_use_from_same_package
-    notifier.setActiveHost('missing');
-    expect(container.read(hostsNotifierProvider).activeHostId, isNull);
   });
 
   test('probe completing after container dispose does not throw', () async {

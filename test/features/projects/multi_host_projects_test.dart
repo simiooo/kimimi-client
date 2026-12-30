@@ -24,9 +24,6 @@ class _FakeHostsNotifier extends HostsNotifier {
 
   @override
   Future<void> probeHost(String hostId) async {}
-
-  @override
-  void setActiveHost(String hostId) {}
 }
 
 AppHostProfile _host(

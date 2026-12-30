@@ -65,20 +65,6 @@ class ShellActiveTabNotifier extends Notifier<ShellTab> {
   }
 }
 
-/// 切换激活电脑（若主机列表尚未加载先补一次加载）。
-Future<void> activateHostForRef(WidgetRef ref, String hostId) async {
-  if (hostId.isEmpty) return;
-  final notifier = ref.read(hostsNotifierProvider.notifier);
-  var hosts = ref.read(hostsNotifierProvider).hosts;
-  if (!hosts.any((host) => host.hostId == hostId)) {
-    await notifier.load();
-    hosts = ref.read(hostsNotifierProvider).hosts;
-  }
-  if (hosts.any((host) => host.hostId == hostId)) {
-    notifier.setActiveHost(hostId);
-  }
-}
-
 /// 响应式外壳：
 /// - 手机（< 840dp）：主 Tab 显示底部悬浮 `M3FloatingToolbar` 胶囊，详情路由整页展示；
 /// - 平板（≥ 840dp）：左侧 `NavigationRail` + 左中列当前 Tab 列表 + 右侧详情区。

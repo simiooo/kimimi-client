@@ -32,12 +32,18 @@ final onboardingCompletedNotifierProvider = Provider<ValueNotifier<bool>>((
 /// 草稿箱本地草稿数量（主 Shell 顶栏角标）。
 final draftBoxCountProvider = FutureProvider.autoDispose<int>((ref) async {
   final services = ref.watch(appServicesProvider);
-  final host = ref.watch(activeHostProvider);
-  if (host == null) return 0;
-  final owner = services.ownerUserKeyFor(host.hostId);
-  final rows = await DraftRepository(services.db)
-      .listDraftsForUser(hostId: host.hostId, ownerUserKey: owner);
-  return rows.length;
+  final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
+  var total = 0;
+  for (final host in hosts) {
+    try {
+      final rows = await DraftRepository(services.db).listDraftsForUser(
+        hostId: host.hostId,
+        ownerUserKey: services.ownerUserKeyFor(host.hostId),
+      );
+      total += rows.length;
+    } catch (_) {}
+  }
+  return total;
 });
 
 /// 应用级组合服务容器（由 `KimimiApp` 注入）。
@@ -45,17 +51,10 @@ final appServicesProvider = Provider<AppServices>((ref) {
   throw UnimplementedError('appServicesProvider 未配置：请通过 KimimiApp 注入');
 });
 
-/// 当前激活的主机档案（随 `hostsNotifierProvider` 联动）。
-final activeHostProvider = Provider<AppHostProfile?>((ref) {
-  final state = ref.watch(hostsNotifierProvider);
-  final activeId = state.activeHostId;
-  if (activeId != null) {
-    for (final host in state.hosts) {
-      if (host.hostId == activeId) return host;
-    }
-  }
-  return state.hosts.isEmpty ? null : state.hosts.first;
-});
+AppHostProfile? _legacyFallbackHost(Ref ref) {
+  final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
+  return hosts.isEmpty ? null : hosts.first;
+}
 
 /// 语言偏好（持久化在本地设置表 `app_locale_mode`：`system` / `zh` / `en`）。
 enum AppLocaleMode {
@@ -110,13 +109,6 @@ class AppLocaleModeNotifier extends Notifier<AppLocaleMode> {
     } catch (_) {}
   }
 }
-
-/// 当前激活主机的本地所有者键（已登录用户 ID，未登录回退 `device`）。
-final activeOwnerUserKeyProvider = Provider<String>((ref) {
-  final services = ref.watch(appServicesProvider);
-  final host = ref.watch(activeHostProvider);
-  return services.ownerUserKeyFor(host?.hostId ?? 'device');
-});
 
 /// 主题模式（持久化在本地设置表 `theme_mode`）。
 final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
@@ -326,7 +318,7 @@ List<Override> appProviderOverrides(
         Map<String, String>? queryParameters,
         Duration? timeout,
       }) async {
-        final host = ref.read(activeHostProvider);
+        final host = _legacyFallbackHost(ref);
         final baseUrl = host?.preferredBaseUrl ?? '';
         final client = services.authClientForBaseUrl(baseUrl);
         final sender = hostApiTransportSender(client, apiPrefix: '');
@@ -341,14 +333,14 @@ List<Override> appProviderOverrides(
       };
     }),
     authSessionManagerProvider.overrideWith((ref) {
-      final host = ref.watch(activeHostProvider);
+      final host = _legacyFallbackHost(ref);
       return services.authManagerFor(
         hostId: host?.hostId ?? 'default',
         baseUrl: host?.preferredBaseUrl ?? '',
       );
     }),
     sessionCommandPortProvider.overrideWith((ref) {
-      final host = ref.watch(activeHostProvider);
+      final host = _legacyFallbackHost(ref);
       if (host == null || (host.preferredBaseUrl ?? '').isEmpty) {
         return const _UnavailableCommandPort();
       }
@@ -356,7 +348,7 @@ List<Override> appProviderOverrides(
       return services.hostHub.commandPortFor(host.hostId);
     }),
     sessionsListDataSourceProvider.overrideWith((ref) {
-      final host = ref.watch(activeHostProvider);
+      final host = _legacyFallbackHost(ref);
       if (host == null || (host.preferredBaseUrl ?? '').isEmpty) {
         return HttpSessionsListDataSource(
           _errorSender(L10n.current.commonAddDeviceFirst),
@@ -368,7 +360,7 @@ List<Override> appProviderOverrides(
       );
     }),
     projectsDataSourceProvider.overrideWith((ref) {
-      final host = ref.watch(activeHostProvider);
+      final host = _legacyFallbackHost(ref);
       if (host == null || (host.preferredBaseUrl ?? '').isEmpty) {
         return HttpProjectsDataSource(
           _errorSender(L10n.current.commonAddDeviceFirst),
@@ -386,7 +378,7 @@ List<Override> appProviderOverrides(
     }),
     draftSummaryProvider.overrideWith((ref) {
       return (String workspaceId) async {
-        final host = ref.read(activeHostProvider);
+        final host = _legacyFallbackHost(ref);
         if (host == null) return const <String, String>{};
         final owner = services.ownerUserKeyFor(host.hostId);
         final rows = await DraftRepository(services.db)

@@ -10,7 +10,7 @@ import '../../features/sessions/sessions_feature.dart';
 /// 按显式 `hostId` 参数化的 Riverpod family providers。
 ///
 /// Wave 2 多电脑 UI 统一使用这些 family 访问指定电脑的连接、认证、项目与
-/// 会话能力，绝不读取全局 `activeHostProvider`。生产实现在
+/// 会话能力，按显式 `hostId` 隔离，绝不依赖全局激活电脑抽象。生产实现在
 /// `appProviderOverrides` 中通过 `overrideWith` 注入；测试可单独覆盖。
 final hostProfileProvider = Provider.family<AppHostProfile?, String>((
   ref,

@@ -541,109 +541,95 @@ class ProjectSessionsRoutePage extends ConsumerWidget {
         resolvedHostId != null &&
         hosts.any((host) => host.hostId == resolvedHostId);
 
-    Widget buildPage(WidgetRef scopedRef) {
-      String? titleOf(String sessionId) {
-        try {
-          final items = scopedRef.read(sessionListProvider(workspaceId)).items;
-          for (final item in items) {
-            if (item.id == sessionId && item.title.trim().isNotEmpty) {
-              return item.title.trim();
-            }
+    final hid = resolvedHostId;
+    String? titleOf(String sessionId) {
+      try {
+        final items = (hid != null && hostKnown)
+            ? ref
+                  .read(
+                    sessionListForHostProvider((
+                      hostId: hid,
+                      workspaceId: workspaceId,
+                    )),
+                  )
+                  .items
+            : ref.read(sessionListProvider(workspaceId)).items;
+        for (final item in items) {
+          if (item.id == sessionId && item.title.trim().isNotEmpty) {
+            return item.title.trim();
           }
-        } catch (_) {}
-        return null;
-      }
-
-      return ProjectSessionsPage(
-        workspaceId: workspaceId,
-        projectName: projectName,
-        projectRoot: projectRoot,
-        onOpenSession: (sessionId) {
-          unawaited(
-            openSessionRoute(
-              scopedRef,
-              context,
-              sessionId: sessionId,
-              hostId: resolvedHostId,
-              workspaceId: workspaceId,
-              title: titleOf(sessionId),
-              projectName: projectName,
-              tab: ShellTab.projects,
-            ),
-          );
-        },
-        onCreateDraftSession: (draftUlid, ws) {
-          scopedRef
-              .read(shellActiveTabProvider.notifier)
-              .select(ShellTab.projects);
-          final uri = Uri(
-            path: '/session/new',
-            queryParameters: <String, String>{
-              'workspaceId': ws,
-              'draftUlid': draftUlid,
-              if (resolvedHostId != null && resolvedHostId.isNotEmpty)
-                'hostId': resolvedHostId,
-              if (projectName != null && projectName!.trim().isNotEmpty)
-                'projectName': projectName!.trim(),
-            },
-          );
-          context.push(uri.toString());
-        },
-        onOpenSideChat: (session) {
-          unawaited(
-            openSessionRoute(
-              scopedRef,
-              context,
-              sessionId: session.id,
-              hostId: resolvedHostId,
-              workspaceId: workspaceId,
-              title: session.title.trim().isEmpty ? null : session.title.trim(),
-              projectName: projectName,
-              tab: ShellTab.projects,
-            ),
-          );
-        },
-        onForkCreated: (result) {
-          if (result.sessionId.isEmpty) {
-            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-              SnackBar(content: Text(L10n.of(context).routeForkStarted)),
-            );
-            return;
-          }
-          unawaited(
-            openSessionRoute(
-              scopedRef,
-              context,
-              sessionId: result.sessionId,
-              hostId: resolvedHostId,
-              workspaceId: workspaceId,
-              projectName: projectName,
-              tab: ShellTab.projects,
-            ),
-          );
-        },
-      );
+        }
+      } catch (_) {}
+      return null;
     }
 
-    if (!hostKnown) return buildPage(ref);
-    final targetHostId = resolvedHostId;
-    final dataSource = ref.watch(
-      sessionsListDataSourceForHostProvider(targetHostId),
-    );
-    final draftSummary = ref.watch(draftSummaryForHostProvider(targetHostId));
-    final commandPort = ref.watch(commandPortForHostProvider(targetHostId));
-    return ProviderScope(
-      overrides: [
-        sessionsListDataSourceProvider.overrideWithValue(dataSource),
-        draftSummaryProvider.overrideWithValue(draftSummary),
-        sessionCommandPortProvider.overrideWithValue(commandPort),
-        // Riverpod 3 中未在子作用域直接覆盖的 provider 会从父容器解析，
-        // 因此显式覆盖会话列表 notifier，保证其依赖命中本作用域的 host 数据源。
-        sessionListProvider.overrideWith2(
-          (workspaceId) => SessionListNotifier(workspaceId),
-        ),
-      ],
-      child: Consumer(builder: (context, scopedRef, _) => buildPage(scopedRef)),
+    return ProjectSessionsPage(
+      hostId: resolvedHostId,
+      workspaceId: workspaceId,
+      projectName: projectName,
+      projectRoot: projectRoot,
+      onOpenSession: (sessionId) {
+        unawaited(
+          openSessionRoute(
+            ref,
+            context,
+            sessionId: sessionId,
+            hostId: resolvedHostId,
+            workspaceId: workspaceId,
+            title: titleOf(sessionId),
+            projectName: projectName,
+            tab: ShellTab.projects,
+          ),
+        );
+      },
+      onCreateDraftSession: (draftUlid, ws) {
+        ref.read(shellActiveTabProvider.notifier).select(ShellTab.projects);
+        final uri = Uri(
+          path: '/session/new',
+          queryParameters: <String, String>{
+            'workspaceId': ws,
+            'draftUlid': draftUlid,
+            if (resolvedHostId != null && resolvedHostId.isNotEmpty)
+              'hostId': resolvedHostId,
+            if (projectName != null && projectName!.trim().isNotEmpty)
+              'projectName': projectName!.trim(),
+          },
+        );
+        context.push(uri.toString());
+      },
+      onOpenSideChat: (session) {
+        unawaited(
+          openSessionRoute(
+            ref,
+            context,
+            sessionId: session.id,
+            hostId: resolvedHostId,
+            workspaceId: workspaceId,
+            title: session.title.trim().isEmpty ? null : session.title.trim(),
+            projectName: projectName,
+            tab: ShellTab.projects,
+          ),
+        );
+      },
+      onForkCreated: (result) {
+        if (result.sessionId.isEmpty) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text(L10n.of(context).routeForkStarted)),
+          );
+          return;
+        }
+        unawaited(
+          openSessionRoute(
+            ref,
+            context,
+            sessionId: result.sessionId,
+            hostId: resolvedHostId,
+            workspaceId: workspaceId,
+            projectName: projectName,
+            tab: ShellTab.projects,
+          ),
+        );
+      },
     );
   }
 }
@@ -990,10 +976,8 @@ class ArchivedProjectsRoutePage extends ConsumerWidget {
     final explicit = hostId?.trim() ?? '';
     final fallbackHostId = hosts.isEmpty ? null : hosts.first.hostId;
     final resolvedHostId = explicit.isNotEmpty ? explicit : fallbackHostId;
-    final hostKnown =
-        resolvedHostId != null &&
-        hosts.any((host) => host.hostId == resolvedHostId);
-    final page = ArchivedProjectsPage(
+    return ArchivedProjectsPage(
+      hostId: resolvedHostId,
       onOpenProject: (project) {
         final uri = Uri(
           pathSegments: <String>['projects', project.workspaceId, 'sessions'],
@@ -1007,20 +991,6 @@ class ArchivedProjectsRoutePage extends ConsumerWidget {
         );
         context.push(uri.toString());
       },
-    );
-    if (!hostKnown) return page;
-    final targetHostId = resolvedHostId;
-    final dataSource = ref.watch(
-      projectsDataSourceForHostProvider(targetHostId),
-    );
-    return ProviderScope(
-      overrides: [
-        projectsDataSourceProvider.overrideWithValue(dataSource),
-        projectsRepositoryProvider.overrideWithValue(
-          ProjectsRepository(dataSource),
-        ),
-      ],
-      child: page,
     );
   }
 }

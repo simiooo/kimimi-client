@@ -14,7 +14,7 @@ import 'package:kimi_protocol/kimi_protocol.dart';
 import '../assembly/support/assembly_support.dart';
 
 void main() {
-  test('*ForHostProvider family 按 hostId 独立返回，不受 activeHostId 切换影响', () async {
+  test('*ForHostProvider family 按 hostId 独立返回互不干扰', () async {
     final harness = await createTestHarness(
       onboardingCompleted: true,
       hosts: [
@@ -38,7 +38,6 @@ void main() {
     );
     addTearDown(container.dispose);
     await container.read(hostsNotifierProvider.notifier).load();
-    container.read(hostsNotifierProvider.notifier).setActiveHost('h1');
     await Future<void>.delayed(Duration.zero);
 
     expect(container.read(hostProfileProvider('h1'))?.hostId, 'h1');
@@ -88,8 +87,6 @@ void main() {
     expect(auth2, isA<AuthSessionManager>());
     expect(identical(auth1, auth2), isFalse);
 
-    // 切换 activeHostId 后 family 结果保持各自电脑不变。
-    container.read(hostsNotifierProvider.notifier).setActiveHost('h2');
     await Future<void>.delayed(Duration.zero);
     expect(
       identical(container.read(hostApiClientForHostProvider('h1')), api1),
@@ -180,7 +177,6 @@ void main() {
       );
       addTearDown(container.dispose);
       await container.read(hostsNotifierProvider.notifier).load();
-      container.read(hostsNotifierProvider.notifier).setActiveHost('h1');
       await Future<void>.delayed(Duration.zero);
 
       final h1Loader = container.read(draftSummaryForHostProvider('h1'));
