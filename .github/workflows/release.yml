@@ -93,6 +93,10 @@ jobs:
 
   verify_tests:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -118,8 +122,8 @@ jobs:
       - name: Pub get
         run: flutter pub get
 
-      - name: Run Flutter tests
-        run: flutter test --no-pub --concurrency=2
+      - name: Run Flutter test shard ${{ matrix.shard }}/4
+        run: flutter test --no-pub --concurrency=2 --total-shards 4 --shard-index ${{ matrix.shard }}
 
   build-android:
     needs: [verify_static, verify_tests]
@@ -135,7 +139,6 @@ jobs:
           - abi: x86_64
             target: android-x64
     env:
-      GRADLE_OPTS: "-Dorg.gradle.daemon=false"
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -194,6 +197,17 @@ jobs:
             echo "keyAlias=$KIMI_KEY_ALIAS"
             echo "storeFile=kimimi-release.jks"
           } > android/key.properties
+
+      - name: Cache Android NDK, CMake and platform 37
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/ndk
+            ${{ env.ANDROID_HOME }}/cmake
+            ${{ env.ANDROID_HOME }}/platforms/android-37
+          key: android-native-toolchains-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            android-native-toolchains-
 
       - name: Build release APK (${{ matrix.abi }})
         shell: bash
