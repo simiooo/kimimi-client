@@ -1,6 +1,8 @@
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/kimi_theme.dart';
+
 import 'kimi_lucide_icons.dart';
 
 import '../../../l10n/l10n.dart';
@@ -139,6 +141,7 @@ class SessionRow extends StatelessWidget {
     this.onOptions,
     this.onToggleArchive,
     this.onDelete,
+    this.feedCard = false,
   });
 
   final SessionListItem session;
@@ -147,42 +150,18 @@ class SessionRow extends StatelessWidget {
   final VoidCallback? onToggleArchive;
   final VoidCallback? onDelete;
 
+  /// 为 true 时渲染为 Muse 信息流独立白色超椭圆卡片。
+  final bool feedCard;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final hasSwipeActions = onToggleArchive != null || onDelete != null;
-    final row = Material(
-      color: scheme.surface,
-      child: InkWell(
-        key: ValueKey('session-row-${session.id}'),
-        onTap: onTap,
-        onLongPress: onOptions,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(child: _buildTexts(theme, scheme, L10n.of(context))),
-              const SizedBox(width: 6),
-              SessionActivityIcon(session: session),
-              if (session.unreadCount > 0) _buildUnread(scheme, theme),
-              IconButton(
-                key: ValueKey('session-options-${session.id}'),
-                tooltip: L10n.of(context).sessRowOptionsTooltip,
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  KimiLucideIcons.moreHorizontal,
-                  size: 20,
-                  color: scheme.onSurfaceVariant,
-                ),
-                onPressed: onOptions,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final l10n = L10n.of(context);
+    final row = feedCard
+        ? _buildFeedCard(context, scheme)
+        : _buildPlainRow(theme, scheme, l10n);
     if (!hasSwipeActions) return row;
     return Slidable(
       key: ValueKey('session-slidable-${session.id}'),
@@ -217,6 +196,234 @@ class SessionRow extends StatelessWidget {
         ],
       ),
       child: row,
+    );
+  }
+
+  Widget _buildPlainRow(
+    ThemeData theme,
+    ColorScheme scheme,
+    AppLocalizations l10n,
+  ) {
+    return Material(
+      color: scheme.surface,
+      child: InkWell(
+        key: ValueKey('session-row-${session.id}'),
+        onTap: onTap,
+        onLongPress: onOptions,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(child: _buildTexts(theme, scheme, l10n)),
+              const SizedBox(width: 6),
+              SessionActivityIcon(session: session),
+              if (session.unreadCount > 0) _buildUnread(scheme, theme),
+              IconButton(
+                key: ValueKey('session-options-${session.id}'),
+                tooltip: l10n.sessRowOptionsTooltip,
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  KimiLucideIcons.moreHorizontal,
+                  size: 20,
+                  color: scheme.onSurfaceVariant,
+                ),
+                onPressed: onOptions,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeedCard(BuildContext context, ColorScheme scheme) {
+    final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
+    final titleStyle = TextStyle(
+      fontSize: tokens.fontBase + 2,
+      fontWeight: FontWeight.w600,
+      color: tokens.textPrimary,
+      height: 1.25,
+    );
+    final preview = truncateDraftPreview(session.draftPreview);
+    final typingName = session.otherTypingUserName?.trim() ?? '';
+    final displayTypingName = typingName.isEmpty
+        ? l10n.sessRowOtherMember
+        : typingName;
+    final timeLabel = formatSessionTime(session.updatedAtMs);
+    final lastMessagePreview = session.lastMessagePreview.trim();
+    return Material(
+      color: tokens.bgElevated,
+      shape: RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.circular(26),
+        side: BorderSide.none,
+      ),
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('session-row-${session.id}'),
+        onTap: onTap,
+        onLongPress: onOptions,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 14, 8, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: <Widget>[
+                  Expanded(
+                    child: Row(
+                      children: <Widget>[
+                        if (session.pinned)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: Icon(
+                              KimiLucideIcons.pin,
+                              key: ValueKey('pinned-icon-${session.id}'),
+                              size: 14,
+                              color: tokens.textSecondary,
+                            ),
+                          ),
+                        Flexible(
+                          child: Text(
+                            session.displayTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: titleStyle,
+                          ),
+                        ),
+                        if (session.isSideChat) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            key: ValueKey('side-chat-tag-${session.id}'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: tokens.brand.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              l10n.sessSideChatTag,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: tokens.brand,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  SessionActivityIcon(session: session, size: 18),
+                  if (session.unreadCount > 0)
+                    _buildUnread(scheme, Theme.of(context)),
+                  if (timeLabel.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6, right: 2),
+                      child: Text(
+                        timeLabel,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: tokens.fontXs,
+                          color: tokens.textTertiary,
+                        ),
+                      ),
+                    ),
+                  IconButton(
+                    key: ValueKey('session-options-${session.id}'),
+                    tooltip: l10n.sessRowOptionsTooltip,
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
+                    icon: Icon(
+                      KimiLucideIcons.moreHorizontal,
+                      size: 20,
+                      color: tokens.textTertiary,
+                    ),
+                    onPressed: onOptions,
+                  ),
+                ],
+              ),
+              if (session.hasDraft || session.draftPreview.trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, right: 10),
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '${l10n.sessRowDraftPrefix} ',
+                          style: TextStyle(
+                            color: kSessionDraftOrange,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        TextSpan(
+                          text: preview,
+                          style: TextStyle(color: tokens.textSecondary),
+                        ),
+                      ],
+                    ),
+                    key: ValueKey('draft-line-${session.id}'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: tokens.fontSm, height: 1.35),
+                  ),
+                ),
+              if (session.isOtherTyping)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, right: 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        KimiLucideIcons.pencil,
+                        size: 12,
+                        color: kSessionDraftOrange,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          l10n.sessRowTypingDrafting(displayTypingName),
+                          key: ValueKey('typing-line-${session.id}'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: tokens.fontSm,
+                            color: kSessionDraftOrange,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (lastMessagePreview.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, right: 10),
+                  child: Text(
+                    lastMessagePreview,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: tokens.fontSm,
+                      color: tokens.textSecondary,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

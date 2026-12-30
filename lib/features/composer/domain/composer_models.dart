@@ -471,6 +471,27 @@ class ComposerBuiltinCommand {
 
   String get displayLabel => '/$command';
 
+  String friendlyTitleFor(AppLocalizations l10n) {
+    switch (action) {
+      case 'compact':
+        return l10n.compCmdCompactTitle;
+      case 'goal':
+        return l10n.compCmdGoalTitle;
+      case 'plan':
+        return l10n.compCmdPlanTitle;
+      case 'swarm':
+        return l10n.compCmdSwarmTitle;
+      case 'undo':
+        return l10n.compCmdUndoTitle;
+      case 'fork':
+        return l10n.compCmdForkTitle;
+      case 'reload':
+        return l10n.compCmdReloadTitle;
+      default:
+        return title;
+    }
+  }
+
   String descriptionFor(AppLocalizations l10n) {
     switch (action) {
       case 'compact':
@@ -501,6 +522,83 @@ class ComposerBuiltinCommand {
       default:
         return argHint;
     }
+  }
+}
+
+/// 内置命令与技能并存时的互斥拒绝原因（协议 `command_state` 为单槽）。
+enum ComposerCommandRejection {
+  /// 已激活另一个内置命令。
+  builtinConflict,
+
+  /// 已选技能时不能再选内置命令。
+  builtinBlockedBySkills,
+
+  /// 已选内置命令时不能再选技能。
+  skillBlockedByBuiltin,
+
+  /// 同名同路径技能已存在。
+  skillDuplicate,
+}
+
+/// 判定选择内置命令 [action] 是否与当前 `command_state` 冲突。
+///
+/// 同一内置命令重复选择视为幂等（不冲突）；另一个内置命令或已选技能均互斥。
+ComposerCommandRejection? builtinCommandRejection({
+  required ComposerCommandState current,
+  required String action,
+}) {
+  final normalized = action.trim();
+  if (normalized.isEmpty) {
+    return ComposerCommandRejection.builtinConflict;
+  }
+  if (current.isBuiltinActionMode) {
+    if (current.builtinAction == normalized) return null;
+    return ComposerCommandRejection.builtinConflict;
+  }
+  if (current.hasSelectedSkills) {
+    return ComposerCommandRejection.builtinBlockedBySkills;
+  }
+  return null;
+}
+
+/// 判定选择技能 [name]/[path] 是否与当前 `command_state` 冲突。
+///
+/// 技能之间不互斥（可多技能并存）；重复选择同名同路径技能视为已添加。
+ComposerCommandRejection? skillSelectionRejection({
+  required ComposerCommandState current,
+  required String name,
+  String? path,
+}) {
+  if (current.isBuiltinActionMode) {
+    return ComposerCommandRejection.skillBlockedByBuiltin;
+  }
+  final alreadySelected = current.selectedSkills.any(
+    (skill) => skill.name == name && skill.path == path,
+  );
+  if (alreadySelected) {
+    return ComposerCommandRejection.skillDuplicate;
+  }
+  return null;
+}
+
+/// 把互斥拒绝原因转换为用户可见的自然语言提示。
+String composerCommandRejectionMessage(
+  AppLocalizations l10n,
+  ComposerCommandRejection rejection, {
+  String? attemptedBuiltinLabel,
+  String? attemptedSkillName,
+}) {
+  switch (rejection) {
+    case ComposerCommandRejection.builtinConflict:
+      return l10n.compCommandMutexBuiltin(
+        attemptedBuiltinLabel ?? l10n.compBuiltinCommandsTitle,
+      );
+    case ComposerCommandRejection.builtinBlockedBySkills:
+      return l10n.compCommandMutexBuiltinWhenSkills;
+    case ComposerCommandRejection.skillBlockedByBuiltin:
+      return l10n.compCommandMutexSkillWhenBuiltin;
+    case ComposerCommandRejection.skillDuplicate:
+      return l10n.compCommandSkillAlreadyAdded(attemptedSkillName ?? '');
   }
 }
 

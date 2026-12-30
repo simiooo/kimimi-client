@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -21,20 +22,30 @@ Future<CommandPanelSelection?> showCommandPanel(
   BuildContext context, {
   MentionDataSource? dataSource,
   List<ComposerBuiltinCommand> builtins = kComposerBuiltinCommands,
+  ComposerCommandState currentCommandState = ComposerCommandState.empty,
 }) {
+  final maxHeight = math.max(
+    280.0,
+    math.min(560.0, MediaQuery.sizeOf(context).height * 0.78),
+  );
   return showModalBottomSheet<CommandPanelSelection>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Theme.of(context).colorScheme.surface,
+    backgroundColor: KimiTokens.of(context).bgElevated,
     shape: const RoundedSuperellipseBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      side: BorderSide.none,
     ),
     builder: (sheetContext) {
       return SafeArea(
         top: false,
-        child: SizedBox(
-          height: 460,
-          child: CommandPanel(dataSource: dataSource, builtins: builtins),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: CommandPanel(
+            dataSource: dataSource,
+            builtins: builtins,
+            currentCommandState: currentCommandState,
+          ),
         ),
       );
     },
@@ -46,20 +57,29 @@ class CommandPanel extends StatefulWidget {
     super.key,
     this.dataSource,
     this.builtins = kComposerBuiltinCommands,
+    this.currentCommandState = ComposerCommandState.empty,
   });
 
   final MentionDataSource? dataSource;
   final List<ComposerBuiltinCommand> builtins;
+
+  /// 打开面板时的 `command_state`，用于展示互斥候选并拦截冲突点击。
+  final ComposerCommandState currentCommandState;
 
   @override
   State<CommandPanel> createState() => _CommandPanelState();
 }
 
 class _CommandPanelState extends State<CommandPanel> {
+  static const double _cardSpacing = 8;
+  static const double _cardMaxWidth = 200;
+  static const double _cardMinWidth = 140;
+
   late final TextEditingController _queryController;
   List<MentionCandidate> _skills = const <MentionCandidate>[];
   bool _loadingSkills = false;
   int _skillSeq = 0;
+  String? _notice;
   Timer? _debounce;
 
   @override
@@ -77,6 +97,7 @@ class _CommandPanelState extends State<CommandPanel> {
   }
 
   void _onQueryChanged(String _) {
+    if (_notice != null) setState(() => _notice = null);
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 120), _searchSkills);
   }
@@ -110,9 +131,57 @@ class _CommandPanelState extends State<CommandPanel> {
           (cmd) =>
               cmd.command.toLowerCase().contains(query) ||
               cmd.title.toLowerCase().contains(query) ||
+              cmd.friendlyTitleFor(l10n).toLowerCase().contains(query) ||
               cmd.descriptionFor(l10n).toLowerCase().contains(query),
         )
         .toList(growable: false);
+  }
+
+  void _showNotice(String message) {
+    if (!mounted) return;
+    setState(() => _notice = message);
+  }
+
+  void _onBuiltinTap(ComposerBuiltinCommand cmd, AppLocalizations l10n) {
+    final rejection = builtinCommandRejection(
+      current: widget.currentCommandState,
+      action: cmd.action,
+    );
+    if (rejection != null) {
+      _showNotice(
+        composerCommandRejectionMessage(
+          l10n,
+          rejection,
+          attemptedBuiltinLabel: cmd.friendlyTitleFor(l10n),
+        ),
+      );
+      return;
+    }
+    Navigator.of(context).pop(CommandPanelSelection.builtin(cmd));
+  }
+
+  void _onSkillTap(MentionCandidate skill, AppLocalizations l10n) {
+    final rejection = skillSelectionRejection(
+      current: widget.currentCommandState,
+      name: skill.name,
+      path: skill.path,
+    );
+    if (rejection != null) {
+      _showNotice(
+        composerCommandRejectionMessage(
+          l10n,
+          rejection,
+          attemptedSkillName: skill.name,
+        ),
+      );
+      return;
+    }
+    Navigator.of(context).pop(CommandPanelSelection.skill(skill));
+  }
+
+  double _cardWidth(double maxWidth) {
+    final twoColumn = (maxWidth - _cardSpacing) / 2;
+    return twoColumn.clamp(_cardMinWidth, _cardMaxWidth).toDouble();
   }
 
   @override
@@ -121,6 +190,7 @@ class _CommandPanelState extends State<CommandPanel> {
     final l10n = L10n.of(context);
     final builtins = _visibleBuiltins(l10n);
     return Column(
+      mainAxisSize: MainAxisSize.max,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const SizedBox(height: 10),
@@ -144,55 +214,98 @@ class _CommandPanelState extends State<CommandPanel> {
               hintText: l10n.compCommandSearchHint,
               prefixIcon: const Icon(Icons.terminal, size: 18),
               isDense: true,
+              filled: true,
+              fillColor: tokens.bgSurface,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(tokens.radiusMd),
+                borderRadius: BorderRadius.circular(28),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(28),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(28),
                 borderSide: BorderSide.none,
               ),
             ),
           ),
         ),
-        Expanded(
-          child: ListView(
-            key: const Key('command-list'),
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                child: Text(
-                  l10n.compBuiltinCommandsTitle,
-                  style: TextStyle(
-                    fontSize: tokens.fontXs,
-                    color: tokens.textTertiary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+        if (_notice != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Container(
+              key: const Key('command-conflict-notice'),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: tokens.warning.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(18),
               ),
-              for (final cmd in builtins)
-                ListTile(
-                  key: Key('command-item-${cmd.action}'),
-                  dense: true,
-                  leading: const Icon(Icons.bolt, size: 20),
-                  title: Text(cmd.title),
-                  subtitle: Text(
-                    cmd.descriptionFor(l10n),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  onTap: () =>
-                      Navigator.of(context)
-                          .pop(CommandPanelSelection.builtin(cmd)),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: Row(
-                  children: <Widget>[
-                    Text(
-                      l10n.compSkillsTitle,
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.lock_outline, size: 16, color: tokens.warning),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      _notice!,
                       style: TextStyle(
-                        fontSize: tokens.fontXs,
-                        color: tokens.textTertiary,
-                        fontWeight: FontWeight.w600,
+                        fontSize: tokens.fontSm,
+                        color: tokens.textPrimary,
+                        height: 1.3,
                       ),
                     ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        Expanded(
+          child: SingleChildScrollView(
+            key: const Key('command-list'),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _sectionTitle(tokens, l10n.compBuiltinCommandsTitle),
+                const SizedBox(height: 8),
+                if (builtins.isNotEmpty)
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final width = _cardWidth(constraints.maxWidth);
+                      return Wrap(
+                        spacing: _cardSpacing,
+                        runSpacing: _cardSpacing,
+                        children: <Widget>[
+                          for (final cmd in builtins)
+                            SizedBox(
+                              width: width,
+                              child: _BuiltinCommandCard(
+                                itemKey: Key('command-item-${cmd.action}'),
+                                title: cmd.friendlyTitleFor(l10n),
+                                description: cmd.descriptionFor(l10n),
+                                rejected:
+                                    builtinCommandRejection(
+                                      current: widget.currentCommandState,
+                                      action: cmd.action,
+                                    ) !=
+                                    null,
+                                selected:
+                                    widget
+                                        .currentCommandState
+                                        .isBuiltinActionMode &&
+                                    widget.currentCommandState.builtinAction ==
+                                        cmd.action,
+                                onTap: () => _onBuiltinTap(cmd, l10n),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                const SizedBox(height: 16),
+                Row(
+                  children: <Widget>[
+                    _sectionTitle(tokens, l10n.compSkillsTitle),
                     const SizedBox(width: 8),
                     if (_loadingSkills)
                       const SizedBox(
@@ -202,40 +315,259 @@ class _CommandPanelState extends State<CommandPanel> {
                       ),
                   ],
                 ),
-              ),
-              if (_skills.isEmpty && !_loadingSkills)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
+                const SizedBox(height: 8),
+                if (_skills.isEmpty && !_loadingSkills)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(
+                      l10n.compNoSkills,
+                      key: const Key('command-skills-empty'),
+                      style: TextStyle(
+                        fontSize: tokens.fontSm,
+                        color: tokens.textTertiary,
+                      ),
+                    ),
+                  )
+                else if (_skills.isNotEmpty)
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final width = _cardWidth(constraints.maxWidth);
+                      return Wrap(
+                        spacing: _cardSpacing,
+                        runSpacing: _cardSpacing,
+                        children: <Widget>[
+                          for (var i = 0; i < _skills.length; i++)
+                            SizedBox(
+                              width: width,
+                              child: _SkillCard(
+                                itemKey: Key('command-skill-$i'),
+                                skill: _skills[i],
+                                rejection: skillSelectionRejection(
+                                  current: widget.currentCommandState,
+                                  name: _skills[i].name,
+                                  path: _skills[i].path,
+                                ),
+                                onTap: () => _onSkillTap(_skills[i], l10n),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   ),
-                  child: Text(
-                    l10n.compNoSkills,
-                    key: const Key('command-skills-empty'),
-                    style: TextStyle(color: tokens.textTertiary),
-                  ),
-                ),
-              for (var i = 0; i < _skills.length; i++)
-                ListTile(
-                  key: Key('command-skill-$i'),
-                  dense: true,
-                  leading: const Icon(Icons.auto_awesome_outlined, size: 20),
-                  title: Text(_skills[i].name),
-                  subtitle: Text(
-                    (_skills[i].description?.isNotEmpty ?? false)
-                        ? '${_skills[i].path} · ${_skills[i].description}'
-                        : _skills[i].path,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  onTap: () =>
-                      Navigator.of(context)
-                          .pop(CommandPanelSelection.skill(_skills[i])),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _sectionTitle(KimiTokens tokens, String text) {
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: tokens.fontXs,
+        color: tokens.textTertiary,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+class _BuiltinCommandCard extends StatelessWidget {
+  const _BuiltinCommandCard({
+    required this.itemKey,
+    required this.title,
+    required this.description,
+    required this.rejected,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Key itemKey;
+  final String title;
+  final String description;
+  final bool rejected;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
+    return Opacity(
+      opacity: rejected ? 0.5 : 1,
+      child: Material(
+        color: tokens.bgSurface,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: itemKey,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            child: Row(
+              children: <Widget>[
+                Icon(Icons.bolt, size: 16, color: tokens.textSecondary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: tokens.fontBase,
+                          fontWeight: FontWeight.w600,
+                          color: tokens.textPrimary,
+                          height: 1.2,
+                        ),
+                      ),
+                      if (description.trim().isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            description,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: tokens.fontXs,
+                              color: tokens.textTertiary,
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (rejected)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: Tooltip(
+                      message: l10n.compCommandMutexTag,
+                      child: Icon(
+                        Icons.lock_outline,
+                        size: 14,
+                        color: tokens.textTertiary,
+                      ),
+                    ),
+                  )
+                else if (selected)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: Icon(
+                      Icons.check_circle_outline,
+                      size: 15,
+                      color: tokens.brand,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SkillCard extends StatelessWidget {
+  const _SkillCard({
+    required this.itemKey,
+    required this.skill,
+    required this.rejection,
+    required this.onTap,
+  });
+
+  final Key itemKey;
+  final MentionCandidate skill;
+  final ComposerCommandRejection? rejection;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final blocked = rejection != null;
+    final duplicate = rejection == ComposerCommandRejection.skillDuplicate;
+    final description = (skill.description?.isNotEmpty ?? false)
+        ? '${skill.path} · ${skill.description}'
+        : skill.path;
+    return Opacity(
+      opacity: blocked ? 0.5 : 1,
+      child: Material(
+        color: tokens.bgSurface,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: itemKey,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  duplicate
+                      ? Icons.check_circle_outline
+                      : Icons.auto_awesome_outlined,
+                  size: 16,
+                  color: duplicate ? tokens.brand : tokens.textSecondary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        skill.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: tokens.fontBase,
+                          fontWeight: FontWeight.w600,
+                          color: tokens.textPrimary,
+                          height: 1.2,
+                        ),
+                      ),
+                      if (description.trim().isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            description,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: tokens.fontXs,
+                              color: tokens.textTertiary,
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (blocked && !duplicate)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: Icon(
+                      Icons.lock_outline,
+                      size: 14,
+                      color: tokens.textTertiary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

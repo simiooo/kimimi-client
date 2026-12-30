@@ -730,6 +730,139 @@ void main() {
       registry.dispose();
     });
   });
+  group('斜杠命令互斥与流式命令栏', () {
+    testBar('已选技能时拒绝内置命令且不清空技能；已选内置命令时拒绝技能', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          ComposerBar(
+            draftController: controller,
+            onSubmit: FakeSubmitHandler().call,
+          ),
+        ),
+      );
+      expect(
+        controller.trySelectSkill(name: 'review', path: 'skills/review'),
+        isTrue,
+      );
+      expect(controller.commandState.selectedSkills.single.name, 'review');
+      expect(
+        controller.rejectionForBuiltinAction('compact'),
+        ComposerCommandRejection.builtinBlockedBySkills,
+      );
+      expect(
+        controller.trySelectBuiltinAction(
+          'compact',
+          displayLabel: '/compact',
+          draftArg: '',
+        ),
+        isFalse,
+      );
+      expect(controller.commandState.isSkillMode, isTrue);
+      expect(controller.commandState.selectedSkills.single.name, 'review');
+      expect(controller.commandState.builtinAction, isNull);
+
+      controller.clearCommandState();
+      expect(
+        controller.trySelectBuiltinAction(
+          'compact',
+          displayLabel: '/compact',
+          draftArg: '',
+        ),
+        isTrue,
+      );
+      expect(
+        controller.rejectionForSkill(name: 'review', path: 'skills/review'),
+        ComposerCommandRejection.skillBlockedByBuiltin,
+      );
+      expect(
+        controller.trySelectSkill(name: 'review', path: 'skills/review'),
+        isFalse,
+      );
+      expect(controller.commandState.builtinAction, 'compact');
+      expect(controller.commandState.selectedSkills, isEmpty);
+
+      expect(
+        controller.trySelectBuiltinAction(
+          'goal',
+          displayLabel: '/goal',
+          draftArg: '',
+        ),
+        isFalse,
+      );
+      expect(controller.commandState.builtinAction, 'compact');
+      expect(
+        controller.trySelectBuiltinAction(
+          'compact',
+          displayLabel: '/compact',
+          draftArg: '',
+        ),
+        isTrue,
+      );
+    });
+
+    testBar('命令栏 Wrap 流式排列多技能并保留参数输入框与移除交互', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          ComposerBar(
+            draftController: controller,
+            onSubmit: FakeSubmitHandler().call,
+          ),
+        ),
+      );
+      expect(
+        controller.trySelectSkill(name: 'review', path: 'skills/review'),
+        isTrue,
+      );
+      expect(
+        controller.trySelectSkill(name: 'explain', path: 'skills/explain'),
+        isTrue,
+      );
+      await tester.pump();
+      final wrapFinder = find.byKey(const Key('composer-command-chips'));
+      expect(tester.widget(wrapFinder), isA<Wrap>());
+      final wrap = tester.widget<Wrap>(wrapFinder);
+      expect(wrap.spacing, 8);
+      expect(wrap.runSpacing, 6);
+      expect(
+        find.byKey(const Key('composer-skill-chip-review')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('composer-skill-chip-explain')),
+        findsOneWidget,
+      );
+      expect(
+        controller.trySelectSkill(name: 'review', path: 'skills/review'),
+        isFalse,
+      );
+      expect(controller.commandState.selectedSkills, hasLength(2));
+
+      await tester.tap(find.byKey(const Key('composer-skill-chip-review')));
+      await tester.pump();
+      expect(
+        controller.commandState.selectedSkills.map((skill) => skill.name),
+        ['explain'],
+      );
+
+      await tester.tap(find.byKey(const Key('composer-command-clear')));
+      await tester.pump();
+      expect(controller.commandState.isActive, isFalse);
+      expect(
+        controller.trySelectBuiltinAction(
+          'compact',
+          displayLabel: '/compact',
+          draftArg: '',
+        ),
+        isTrue,
+      );
+      await tester.pump();
+      expect(find.byKey(const Key('composer-command-chip')), findsOneWidget);
+      expect(
+        find.byKey(const Key('composer-command-arg-field')),
+        findsOneWidget,
+      );
+    });
+  });
   group('Muse 输入组第一层', () {
     testBar('第一层仅保留模型信息/上下文指示器/发送按钮，多行输入与 command 蓝色文字', (tester) async {
       await tester.pumpWidget(

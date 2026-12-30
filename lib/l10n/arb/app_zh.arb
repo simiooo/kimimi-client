@@ -1341,14 +1341,40 @@
   "compBuiltinCommandsTitle": "内置命令",
   "compCmdCompactArgHint": "可选的压缩指令",
   "compCmdCompactDesc": "压缩当前会话上下文",
+  "compCmdCompactTitle": "压缩上下文",
   "compCmdForkDesc": "分叉当前会话",
+  "compCmdForkTitle": "分叉会话",
   "compCmdGoalArgHint": "目标描述",
   "compCmdGoalDesc": "设置会话目标",
+  "compCmdGoalTitle": "设置目标",
   "compCmdPlanDesc": "切换 Plan 模式",
+  "compCmdPlanTitle": "计划模式",
   "compCmdReloadDesc": "重新加载会话",
+  "compCmdReloadTitle": "重新加载",
   "compCmdSwarmDesc": "切换 Swarm 模式",
+  "compCmdSwarmTitle": "多代理",
   "compCmdUndoDesc": "撤销最近一轮对话",
+  "compCmdUndoTitle": "撤销上轮",
+  "compCommandMutexBuiltin": "「{name}」与已选命令互斥，请先移除当前命令",
+  "@compCommandMutexBuiltin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compCommandMutexBuiltinWhenSkills": "已选技能时不能再添加内置命令，请先移除已选技能",
+  "compCommandMutexSkillWhenBuiltin": "已选命令时不能添加技能，请先移除当前命令",
+  "compCommandMutexTag": "互斥",
   "compCommandSearchHint": "输入命令或搜索技能",
+  "compCommandSkillAlreadyAdded": "「{name}」已添加",
+  "@compCommandSkillAlreadyAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "compCommandTooltip": "命令",
   "compConfirm": "确定",
   "compDraftAutosaved": "草稿已自动保存",

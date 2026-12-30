@@ -6,8 +6,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'kimi_lucide_icons.dart';
 
-import '../../../l10n/l10n.dart';
+import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/muse_ui.dart';
+import '../../../l10n/l10n.dart';
 import '../application/sessions_providers.dart';
 import '../domain/session_ids.dart';
 import '../domain/session_models.dart';
@@ -33,7 +34,7 @@ class ProjectSessionsPage extends ConsumerStatefulWidget {
   /// AppBar 主标题（项目名）；为空时显示「会话」。
   final String? projectName;
 
-  /// AppBar 副标题（项目 root 小字）。
+  /// 兼容路由传参的项目根目录（页面不再展示根路径）。
   final String? projectRoot;
 
   /// 点击会话行进入会话详情。
@@ -295,7 +296,31 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
     final state = ref.watch(provider);
     final notifier = ref.read(provider.notifier);
     final l10n = L10n.of(context);
+    final tokens = KimiTokens.of(context);
+    final projectName = widget.projectName?.trim() ?? '';
+    final title = projectName.isNotEmpty ? projectName : l10n.sessPageTitle;
     return MuseScaffold(
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MuseBackButton(),
+          const SizedBox(width: 10),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 180),
+            child: Text(
+              title,
+              key: const Key('project-sessions-title'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: tokens.fontXl,
+                fontWeight: FontWeight.w600,
+                color: tokens.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
       headerActions: [
         MusePlainIconButton(
           key: const Key('toggle-search-button'),
@@ -309,124 +334,81 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
             }
           },
         ),
+        MusePlainIconButton(
+          key: const Key('new-session-draft-button'),
+          tooltip: l10n.sessNewSession,
+          icon: KimiLucideIcons.plus,
+          onPressed: _startNewDraft,
+        ),
       ],
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('new-session-draft-button'),
-        onPressed: _startNewDraft,
-        icon: const Icon(KimiLucideIcons.plus, size: 20),
-        label: Text(l10n.sessNewSession),
-      ),
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Material(
-                color: Theme.of(context).colorScheme.surface,
-                shape: const StadiumBorder(),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        widget.projectName?.trim().isNotEmpty == true
-                            ? widget.projectName!.trim()
-                            : l10n.sessPageTitle,
-                        key: const Key('project-sessions-title'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                      ),
-                      if ((widget.projectRoot ?? '').trim().isNotEmpty)
-                        Text(
-                          widget.projectRoot!.trim(),
-                          key: const Key('project-sessions-root'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
           if (_searchOpen)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-              child: TextField(
-                key: const Key('session-search-field'),
-                controller: _searchController,
-                autofocus: true,
-                onChanged: notifier.setSearchQuery,
-                decoration: InputDecoration(
-                  hintText: l10n.sessSearchHint,
-                  prefixIcon: const Icon(KimiLucideIcons.search, size: 18),
-                  isDense: true,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Material(
+                color: tokens.bgElevated,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(26),
+                  side: BorderSide.none,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: TextField(
+                  key: const Key('session-search-field'),
+                  controller: _searchController,
+                  autofocus: true,
+                  onChanged: notifier.setSearchQuery,
+                  decoration: InputDecoration(
+                    hintText: l10n.sessSearchHint,
+                    prefixIcon: const Icon(KimiLucideIcons.search, size: 18),
+                    filled: false,
+                    isDense: true,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                  ),
                 ),
               ),
             ),
-          _buildFilterChips(state.filter, notifier),
           if (state.isRefreshing)
             const LinearProgressIndicator(
               key: Key('sessions-refresh-indicator'),
               minHeight: 2,
             ),
           if (state.errorMessage != null && state.items.isNotEmpty)
-            Container(
-              key: const Key('sessions-stale-banner'),
-              width: double.infinity,
-              color: const Color(0xFFFFF4CE),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.sessRefreshFailed(state.errorMessage ?? ''),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+              child: Container(
+                key: const Key('sessions-stale-banner'),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF4CE),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.sessRefreshFailed(state.errorMessage ?? ''),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12),
+                      ),
                     ),
-                  ),
-                  TextButton(
-                    key: const Key('sessions-stale-retry-button'),
-                    onPressed: () => notifier.refresh(silent: false),
-                    child: Text(l10n.commonRetry),
-                  ),
-                ],
+                    TextButton(
+                      key: const Key('sessions-stale-retry-button'),
+                      onPressed: () => notifier.refresh(silent: false),
+                      child: Text(l10n.commonRetry),
+                    ),
+                  ],
+                ),
               ),
             ),
           Expanded(child: _buildContent(state, notifier)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFilterChips(SessionFilter active, SessionListNotifier notifier) {
-    final l10n = L10n.of(context);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: Row(
-        children: [
-          for (final filter in SessionFilter.values) ...[
-            ChoiceChip(
-              key: ValueKey('session-filter-${filter.name}'),
-              label: Text(filter.label(l10n)),
-              selected: active == filter,
-              onSelected: (_) => notifier.setFilter(filter),
-            ),
-            const SizedBox(width: 8),
-          ],
         ],
       ),
     );
@@ -480,7 +462,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
         child: ListView.builder(
           key: const Key('sessions-list'),
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 96),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
           itemCount: itemCount,
           itemBuilder: (context, index) {
             if (index >= visible.length) {
@@ -498,13 +480,17 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
               );
             }
             final session = visible[index];
-            return SessionRow(
-              key: ValueKey('session-${session.id}'),
-              session: session,
-              onTap: () => _handleOpenSession(session),
-              onOptions: () => _openOptions(session),
-              onToggleArchive: () => _archiveOrRestore(session),
-              onDelete: () => _confirmAndDelete(session),
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: SessionRow(
+                key: ValueKey('session-${session.id}'),
+                session: session,
+                feedCard: true,
+                onTap: () => _handleOpenSession(session),
+                onOptions: () => _openOptions(session),
+                onToggleArchive: () => _archiveOrRestore(session),
+                onDelete: () => _confirmAndDelete(session),
+              ),
             );
           },
         ),
@@ -522,11 +508,11 @@ class _SessionsSkeleton extends StatelessWidget {
         .withValues(alpha: 0.08);
     return ListView(
       key: const Key('sessions-skeleton'),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 96),
       children: [
         for (var i = 0; i < 7; i++)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.only(bottom: 12),
             child: Row(
               children: [
                 Expanded(

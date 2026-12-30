@@ -1341,14 +1341,40 @@
   "compBuiltinCommandsTitle": "Built-in commands",
   "compCmdCompactArgHint": "Optional compaction instructions",
   "compCmdCompactDesc": "Compact the current session context",
+  "compCmdCompactTitle": "Compact context",
   "compCmdForkDesc": "Fork the current session",
+  "compCmdForkTitle": "Fork session",
   "compCmdGoalArgHint": "Goal description",
   "compCmdGoalDesc": "Set the session goal",
+  "compCmdGoalTitle": "Set goal",
   "compCmdPlanDesc": "Toggle Plan mode",
+  "compCmdPlanTitle": "Plan mode",
   "compCmdReloadDesc": "Reload the session",
+  "compCmdReloadTitle": "Reload",
   "compCmdSwarmDesc": "Toggle Swarm mode",
+  "compCmdSwarmTitle": "Swarm mode",
   "compCmdUndoDesc": "Undo the last turn",
+  "compCmdUndoTitle": "Undo turn",
+  "compCommandMutexBuiltin": "\"{name}\" conflicts with the active command. Remove it first",
+  "@compCommandMutexBuiltin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compCommandMutexBuiltinWhenSkills": "Remove selected skills before adding a built-in command",
+  "compCommandMutexSkillWhenBuiltin": "Remove the active command before adding a skill",
+  "compCommandMutexTag": "Conflict",
   "compCommandSearchHint": "Type a command or search skills",
+  "compCommandSkillAlreadyAdded": "\"{name}\" is already added",
+  "@compCommandSkillAlreadyAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "compCommandTooltip": "Commands",
   "compConfirm": "Confirm",
   "compDraftAutosaved": "Draft saved automatically",

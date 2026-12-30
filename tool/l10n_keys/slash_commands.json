@@ -1,0 +1,14 @@
+{
+  "compCmdCompactTitle": {"zh": "压缩上下文", "en": "Compact context"},
+  "compCmdGoalTitle": {"zh": "设置目标", "en": "Set goal"},
+  "compCmdPlanTitle": {"zh": "计划模式", "en": "Plan mode"},
+  "compCmdSwarmTitle": {"zh": "多代理", "en": "Swarm mode"},
+  "compCmdUndoTitle": {"zh": "撤销上轮", "en": "Undo turn"},
+  "compCmdForkTitle": {"zh": "分叉会话", "en": "Fork session"},
+  "compCmdReloadTitle": {"zh": "重新加载", "en": "Reload"},
+  "compCommandMutexBuiltin": {"zh": "「{name}」与已选命令互斥，请先移除当前命令", "en": "\"{name}\" conflicts with the active command. Remove it first"},
+  "compCommandMutexBuiltinWhenSkills": {"zh": "已选技能时不能再添加内置命令，请先移除已选技能", "en": "Remove selected skills before adding a built-in command"},
+  "compCommandMutexSkillWhenBuiltin": {"zh": "已选命令时不能添加技能，请先移除当前命令", "en": "Remove the active command before adding a skill"},
+  "compCommandSkillAlreadyAdded": {"zh": "「{name}」已添加", "en": "\"{name}\" is already added"},
+  "compCommandMutexTag": {"zh": "互斥", "en": "Conflict"}
+}

@@ -350,35 +350,73 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       final selection = await showCommandPanel(
         context,
         dataSource: _mentionDataSource(),
+        currentCommandState: widget.draftController.commandState,
       );
       if (!mounted) return;
       if (selection != null) {
+        final draft = widget.draftController;
+        final l10n = L10n.of(context);
+        final builtin = selection.builtin;
+        String? rejectionMessage;
+        var applied = false;
+        if (builtin != null) {
+          final rejection = draft.rejectionForBuiltinAction(builtin.action);
+          if (rejection != null) {
+            rejectionMessage = composerCommandRejectionMessage(
+              l10n,
+              rejection,
+              attemptedBuiltinLabel: builtin.friendlyTitleFor(l10n),
+            );
+          } else {
+            applied = draft.trySelectBuiltinAction(
+              builtin.action,
+              displayLabel: builtin.displayLabel,
+              draftArg: '',
+            );
+          }
+        } else if (selection.skill != null) {
+          final skill = selection.skill!;
+          final rejection = draft.rejectionForSkill(
+            name: skill.name,
+            path: skill.path,
+          );
+          if (rejection != null) {
+            rejectionMessage = composerCommandRejectionMessage(
+              l10n,
+              rejection,
+              attemptedSkillName: skill.name,
+            );
+          } else {
+            applied = draft.trySelectSkill(
+              name: skill.name,
+              path: skill.path,
+              sourceKind: 'skill',
+              args: '',
+            );
+          }
+        }
+        if (!applied) {
+          if (rejectionMessage != null) _showCommandNotice(rejectionMessage);
+          return;
+        }
         final offset = _commandTriggerOffset;
         if (offset != null) {
           _removeTriggerChar(offset, '/');
-        }
-        final draft = widget.draftController;
-        final builtin = selection.builtin;
-        if (builtin != null) {
-          draft.selectBuiltinAction(
-            builtin.action,
-            displayLabel: builtin.displayLabel,
-            draftArg: '',
-          );
-        } else if (selection.skill != null) {
-          final skill = selection.skill!;
-          draft.selectSkill(
-            name: skill.name,
-            path: skill.path,
-            sourceKind: 'skill',
-            args: '',
-          );
         }
       }
     } finally {
       _commandTriggerOffset = null;
       _panelOpen = false;
     }
+  }
+
+  void _showCommandNotice(String message) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   int _currentCursorOffset() {
@@ -1008,12 +1046,58 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 8, 0),
-      child: Row(
-        key: const Key('composer-command-chips'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (builtin && builtinHint != null) ...[
-            Flexible(child: commandLabel),
-            Expanded(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Wrap(
+                  key: const Key('composer-command-chips'),
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    _buildCommandChip(
+                      tokens,
+                      onTap: widget.draftController.clearCommandState,
+                      child: commandLabel,
+                    ),
+                    for (final skill in command.selectedSkills)
+                      _buildCommandChip(
+                        tokens,
+                        chipKey: Key('composer-skill-chip-${skill.name}'),
+                        onTap: () =>
+                            widget.draftController.removeSkill(skill.name),
+                        child: Text(
+                          '⚡ ${skill.name}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w500,
+                            color: linkColor,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              IconButton(
+                key: const Key('composer-command-clear'),
+                tooltip: l10n.commonClose,
+                onPressed: widget.draftController.clearCommandState,
+                visualDensity: VisualDensity.compact,
+                iconSize: 18,
+                icon: Icon(Icons.close, color: tokens.textTertiary),
+              ),
+            ],
+          ),
+          if (builtin && builtinHint != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 8, top: 2, bottom: 4),
               child: TextField(
                 key: const Key('composer-command-arg-field'),
                 controller: _commandArgController,
@@ -1040,52 +1124,31 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                 ),
               ),
             ),
-          ] else
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    commandLabel,
-                    for (final skill in command.selectedSkills)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: InkWell(
-                          key: Key('composer-skill-chip-${skill.name}'),
-                          borderRadius: BorderRadius.circular(999),
-                          onTap: () =>
-                              widget.draftController.removeSkill(skill.name),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 2,
-                              vertical: 4,
-                            ),
-                            child: Text(
-                              '⚡ ${skill.name}',
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w500,
-                                color: linkColor,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          IconButton(
-            key: const Key('composer-command-clear'),
-            tooltip: l10n.commonClose,
-            onPressed: widget.draftController.clearCommandState,
-            visualDensity: VisualDensity.compact,
-            iconSize: 18,
-            icon: Icon(Icons.close, color: tokens.textTertiary),
-          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCommandChip(
+    KimiTokens tokens, {
+    Key? chipKey,
+    required VoidCallback onTap,
+    required Widget child,
+  }) {
+    return Material(
+      color: tokens.bgSurface,
+      shape: RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: chipKey,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: child,
+        ),
       ),
     );
   }

@@ -1969,7 +1969,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compCmdCompactDesc => '压缩当前会话上下文';
 
   @override
+  String get compCmdCompactTitle => '压缩上下文';
+
+  @override
   String get compCmdForkDesc => '分叉当前会话';
+
+  @override
+  String get compCmdForkTitle => '分叉会话';
 
   @override
   String get compCmdGoalArgHint => '目标描述';
@@ -1978,19 +1984,53 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compCmdGoalDesc => '设置会话目标';
 
   @override
+  String get compCmdGoalTitle => '设置目标';
+
+  @override
   String get compCmdPlanDesc => '切换 Plan 模式';
+
+  @override
+  String get compCmdPlanTitle => '计划模式';
 
   @override
   String get compCmdReloadDesc => '重新加载会话';
 
   @override
+  String get compCmdReloadTitle => '重新加载';
+
+  @override
   String get compCmdSwarmDesc => '切换 Swarm 模式';
+
+  @override
+  String get compCmdSwarmTitle => '多代理';
 
   @override
   String get compCmdUndoDesc => '撤销最近一轮对话';
 
   @override
+  String get compCmdUndoTitle => '撤销上轮';
+
+  @override
+  String compCommandMutexBuiltin(String name) {
+    return '「$name」与已选命令互斥，请先移除当前命令';
+  }
+
+  @override
+  String get compCommandMutexBuiltinWhenSkills => '已选技能时不能再添加内置命令，请先移除已选技能';
+
+  @override
+  String get compCommandMutexSkillWhenBuiltin => '已选命令时不能添加技能，请先移除当前命令';
+
+  @override
+  String get compCommandMutexTag => '互斥';
+
+  @override
   String get compCommandSearchHint => '输入命令或搜索技能';
+
+  @override
+  String compCommandSkillAlreadyAdded(String name) {
+    return '「$name」已添加';
+  }
 
   @override
   String get compCommandTooltip => '命令';

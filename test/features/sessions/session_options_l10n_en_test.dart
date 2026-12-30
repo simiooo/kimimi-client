@@ -51,7 +51,7 @@ void main() {
     expect(find.text('Delete'), findsOneWidget);
   });
 
-  testWidgets('project sessions page renders English labels and filters', (
+  testWidgets('project sessions page renders English labels without filters', (
     tester,
   ) async {
     final dataSource = FakeSessionsListDataSource(
@@ -86,9 +86,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Alpha'), findsOneWidget);
-    expect(find.text('All'), findsOneWidget);
-    expect(find.text('Running'), findsWidgets);
-    expect(find.text('Draft'), findsOneWidget);
-    expect(find.text('New session'), findsOneWidget);
+    expect(find.text('Fix login'), findsOneWidget);
+    expect(find.byKey(const Key('new-session-draft-button')), findsOneWidget);
+    expect(find.byKey(const Key('session-filter-all')), findsNothing);
+    expect(find.byKey(const Key('session-filter-running')), findsNothing);
+    expect(find.byKey(const Key('session-filter-draft')), findsNothing);
+    expect(find.text('All'), findsNothing);
+    expect(find.text('Running'), findsNothing);
+    expect(find.text('Draft'), findsNothing);
   });
 }

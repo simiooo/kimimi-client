@@ -772,15 +772,40 @@ class ComposerDraftController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 选中技能命令（支持多技能并存；同名同路径覆盖）。
-  void selectSkill({
+  /// 当前状态下选择内置命令 [action] 的互斥结果（null 表示可添加）。
+  ComposerCommandRejection? rejectionForBuiltinAction(String action) {
+    return builtinCommandRejection(current: _commandState, action: action);
+  }
+
+  /// 当前状态下选择技能 [name]/[path] 的互斥结果（null 表示可添加）。
+  ComposerCommandRejection? rejectionForSkill({
+    required String name,
+    String? path,
+  }) {
+    return skillSelectionRejection(
+      current: _commandState,
+      name: name,
+      path: path,
+    );
+  }
+
+  /// 带互斥校验地选中技能：与内置命令互斥或重复添加时返回 false 且不修改状态。
+  bool trySelectSkill({
     required String name,
     String? path,
     String? sourceKind,
     String? args,
     String? skillPathRef,
   }) {
-    if (name.trim().isEmpty) return;
+    if (name.trim().isEmpty) return false;
+    if (skillSelectionRejection(
+          current: _commandState,
+          name: name,
+          path: path,
+        ) !=
+        null) {
+      return false;
+    }
     final skill = ComposerSkillItem(
       name: name,
       path: path,
@@ -808,6 +833,26 @@ class ComposerDraftController extends ChangeNotifier {
       cmd.set(ComposerCommandStateKeys.commandDisplayLabel, state.displayLabel);
       cmd.delete(ComposerCommandStateKeys.activeBuiltinAction);
     });
+    return true;
+  }
+
+  /// 选中技能命令（支持多技能并存；与内置命令互斥）。
+  ///
+  /// 兼容旧调用：冲突时不做任何修改，需要知道结果请用 [trySelectSkill]。
+  void selectSkill({
+    required String name,
+    String? path,
+    String? sourceKind,
+    String? args,
+    String? skillPathRef,
+  }) {
+    trySelectSkill(
+      name: name,
+      path: path,
+      sourceKind: sourceKind,
+      args: args,
+      skillPathRef: skillPathRef,
+    );
   }
 
   /// 移除某个已选技能；清空后 command_state 回归 normal。
@@ -837,14 +882,48 @@ class ComposerDraftController extends ChangeNotifier {
     });
   }
 
+  /// 带互斥校验地选中内置命令：与已选技能或另一个内置命令冲突时返回 false
+  /// 且不改动 `command_state`（绝不静默覆盖）。
+  bool trySelectBuiltinAction(
+    String action, {
+    String? displayLabel,
+    String? draftArg,
+  }) {
+    if (action.trim().isEmpty) return false;
+    if (builtinCommandRejection(current: _commandState, action: action) !=
+        null) {
+      return false;
+    }
+    final sameAction =
+        _commandState.isBuiltinActionMode &&
+        _commandState.builtinAction == action;
+    final arg = sameAction && (draftArg == null || draftArg.isEmpty)
+        ? (_commandState.builtinActionDraftArg ?? '')
+        : (draftArg ?? '');
+    _writeBuiltinAction(action, displayLabel: displayLabel, arg: arg);
+    return true;
+  }
+
   /// 选中内置命令（写入 `active_builtin_action`，发送时走专用回调）。
+  ///
+  /// 兼容旧调用：冲突时不做任何修改，需要知道结果请用 [trySelectBuiltinAction]。
   void selectBuiltinAction(
     String action, {
     String? displayLabel,
     String? draftArg,
   }) {
-    if (action.trim().isEmpty) return;
-    final arg = draftArg ?? '';
+    trySelectBuiltinAction(
+      action,
+      displayLabel: displayLabel,
+      draftArg: draftArg,
+    );
+  }
+
+  void _writeBuiltinAction(
+    String action, {
+    String? displayLabel,
+    required String arg,
+  }) {
     _mutateCommandState((cmd) {
       cmd.set(
         ComposerCommandStateKeys.mode,
