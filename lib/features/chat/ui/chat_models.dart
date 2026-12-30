@@ -223,6 +223,7 @@ class ModelOption {
   const ModelOption({
     required this.id,
     required this.label,
+    this.provider,
     this.supportEfforts = defaultEfforts,
     this.defaultEffort = 'medium',
   });
@@ -237,8 +238,17 @@ class ModelOption {
 
   final String id;
   final String label;
+  final String? provider;
   final List<String> supportEfforts;
   final String defaultEffort;
+
+  String get providerLabel {
+    final explicit = provider?.trim() ?? '';
+    if (explicit.isNotEmpty) return explicit;
+    final slash = id.indexOf('/');
+    if (slash <= 0) return '';
+    return id.substring(0, slash).trim();
+  }
 }
 
 /// 模型/thinking 选择结果。

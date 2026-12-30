@@ -15,9 +15,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Model & thinking level'), findsOneWidget);
+    expect(find.text('Switch model'), findsOneWidget);
     expect(find.text('Select model'), findsOneWidget);
-    expect(find.text('Thinking level'), findsOneWidget);
+    expect(find.text('Thinking'), findsOneWidget);
     expect(find.text('Confirm'), findsOneWidget);
   });
 
@@ -29,9 +29,9 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('模型与思考等级'), findsOneWidget);
+    expect(find.text('切换模型'), findsOneWidget);
     expect(find.text('选择模型'), findsOneWidget);
-    expect(find.text('思考等级'), findsOneWidget);
+    expect(find.text('思考'), findsOneWidget);
     expect(find.text('确定'), findsOneWidget);
   });
 

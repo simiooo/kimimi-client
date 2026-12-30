@@ -967,6 +967,7 @@
       }
     }
   },
+  "chatPlanFloatingLabel": "Plan mode",
   "chatPresenceSheetTitle": "Online members and editing",
   "chatQuestionAwaiting": "Waiting for your answer",
   "chatQuestionCount": "{count} questions",
@@ -991,6 +992,14 @@
   "chatQuestionSubmit": "Submit",
   "chatQueueAhead": "{count} queued ahead · View queue",
   "@chatQueueAhead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatQueueFloatingLabel": "{count} queued",
+  "@chatQueueFloatingLabel": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -1564,6 +1573,14 @@
   "languageEnglish": "English",
   "languageSystem": "System default",
   "languageTitle": "Language",
+  "modelAllModels": "All models",
+  "modelProviderAll": "All",
+  "modelProviderDefault": "Default",
+  "modelProviderRow": "Provider",
+  "modelRecentlyUsed": "Recently used",
+  "modelSearchHint": "Search models",
+  "modelSwitchTitle": "Switch model",
+  "modelThinkingRow": "Thinking",
   "museProjectsSessionsLoadFailed": "Couldn't load sessions",
   "museTimeDaysAgo": "{count}d ago",
   "@museTimeDaysAgo": {
@@ -2843,5 +2860,10 @@
   "swarmTurnsEmpty": "No conversation yet",
   "swarmTurnsLoading": "Loading conversation…",
   "swarmWatchFailed": "Couldn't subscribe to task output",
-  "swarmWatchTaskMissing": "Task not found or already ended"
+  "swarmWatchTaskMissing": "Task not found or already ended",
+  "workspaceAttachmentsAction": "Photos & files",
+  "workspaceCommandAction": "Quick commands",
+  "workspaceMembersAcl": "Members & permissions",
+  "workspaceMentionAction": "Mention a file",
+  "workspaceSideChatAction": "New side chat"
 }

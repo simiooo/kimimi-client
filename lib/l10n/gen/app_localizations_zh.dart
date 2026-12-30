@@ -1358,6 +1358,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get chatPlanFloatingLabel => 'Plan 模式';
+
+  @override
   String get chatPresenceSheetTitle => '在线成员与正在编辑';
 
   @override
@@ -1388,6 +1391,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String chatQueueAhead(int count) {
     return '前方还有 $count 条排队消息 · 查看队列';
+  }
+
+  @override
+  String chatQueueFloatingLabel(int count) {
+    return '排队 $count 条';
   }
 
   @override
@@ -2323,6 +2331,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get languageTitle => '语言';
+
+  @override
+  String get modelAllModels => '全部模型';
+
+  @override
+  String get modelProviderAll => '全部';
+
+  @override
+  String get modelProviderDefault => '默认';
+
+  @override
+  String get modelProviderRow => '服务商';
+
+  @override
+  String get modelRecentlyUsed => '最近使用';
+
+  @override
+  String get modelSearchHint => '搜索模型';
+
+  @override
+  String get modelSwitchTitle => '切换模型';
+
+  @override
+  String get modelThinkingRow => '思考';
 
   @override
   String get museProjectsSessionsLoadFailed => '会话加载失败';
@@ -4308,4 +4340,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get swarmWatchTaskMissing => '任务不存在或已结束';
+
+  @override
+  String get workspaceAttachmentsAction => '图片与附件';
+
+  @override
+  String get workspaceCommandAction => '快捷命令';
+
+  @override
+  String get workspaceMembersAcl => '成员与权限';
+
+  @override
+  String get workspaceMentionAction => '提及文件';
+
+  @override
+  String get workspaceSideChatAction => '新建侧聊';
 }

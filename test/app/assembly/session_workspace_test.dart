@@ -149,6 +149,30 @@ void main() {
           .isNotEmpty,
       reason: 'ComposerBar 挂载',
     );
+    // 外层不再平铺 4 个圆形工具按钮，入口统一收进右上「...」选项菜单。
+    expect(find.byKey(const ValueKey('workspace-queue-action')), findsNothing);
+    expect(find.byKey(const ValueKey('workspace-swarm-action')), findsNothing);
+    expect(find.byKey(const ValueKey('workspace-acl-action')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('workspace-preview-action')),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+
+    Future<void> openMenu() async {
+      await tester.tap(find.byKey(const Key('chat-options-button')));
+      await pumpUntil(
+        tester,
+        () => find
+            .byKey(const ValueKey('workspace-queue-action'))
+            .evaluate()
+            .isNotEmpty,
+        reason: '选项菜单打开',
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+    }
+
+    await openMenu();
     expect(
       find.byKey(const ValueKey('workspace-queue-action')),
       findsOneWidget,
@@ -162,8 +186,9 @@ void main() {
       find.byKey(const ValueKey('workspace-preview-action')),
       findsOneWidget,
     );
-    expect(tester.takeException(), isNull);
-
+    expect(find.byKey(const Key('composer-add-button')), findsOneWidget);
+    expect(find.byKey(const Key('composer-mention-button')), findsOneWidget);
+    expect(find.byKey(const Key('composer-command-button')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('workspace-queue-action')));
     await pumpUntil(
       tester,
@@ -175,6 +200,7 @@ void main() {
     await tester.tap(find.byKey(const Key('queue-close-button')));
     await tester.pump(const Duration(milliseconds: 500));
 
+    await openMenu();
     await tester.tap(find.byKey(const ValueKey('workspace-swarm-action')));
     await pumpUntil(
       tester,
@@ -186,6 +212,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('gentle_sheet_close')));
     await tester.pump(const Duration(milliseconds: 500));
 
+    await openMenu();
     await tester.tap(find.byKey(const ValueKey('workspace-preview-action')));
     await pumpUntil(
       tester,

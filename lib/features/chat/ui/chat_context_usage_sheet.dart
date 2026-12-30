@@ -4,6 +4,7 @@ import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/muse_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/conversation_domain.dart';
 import 'chat_models.dart';
@@ -155,9 +156,9 @@ Future<void> showContextUsageSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Theme.of(context).colorScheme.surface,
+    backgroundColor: KimiTokens.of(context).bgElevated,
     shape: const RoundedSuperellipseBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
     ),
     builder: (sheetContext) {
       return Padding(
@@ -328,7 +329,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+            padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
             child: Row(
               children: [
                 Expanded(
@@ -336,6 +337,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
                     l10n.chatContextUsageTitle,
                     key: const Key('context-sheet-title'),
                     style: theme.textTheme.titleMedium?.copyWith(
+                      fontSize: 18,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -362,124 +364,157 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
           ),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  MuseGroupCard(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text(
-                              usage.hasMax
-                                  ? '${usage.usedTokens} / ${usage.maxTokens} tokens'
-                                  : '${usage.usedTokens} / -- tokens',
-                              key: const Key('context-usage-tokens-text'),
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    usage.hasMax
+                                        ? '${usage.usedTokens} / ${usage.maxTokens} tokens'
+                                        : '${usage.usedTokens} / -- tokens',
+                                    key: const Key('context-usage-tokens-text'),
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    usage.hasMax
+                                        ? l10n.chatContextRemainingTokens(
+                                            usage.remainingTokens,
+                                          )
+                                        : l10n.chatContextMaxUnknown,
+                                    key: const Key(
+                                      'context-usage-remaining-text',
+                                    ),
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: tokens.textSecondary,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(width: 8),
                             Text(
-                              usage.hasMax
-                                  ? l10n.chatContextRemainingTokens(
-                                      usage.remainingTokens,
-                                    )
-                                  : l10n.chatContextMaxUnknown,
-                              key: const Key('context-usage-remaining-text'),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: tokens.textSecondary,
+                              usage.hasMax ? '${usage.percentage}%' : '--',
+                              key: const Key('context-usage-percentage-text'),
+                              style: TextStyle(
+                                fontSize: 34,
+                                height: 1,
+                                color: progressColor,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        usage.hasMax ? '${usage.percentage}%' : '--',
-                        key: const Key('context-usage-percentage-text'),
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          color: progressColor,
-                          fontWeight: FontWeight.w700,
+                        const SizedBox(height: 16),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            key: const Key('context-usage-progress-bar'),
+                            height: 8,
+                            color: tokens.bgCanvas,
+                            alignment: Alignment.centerLeft,
+                            child: FractionallySizedBox(
+                              widthFactor: fraction,
+                              heightFactor: 1,
+                              child: ColoredBox(color: progressColor),
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: Container(
-                      key: const Key('context-usage-progress-bar'),
-                      height: 8,
-                      color: tokens.borderSubtle,
-                      alignment: Alignment.centerLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: fraction,
-                        heightFactor: 1,
-                        child: ColoredBox(color: progressColor),
-                      ),
+                      ],
                     ),
                   ),
                   if (usage.segments.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    Text(
-                      l10n.chatContextBreakdown,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: tokens.textSecondary,
-                        fontWeight: FontWeight.w600,
+                    MuseGroupCard(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
+                            child: Text(
+                              l10n.chatContextBreakdown,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: tokens.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          for (var i = 0; i < usage.segments.length; i++) ...[
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 8,
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: _segmentColor(
+                                        usage.segments[i],
+                                        tokens,
+                                      ),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      usage.segments[i].count == null
+                                          ? usage.segments[i].label
+                                          : l10n.chatContextSegmentCount(
+                                              usage.segments[i].count!,
+                                              usage.segments[i].label,
+                                            ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(color: tokens.textPrimary),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    formatTokenCount(usage.segments[i].tokens),
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: tokens.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (i < usage.segments.length - 1)
+                              const MuseRowDivider(indent: 20),
+                          ],
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    for (final segment in usage.segments)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: _segmentColor(segment, tokens),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                segment.count == null
-                                    ? segment.label
-                                    : l10n.chatContextSegmentCount(
-                                        segment.count!,
-                                        segment.label,
-                                      ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            ),
-                            Text(
-                              formatTokenCount(segment.tokens),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: tokens.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                   ],
                   const SizedBox(height: 12),
-                  Material(
-                    color: tokens.bgSurface,
-                    borderRadius: BorderRadius.circular(tokens.radiusMd),
-                    clipBehavior: Clip.antiAlias,
+                  MuseGroupCard(
                     child: SwitchListTile(
                       key: const Key('context-model-only-switch'),
                       dense: true,
                       contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
+                        horizontal: 20,
+                        vertical: 2,
                       ),
                       title: Text(
                         l10n.chatContextModelOnly,
@@ -497,19 +532,21 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
                       onChanged: _toggleModelOnly,
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Text(
-                    l10n.chatContextItemsTitle,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: tokens.textSecondary,
-                      fontWeight: FontWeight.w600,
+                  const SizedBox(height: 20),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4, bottom: 8),
+                    child: Text(
+                      l10n.chatContextItemsTitle,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: tokens.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 6),
                   _buildItemsSection(theme, tokens),
                   if (_compactResultMessage != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.only(top: 10),
                       child: Text(
                         _compactResultMessage!,
                         key: const Key('compact-result-message'),
@@ -521,7 +558,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
                     ),
                   if (_compactError != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.only(top: 10),
                       child: Row(
                         children: [
                           Expanded(
@@ -560,28 +597,30 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-            child: Wrap(
-              alignment: WrapAlignment.end,
-              spacing: 8,
-              runSpacing: 6,
+            child: Row(
               children: [
-                OutlinedButton(
-                  key: const Key('context-refresh-usage-button'),
-                  onPressed: () {
-                    widget.onRefreshUsage?.call();
-                    if (widget.loadContextItems != null) _retryLoadItems();
-                  },
-                  child: Text(l10n.chatContextRefreshUsage),
+                Expanded(
+                  child: OutlinedButton(
+                    key: const Key('context-refresh-usage-button'),
+                    onPressed: () {
+                      widget.onRefreshUsage?.call();
+                      if (widget.loadContextItems != null) _retryLoadItems();
+                    },
+                    child: Text(l10n.chatContextRefreshUsage),
+                  ),
                 ),
-                FilledButton(
-                  key: const Key('compact-button'),
-                  onPressed: compactDisabled ? null : _handleCompactTap,
-                  child: Text(
-                    widget.compacting
-                        ? l10n.chatContextCompacting
-                        : _submittingCompact
-                        ? l10n.chatContextCompactingShort
-                        : l10n.chatContextCompactAction,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    key: const Key('compact-button'),
+                    onPressed: compactDisabled ? null : _handleCompactTap,
+                    child: Text(
+                      widget.compacting
+                          ? l10n.chatContextCompacting
+                          : _submittingCompact
+                          ? l10n.chatContextCompactingShort
+                          : l10n.chatContextCompactAction,
+                    ),
                   ),
                 ),
               ],
@@ -595,13 +634,10 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
   Widget _buildItemsSection(ThemeData theme, KimiTokens tokens) {
     final l10n = L10n.of(context);
     if (widget.loadContextItems == null) {
-      return Container(
+      return MuseGroupCard(
         key: const Key('context-items-unavailable'),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: tokens.bgSurface,
-          borderRadius: BorderRadius.circular(tokens.radiusMd),
-        ),
+        padding: const EdgeInsets.all(16),
+        radius: 28,
         child: Text(
           l10n.chatContextItemsUnavailable,
           style: theme.textTheme.bodySmall?.copyWith(
@@ -613,7 +649,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
     if (_loadingItems) {
       return Padding(
         key: const Key('context-items-loading'),
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
         child: Row(
           children: [
             const SizedBox(
@@ -635,10 +671,10 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
     if (_itemsError != null) {
       return Container(
         key: const Key('context-items-error'),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: tokens.danger.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(tokens.radiusMd),
+          borderRadius: BorderRadius.circular(28),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -661,13 +697,10 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
       );
     }
     if (_items.isEmpty) {
-      return Container(
+      return MuseGroupCard(
         key: const Key('context-items-empty'),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: tokens.bgSurface,
-          borderRadius: BorderRadius.circular(tokens.radiusMd),
-        ),
+        padding: const EdgeInsets.all(16),
+        radius: 28,
         child: Text(
           l10n.chatContextItemsEmpty,
           style: theme.textTheme.bodySmall?.copyWith(
@@ -676,13 +709,18 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
         ),
       );
     }
-    return Column(
+    return MuseGroupCard(
       key: const Key('context-items-list'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < _items.length; i++)
-          _buildItemRow(theme, tokens, i, _items[i]),
-      ],
+      radius: 28,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < _items.length; i++) ...[
+            _buildItemRow(theme, tokens, i, _items[i]),
+            if (i < _items.length - 1) const MuseRowDivider(indent: 20),
+          ],
+        ],
+      ),
     );
   }
 
@@ -713,46 +751,34 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
     final segment = _readItemString(raw, const ['segment']);
     return Container(
       key: ValueKey('context-item-$index'),
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: tokens.bgSurface,
-        borderRadius: BorderRadius.circular(tokens.radiusMd),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: tokens.brandSoft,
-              borderRadius: BorderRadius.circular(tokens.radiusSm),
-            ),
-            child: Text(
-              descriptor.label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: tokens.brand,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          if (segment != null && segment.isNotEmpty) ...[
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: tokens.bgElevated,
-                borderRadius: BorderRadius.circular(tokens.radiusSm),
-              ),
-              child: Text(
-                segment,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                descriptor.label,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: tokens.textTertiary,
+                  color: tokens.textSecondary,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
-          ],
-          const SizedBox(width: 8),
+              if (segment != null && segment.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    segment,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: tokens.textTertiary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               preview.isEmpty ? l10n.chatContextNoPreview : preview,

@@ -176,12 +176,10 @@ class ConversationStatusBar extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = L10n.of(context);
     final retry = state.retryInfo;
-    final queuedCount = state.queue.queued.length;
     final label = _phaseLabel(l10n);
     final retryExtra =
         retry != null && status.phase != ConversationPhase.retrying;
-    final hasAnything =
-        label != null || retryExtra || retry != null || queuedCount > 0;
+    final hasAnything = label != null || retryExtra || retry != null;
     if (!hasAnything) return const SizedBox.shrink();
 
     final isAnimated = _animatedPhases.contains(status.phase);
@@ -264,28 +262,6 @@ class ConversationStatusBar extends StatelessWidget {
                     key: const Key('status-retry-countdown'),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: tokens.textTertiary,
-                    ),
-                  ),
-                if (queuedCount > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Container(
-                      key: const Key('status-queue-chip'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: tokens.brandSoft,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        l10n.chatQueueWaitingCount(queuedCount),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: tokens.brand,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
                     ),
                   ),
               ],

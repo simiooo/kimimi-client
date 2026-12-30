@@ -1,0 +1,65 @@
+{
+  "modelSwitchTitle": {
+    "zh": "切换模型",
+    "en": "Switch model"
+  },
+  "modelSearchHint": {
+    "zh": "搜索模型",
+    "en": "Search models"
+  },
+  "modelRecentlyUsed": {
+    "zh": "最近使用",
+    "en": "Recently used"
+  },
+  "modelAllModels": {
+    "zh": "全部模型",
+    "en": "All models"
+  },
+  "modelProviderRow": {
+    "zh": "服务商",
+    "en": "Provider"
+  },
+  "modelThinkingRow": {
+    "zh": "思考",
+    "en": "Thinking"
+  },
+  "modelProviderAll": {
+    "zh": "全部",
+    "en": "All"
+  },
+  "modelProviderDefault": {
+    "zh": "默认",
+    "en": "Default"
+  },
+  "chatPlanFloatingLabel": {
+    "zh": "Plan 模式",
+    "en": "Plan mode"
+  },
+  "chatQueueFloatingLabel": {
+    "zh": "排队 {count} 条",
+    "en": "{count} queued",
+    "types": {
+      "count": "int"
+    }
+  },
+  "workspaceMembersAcl": {
+    "zh": "成员与权限",
+    "en": "Members & permissions"
+  },
+  "workspaceAttachmentsAction": {
+    "zh": "图片与附件",
+    "en": "Photos & files"
+  },
+  "workspaceMentionAction": {
+    "zh": "提及文件",
+    "en": "Mention a file"
+  },
+  "workspaceCommandAction": {
+    "zh": "快捷命令",
+    "en": "Quick commands"
+  },
+  "workspaceSideChatAction": {
+    "zh": "新建侧聊",
+    "en": "New side chat"
+  }
+}

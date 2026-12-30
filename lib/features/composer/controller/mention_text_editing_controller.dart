@@ -49,7 +49,6 @@ class MentionTextEditingController extends TextEditingController {
     TextStyle? style,
     required bool withComposing,
   }) {
-    final tokens = KimiTokens.of(context);
     final baseStyle = style ?? DefaultTextStyle.of(context).style;
     final text = value.text;
     if (text.isEmpty) {
@@ -114,16 +113,8 @@ class MentionTextEditingController extends TextEditingController {
         }
       }
       if (token != null) {
-        final isSkill =
-            token.kind == ComposerSegmentKind.mention &&
-            token.mentionKind == MentionKind.skill;
-        final background = isSkill
-            ? tokens.mentionSkillBg
-            : tokens.mentionFileBg;
-        final foreground = isSkill ? tokens.thinking : tokens.brand;
         chunkStyle = baseStyle.copyWith(
-          backgroundColor: background,
-          color: foreground,
+          color: kimiLinkColor(context),
           fontWeight: FontWeight.w500,
         );
       }

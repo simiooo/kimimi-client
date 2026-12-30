@@ -260,8 +260,9 @@ void main() {
         ),
       );
       await pumpFrames(tester);
-      expect(find.byKey(const Key('status-queue-chip')), findsOneWidget);
-      expect(find.text('排队等待 2 条'), findsOneWidget);
+      expect(find.byKey(const Key('status-queue-chip')), findsNothing);
+      expect(find.byKey(const ValueKey('chat-queue-floating')), findsOneWidget);
+      expect(find.text('排队 2 条'), findsOneWidget);
     });
   });
 

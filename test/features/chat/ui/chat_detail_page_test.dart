@@ -343,7 +343,8 @@ void main() {
       );
       await pumpFrames(tester);
       expect(find.byKey(const Key('goal-card')), findsOneWidget);
-      expect(find.text('完成客户端会话详情页并保证全部测试通过'), findsOneWidget);
+      expect(find.byKey(const ValueKey('chat-goal-floating')), findsOneWidget);
+      expect(find.text('完成客户端会话详情页并保证全部测试通过'), findsWidgets);
       expect(find.text('进行中'), findsOneWidget);
       await tester.tap(find.byKey(const Key('goal-pause-button')));
       await tester.tap(find.byKey(const Key('goal-resume-button')));

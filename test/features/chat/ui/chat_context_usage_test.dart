@@ -401,15 +401,21 @@ void main() {
         find.byKey(const ValueKey('model-option-faux/test-model')),
         findsOneWidget,
       );
+      await tester.tap(find.byKey(const Key('model-picker-thinking-row')));
+      await pumpFrames(tester);
       expect(find.byKey(const ValueKey('thinking-option-low')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('thinking-option-high')),
         findsOneWidget,
       );
 
+      await tester.tap(find.byKey(const Key('model-picker-thinking-row')));
+      await pumpFrames(tester);
       await tester.tap(
         find.byKey(const ValueKey('model-option-faux/test-model')),
       );
+      await pumpFrames(tester);
+      await tester.tap(find.byKey(const Key('model-picker-thinking-row')));
       await pumpFrames(tester);
       expect(find.byKey(const ValueKey('thinking-option-on')), findsOneWidget);
       expect(find.byKey(const ValueKey('thinking-option-high')), findsNothing);
@@ -477,6 +483,8 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('model-option-faux/test-model')),
       );
+      await pumpFrames(tester);
+      await tester.tap(find.byKey(const Key('model-picker-thinking-row')));
       await pumpFrames(tester);
       await tester.tap(find.byKey(const ValueKey('thinking-option-medium')));
       await pumpFrames(tester);

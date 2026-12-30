@@ -590,11 +590,13 @@ class ComposerModelOption {
   const ComposerModelOption({
     required this.modelId,
     this.label,
+    this.provider,
     this.thinkingLevels = const <String>['off', 'low', 'medium', 'high'],
   });
 
   final String modelId;
   final String? label;
+  final String? provider;
   final List<String> thinkingLevels;
 
   String get displayLabel {
@@ -602,6 +604,14 @@ class ComposerModelOption {
     if (explicit.isNotEmpty) return explicit;
     final parts = modelId.split('/');
     return parts.isEmpty ? modelId : parts.last;
+  }
+
+  String get providerLabel {
+    final explicit = provider?.trim() ?? '';
+    if (explicit.isNotEmpty) return explicit;
+    final slash = modelId.indexOf('/');
+    if (slash <= 0) return '';
+    return modelId.substring(0, slash).trim();
   }
 }
 

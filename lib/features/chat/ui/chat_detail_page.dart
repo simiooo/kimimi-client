@@ -82,6 +82,7 @@ class ChatDetailPage extends StatefulWidget {
     this.onNoticeConsumed,
     this.commandPort,
     this.clock,
+    this.isHistoryLoading = false,
   });
 
   final String sessionId;
@@ -187,6 +188,9 @@ class ChatDetailPage extends StatefulWidget {
 
   /// 可注入时钟（审批倒计时与重试倒计时测试用）。
   final DateTime Function()? clock;
+
+  /// 初次加载历史消息期间显示会话骨架，避免空态闪烁。
+  final bool isHistoryLoading;
 
   @override
   State<ChatDetailPage> createState() => _ChatDetailPageState();
@@ -506,7 +510,11 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
         ),
       );
     }
-    if (items.isEmpty) {
+    final showSkeleton =
+        widget.isHistoryLoading &&
+        state.turns.isEmpty &&
+        state.optimistic.isEmpty;
+    if (items.isEmpty && !showSkeleton) {
       items.add(_buildEmptyState(context));
     }
     final projectName = widget.projectName?.trim() ?? '';
@@ -575,7 +583,8 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
               top: false,
               child: Column(
                 children: [
-                  if (widget.connectionBanner != null &&
+                  if (!showSkeleton &&
+                      widget.connectionBanner != null &&
                       widget.connectionBanner!.kind !=
                           ConnectionBannerKind.online)
                     ConnectionBannerWidget(
@@ -588,20 +597,29 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
                         Center(
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 860),
-                            child: ListView.builder(
-                              controller: _scrollController,
-                              padding: const EdgeInsets.fromLTRB(
-                                16,
-                                12,
-                                16,
-                                16,
-                              ),
-                              itemCount: items.length,
-                              itemBuilder: (context, index) => items[index],
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 200),
+                              child: showSkeleton
+                                  ? const _ChatHistorySkeleton(
+                                      key: ValueKey('chat-history-skeleton'),
+                                    )
+                                  : ListView.builder(
+                                      key: const ValueKey('chat-history-list'),
+                                      controller: _scrollController,
+                                      padding: const EdgeInsets.fromLTRB(
+                                        16,
+                                        12,
+                                        16,
+                                        16,
+                                      ),
+                                      itemCount: items.length,
+                                      itemBuilder: (context, index) =>
+                                          items[index],
+                                    ),
                             ),
                           ),
                         ),
-                        if (_showJumpToBottom)
+                        if (_showJumpToBottom && !showSkeleton)
                           Positioned(
                             right: 16,
                             bottom: 12,
@@ -620,16 +638,19 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
                             status: status,
                             state: state,
                             nowMs: nowMs,
-                            showStopButton: busy,
+                            showStopButton: busy && widget.composer == null,
                             onStop: _showStopScopeSheet,
                             onRetryNow: widget.onRetryNow,
                           ),
-                          ChatMetaBar(
-                            usage: usage,
-                            modelPillLabel: _modelPillLabel(state),
-                            onTapModel: _handleModelPillTap,
-                            onTapContext: () => _openContextSheet(usage, state),
-                          ),
+                          _buildFloatingLayers(context, state),
+                          if (widget.composer == null)
+                            ChatMetaBar(
+                              usage: usage,
+                              modelPillLabel: _modelPillLabel(state),
+                              onTapModel: _handleModelPillTap,
+                              onTapContext: () =>
+                                  _openContextSheet(usage, state),
+                            ),
                           widget.composer ??
                               FallbackComposer(
                                 isRunning: busy || _controller.userHalting,
@@ -654,6 +675,218 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
             child: _buildFloatingHeader(context, state, status),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildFloatingLayers(BuildContext context, ConversationState state) {
+    final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
+    final layers = <Widget>[];
+    final queued = state.queue.queued;
+    if (queued.isNotEmpty) {
+      final preview = queued.first.textPreview.trim();
+      layers.add(
+        Container(
+          key: const ValueKey('chat-queue-floating'),
+          decoration: BoxDecoration(
+            color: tokens.bgElevated,
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: kFloatingSoftShadow,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: widget.onOpenQueue,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 11,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.queue_outlined,
+                      size: 18,
+                      color: tokens.textSecondary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      l10n.chatQueueFloatingLabel(queued.length),
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.textPrimary,
+                      ),
+                    ),
+                    if (preview.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          preview,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: tokens.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ] else
+                      const Spacer(),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: tokens.textTertiary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    if (state.planMode) {
+      layers.add(
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            key: const ValueKey('chat-plan-floating'),
+            decoration: BoxDecoration(
+              color: tokens.bgElevated,
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: kFloatingSoftShadow,
+            ),
+            child: Material(
+              type: MaterialType.transparency,
+              shape: const StadiumBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.map_outlined, size: 16, color: tokens.brand),
+                    const SizedBox(width: 6),
+                    Text(
+                      l10n.chatPlanFloatingLabel,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    if (state.goal != null) {
+      final goal = state.goal!;
+      final objective =
+          readString(goal['objective']) ??
+          readString(goal['title']) ??
+          l10n.chatGoalUntitled;
+      final status = readString(goal['status']) ?? 'active';
+      final paused = status == 'paused';
+      layers.add(
+        Container(
+          key: const ValueKey('chat-goal-floating'),
+          decoration: BoxDecoration(
+            color: tokens.bgElevated,
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: kFloatingSoftShadow,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 16, right: 8),
+              child: Row(
+                children: [
+                  Icon(Icons.flag_outlined, size: 17, color: tokens.brand),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      objective,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: tokens.textPrimary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: ValueKey(
+                      paused
+                          ? 'goal-floating-resume-button'
+                          : 'goal-floating-pause-button',
+                    ),
+                    tooltip: paused ? l10n.chatGoalResume : l10n.chatGoalPause,
+                    onPressed: widget.onGoalControl == null
+                        ? null
+                        : () => widget.onGoalControl!.call(
+                            paused ? 'resume' : 'pause',
+                          ),
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
+                    iconSize: 18,
+                    icon: Icon(
+                      paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('goal-floating-cancel-button'),
+                    tooltip: l10n.commonCancel,
+                    onPressed: widget.onGoalControl == null
+                        ? null
+                        : () => widget.onGoalControl!.call('cancel'),
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
+                    iconSize: 18,
+                    icon: Icon(Icons.close, color: tokens.textTertiary),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    if (layers.isEmpty) return const SizedBox.shrink();
+    final children = <Widget>[];
+    for (var i = 0; i < layers.length; i++) {
+      if (i > 0) children.add(const SizedBox(height: 6));
+      children.add(layers[i]);
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
       ),
     );
   }
@@ -1595,6 +1828,85 @@ class _StopScopeSheet extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ChatHistorySkeleton extends StatelessWidget {
+  const _ChatHistorySkeleton({super.key});
+
+  static const List<(bool right, double widthFactor, double height)> _specs =
+      <(bool, double, double)>[
+        (false, 0.62, 64),
+        (true, 0.48, 60),
+        (false, 0.78, 84),
+        (true, 0.56, 64),
+        (false, 0.70, 72),
+        (true, 0.44, 60),
+      ];
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxWidth > 860
+            ? 860.0
+            : constraints.maxWidth;
+        final bubbleMax = available - 32;
+        return SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final spec in _specs)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Align(
+                    alignment: spec.$1
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: Container(
+                      width: bubbleMax * spec.$2,
+                      height: spec.$3,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: tokens.bgElevated,
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            height: 10,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: tokens.borderSubtle,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          FractionallySizedBox(
+                            widthFactor: 0.62,
+                            child: Container(
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: tokens.borderSubtle,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
