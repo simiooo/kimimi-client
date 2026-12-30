@@ -12,6 +12,7 @@ import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../l10n/l10n.dart';
 import '../../notifications/application/notifications_controller.dart';
+import '../../notifications/domain/app_notification.dart';
 import '../../sessions/application/sessions_providers.dart';
 import '../../sessions/domain/session_ids.dart';
 import '../../sessions/domain/session_models.dart';
@@ -639,6 +640,9 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
       }
     } catch (_) {}
     final state = ref.watch(projectsListProvider);
+    final notificationItems = ref.watch(
+      notificationsControllerProvider.select((s) => s.items),
+    );
     final notifier = ref.read(projectsListProvider.notifier);
     final l10n = L10n.of(context);
     final tokens = KimiTokens.of(context);
@@ -736,7 +740,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
                 ),
               ),
             ),
-          Expanded(child: _buildBody(state, notifier)),
+          Expanded(child: _buildBody(state, notifier, notificationItems)),
         ],
       ),
     );
@@ -955,7 +959,11 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
     );
   }
 
-  Widget _buildBody(ProjectsListState state, ProjectsListNotifier notifier) {
+  Widget _buildBody(
+    ProjectsListState state,
+    ProjectsListNotifier notifier,
+    List<AppNotificationItem> notificationItems,
+  ) {
     if (!state.hasLoadedOnce || (state.isLoading && state.items.isEmpty)) {
       return const _ProjectsSkeleton();
     }
@@ -966,7 +974,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
       if (state.items.isEmpty && state.query.trim().isNotEmpty) {
         return _buildEmpty(state);
       }
-      return _buildGroupedBody(state, notifier);
+      return _buildGroupedBody(state, notifier, notificationItems);
     }
     if (state.items.isEmpty) {
       return _buildEmpty(state);
@@ -1005,7 +1013,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
                       for (final project in state.items)
                         SizedBox(
                           width: cardWidth,
-                          child: _buildProjectCard(project),
+                          child: _buildProjectCard(project, notificationItems),
                         ),
                     ],
                   ),
@@ -1029,7 +1037,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
             separatorBuilder: (context, index) =>
                 const SizedBox(height: kMuseGroupGap),
             itemBuilder: (context, index) =>
-                _buildProjectCard(state.items[index]),
+                _buildProjectCard(state.items[index], notificationItems),
           ),
         );
       },
@@ -1039,6 +1047,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
   Widget _buildGroupedBody(
     ProjectsListState state,
     ProjectsListNotifier notifier,
+    List<AppNotificationItem> notificationItems,
   ) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1077,6 +1086,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
                   hostIds[i],
                   wide: wide,
                   cardWidth: cardWidth,
+                  notificationItems: notificationItems,
                 ),
               ],
             ],
@@ -1091,6 +1101,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
     String hostId, {
     required bool wide,
     required double cardWidth,
+    required List<AppNotificationItem> notificationItems,
   }) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
@@ -1101,6 +1112,10 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
     final authRequired = state.hostAuthRequired(hostId);
     final forbidden = state.hostForbidden(hostId);
     final hostName = state.hostNameOf(hostId);
+    final groupHasUnread = hasUnreadNotificationForHost(
+      notificationItems,
+      hostId,
+    );
     return Column(
       key: ValueKey('project-group-$hostId'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1116,6 +1131,10 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
                 color: tokens.textSecondary,
               ),
               const SizedBox(width: 6),
+              if (groupHasUnread) ...[
+                _UnreadBlueDot(key: ValueKey('host-group-unread-dot-$hostId')),
+                const SizedBox(width: 6),
+              ],
               Expanded(
                 child: Text(
                   hostName,
@@ -1180,7 +1199,10 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
             crossAxisAlignment: WrapCrossAlignment.start,
             children: [
               for (final project in hostItems)
-                SizedBox(width: cardWidth, child: _buildProjectCard(project)),
+                SizedBox(
+                  width: cardWidth,
+                  child: _buildProjectCard(project, notificationItems),
+                ),
             ],
           )
         else
@@ -1190,7 +1212,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
             children: [
               for (var i = 0; i < hostItems.length; i++) ...[
                 if (i > 0) const SizedBox(height: kMuseGroupGap),
-                _buildProjectCard(hostItems[i]),
+                _buildProjectCard(hostItems[i], notificationItems),
               ],
             ],
           ),
@@ -1255,11 +1277,19 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
     );
   }
 
-  Widget _buildProjectCard(ProjectItem project) {
+  Widget _buildProjectCard(
+    ProjectItem project,
+    List<AppNotificationItem> notificationItems,
+  ) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
     final wsId = project.workspaceId;
     final expanded = _isExpanded(project);
+    final hasUnread = hasUnreadNotificationForProject(
+      notificationItems,
+      project.hostId,
+      wsId,
+    );
     return MuseGroupCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1276,16 +1306,30 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Text(
-                        project.displayName,
-                        key: ValueKey('project-name-$wsId'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 16.5,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.textPrimary,
-                        ),
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              project.displayName,
+                              key: ValueKey('project-name-$wsId'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w600,
+                                color: tokens.textPrimary,
+                              ),
+                            ),
+                          ),
+                          if (hasUnread) ...[
+                            const SizedBox(width: 6),
+                            _UnreadBlueDot(
+                              key: ValueKey(
+                                'project-unread-dot-${project.hostId}-$wsId',
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
@@ -2023,6 +2067,21 @@ class _ProjectsSkeleton extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// 未读变化小蓝点（纯圆点，无外框与文字）。
+class _UnreadBlueDot extends StatelessWidget {
+  const _UnreadBlueDot({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    return Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(color: tokens.brand, shape: BoxShape.circle),
     );
   }
 }

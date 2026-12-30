@@ -1,12 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/muse_ui.dart';
 import '../../../l10n/l10n.dart';
+import '../../notifications/application/focused_session_provider.dart';
+import '../../notifications/application/notifications_controller.dart';
 import '../../sessions/domain/session_ids.dart';
 import '../../sessions/domain/session_models.dart';
 import '../../sessions/presentation/kimi_lucide_icons.dart';
@@ -294,6 +297,13 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   final Set<String> _shownNoticeSignatures = <String>{};
   final Set<String> _pendingNoticeSignatures = <String>{};
 
+  ProviderContainer? _focusedSessionContainer;
+  AppLifecycleState _lifecycleState = AppLifecycleState.resumed;
+  bool _routeIsCurrent = true;
+  bool _focusSyncScheduled = false;
+  String? _focusedHostId;
+  String? _focusedSessionId;
+
   ChatViewController get _controller => widget.controller ?? _ownedController!;
 
   String? _scopeKeyFor(ChatDetailPage page) {
@@ -308,6 +318,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _lifecycleState =
+        WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
     _scrollController = ScrollController();
     _scrollController.addListener(_handleScroll);
     if (widget.controller == null) {
@@ -318,6 +330,99 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     }
     _autoFollow = _controller.uiPrefs.stickyScrollBottom;
     _bindController();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _focusedSessionContainer = _resolveFocusedSessionContainer();
+    _routeIsCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    _scheduleFocusedSessionSync();
+  }
+
+  ProviderContainer? _resolveFocusedSessionContainer() {
+    try {
+      return ProviderScope.containerOf(context, listen: false);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String? get _focusableSessionId {
+    final sessionId = widget.sessionId.trim();
+    if (sessionId.isEmpty || sessionId == 'new' || widget.isDraftNew) {
+      return null;
+    }
+    return sessionId;
+  }
+
+  void _scheduleFocusedSessionSync() {
+    if (_focusSyncScheduled) return;
+    _focusSyncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _focusSyncScheduled = false;
+      _applyFocusedSessionSync();
+    });
+  }
+
+  void _applyFocusedSessionSync() {
+    if (!mounted) return;
+    final container =
+        _focusedSessionContainer ?? _resolveFocusedSessionContainer();
+    _focusedSessionContainer = container;
+    if (container == null) return;
+    final foreground = _lifecycleState == AppLifecycleState.resumed;
+    final sessionId = _focusableSessionId;
+    final visible = foreground && _routeIsCurrent && sessionId != null;
+    try {
+      final focused = container.read(focusedSessionProvider.notifier);
+      focused.setAppForeground(foreground);
+      if (visible) {
+        final hostId = widget.hostId?.trim() ?? '';
+        if (_focusedSessionId != sessionId || _focusedHostId != hostId) {
+          focused.setFocusedSession(hostId: hostId, sessionId: sessionId);
+          _focusedHostId = hostId;
+          _focusedSessionId = sessionId;
+          if (hostId.isNotEmpty) {
+            try {
+              container
+                  .read(notificationsControllerProvider.notifier)
+                  .markSessionRead(hostId, sessionId);
+            } catch (_) {}
+          }
+        }
+        return;
+      }
+      final expectedHostId = _focusedHostId;
+      final expectedSessionId = _focusedSessionId;
+      _focusedHostId = null;
+      _focusedSessionId = null;
+      if (expectedSessionId != null) {
+        focused.clearFocusedSession(
+          expectedHostId: expectedHostId,
+          expectedSessionId: expectedSessionId,
+        );
+      }
+    } catch (_) {}
+  }
+
+  void _clearFocusedSessionOnDispose() {
+    final container = _focusedSessionContainer;
+    final hostId = _focusedHostId;
+    final sessionId = _focusedSessionId;
+    _focusedHostId = null;
+    _focusedSessionId = null;
+    if (container == null || sessionId == null) return;
+    Future<void>.microtask(() {
+      try {
+        container
+            .read(focusedSessionProvider.notifier)
+            .clearFocusedSession(
+              expectedHostId: hostId,
+              expectedSessionId: sessionId,
+            );
+      } catch (_) {}
+    });
   }
 
   void _bindController() {
@@ -365,6 +470,11 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         widget.scrollPositionStore != oldWidget.scrollPositionStore) {
       _handleScopeTransition(oldWidget, previousScope, nextScope);
     }
+    if (widget.sessionId != oldWidget.sessionId ||
+        widget.hostId != oldWidget.hostId ||
+        widget.isDraftNew != oldWidget.isDraftNew) {
+      _scheduleFocusedSessionSync();
+    }
   }
 
   void _handleScopeTransition(
@@ -408,11 +518,13 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _lifecycleState = state;
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _flushPosition();
     }
+    _applyFocusedSessionSync();
   }
 
   @override
@@ -426,6 +538,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _clearFocusedSessionOnDispose();
     _saveDebounce?.cancel();
     _saveDebounce = null;
     _persistOnDispose();
@@ -905,6 +1018,11 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
   @override
   Widget build(BuildContext context) {
+    final routeCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    if (routeCurrent != _routeIsCurrent) {
+      _routeIsCurrent = routeCurrent;
+      _scheduleFocusedSessionSync();
+    }
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable?>[
         _controller,

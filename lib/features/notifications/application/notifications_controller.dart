@@ -9,6 +9,7 @@ import '../../../core/db/daos.dart';
 import '../../../l10n/l10n.dart';
 import '../data/notifications_data_source.dart';
 import '../domain/app_notification.dart';
+import 'focused_session_provider.dart';
 
 const String _readIdsSettingKey = 'notifications_read_ids_v1';
 const String _cacheSettingKey = 'notifications_cache_v1';
@@ -147,6 +148,13 @@ class NotificationsController extends Notifier<NotificationsState> {
   Future<void> upsertLiveNotification(AppNotificationItem item) async {
     if (!_isMounted || item.id.isEmpty) return;
     final normalized = _normalizeLiveItem(item);
+    if (_isFocusedViewing(normalized.hostId, normalized.sessionId)) {
+      _markSessionReadInMemory(normalized.hostId, normalized.sessionId);
+      final readIds = _readIds ??= <String>{};
+      readIds.remove(normalized.id);
+      readIds.add(normalized.id);
+      _trimReadIds(readIds);
+    }
     if (!_applyLiveItem(normalized)) return;
     await _ensurePersistenceLoaded();
     if (!_isMounted) return;
@@ -189,15 +197,57 @@ class NotificationsController extends Notifier<NotificationsState> {
       if (_sameNotificationContent(existing, merged)) return false;
       final next = List<AppNotificationItem>.of(items);
       next[index] = merged;
-      state = state.copyWith(items: next, hasLoaded: true);
+      final deduped = _dedupeBySessionKind(_sortByUpdatedAtDesc(next));
+      state = state.copyWith(items: deduped, hasLoaded: true);
       return true;
     }
     final next = <AppNotificationItem>[resolved, ...items];
-    final capped = next.length > _maxLiveItems
-        ? next.sublist(0, _maxLiveItems)
-        : next;
+    final deduped = _dedupeBySessionKind(_sortByUpdatedAtDesc(next));
+    final capped = deduped.length > _maxLiveItems
+        ? deduped.sublist(0, _maxLiveItems)
+        : deduped;
     state = state.copyWith(items: capped, hasLoaded: true);
     return true;
+  }
+
+  bool _isFocusedViewing(String hostId, String sessionId) {
+    final targetHost = hostId.trim();
+    final targetSession = sessionId.trim();
+    if (targetHost.isEmpty || targetSession.isEmpty) return false;
+    try {
+      return ref
+          .read(focusedSessionProvider)
+          .isViewing(targetHost, targetSession);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  List<AppNotificationItem> _sortByUpdatedAtDesc(
+    List<AppNotificationItem> items,
+  ) {
+    final sorted = List<AppNotificationItem>.of(items);
+    sorted.sort((a, b) => b.updatedAtMs.compareTo(a.updatedAtMs));
+    return sorted;
+  }
+
+  /// 同一 `(hostId, sessionId, kind)` 只保留最新一条（入参需按时间倒序）。
+  List<AppNotificationItem> _dedupeBySessionKind(
+    List<AppNotificationItem> items,
+  ) {
+    if (items.isEmpty) return items;
+    final seen = <String>{};
+    final result = <AppNotificationItem>[];
+    for (final item in items) {
+      if (item.hostId.isEmpty || item.sessionId.isEmpty) {
+        result.add(item);
+        continue;
+      }
+      final key = '${item.hostId}\u0001${item.sessionId}\u0001${item.kind}';
+      if (seen.add(key)) result.add(item);
+    }
+    if (result.length == items.length) return items;
+    return result;
   }
 
   void _applyReadFlag(String id) {
@@ -253,6 +303,12 @@ class NotificationsController extends Notifier<NotificationsState> {
 
   /// 打开某会话时联动清除该会话全部通知的未读状态（同步更新，后台持久化）。
   void markSessionRead(String hostId, String sessionId) {
+    _markSessionReadInMemory(hostId, sessionId);
+    unawaited(_persistAll());
+  }
+
+  bool _markSessionReadInMemory(String hostId, String sessionId) {
+    if (hostId.isEmpty || sessionId.isEmpty) return false;
     final readIds = _readIds ??= <String>{};
     var changed = false;
     final updated = <AppNotificationItem>[];
@@ -276,7 +332,7 @@ class NotificationsController extends Notifier<NotificationsState> {
     if (changed) {
       state = state.copyWith(items: updated);
     }
-    unawaited(_persistAll());
+    return changed;
   }
 
   Future<void> _fetch() async {
@@ -304,14 +360,22 @@ class NotificationsController extends Notifier<NotificationsState> {
     if (!_isMounted || seq != _loadSeq) return;
     final merged = _mergeWithLiveItems(_mergeWithCompletions(fetched));
     final readIds = _readIds ??= <String>{};
-    final applied = <AppNotificationItem>[
-      for (final item in merged)
-        readIds.contains(item.id) && !item.isRead
-            ? item.copyWith(isRead: true)
-            : item,
-    ];
+    final applied = <AppNotificationItem>[];
+    for (final item in merged) {
+      final viewing = _isFocusedViewing(item.hostId, item.sessionId);
+      final shouldRead = item.isRead || readIds.contains(item.id) || viewing;
+      if (viewing && item.id.isNotEmpty && !readIds.contains(item.id)) {
+        readIds.remove(item.id);
+        readIds.add(item.id);
+      }
+      applied.add(
+        shouldRead && !item.isRead ? item.copyWith(isRead: true) : item,
+      );
+    }
+    _trimReadIds(readIds);
+    final deduped = _dedupeBySessionKind(applied);
     state = state.copyWith(
-      items: applied,
+      items: deduped,
       isLoading: false,
       hasLoaded: true,
       errorMessage: null,

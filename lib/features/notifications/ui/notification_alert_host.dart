@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/kimimi_ui_kit.dart';
+import '../application/focused_session_provider.dart';
 import '../application/notifications_controller.dart';
 import '../application/notifications_live_bridge.dart';
 import '../domain/app_notification.dart';
@@ -46,6 +47,14 @@ class _NotificationsAlertHostState
 
   void _onAlert(AppNotificationItem item) {
     if (!mounted) return;
+    if (_isViewing(item)) {
+      try {
+        ref
+            .read(notificationsControllerProvider.notifier)
+            .markSessionRead(item.hostId, item.sessionId);
+      } catch (_) {}
+      return;
+    }
     setState(() => _current = item);
     _dismissTimer?.cancel();
     _dismissTimer = Timer(_autoDismissAfter, () {
@@ -53,6 +62,16 @@ class _NotificationsAlertHostState
       if (!mounted) return;
       setState(() => _current = null);
     });
+  }
+
+  bool _isViewing(AppNotificationItem item) {
+    try {
+      return ref
+          .read(focusedSessionProvider)
+          .isViewing(item.hostId, item.sessionId);
+    } catch (_) {
+      return false;
+    }
   }
 
   void _dismiss() {
@@ -88,6 +107,18 @@ class _NotificationsAlertHostState
   @override
   Widget build(BuildContext context) {
     final current = _current;
+    final viewing = ref.watch(focusedSessionProvider);
+    if (current != null &&
+        viewing.isViewing(current.hostId, current.sessionId)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final active = _current;
+        if (active == null) return;
+        if (_isViewing(active)) {
+          _dismiss();
+        }
+      });
+    }
     return Stack(
       children: [
         Positioned.fill(child: widget.child),

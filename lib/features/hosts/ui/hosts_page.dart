@@ -7,6 +7,8 @@ import '../../../app/di/app_providers.dart';
 import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../l10n/l10n.dart';
+import '../../notifications/application/notifications_controller.dart';
+import '../../notifications/domain/app_notification.dart';
 import '../domain/host_address_selector.dart';
 import '../domain/host_auth_connection_status.dart';
 import '../domain/host_models.dart';
@@ -147,6 +149,9 @@ class _HostsPageState extends ConsumerState<HostsPage> {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
     final state = ref.watch(hostsNotifierProvider);
+    final notificationItems = ref.watch(
+      notificationsControllerProvider.select((s) => s.items),
+    );
     final notifier = ref.read(hostsNotifierProvider.notifier);
 
     return MuseScaffold(
@@ -166,7 +171,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
           onPressed: () => _openAdd(),
         ),
       ],
-      child: _buildBody(context, tokens, state, l10n),
+      child: _buildBody(context, tokens, state, l10n, notificationItems),
     );
   }
 
@@ -175,6 +180,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
     KimiTokens tokens,
     HostsState state,
     AppLocalizations l10n,
+    List<AppNotificationItem> notificationItems,
   ) {
     if (state.loading && state.hosts.isEmpty) {
       return const Center(child: CircularProgressIndicator());
@@ -248,6 +254,10 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                   host: host,
                   runtime: runtime,
                   connectionState: _connectionStateFor(host, runtime, summary),
+                  hasUnread: hasUnreadNotificationForHost(
+                    notificationItems,
+                    host.hostId,
+                  ),
                   onTap: () => _openDetail(host),
                 ),
               ),
@@ -392,12 +402,14 @@ class _HostCard extends StatelessWidget {
     required this.host,
     required this.runtime,
     required this.connectionState,
+    required this.hasUnread,
     required this.onTap,
   });
 
   final AppHostProfile host;
   final HostRuntimeState runtime;
   final HostAuthConnectionState connectionState;
+  final bool hasUnread;
   final VoidCallback onTap;
 
   @override
@@ -460,15 +472,33 @@ class _HostCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    host.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: tokens.textPrimary,
-                    ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          host.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (hasUnread) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          key: ValueKey('host-card-unread-dot-${host.hostId}'),
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: tokens.brand,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   const SizedBox(height: 3),
                   Text(

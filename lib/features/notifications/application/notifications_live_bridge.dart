@@ -15,6 +15,7 @@ import '../../../l10n/l10n.dart';
 import '../../hosts/hosts_feature.dart';
 import '../data/system_notification_gateway.dart';
 import '../domain/app_notification.dart';
+import 'focused_session_provider.dart';
 import 'notifications_controller.dart';
 
 /// 单会话的 summary 状态快照。
@@ -229,6 +230,7 @@ class NotificationsLiveBridge {
     NotificationTransitionDetector? detector,
     Future<void> Function(String payload)? openDeepLink,
     this.foregroundOverride,
+    this.isSessionBeingViewed,
     this.hostScanInterval = const Duration(seconds: 10),
     this.refreshInterval = const Duration(seconds: 45),
   }) : _services = services,
@@ -246,6 +248,9 @@ class NotificationsLiveBridge {
 
   /// 可选：测试或上层显式覆盖前后台判定。
   bool Function()? foregroundOverride;
+
+  /// 可选：判断某会话此刻是否正被用户前台查看；为 true 时抑制提醒。
+  bool Function(String hostId, String sessionId)? isSessionBeingViewed;
 
   final Duration hostScanInterval;
   final Duration refreshInterval;
@@ -372,18 +377,37 @@ class NotificationsLiveBridge {
   }
 
   /// 投递一条实时通知：写入通知中心，并按前/后台分流提醒方式。
+  ///
+  /// 前台且用户正在查看同电脑同会话时只写入通知中心（由控制器立即标已读），
+  /// 不弹顶部提醒横幅也不发系统通知。
   void deliverNotificationItem(AppNotificationItem item) {
     if (_disposed) return;
+    final foreground = _isForeground;
+    final suppress = foreground && _isItemForViewedSession(item);
     unawaited(
       Future<void>.sync(() => _onUpsertItem(item)).catchError((Object _) {}),
     );
-    if (_isForeground) {
+    if (suppress) return;
+    if (foreground) {
       if (!_foregroundAlerts.isClosed) {
         _foregroundAlerts.add(item);
       }
       return;
     }
     unawaited(_deliverSystemAlert(item));
+  }
+
+  bool _isItemForViewedSession(AppNotificationItem item) {
+    final callback = isSessionBeingViewed;
+    if (callback == null) return false;
+    final hostId = item.hostId.trim();
+    final sessionId = item.sessionId.trim();
+    if (hostId.isEmpty || sessionId.isEmpty) return false;
+    try {
+      return callback(hostId, sessionId);
+    } catch (_) {
+      return false;
+    }
   }
 
   bool get _isForeground {
@@ -527,6 +551,14 @@ final notificationsLiveBridgeProvider = Provider<NotificationsLiveBridge>((
   final bridge = NotificationsLiveBridge(
     services: ref.watch(appServicesProvider),
     systemNotifications: ref.watch(systemNotificationGatewayProvider),
+    isSessionBeingViewed: (hostId, sessionId) {
+      if (!ref.mounted) return false;
+      try {
+        return ref.read(focusedSessionProvider).isViewing(hostId, sessionId);
+      } catch (_) {
+        return false;
+      }
+    },
     onUpsertItem: (item) async {
       if (!ref.mounted) return;
       await ref

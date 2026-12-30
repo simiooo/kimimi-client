@@ -95,6 +95,40 @@ class AppNotificationItem {
   }
 }
 
+/// 通知条目是否属于指定电脑的未读变化（电脑维度蓝点）。
+///
+/// 空 `hostId` 不匹配任何电脑，通知的 `hostId` 也必须非空且相等。
+bool hasUnreadNotificationForHost(
+  List<AppNotificationItem> items,
+  String hostId,
+) {
+  final target = hostId.trim();
+  if (target.isEmpty) return false;
+  for (final item in items) {
+    if (item.isUnread && item.hostId.trim() == target) return true;
+  }
+  return false;
+}
+
+/// 通知条目是否属于指定电脑上的指定项目未读变化（项目维度蓝点）。
+bool hasUnreadNotificationForProject(
+  List<AppNotificationItem> items,
+  String hostId,
+  String workspaceId,
+) {
+  final targetHost = hostId.trim();
+  final targetWorkspace = workspaceId.trim();
+  if (targetHost.isEmpty || targetWorkspace.isEmpty) return false;
+  for (final item in items) {
+    if (item.isUnread &&
+        item.hostId.trim() == targetHost &&
+        item.workspaceId.trim() == targetWorkspace) {
+      return true;
+    }
+  }
+  return false;
+}
+
 String _string(Object? raw) {
   if (raw is String) return raw;
   if (raw == null) return '';
