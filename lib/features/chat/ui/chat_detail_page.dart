@@ -1120,6 +1120,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     final canShowFileChanges = fileHistoryHostId.isNotEmpty;
     for (var i = 0; i < entries.length; i++) {
       final entry = entries[i];
+      if (entry is QueueInlineEntry) continue;
       addItem(
         'entry:${entry.key}',
         Padding(

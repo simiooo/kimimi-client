@@ -99,9 +99,6 @@ Widget buildTimelineEntryWidget(
   if (entry is OptimisticBubbleEntry) {
     return OptimisticBubbleWidget(entry: entry, actions: actions);
   }
-  if (entry is QueueInlineEntry) {
-    return QueueInlineWidget(entry: entry, onOpenQueue: actions.onOpenQueue);
-  }
   return const SizedBox.shrink();
 }
 
@@ -1602,75 +1599,6 @@ class OptimisticBubbleWidget extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// 未被乐观气泡跟踪的队列项轻量卡。
-class QueueInlineWidget extends StatelessWidget {
-  const QueueInlineWidget({super.key, required this.entry, this.onOpenQueue});
-
-  final QueueInlineEntry entry;
-  final VoidCallback? onOpenQueue;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    final theme = Theme.of(context);
-    final l10n = L10n.of(context);
-    return Align(
-      alignment: Alignment.centerRight,
-      child: InkWell(
-        key: ValueKey('queue-inline-${entry.promptId}'),
-        borderRadius: BorderRadius.circular(tokens.radiusLg),
-        onTap: onOpenQueue,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: tokens.bgSurface,
-            borderRadius: BorderRadius.circular(tokens.radiusLg),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.queue, size: 14, color: tokens.textTertiary),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      l10n.chatQueueAhead(entry.queuePosition),
-                      key: ValueKey('queue-inline-text-${entry.promptId}'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: tokens.textSecondary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (entry.textPreview.trim().isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 240),
-                    child: Text(
-                      entry.textPreview,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: tokens.textTertiary,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
       ),
     );
   }

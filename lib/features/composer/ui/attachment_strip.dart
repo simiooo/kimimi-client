@@ -139,6 +139,25 @@ class _AttachmentCard extends StatelessWidget {
                         ],
                       ),
                     ),
+                  if (attachment.isUploading)
+                    Positioned.fill(
+                      child: ColoredBox(
+                        color: Colors.black.withValues(alpha: 0.24),
+                        child: Center(
+                          child: SizedBox(
+                            width: 28,
+                            height: 28,
+                            child: CircularProgressIndicator(
+                              key: Key(
+                                'attachment-loading-overlay-${attachment.attId}',
+                              ),
+                              strokeWidth: 2.6,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   Positioned(
                     top: 2,
                     right: 2,

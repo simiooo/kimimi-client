@@ -111,8 +111,10 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    _selectedModel = widget.currentModel;
-    _selectedThinking = widget.currentThinking;
+    _selectedModel =
+        widget.draftController.selectedModel ?? widget.currentModel;
+    _selectedThinking =
+        widget.draftController.selectedThinking ?? widget.currentThinking;
     _commandArgController = TextEditingController();
     final draft = widget.draftController;
     _textController = MentionTextEditingController(
@@ -154,6 +156,8 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       }
       _textController.addListener(_handleTextControllerChanged);
       draft.addListener(_handleDraftChanged);
+      _selectedModel = draft.selectedModel ?? widget.currentModel;
+      _selectedThinking = draft.selectedThinking ?? widget.currentThinking;
       _syncCommandArg(draft);
       _sendError = null;
       _retryPromptId = null;
@@ -161,10 +165,16 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       if (oldWidget.onlineEditors != widget.onlineEditors) {
         _textController.updateVisuals(remotePresences: widget.onlineEditors);
       }
-      if (oldWidget.currentModel != widget.currentModel) {
+      final draftModel = widget.draftController.selectedModel;
+      if (draftModel != null && draftModel.isNotEmpty) {
+        _selectedModel = draftModel;
+      } else if (oldWidget.currentModel != widget.currentModel) {
         _selectedModel = widget.currentModel;
       }
-      if (oldWidget.currentThinking != widget.currentThinking) {
+      final draftThinking = widget.draftController.selectedThinking;
+      if (draftThinking != null && draftThinking.isNotEmpty) {
+        _selectedThinking = draftThinking;
+      } else if (oldWidget.currentThinking != widget.currentThinking) {
         _selectedThinking = widget.currentThinking;
       }
     }
@@ -227,6 +237,14 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       }
     } finally {
       _syncingFromDraft = false;
+    }
+    final draftModel = draft.selectedModel;
+    if (draftModel != null && draftModel.isNotEmpty) {
+      _selectedModel = draftModel;
+    }
+    final draftThinking = draft.selectedThinking;
+    if (draftThinking != null && draftThinking.isNotEmpty) {
+      _selectedThinking = draftThinking;
     }
     _syncCommandArg(draft);
     setState(() {});
@@ -727,6 +745,12 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       _selectedModel = result.modelId;
       _selectedThinking = result.thinking;
     });
+    unawaited(
+      widget.draftController.setModelThinking(
+        modelId: result.modelId,
+        thinking: result.thinking,
+      ),
+    );
     widget.onModelThinkingChanged?.call(result);
   }
 
@@ -945,7 +969,6 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     final l10n = L10n.of(context);
     final draft = widget.draftController;
     final command = draft.commandState;
-    final pendingAttachments = _hasPendingAttachments;
     final canSend = _canSendNow;
     final showStop = widget.isSessionBusy && widget.onStop != null && !canSend;
 
@@ -1003,10 +1026,15 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                                   onRemove: (attId) =>
                                       unawaited(draft.removeAttachment(attId)),
                                   onRetry: (attId) {
-                                    widget.onRetryUploadAttachment?.call(attId);
-                                    unawaited(
-                                      draft.retryAttachmentUpload(attId),
-                                    );
+                                    final retryCallback =
+                                        widget.onRetryUploadAttachment;
+                                    if (retryCallback != null) {
+                                      retryCallback(attId);
+                                    } else {
+                                      unawaited(
+                                        draft.retryAttachmentUpload(attId),
+                                      );
+                                    }
                                   },
                                   onPreview: (attachment, index) => unawaited(
                                     _openPreview(attachment, index),
@@ -1052,18 +1080,6 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                           isDense: false,
                         ),
                       ),
-                      if (pendingAttachments)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                          child: Text(
-                            l10n.compAttachmentPendingHint,
-                            key: const Key('composer-attachment-pending-hint'),
-                            style: TextStyle(
-                              fontSize: tokens.fontXs,
-                              color: tokens.warning,
-                            ),
-                          ),
-                        ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
                         child: Row(

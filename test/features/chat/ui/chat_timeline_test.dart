@@ -484,7 +484,7 @@ void main() {
       expect(withdrawn, ['p-failed', 'p-expired', 'p-queued']);
     });
 
-    testWidgets('内联队列卡显示排队数量并触发 onOpenQueue', (tester) async {
+    testWidgets('排队只显示底部悬浮排队框，消息流内不再重复内联队列卡', (tester) async {
       await setTestSurface(tester, const Size(390, 844));
       var opened = 0;
       final state = ConversationState(
@@ -505,10 +505,11 @@ void main() {
           ),
         ),
       );
-      await pumpFrames(tester);
-      expect(find.text('前方还有 1 条排队消息 · 查看队列'), findsOneWidget);
-      expect(find.text('前方还有 2 条排队消息 · 查看队列'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('queue-inline-q1')));
+      await pumpFrames(tester, frames: 10);
+      expect(find.byKey(const ValueKey('queue-inline-q1')), findsNothing);
+      expect(find.byKey(const ValueKey('queue-inline-q2')), findsNothing);
+      expect(find.byKey(const ValueKey('chat-queue-floating')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('chat-queue-floating')));
       await pumpFrames(tester);
       expect(opened, 1);
     });

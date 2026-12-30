@@ -84,6 +84,8 @@ class ComposerDraftController extends ChangeNotifier {
   final Map<String, String> _attachmentErrors = <String, String>{};
 
   RunningSendMode _sendMode = RunningSendMode.queue;
+  String? _selectedModel;
+  String? _selectedThinking;
 
   bool _localComposing = false;
   final List<Uint8List> _deferredRemoteUpdates = <Uint8List>[];
@@ -113,6 +115,8 @@ class ComposerDraftController extends ChangeNotifier {
   List<ComposerAttachment> get attachments => _attachments;
   ComposerCommandState get commandState => _commandState;
   RunningSendMode get sendMode => _sendMode;
+  String? get selectedModel => _selectedModel;
+  String? get selectedThinking => _selectedThinking;
   int get displayLength => _sourceMap.displayLength;
   int get selectionBase => _selectionBase;
   int get selectionExtent => _selectionExtent;
@@ -186,6 +190,16 @@ class ComposerDraftController extends ChangeNotifier {
       } else if (row?.stagedConfigJson != null) {
         _restoreSendModeFromStagedConfig(row!.stagedConfigJson!);
       }
+      _restoreModelFromStagedConfig(
+        await _settingsRepo.getSetting(
+          key: _modelSettingKey(_scope),
+          ownerUserKey: target.ownerUserKey,
+          hostId: target.hostId,
+        ),
+      );
+      if (_selectedModel == null && row?.stagedConfigJson != null) {
+        _restoreModelFromStagedConfig(row!.stagedConfigJson);
+      }
       _refreshFromDocState();
       if (row != null) {
         _selectionBase = _clampAndSnap(
@@ -218,32 +232,74 @@ class ComposerDraftController extends ChangeNotifier {
     }
   }
 
+  void _restoreModelFromStagedConfig(String? rawJson) {
+    if (rawJson == null || rawJson.trim().isEmpty) return;
+    try {
+      final decoded = jsonDecode(rawJson);
+      if (decoded is! Map) return;
+      final model = decoded['model']?.toString().trim() ?? '';
+      final thinking = decoded['thinking']?.toString().trim() ?? '';
+      if (model.isNotEmpty) _selectedModel = model;
+      if (thinking.isNotEmpty) _selectedThinking = thinking;
+    } catch (_) {
+      // 忽略畸形 staged_config。
+    }
+  }
+
   Future<void> _validateLocalFiles() async {
     if (_localRows.isEmpty) return;
     var changed = false;
     final entries = _localRows.entries.toList(growable: false);
+    final sharedMap = composerAttachments(_doc);
     for (final entry in entries) {
       final row = entry.value;
-      if (row.uploadState == AttachmentUploadStates.missingLocal) continue;
       final rel =
           (row.editedLocalPath != null && row.editedLocalPath!.isNotEmpty)
           ? row.editedLocalPath!
           : row.originalLocalPath;
-      if (rel.isEmpty) continue;
-      final exists = await _fileStore.exists(rel);
-      if (!exists && row.uploadState != AttachmentUploadStates.readyUpstream) {
+      final exists = rel.isNotEmpty && await _fileStore.exists(rel);
+      String upstream = row.upstreamFileId?.trim() ?? '';
+      final rawShared = sharedMap.get(row.attId);
+      if (rawShared != null) {
+        final sharedUpstream =
+            _decodeSharedJson(
+              row.attId,
+              rawShared,
+            )['upstream_file_id']?.toString().trim() ??
+            '';
+        if (sharedUpstream.isNotEmpty) upstream = sharedUpstream;
+      }
+      final String nextState;
+      if (upstream.isNotEmpty) {
+        nextState = AttachmentUploadStates.readyUpstream;
+      } else if (exists) {
+        if (row.uploadState == AttachmentUploadStates.failed) {
+          nextState = AttachmentUploadStates.failed;
+        } else {
+          nextState = AttachmentUploadStates.localOnly;
+        }
+      } else {
+        nextState = AttachmentUploadStates.missingLocal;
+      }
+      if (nextState != row.uploadState ||
+          (nextState == AttachmentUploadStates.readyUpstream &&
+              row.upstreamFileId != upstream)) {
         final updated = _copyRow(
           row,
-          uploadState: AttachmentUploadStates.missingLocal,
+          uploadState: nextState,
+          upstreamFileId: upstream.isNotEmpty ? upstream : row.upstreamFileId,
           updatedAtMs: _nowMs(),
         );
         _localRows[row.attId] = updated;
         try {
           await _attachmentRepo.upsertAttachment(updated.toCompanion(false));
         } catch (_) {
-          // 忽略磁盘校验写库失败，内存中已是 missing_local。
+          // 忽略磁盘校验写库失败，内存中状态已归一化。
         }
         changed = true;
+      }
+      if (nextState != AttachmentUploadStates.uploading) {
+        _attachmentProgress.remove(row.attId);
       }
     }
     if (changed) _refreshFromDocState();
@@ -401,11 +457,20 @@ class ComposerDraftController extends ChangeNotifier {
   }
 
   String _stagedConfigJson() {
-    return jsonEncode(<String, dynamic>{'delivery': _sendMode.wireValue});
+    return jsonEncode(<String, dynamic>{
+      'delivery': _sendMode.wireValue,
+      if (_selectedModel != null && _selectedModel!.isNotEmpty)
+        'model': _selectedModel,
+      if (_selectedThinking != null && _selectedThinking!.isNotEmpty)
+        'thinking': _selectedThinking,
+    });
   }
 
   String _sendModeSettingKey(DraftScope scope) =>
       'composer_send_mode:${scope.scopeKey}';
+
+  String _modelSettingKey(DraftScope scope) =>
+      'composer_model_thinking:${scope.scopeKey}';
 
   // ---------------------------------------------------------------------------
   // 文档状态刷新
@@ -993,6 +1058,44 @@ class ComposerDraftController extends ChangeNotifier {
     _scheduleSnapshotTimer();
   }
 
+  /// 记录输入框内选择的模型与思考等级并持久化（跨会话切换与重启恢复）。
+  Future<void> setModelThinking({String? modelId, String? thinking}) async {
+    await load();
+    if (_disposed) return;
+    final nextModel = (modelId?.trim().isEmpty ?? true)
+        ? null
+        : modelId!.trim();
+    final nextThinking = (thinking?.trim().isEmpty ?? true)
+        ? null
+        : thinking!.trim();
+    if (_selectedModel == nextModel && _selectedThinking == nextThinking) {
+      return;
+    }
+    _selectedModel = nextModel;
+    _selectedThinking = nextThinking;
+    notifyListeners();
+    final key = _modelSettingKey(_scope);
+    if (nextModel == null && nextThinking == null) {
+      await _settingsRepo.deleteSetting(
+        key: key,
+        ownerUserKey: _scope.ownerUserKey,
+        hostId: _scope.hostId,
+      );
+    } else {
+      await _settingsRepo.upsertSetting(
+        key: key,
+        ownerUserKey: _scope.ownerUserKey,
+        hostId: _scope.hostId,
+        value: jsonEncode(<String, dynamic>{
+          'model': ?nextModel,
+          'thinking': ?nextThinking,
+        }),
+        nowMs: _nowMs(),
+      );
+    }
+    _scheduleSnapshotTimer();
+  }
+
   /// 切换个人/共享草稿模式：更新 roomKey 并落盘，通知云端 transport。
   Future<void> setDraftMode(String newMode) async {
     if (_disposed) return;
@@ -1230,12 +1333,13 @@ class ComposerDraftController extends ChangeNotifier {
     }, _localOrigin);
   }
 
-  /// 重传按钮：把附件状态置回 uploading 并清掉错误。
+  /// 重传按钮：把附件状态置回 local_only 并清掉错误/进度，由上传扫描重新调度。
   Future<void> retryAttachmentUpload(String attId) async {
     await updateAttachmentUploadState(
       attId: attId,
-      state: AttachmentUploadStates.uploading,
-      progress: 0,
+      state: AttachmentUploadStates.localOnly,
+      progress: null,
+      errorMessage: '',
     );
   }
 
@@ -1714,6 +1818,21 @@ class ComposerDraftController extends ChangeNotifier {
         ownerUserKey: newScope.ownerUserKey,
         hostId: newScope.hostId,
         value: existingSend,
+        nowMs: _nowMs(),
+      );
+    }
+
+    final existingModel = await _settingsRepo.getSetting(
+      key: _modelSettingKey(oldScope),
+      ownerUserKey: oldScope.ownerUserKey,
+      hostId: oldScope.hostId,
+    );
+    if (existingModel != null && existingModel.isNotEmpty) {
+      await _settingsRepo.upsertSetting(
+        key: _modelSettingKey(newScope),
+        ownerUserKey: newScope.ownerUserKey,
+        hostId: newScope.hostId,
+        value: existingModel,
         nowMs: _nowMs(),
       );
     }

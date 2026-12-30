@@ -421,11 +421,11 @@ void main() {
       );
       expect(
         find.byKey(const Key('composer-attachment-pending-hint')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(_sendEnabled(tester), isFalse);
 
-      // 上传中显示进度条。
+      // 上传中在附件卡片处显示 loading 遮罩与进度条，无全局提示文案。
       await controller.updateAttachmentUploadState(
         attId: att.attId,
         state: 'uploading',
@@ -433,8 +433,16 @@ void main() {
       );
       await tester.pump();
       expect(
+        find.byKey(Key('attachment-loading-overlay-${att.attId}')),
+        findsOneWidget,
+      );
+      expect(
         find.byKey(Key('attachment-progress-${att.attId}')),
         findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('composer-attachment-pending-hint')),
+        findsNothing,
       );
 
       // 上传失败显示错误与重传按钮。
@@ -450,16 +458,20 @@ void main() {
       expect(retried, <String>[att.attId]);
       expect(
         controller.attachments.single.uploadState,
-        AttachmentUploadStates.uploading,
+        AttachmentUploadStates.failed,
       );
 
-      // 上传完成 -> 可发送。
+      // 上传完成 -> loading 消失且可发送。
       await controller.updateAttachmentUploadState(
         attId: att.attId,
         state: 'ready',
         upstreamFileId: 'file_1',
       );
       await tester.pump();
+      expect(
+        find.byKey(Key('attachment-loading-overlay-${att.attId}')),
+        findsNothing,
+      );
       expect(
         find.byKey(const Key('composer-attachment-pending-hint')),
         findsNothing,
@@ -583,6 +595,36 @@ void main() {
       await pumpFrames(tester);
       expect(selected?.modelId, 'kimi/K4');
       expect(selected?.thinking, 'medium');
+      expect(find.text('K4 · medium'), findsOneWidget);
+      expect(controller.selectedModel, 'kimi/K4');
+      expect(controller.selectedThinking, 'medium');
+      await controller.flush();
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+      await controller.awaitPersistence();
+
+      controller = ComposerDraftController(
+        scope: sessionScope(),
+        database: db,
+        fileStore: fileStore,
+      );
+      await controller.load();
+      await tester.pumpWidget(
+        _wrap(
+          ComposerBar(
+            draftController: controller,
+            onSubmit: FakeSubmitHandler().call,
+            currentModel: 'kimi/K3.2',
+            currentThinking: 'high',
+            models: const <ComposerModelOption>[
+              ComposerModelOption(modelId: 'kimi/K3.2', label: 'K3.2'),
+              ComposerModelOption(modelId: 'kimi/K4', label: 'K4'),
+            ],
+          ),
+        ),
+      );
+      await pumpFrames(tester);
       expect(find.text('K4 · medium'), findsOneWidget);
 
       await tester.enterText(_textField, '待发送');

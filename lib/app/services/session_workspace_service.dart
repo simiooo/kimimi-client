@@ -401,6 +401,16 @@ class SessionWorkspaceController extends ChangeNotifier {
       return;
     }
     _draftController = controller;
+    final restoredModel = controller.selectedModel;
+    if (restoredModel != null && restoredModel.isNotEmpty) {
+      _patchState(
+        activeAgentId,
+        state.copyWith(
+          model: restoredModel,
+          thinking: controller.selectedThinking ?? state.thinking,
+        ),
+      );
+    }
     controller.addListener(_onDraftChanged);
     _attachUploads(controller);
     _attachCollab(controller);
@@ -573,9 +583,12 @@ class SessionWorkspaceController extends ChangeNotifier {
 
   void _scanPendingUploads(ComposerDraftController controller) {
     final coordinator = _attachmentCoordinator;
-    if (coordinator == null || controller.isDisposed) return;
+    if (coordinator == null || controller.isDisposed || !controller.isLoaded) {
+      return;
+    }
     for (final attachment in controller.attachments) {
       if (attachment.uploadState != AttachmentUploadStates.localOnly) continue;
+      if (attachment.isReadyForSend) continue;
       if (attachment.effectiveLocalRelPath.isEmpty) continue;
       final key = '${attachment.attId}|${attachment.effectiveLocalRelPath}';
       if (_uploadStartedKeys.contains(key)) continue;
@@ -609,33 +622,21 @@ class SessionWorkspaceController extends ChangeNotifier {
     if (controller == null || coordinator == null || controller.isDisposed) {
       return;
     }
-    ComposerAttachment? target;
+    var exists = false;
     for (final attachment in controller.attachments) {
       if (attachment.attId == attId) {
-        target = attachment;
+        exists = true;
         break;
       }
     }
-    if (target == null) return;
+    if (!exists) return;
     coordinator.cancel(attId, hostId: deps.hostId);
     _uploadStartedKeys.removeWhere((key) => key.startsWith('$attId|'));
     try {
       await controller.retryAttachmentUpload(attId);
     } catch (_) {}
-    await Future<void>.delayed(Duration.zero);
     if (_disposed || controller.isDisposed) return;
-    final mode = deps.isDirect
-        ? AttachmentUploadMode.direct
-        : AttachmentUploadMode.gateway;
-    unawaited(
-      coordinator
-          .startUploadForComposerAttachment(
-            controller: controller,
-            attachment: target,
-            mode: mode,
-          )
-          .then<void>((_) {}, onError: (Object _, StackTrace _) {}),
-    );
+    _scanPendingUploads(controller);
   }
 
   // ---------------------------------------------------------------------------
@@ -1565,9 +1566,32 @@ class SessionWorkspaceController extends ChangeNotifier {
     _sessionId = newSessionId;
     _boundCreatedSessionId = newSessionId;
     final draft = _draftController;
+    String? pendingModel;
+    String? pendingThinking;
     if (draft != null && !draft.isDisposed) {
+      pendingModel = draft.selectedModel;
+      pendingThinking = draft.selectedThinking;
       try {
         await draft.migrateToSession(newSessionId);
+      } catch (_) {}
+    }
+    pendingModel ??= draft?.selectedModel;
+    pendingThinking ??= draft?.selectedThinking;
+    if (pendingModel != null && pendingModel.isNotEmpty && !_disposed) {
+      try {
+        await deps.commandPort.setAgentConfig(
+          sessionId: newSessionId,
+          patch: AgentConfigPatch(
+            model: pendingModel,
+            thinking: pendingThinking,
+          ),
+        );
+        if (!_disposed) {
+          _patchState(
+            activeAgentId,
+            state.copyWith(model: pendingModel, thinking: pendingThinking),
+          );
+        }
       } catch (_) {}
     }
     _acquireLease(newSessionId, _activeAgentId);
@@ -1821,8 +1845,18 @@ class SessionWorkspaceController extends ChangeNotifier {
     required String modelId,
     required String thinking,
   }) async {
+    final draft = _draftController;
+    if (draft != null && !draft.isDisposed) {
+      await draft.setModelThinking(modelId: modelId, thinking: thinking);
+    }
     final sid = _sessionId;
-    if (sid == null) return;
+    if (sid == null) {
+      _patchState(
+        activeAgentId,
+        state.copyWith(model: modelId, thinking: thinking),
+      );
+      return;
+    }
     await deps.commandPort.setAgentConfig(
       sessionId: sid,
       patch: AgentConfigPatch(model: modelId, thinking: thinking),

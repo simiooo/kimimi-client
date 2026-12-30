@@ -562,7 +562,7 @@ void main() {
       expect(shared.contains('original_local_path'), isFalse);
       expect(shared.contains('local'), isFalse);
 
-      // 上传失败 -> 重传 -> uploading。
+      // 上传失败 -> 重传置回 local_only 交由扫描器重新调度，而非卡在 uploading。
       await controller.updateAttachmentUploadState(
         attId: added.attId,
         state: 'failed',
@@ -573,9 +573,10 @@ void main() {
       await controller.retryAttachmentUpload(added.attId);
       expect(
         controller.attachments.single.uploadState,
-        AttachmentUploadStates.uploading,
+        AttachmentUploadStates.localOnly,
       );
-      expect(controller.attachments.single.uploadProgress, 0);
+      expect(controller.attachments.single.uploadProgress, isNull);
+      expect(controller.attachments.single.errorMessage, isNull);
 
       await controller.updateAttachmentUploadState(
         attId: added.attId,
@@ -912,6 +913,123 @@ void main() {
       expect(reopened.displayText, '既有草稿');
       reopened.dispose();
       await reopened.awaitPersistence();
+      await db.close();
+    });
+  });
+
+  group('模型持久化与附件状态恢复矩阵', () {
+    test('模型与思考等级跨进程恢复、按 scope 隔离并在草稿绑定后迁移', () async {
+      final db = await openMemoryDb();
+      final scopeA = sessionScope(sessionId: 'sess-a');
+      final scopeB = sessionScope(sessionId: 'sess-b');
+      final cA = newController(db, scopeA);
+      await cA.load();
+      await cA.setModelThinking(modelId: 'kimi/K4', thinking: 'medium');
+      await cA.flush();
+
+      final cB = newController(db, scopeB);
+      await cB.load();
+      expect(cB.selectedModel, isNull);
+      cB.dispose();
+      await cB.awaitPersistence();
+
+      final restoredA = newController(db, scopeA);
+      await restoredA.load();
+      expect(restoredA.selectedModel, 'kimi/K4');
+      expect(restoredA.selectedThinking, 'medium');
+
+      final draftScope = newDraftScope(draftUlid: 'draft-model-1');
+      final cDraft = newController(db, draftScope);
+      await cDraft.load();
+      await cDraft.setModelThinking(modelId: 'kimi/K3.2', thinking: 'low');
+      await cDraft.migrateToSession('sess-from-draft');
+
+      final cBound = newController(
+        db,
+        sessionScope(sessionId: 'sess-from-draft'),
+      );
+      await cBound.load();
+      expect(cBound.selectedModel, 'kimi/K3.2');
+      expect(cBound.selectedThinking, 'low');
+
+      cDraft.dispose();
+      restoredA.dispose();
+      cBound.dispose();
+      await cBound.awaitPersistence();
+      await db.close();
+    });
+
+    test('重启后 uploading 不永久卡住：按文件与上游 ID 归一化并写回数据库', () async {
+      final db = await openMemoryDb();
+      final scope = sessionScope(sessionId: 'sess-att-recover');
+      final writer = newController(db, scope);
+      await writer.load();
+
+      Future<ComposerAttachment> addLocal(String name) async {
+        final source = await writeTempFile(tempDir, name, kTinyPngBytes);
+        final att = await writer.addAttachmentFromPath(source.path, name: name);
+        return att!;
+      }
+
+      final a = await addLocal('a.png');
+      final b = await addLocal('b.png');
+      final c = await addLocal('c.png');
+      final d = await addLocal('d.png');
+
+      await writer.updateAttachmentUploadState(
+        attId: a.attId,
+        state: AttachmentUploadStates.uploading,
+        progress: 0.4,
+      );
+      await writer.updateAttachmentUploadState(
+        attId: b.attId,
+        state: AttachmentUploadStates.uploading,
+        progress: 0.2,
+      );
+      await writer.updateAttachmentUploadState(
+        attId: c.attId,
+        state: AttachmentUploadStates.missingLocal,
+      );
+      await writer.updateAttachmentUploadState(
+        attId: d.attId,
+        state: AttachmentUploadStates.readyUpstream,
+      );
+
+      final bFile = await fileStore.resolveFile(b.effectiveLocalRelPath);
+      await bFile.delete();
+
+      writer.dispose();
+      await writer.awaitPersistence();
+
+      final reader = newController(db, scope);
+      await reader.load();
+
+      final byId = <String, ComposerAttachment>{
+        for (final item in reader.attachments) item.attId: item,
+      };
+      expect(
+        byId[a.attId]!.uploadState,
+        AttachmentUploadStates.localOnly,
+        reason: '无活跃上传任务的残留 uploading 必须回到 local_only 以便重新调度',
+      );
+      expect(byId[a.attId]!.isUploading, isFalse);
+      expect(byId[b.attId]!.uploadState, AttachmentUploadStates.missingLocal);
+      expect(byId[c.attId]!.uploadState, AttachmentUploadStates.localOnly);
+      expect(byId[d.attId]!.uploadState, AttachmentUploadStates.localOnly);
+
+      final persisted = await DraftAttachmentRepository(db).listForScope(
+        hostId: scope.hostId,
+        ownerUserKey: scope.ownerUserKey,
+        scopeKey: scope.scopeKey,
+      );
+      expect(persisted[a.attId]!.uploadState, AttachmentUploadStates.localOnly);
+      expect(
+        persisted[b.attId]!.uploadState,
+        AttachmentUploadStates.missingLocal,
+      );
+
+      reader.dispose();
+      await reader.awaitPersistence();
       await db.close();
     });
   });
