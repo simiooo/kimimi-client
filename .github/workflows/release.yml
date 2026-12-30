@@ -81,6 +81,7 @@ jobs:
 
       - name: Verify code before packaging
         run: |
+          python3 tool/merge_l10n.py --check
           cd packages/kimi_protocol && dart test && cd ../..
           flutter analyze
           flutter test --concurrency=2

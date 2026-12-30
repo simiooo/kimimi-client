@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show Locale, ThemeMode;
 import 'package:kimi_protocol/kimi_protocol.dart';
 
 import 'package:kimi_client/app/services/app_services.dart';
@@ -57,6 +57,60 @@ final activeHostProvider = Provider<AppHostProfile?>((ref) {
   }
   return state.hosts.isEmpty ? null : state.hosts.first;
 });
+
+/// 语言偏好（持久化在本地设置表 `app_locale_mode`：`system` / `zh` / `en`）。
+enum AppLocaleMode {
+  system,
+  zh,
+  en;
+
+  Locale? get overrideLocale => switch (this) {
+    AppLocaleMode.zh => const Locale('zh'),
+    AppLocaleMode.en => const Locale('en'),
+    AppLocaleMode.system => null,
+  };
+}
+
+final appLocaleModeProvider =
+    NotifierProvider<AppLocaleModeNotifier, AppLocaleMode>(
+      AppLocaleModeNotifier.new,
+    );
+
+class AppLocaleModeNotifier extends Notifier<AppLocaleMode> {
+  static const String _key = 'app_locale_mode';
+  static const String _owner = 'device';
+  static const String _hostId = 'global';
+
+  @override
+  AppLocaleMode build() => AppLocaleMode.system;
+
+  Future<void> load() async {
+    final services = ref.read(appServicesProvider);
+    try {
+      final raw = await SettingsRepository(services.db)
+          .getSetting(key: _key, ownerUserKey: _owner, hostId: _hostId);
+      state = switch (raw) {
+        'zh' => AppLocaleMode.zh,
+        'en' => AppLocaleMode.en,
+        _ => AppLocaleMode.system,
+      };
+    } catch (_) {}
+  }
+
+  Future<void> setMode(AppLocaleMode mode) async {
+    state = mode;
+    final services = ref.read(appServicesProvider);
+    try {
+      await SettingsRepository(services.db).upsertSetting(
+        key: _key,
+        ownerUserKey: _owner,
+        hostId: _hostId,
+        value: mode.name,
+        nowMs: DateTime.now().millisecondsSinceEpoch,
+      );
+    } catch (_) {}
+  }
+}
 
 /// 当前激活主机的本地所有者键（已登录用户 ID，未登录回退 `device`）。
 final activeOwnerUserKeyProvider = Provider<String>((ref) {

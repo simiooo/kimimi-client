@@ -9,6 +9,7 @@ import 'package:kimi_client/app/shell/app_shell.dart';
 import 'package:kimi_client/app/theme/kimi_theme.dart';
 import 'package:kimi_client/core/db/database.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
+import 'package:kimi_client/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 应用根 Widget：注入 `AppServices`、默认 providers overrides 与路由。
@@ -177,6 +178,7 @@ class _KimimiRootState extends ConsumerState<_KimimiRoot>
     ]);
     if (!mounted) return;
     unawaited(ref.read(themeModeProvider.notifier).load());
+    unawaited(ref.read(appLocaleModeProvider.notifier).load());
     final deepLink = widget.initialDeepLink?.trim() ?? '';
     if (deepLink.isNotEmpty) {
       await _appRouter.handleDeepLink(deepLink);
@@ -217,8 +219,18 @@ class _KimimiRootState extends ConsumerState<_KimimiRoot>
       },
     );
     final themeMode = ref.watch(themeModeProvider);
+    final localeMode = ref.watch(appLocaleModeProvider);
     return MaterialApp.router(
       title: 'Kimi',
+      locale: localeMode.overrideLocale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localeResolutionCallback: (deviceLocale, _) =>
+          L10n.resolveLocale(deviceLocale),
+      builder: (context, child) {
+        L10n.current = L10n.forLocale(Localizations.localeOf(context));
+        return child ?? const SizedBox.shrink();
+      },
       debugShowCheckedModeBanner: false,
       theme: KimiTheme.light(),
       darkTheme: KimiTheme.dark(),

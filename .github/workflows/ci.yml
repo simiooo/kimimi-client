@@ -45,6 +45,9 @@ jobs:
           dart analyze
           dart test
 
+      - name: Verify l10n ARB sync
+        run: python3 tool/merge_l10n.py --check
+
       - name: Flutter analyze
         run: flutter analyze
 

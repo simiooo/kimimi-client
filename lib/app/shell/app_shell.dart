@@ -525,6 +525,7 @@ class SettingsTabPage extends ConsumerWidget {
     final host = ref.watch(activeHostProvider);
     final services = ref.watch(appServicesProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final localeMode = ref.watch(appLocaleModeProvider).name;
     final authManager = ref.watch(authSessionManagerProvider);
     final session = authManager.session;
     final hostId = host?.hostId;
@@ -544,6 +545,15 @@ class SettingsTabPage extends ConsumerWidget {
       appVersion: '1.0.0',
       isAdmin: session?.isAdmin ?? false,
       themeMode: themeMode,
+      localeMode: localeMode,
+      onLocaleModeChanged: (modeName) {
+        final mode = switch (modeName) {
+          'zh' => AppLocaleMode.zh,
+          'en' => AppLocaleMode.en,
+          _ => AppLocaleMode.system,
+        };
+        unawaited(ref.read(appLocaleModeProvider.notifier).setMode(mode));
+      },
       connectionSnapshot: connectionSnapshot,
       connectionStream: runtime?.connectionSnapshots,
       onThemeModeChanged: (mode) {

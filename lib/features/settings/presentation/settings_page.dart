@@ -1,4 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
+import '../../../app/ui/kimimi_ui_kit.dart';
+import '../../../l10n/l10n.dart';
 
 import '../../../app/theme/kimi_theme.dart';
 import '../../../core/connection/connection_state.dart';
@@ -25,6 +30,8 @@ class SettingsPage extends StatefulWidget {
     this.connectionSnapshot = const ConnectionSnapshot(),
     this.connectionStream,
     this.onThemeModeChanged,
+    this.localeMode = 'system',
+    this.onLocaleModeChanged,
     this.onOpenConnectionDiagnostics,
     this.onReconnectNow,
     this.onRefreshProbes,
@@ -40,6 +47,9 @@ class SettingsPage extends StatefulWidget {
     this.onChangePassword,
     this.onLogout,
   });
+
+  final String localeMode;
+  final ValueChanged<String>? onLocaleModeChanged;
 
   final String? userName;
   final String? systemRole;
@@ -84,11 +94,13 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   late ThemeMode _themeMode;
+  late String _localeMode;
 
   @override
   void initState() {
     super.initState();
     _themeMode = widget.themeMode;
+    _localeMode = widget.localeMode;
   }
 
   @override
@@ -96,6 +108,9 @@ class _SettingsPageState extends State<SettingsPage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.themeMode != widget.themeMode) {
       _themeMode = widget.themeMode;
+    }
+    if (widget.localeMode != oldWidget.localeMode) {
+      _localeMode = widget.localeMode;
     }
   }
 
@@ -330,6 +345,18 @@ class _SettingsPageState extends State<SettingsPage> {
                             },
                           ),
                         ),
+                        const Divider(height: 24),
+                        ListTile(
+                          key: const ValueKey('language-settings-tile'),
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.language_outlined),
+                          title: Text(L10n.of(context).languageTitle),
+                          subtitle: Text(
+                            _localeModeLabel(L10n.of(context), _localeMode),
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => _openLanguageSheet(context),
+                        ),
                       ],
                     ),
                   ),
@@ -562,6 +589,41 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
   }
+
+  Future<void> _openLanguageSheet(BuildContext context) async {
+    final l10n = L10n.of(context);
+    await showGentleSheet<void>(
+      context,
+      titleRow: Text(l10n.languageTitle),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final entry in <(String, String)>[
+              ('system', l10n.languageSystem),
+              ('zh', l10n.languageChinese),
+              ('en', l10n.languageEnglish),
+            ])
+              ListTile(
+                key: ValueKey('language-option-${entry.$1}'),
+                title: Text(entry.$2),
+                trailing: _localeMode == entry.$1
+                    ? Icon(
+                        Icons.check_circle,
+                        color: Theme.of(context).colorScheme.primary,
+                      )
+                    : const Icon(Icons.circle_outlined),
+                onTap: () {
+                  setState(() => _localeMode = entry.$1);
+                  widget.onLocaleModeChanged?.call(entry.$1);
+                  Navigator.of(context).maybePop();
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _SectionLabel extends StatelessWidget {
@@ -603,5 +665,16 @@ class _GroupCard extends StatelessWidget {
       ),
       child: child,
     );
+  }
+}
+
+String _localeModeLabel(AppLocalizations l10n, String mode) {
+  switch (mode) {
+    case 'zh':
+      return l10n.languageChinese;
+    case 'en':
+      return l10n.languageEnglish;
+    default:
+      return l10n.languageSystem;
   }
 }
