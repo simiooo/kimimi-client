@@ -142,9 +142,11 @@ void main() {
       final submitHandler = FakeSubmitHandler();
       final builtinCalls =
           <({String action, String arg, ComposerSubmitRequest request})>[];
+      final barKey = GlobalKey<ComposerBarState>();
       await tester.pumpWidget(
         _wrap(
           ComposerBar(
+            key: barKey,
             draftController: controller,
             onSubmit: submitHandler.call,
             onBuiltinAction: (action, arg, request) async {
@@ -154,7 +156,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byKey(const Key('composer-command-button')));
+      unawaited(barKey.currentState!.openCommandPicker());
       await pumpFrames(tester);
       expect(find.byKey(const Key('command-item-compact')), findsOneWidget);
       await tester.tap(find.byKey(const Key('command-item-compact')));
@@ -194,7 +196,7 @@ void main() {
         ),
       );
       expect(find.byKey(const Key('composer-stop-button')), findsOneWidget);
-      expect(find.byKey(const Key('composer-send-button')), findsOneWidget);
+      expect(find.byKey(const Key('composer-send-button')), findsNothing);
       expect(find.text('选择模型'), findsOneWidget);
       await tester.tap(find.byKey(const Key('composer-stop-button')));
       await tester.pump();
@@ -202,6 +204,7 @@ void main() {
 
       await tester.enterText(_textField, '排队消息');
       await tester.pump();
+      expect(find.byKey(const Key('composer-stop-button')), findsNothing);
       await tester.tap(find.byKey(const Key('composer-send-button')));
       await pumpFrames(tester);
       expect(handler.requests, hasLength(1));
@@ -212,16 +215,18 @@ void main() {
   group('Mention 面板与胶囊', () {
     testBar('四 Tab 切换与搜索选择插入 mention chip，退格整体删除 chip', (tester) async {
       final dataSource = FakeMentionDataSource();
+      final barKey = GlobalKey<ComposerBarState>();
       await tester.pumpWidget(
         _wrap(
           ComposerBar(
+            key: barKey,
             draftController: controller,
             onSubmit: FakeSubmitHandler().call,
             mentionDataSource: dataSource,
           ),
         ),
       );
-      await tester.tap(find.byKey(const Key('composer-mention-button')));
+      unawaited(barKey.currentState!.openMentionPicker());
       await pumpFrames(tester);
       expect(find.byKey(const Key('mention-search-field')), findsOneWidget);
       for (final tab in ['file', 'folder', 'skill', 'session']) {
@@ -317,7 +322,11 @@ void main() {
       final tokenSpan = children.firstWhere(
         (span) => (span.text ?? '').contains('@login.ts'),
       );
-      expect(tokenSpan.style?.backgroundColor, isNotNull);
+      expect(tokenSpan.style?.backgroundColor, isNull);
+      expect(
+        tokenSpan.style?.color,
+        kimiLinkColor(tester.element(find.byType(SizedBox))),
+      );
       final remoteSpan = children.firstWhere((span) => span.text == '看 ');
       expect(remoteSpan.style?.backgroundColor, isNotNull);
 
@@ -373,9 +382,11 @@ void main() {
         ];
       final retried = <String>[];
       String? editedSourcePath;
+      final barKey = GlobalKey<ComposerBarState>();
       await tester.pumpWidget(
         _wrap(
           ComposerBar(
+            key: barKey,
             draftController: controller,
             onSubmit: FakeSubmitHandler().call,
             imagePicker: imagePicker,
@@ -389,7 +400,8 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byKey(const Key('composer-add-button')));
+      expect(find.byKey(const Key('composer-add-button')), findsNothing);
+      unawaited(barKey.currentState!.openAddSheet());
       await pumpFrames(tester);
       expect(find.byKey(const Key('composer-add-gallery')), findsOneWidget);
       await tester.tap(find.byKey(const Key('composer-add-gallery')));
@@ -559,7 +571,11 @@ void main() {
       expect(find.text('K3.2 · high'), findsOneWidget);
       await tester.tap(find.byKey(const Key('composer-model-pill')));
       await pumpFrames(tester);
+      expect(find.byKey(const Key('model-search-field')), findsOneWidget);
+      expect(find.text('最近使用'), findsOneWidget);
       await tester.tap(find.byKey(const Key('model-option-kimi/K4')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('model-thinking-row')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('thinking-option-medium')));
       await tester.pump();
@@ -569,14 +585,15 @@ void main() {
       expect(selected?.thinking, 'medium');
       expect(find.text('K4 · medium'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('composer-send-mode-button')));
+      await tester.enterText(_textField, '待发送');
+      await tester.pump();
+      await tester.longPress(find.byKey(const Key('composer-send-button')));
       await pumpFrames(tester);
       expect(find.byKey(const Key('send-mode-queue')), findsOneWidget);
       expect(find.byKey(const Key('send-mode-steer')), findsOneWidget);
       await tester.tap(find.byKey(const Key('send-mode-steer')));
       await pumpFrames(tester);
       expect(controller.sendMode, RunningSendMode.steer);
-      expect(find.text('插队'), findsOneWidget);
     });
   });
 
@@ -711,6 +728,49 @@ void main() {
       });
       expect(created!.isDisposed, isTrue);
       registry.dispose();
+    });
+  });
+  group('Muse 输入组第一层', () {
+    testBar('第一层仅保留模型信息/上下文指示器/发送按钮，多行输入与 command 蓝色文字', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          ComposerBar(
+            draftController: controller,
+            onSubmit: FakeSubmitHandler().call,
+            currentModel: 'kimi/K3.2',
+            currentThinking: 'high',
+            contextIndicator: const Text('ctx', key: Key('context-usage-ring')),
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('composer-model-pill')), findsOneWidget);
+      expect(find.byKey(const Key('context-usage-ring')), findsOneWidget);
+      expect(find.byKey(const Key('composer-send-button')), findsOneWidget);
+      expect(find.byKey(const Key('composer-add-button')), findsNothing);
+      expect(find.byKey(const Key('composer-mention-button')), findsNothing);
+      expect(find.byKey(const Key('composer-command-button')), findsNothing);
+      expect(find.byKey(const Key('composer-send-mode-button')), findsNothing);
+
+      final field = tester.widget<TextField>(_textField);
+      expect(field.minLines, 3);
+      expect(field.maxLines, 8);
+      expect(field.decoration?.filled, isFalse);
+      expect(field.decoration?.border, InputBorder.none);
+
+      controller.selectBuiltinAction(
+        'compact',
+        displayLabel: '/compact',
+        draftArg: '',
+      );
+      await tester.pump();
+      final chipFinder = find.byKey(const Key('composer-command-chip'));
+      final chip = tester.widget<Text>(chipFinder);
+      expect(chip.style?.color, kimiLinkColor(tester.element(chipFinder)));
+      expect(
+        find.byKey(const Key('composer-command-arg-field')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('composer-command-clear')), findsOneWidget);
     });
   });
 }

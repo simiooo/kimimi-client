@@ -80,6 +80,8 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
   bool _loading = true;
   String? _bootstrapError;
   bool _pinned = false;
+  final GlobalKey<ComposerBarState> _composerKey =
+      GlobalKey<ComposerBarState>();
 
   @override
   void initState() {
@@ -261,10 +263,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     if (_loading) {
-      return Scaffold(
-        backgroundColor: tokens.bgCanvas,
-        body: const Center(child: CircularProgressIndicator()),
-      );
+      return _buildLoadingSkeleton(context);
     }
     if (_bootstrapError != null) {
       return Scaffold(
@@ -319,10 +318,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     if (!controller.isInitialized &&
         controller.isInitializing &&
         controller.draftController == null) {
-      return Scaffold(
-        backgroundColor: tokens.bgCanvas,
-        body: const Center(child: CircularProgressIndicator()),
-      );
+      return _buildLoadingSkeleton(context);
     }
     if (controller.draftController == null && controller.errorMessage != null) {
       return Scaffold(
@@ -347,8 +343,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       body: SafeArea(
         child: Column(
           children: [
-            _buildToolStrip(context, controller),
-            if (controller.sessionId != null)
+            if (controller.sessionId != null && controller.sideChats.isNotEmpty)
               SideChatTabs(
                 sideChats: controller.sideChats,
                 activeAgentId: controller.activeAgentId,
@@ -388,57 +383,6 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
                     ),
                 ],
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildToolStrip(
-    BuildContext context,
-    SessionWorkspaceController controller,
-  ) {
-    final state = controller.state;
-    final tokens = KimiTokens.of(context);
-    return Container(
-      color: tokens.bgCanvas,
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            IconPillAction(
-              key: const ValueKey('workspace-queue-action'),
-              icon: Icons.queue_outlined,
-              tooltip: L10n.of(context).routeToolQueue,
-              badgeCount: state.queue.queued.length,
-              onTap: () => unawaited(_openQueue(context, controller)),
-            ),
-            const SizedBox(width: 8),
-            IconPillAction(
-              key: const ValueKey('workspace-swarm-action'),
-              icon: Icons.account_tree_outlined,
-              tooltip: L10n.of(context).routeToolSubtasks,
-              badgeCount: controller.swarmActiveCount,
-              selected: controller.swarmActiveCount > 0,
-              onTap: () => unawaited(_openSwarm(context, controller)),
-            ),
-            if (controller.canUseAcl) ...[
-              const SizedBox(width: 8),
-              IconPillAction(
-                key: const ValueKey('workspace-acl-action'),
-                icon: Icons.group_outlined,
-                tooltip: L10n.of(context).routeToolMembers,
-                onTap: () => unawaited(_openAcl(context, controller)),
-              ),
-            ],
-            const SizedBox(width: 8),
-            IconPillAction(
-              key: const ValueKey('workspace-preview-action'),
-              icon: Icons.description_outlined,
-              tooltip: L10n.of(context).routeToolPreview,
-              onTap: () => unawaited(_openPreviewPicker(context, controller)),
             ),
           ],
         ),
@@ -547,17 +491,28 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       onForkFromTurn: (turnId) =>
           unawaited(_forkSession(controller, turnId: turnId)),
       onUndoFromTurn: (turnId) => unawaited(_undoFromTurn(controller, turnId)),
-      composer: draft == null ? null : _buildComposer(controller, draft, state),
+      isHistoryLoading:
+          controller.loadingHistory ||
+          controller.isInitializing ||
+          !controller.isInitialized,
+      onOpenOptions: () => unawaited(_openOptionsSheet(controller)),
+      composer: draft == null
+          ? null
+          : _buildComposer(context, controller, draft, state),
     );
   }
 
   Widget _buildComposer(
+    BuildContext context,
     SessionWorkspaceController controller,
     ComposerDraftController draft,
     ConversationState state,
   ) {
     final sid = controller.sessionId;
+    final model = state.model?.trim() ?? '';
+    final usage = contextUsageFromState(state);
     return ComposerBar(
+      key: _composerKey,
       draftController: draft,
       mentionDataSource: HostMentionDataSource(client: controller.apiClient),
       onSubmit: controller.submitPrompt,
@@ -580,6 +535,9 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       isSessionBusy: state.isAgentRunning || state.activeRunningTurn != null,
       currentModel: state.model,
       currentThinking: state.thinking,
+      models: <ComposerModelOption>[
+        if (model.isNotEmpty) ComposerModelOption(modelId: model),
+      ],
       onlineEditors: controller.onlineEditors,
       onCursorSelectionChanged: controller.updateLocalCursor,
       onRetryUploadAttachment: (attId) =>
@@ -594,7 +552,402 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
               .catchError((Object _) {}),
         );
       },
+      contextIndicator: ContextUsageRing(
+        usage: usage,
+        onTap: () => _openContextSheet(context, controller, state),
+      ),
     );
+  }
+
+  void _openContextSheet(
+    BuildContext context,
+    SessionWorkspaceController controller,
+    ConversationState state,
+  ) {
+    final sid = controller.sessionId;
+    Future<CompactAck> compact(String? instruction) async {
+      if (sid == null) {
+        return const CompactAck(acceptedAs: 'compact', promptId: '');
+      }
+      final ack = await controller.commandPort.compact(
+        sessionId: sid,
+        instruction: instruction,
+        promptId: Ulid().toString(),
+        idempotencyKey: Ulid().toString(),
+      );
+      unawaited(controller.refreshHistory());
+      return ack;
+    }
+
+    showContextUsageSheet(
+      context,
+      usage: contextUsageFromState(state),
+      loadContextItems: controller.loadContextItems,
+      onCompact: compact,
+      onRefreshUsage: () => unawaited(controller.refreshHistory()),
+      compacting: state.compacting,
+    );
+  }
+
+  Widget _buildLoadingSkeleton(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    return Scaffold(
+      key: const ValueKey('workspace-loading-skeleton'),
+      backgroundColor: tokens.bgCanvas,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 860),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bubbleMax = constraints.maxWidth - 32;
+                      const specs = <(bool, double, double)>[
+                        (false, 0.62, 64),
+                        (true, 0.48, 60),
+                        (false, 0.78, 84),
+                        (true, 0.56, 64),
+                        (false, 0.70, 72),
+                      ];
+                      return SingleChildScrollView(
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final spec in specs)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: Align(
+                                  alignment: spec.$1
+                                      ? Alignment.centerRight
+                                      : Alignment.centerLeft,
+                                  child: Container(
+                                    width: bubbleMax * spec.$2,
+                                    height: spec.$3,
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: tokens.bgElevated,
+                                      borderRadius: BorderRadius.circular(28),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Container(
+                                          height: 10,
+                                          width: double.infinity,
+                                          decoration: BoxDecoration(
+                                            color: tokens.borderSubtle,
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        FractionallySizedBox(
+                                          widthFactor: 0.62,
+                                          child: Container(
+                                            height: 10,
+                                            decoration: BoxDecoration(
+                                              color: tokens.borderSubtle,
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+              child: Container(
+                height: 132,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: tokens.bgElevated,
+                  borderRadius: BorderRadius.circular(32),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      height: 10,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: tokens.borderSubtle,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    FractionallySizedBox(
+                      widthFactor: 0.55,
+                      child: Container(
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: tokens.borderSubtle,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Row(
+                      children: [
+                        Container(
+                          height: 10,
+                          width: 96,
+                          decoration: BoxDecoration(
+                            color: tokens.borderSubtle,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                        const Spacer(),
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: tokens.borderSubtle,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openOptionsSheet(SessionWorkspaceController controller) async {
+    final l10n = L10n.of(context);
+    final tokens = KimiTokens.of(context);
+    final state = controller.state;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: tokens.bgElevated,
+      shape: const RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+      builder: (sheetContext) {
+        final height = MediaQuery.sizeOf(sheetContext).height;
+        Widget row({
+          required String id,
+          required Key rowKey,
+          required IconData icon,
+          required String title,
+          String? trailingText,
+          bool danger = false,
+        }) {
+          return KeyedSubtree(
+            key: rowKey,
+            child: MuseMenuRow(
+              icon: icon,
+              title: title,
+              trailingText: trailingText,
+              showChevron: false,
+              iconColor: danger ? tokens.danger : null,
+              textColor: danger ? tokens.danger : null,
+              onTap: () => Navigator.of(sheetContext).pop(id),
+            ),
+          );
+        }
+
+        return SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: height * 0.86),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 10),
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: tokens.borderStrong,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+                  child: Text(
+                    l10n.sessionOptionsTitle,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        row(
+                          id: 'pin',
+                          rowKey: const ValueKey('workspace-pin-action'),
+                          icon: Icons.push_pin_outlined,
+                          title: l10n.sessionOptionsPin,
+                        ),
+                        row(
+                          id: 'rename',
+                          rowKey: const ValueKey('workspace-rename-action'),
+                          icon: Icons.edit_outlined,
+                          title: l10n.sessionOptionsRename,
+                        ),
+                        row(
+                          id: 'fork',
+                          rowKey: const ValueKey('workspace-fork-action'),
+                          icon: Icons.fork_right,
+                          title: l10n.sessionOptionsFork,
+                        ),
+                        row(
+                          id: 'side-chat',
+                          rowKey: const ValueKey('workspace-side-chat-action'),
+                          icon: Icons.chat_bubble_outline,
+                          title: l10n.workspaceSideChatAction,
+                        ),
+                        const MuseRowDivider(),
+                        row(
+                          id: 'queue',
+                          rowKey: const ValueKey('workspace-queue-action'),
+                          icon: Icons.queue_outlined,
+                          title: l10n.routeToolQueue,
+                          trailingText: state.queue.queued.isEmpty
+                              ? null
+                              : '${state.queue.queued.length}',
+                        ),
+                        row(
+                          id: 'swarm',
+                          rowKey: const ValueKey('workspace-swarm-action'),
+                          icon: Icons.account_tree_outlined,
+                          title: l10n.routeToolSubtasks,
+                          trailingText: controller.swarmActiveCount == 0
+                              ? null
+                              : '${controller.swarmActiveCount}',
+                        ),
+                        if (controller.canUseAcl)
+                          row(
+                            id: 'acl',
+                            rowKey: const ValueKey('workspace-acl-action'),
+                            icon: Icons.group_outlined,
+                            title: l10n.workspaceMembersAcl,
+                          ),
+                        row(
+                          id: 'preview',
+                          rowKey: const ValueKey('workspace-preview-action'),
+                          icon: Icons.description_outlined,
+                          title: l10n.routeToolPreview,
+                        ),
+                        const MuseRowDivider(),
+                        row(
+                          id: 'attach',
+                          rowKey: const Key('composer-add-button'),
+                          icon: Icons.image_outlined,
+                          title: l10n.workspaceAttachmentsAction,
+                        ),
+                        row(
+                          id: 'mention',
+                          rowKey: const Key('composer-mention-button'),
+                          icon: Icons.alternate_email,
+                          title: l10n.workspaceMentionAction,
+                        ),
+                        row(
+                          id: 'command',
+                          rowKey: const Key('composer-command-button'),
+                          icon: Icons.code,
+                          title: l10n.workspaceCommandAction,
+                        ),
+                        const MuseRowDivider(),
+                        row(
+                          id: 'archive',
+                          rowKey: const ValueKey('workspace-archive-action'),
+                          icon: Icons.inventory_2_outlined,
+                          title: l10n.sessionOptionsArchive,
+                        ),
+                        row(
+                          id: 'delete',
+                          rowKey: const ValueKey('workspace-delete-action'),
+                          icon: Icons.delete_outline,
+                          title: l10n.sessionOptionsDelete,
+                          danger: true,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case 'pin':
+        await _togglePin(controller);
+        break;
+      case 'rename':
+        await _renameSession(controller);
+        break;
+      case 'fork':
+        await _forkSession(controller);
+        break;
+      case 'side-chat':
+        await controller.createSideChat();
+        break;
+      case 'queue':
+        await _openQueue(context, controller);
+        break;
+      case 'swarm':
+        await _openSwarm(context, controller);
+        break;
+      case 'acl':
+        await _openAcl(context, controller);
+        break;
+      case 'preview':
+        await _openPreviewPicker(context, controller);
+        break;
+      case 'attach':
+        await _composerKey.currentState?.openAddSheet();
+        break;
+      case 'mention':
+        await _composerKey.currentState?.openMentionPicker();
+        break;
+      case 'command':
+        await _composerKey.currentState?.openCommandPicker();
+        break;
+      case 'archive':
+        await _archiveSession(controller, restore: false);
+        break;
+      case 'delete':
+        await _deleteSession(controller);
+        break;
+    }
   }
 
   // ---------------------------------------------------------------------------

@@ -967,6 +967,7 @@
       }
     }
   },
+  "chatPlanFloatingLabel": "Plan 模式",
   "chatPresenceSheetTitle": "在线成员与正在编辑",
   "chatQuestionAwaiting": "等待你的回答",
   "chatQuestionCount": "{count} 个问题",
@@ -991,6 +992,14 @@
   "chatQuestionSubmit": "提交回答",
   "chatQueueAhead": "前方还有 {count} 条排队消息 · 查看队列",
   "@chatQueueAhead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatQueueFloatingLabel": "排队 {count} 条",
+  "@chatQueueFloatingLabel": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -1564,6 +1573,14 @@
   "languageEnglish": "English",
   "languageSystem": "跟随系统",
   "languageTitle": "语言",
+  "modelAllModels": "全部模型",
+  "modelProviderAll": "全部",
+  "modelProviderDefault": "默认",
+  "modelProviderRow": "服务商",
+  "modelRecentlyUsed": "最近使用",
+  "modelSearchHint": "搜索模型",
+  "modelSwitchTitle": "切换模型",
+  "modelThinkingRow": "思考",
   "museProjectsSessionsLoadFailed": "会话加载失败",
   "museTimeDaysAgo": "{count} 天前",
   "@museTimeDaysAgo": {
@@ -2843,5 +2860,10 @@
   "swarmTurnsEmpty": "暂无对话记录",
   "swarmTurnsLoading": "加载对话记录…",
   "swarmWatchFailed": "订阅任务输出失败",
-  "swarmWatchTaskMissing": "任务不存在或已结束"
+  "swarmWatchTaskMissing": "任务不存在或已结束",
+  "workspaceAttachmentsAction": "图片与附件",
+  "workspaceCommandAction": "快捷命令",
+  "workspaceMembersAcl": "成员与权限",
+  "workspaceMentionAction": "提及文件",
+  "workspaceSideChatAction": "新建侧聊"
 }

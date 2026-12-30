@@ -45,6 +45,7 @@ class ComposerBar extends StatefulWidget {
     this.onCursorSelectionChanged,
     this.allowPendingAttachmentSend = false,
     this.onSaveAndClose,
+    this.contextIndicator,
   });
 
   final ComposerDraftController draftController;
@@ -69,11 +70,14 @@ class ComposerBar extends StatefulWidget {
   final bool allowPendingAttachmentSend;
   final VoidCallback? onSaveAndClose;
 
+  /// 输入框第一层右侧的上下文占用指示器（由会话工作台注入）。
+  final Widget? contextIndicator;
+
   @override
-  State<ComposerBar> createState() => _ComposerBarState();
+  State<ComposerBar> createState() => ComposerBarState();
 }
 
-class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
+class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
   late MentionTextEditingController _textController;
   late final TextEditingController _commandArgController;
   final FocusNode _focusNode = FocusNode();
@@ -386,12 +390,21 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
         : base.clamp(0, widget.draftController.displayText.length);
   }
 
+  /// 供外层菜单调起的公开入口：添加附件。
+  Future<void> openAddSheet() => _openAddSheet();
+
+  /// 供外层菜单调起的公开入口：提及面板。
+  Future<void> openMentionPicker() => _openMentionPanel();
+
+  /// 供外层菜单调起的公开入口：命令面板。
+  Future<void> openCommandPicker() => _openCommandPanel();
+
   Future<void> _openAddSheet() async {
     final source = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: KimiTokens.of(context).bgElevated,
       shape: const RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       builder: (sheetContext) {
         return SafeArea(
@@ -468,9 +481,9 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     final current = widget.draftController.sendMode;
     final selected = await showModalBottomSheet<RunningSendMode>(
       context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: KimiTokens.of(context).bgElevated,
       shape: const RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       builder: (sheetContext) {
         return SafeArea(
@@ -682,6 +695,7 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     final command = draft.commandState;
     final pendingAttachments = _hasPendingAttachments;
     final canSend = _canSendNow;
+    final showStop = widget.isSessionBusy && widget.onStop != null && !canSend;
 
     return Container(
       key: const Key('composer-bar-container'),
@@ -693,201 +707,172 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             if (widget.onlineEditors.isNotEmpty)
-              OnlineEditorsBar(
-                presences: widget.onlineEditors,
-                onTap: () => showOnlineEditorsSheet(
-                  context,
-                  presences: widget.onlineEditors,
-                ),
-              ),
-            if (_sendError != null) _buildErrorBar(tokens),
-            if (command.isActive) _buildCommandBar(tokens, command),
-            if (draft.attachments.isNotEmpty)
-              AttachmentStrip(
-                attachments: draft.attachments,
-                fileStore: draft.fileStore,
-                onRemove: (attId) => unawaited(draft.removeAttachment(attId)),
-                onRetry: (attId) {
-                  widget.onRetryUploadAttachment?.call(attId);
-                  unawaited(draft.retryAttachmentUpload(attId));
-                },
-                onPreview: (attachment, index) =>
-                    unawaited(_openPreview(attachment, index)),
-                onEditImage: (attachment) =>
-                    unawaited(_editAttachmentImage(attachment)),
-                onRestoreOriginal: (attachment) =>
-                    unawaited(draft.restoreOriginalImage(attachment.attId)),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-              child: TextField(
-                key: const Key('composer-text-field'),
-                controller: _textController,
-                focusNode: _focusNode,
-                minLines: 1,
-                maxLines: 6,
-                textInputAction: TextInputAction.newline,
-                style: TextStyle(
-                  fontSize: tokens.fontBase,
-                  color: tokens.textPrimary,
-                ),
-                decoration: InputDecoration(
-                  hintText: l10n.compInputHint,
-                  hintStyle: TextStyle(color: tokens.textTertiary),
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 6),
-                ),
-              ),
-            ),
-            if (pendingAttachments)
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-                child: Text(
-                  l10n.compAttachmentPendingHint,
-                  key: const Key('composer-attachment-pending-hint'),
-                  style: TextStyle(
-                    fontSize: tokens.fontXs,
-                    color: tokens.warning,
+                padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
+                child: OnlineEditorsBar(
+                  presences: widget.onlineEditors,
+                  onTap: () => showOnlineEditorsSheet(
+                    context,
+                    presences: widget.onlineEditors,
                   ),
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: <Widget>[
-                          _ToolbarIconButton(
-                            key: const Key('composer-add-button'),
-                            icon: Icons.add,
-                            tooltip: l10n.compAddAttachmentTooltip,
-                            onTap: _openAddSheet,
-                          ),
-                          _ToolbarIconButton(
-                            key: const Key('composer-mention-button'),
-                            icon: Icons.alternate_email,
-                            tooltip: l10n.compMentionTooltip,
-                            onTap: () => _openMentionPanel(),
-                          ),
-                          _ToolbarIconButton(
-                            key: const Key('composer-command-button'),
-                            icon: Icons.code,
-                            tooltip: l10n.compCommandTooltip,
-                            onTap: () => _openCommandPanel(),
-                          ),
-                          const SizedBox(width: 2),
-                          InkWell(
-                            key: const Key('composer-model-pill'),
-                            borderRadius: BorderRadius.circular(
-                              tokens.radiusPill,
-                            ),
-                            onTap: _openModelSheet,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: tokens.bgSurface,
-                                borderRadius: BorderRadius.circular(
-                                  tokens.radiusPill,
-                                ),
-                              ),
-                              child: Text(
-                                _modelPillLabel(l10n),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: tokens.fontXs,
-                                  color: tokens.textSecondary,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          InkWell(
-                            key: const Key('composer-send-mode-button'),
-                            borderRadius: BorderRadius.circular(
-                              tokens.radiusPill,
-                            ),
-                            onTap: _openSendModeSheet,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: tokens.bgSurface,
-                                borderRadius: BorderRadius.circular(
-                                  tokens.radiusPill,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  Icon(
-                                    draft.sendMode == RunningSendMode.queue
-                                        ? Icons.queue_outlined
-                                        : Icons.alt_route,
-                                    size: 13,
-                                    color: tokens.textSecondary,
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+              child: Container(
+                decoration: ShapeDecoration(
+                  color: tokens.bgElevated,
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(32),
+                  ),
+                  shadows: kFloatingSoftShadow,
+                ),
+                child: Material(
+                  type: MaterialType.transparency,
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(32),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      if (_sendError != null) _buildErrorBar(tokens),
+                      if (command.isActive) _buildCommandBar(tokens, command),
+                      if (draft.attachments.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                          child: Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: AttachmentStrip(
+                                  attachments: draft.attachments,
+                                  fileStore: draft.fileStore,
+                                  onRemove: (attId) =>
+                                      unawaited(draft.removeAttachment(attId)),
+                                  onRetry: (attId) {
+                                    widget.onRetryUploadAttachment?.call(attId);
+                                    unawaited(
+                                      draft.retryAttachmentUpload(attId),
+                                    );
+                                  },
+                                  onPreview: (attachment, index) => unawaited(
+                                    _openPreview(attachment, index),
                                   ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    draft.sendMode == RunningSendMode.queue
-                                        ? l10n.compSendModeQueueShort
-                                        : l10n.compSendModeSteerShort,
-                                    style: TextStyle(
-                                      fontSize: tokens.fontXs,
-                                      color: tokens.textSecondary,
+                                  onEditImage: (attachment) => unawaited(
+                                    _editAttachmentImage(attachment),
+                                  ),
+                                  onRestoreOriginal: (attachment) => unawaited(
+                                    draft.restoreOriginalImage(
+                                      attachment.attId,
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  left: 2,
+                                  right: 4,
+                                ),
+                                child: _RoundIconButton(
+                                  key: const Key('composer-add-button'),
+                                  icon: Icons.add,
+                                  tooltip: l10n.compAddAttachmentTooltip,
+                                  onTap: _openAddSheet,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      TextField(
+                        key: const Key('composer-text-field'),
+                        controller: _textController,
+                        focusNode: _focusNode,
+                        minLines: 3,
+                        maxLines: 8,
+                        textInputAction: TextInputAction.newline,
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          height: 1.45,
+                          color: tokens.textPrimary,
+                        ),
+                        decoration: InputDecoration(
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          hintText: l10n.compInputHint,
+                          hintStyle: TextStyle(color: tokens.textTertiary),
+                          contentPadding: const EdgeInsets.fromLTRB(
+                            20,
+                            14,
+                            20,
+                            4,
+                          ),
+                          isDense: false,
+                        ),
+                      ),
+                      if (pendingAttachments)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                          child: Text(
+                            l10n.compAttachmentPendingHint,
+                            key: const Key('composer-attachment-pending-hint'),
+                            style: TextStyle(
+                              fontSize: tokens.fontXs,
+                              color: tokens.warning,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (widget.isSessionBusy && widget.onStop != null)
-                    IconButton(
-                      key: const Key('composer-stop-button'),
-                      tooltip: l10n.compStopTooltip,
-                      onPressed: widget.onStop,
-                      icon: Icon(Icons.stop_circle_outlined),
-                      color: tokens.danger,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  IconButton(
-                    key: const Key('composer-send-button'),
-                    tooltip: widget.isSessionBusy
-                        ? (draft.sendMode == RunningSendMode.queue
-                              ? l10n.compSendQueueTooltip
-                              : l10n.compSendSteerTooltip)
-                        : l10n.compSendTooltip,
-                    onPressed: (!canSend || _sending)
-                        ? null
-                        : () => _handleSend(),
-                    icon: _sending
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: tokens.brand,
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: InkWell(
+                                  key: const Key('composer-model-pill'),
+                                  borderRadius: BorderRadius.circular(999),
+                                  onTap: _openModelSheet,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 10,
+                                    ),
+                                    child: Text(
+                                      _modelPillLabel(l10n),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        color: tokens.textSecondary,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
-                          )
-                        : Icon(Icons.arrow_upward),
-                    color: tokens.brand,
-                    visualDensity: VisualDensity.compact,
+                            if (widget.contextIndicator != null)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 4),
+                                child: widget.contextIndicator!,
+                              ),
+                            const SizedBox(width: 8),
+                            _buildPrimaryActionButton(
+                              tokens,
+                              l10n,
+                              draft,
+                              canSend,
+                              showStop,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ],
@@ -896,18 +881,70 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildErrorBar(KimiTokens tokens) {
-    return Container(
-      key: const Key('composer-send-error'),
-      margin: const EdgeInsets.fromLTRB(10, 6, 10, 2),
-      padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
-      decoration: BoxDecoration(
-        color: tokens.danger.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(tokens.radiusMd),
+  Widget _buildPrimaryActionButton(
+    KimiTokens tokens,
+    AppLocalizations l10n,
+    ComposerDraftController draft,
+    bool canSend,
+    bool showStop,
+  ) {
+    if (showStop) {
+      return IconButton(
+        key: const Key('composer-stop-button'),
+        tooltip: l10n.compStopTooltip,
+        onPressed: widget.onStop,
+        style: IconButton.styleFrom(
+          backgroundColor: tokens.textPrimary,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(42, 42),
+          padding: EdgeInsets.zero,
+          shape: const CircleBorder(),
+        ),
+        icon: const Icon(Icons.stop_rounded, size: 20),
+      );
+    }
+    return IconButton(
+      key: const Key('composer-send-button'),
+      tooltip: widget.isSessionBusy
+          ? (draft.sendMode == RunningSendMode.queue
+                ? l10n.compSendQueueTooltip
+                : l10n.compSendSteerTooltip)
+          : l10n.compSendTooltip,
+      onPressed: (!canSend || _sending) ? null : () => _handleSend(),
+      onLongPress: (!canSend || _sending) ? null : _openSendModeSheet,
+      style: IconButton.styleFrom(
+        backgroundColor: tokens.brand,
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: tokens.brand.withValues(alpha: 0.35),
+        disabledForegroundColor: Colors.white70,
+        minimumSize: const Size(42, 42),
+        padding: EdgeInsets.zero,
+        shape: const CircleBorder(),
       ),
+      icon: _sending
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
+            )
+          : const Icon(Icons.arrow_upward_rounded, size: 21),
+    );
+  }
+
+  Widget _buildErrorBar(KimiTokens tokens) {
+    return Padding(
+      key: const Key('composer-send-error'),
+      padding: const EdgeInsets.fromLTRB(20, 10, 12, 0),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(Icons.error_outline, size: 16, color: tokens.danger),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(Icons.error_outline, size: 16, color: tokens.danger),
+          ),
           const SizedBox(width: 6),
           Expanded(
             child: Column(
@@ -952,38 +989,31 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
   }
 
   Widget _buildCommandBar(KimiTokens tokens, ComposerCommandState command) {
+    final l10n = L10n.of(context);
     final builtin = command.isBuiltinActionMode;
     final builtinHint = builtin
-        ? _builtinArgHint(command.builtinAction!, L10n.of(context))
+        ? _builtinArgHint(command.builtinAction!, l10n)
         : null;
+    final linkColor = kimiLinkColor(context);
+    final commandLabel = Text(
+      command.displayLabel,
+      key: const Key('composer-command-chip'),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 15.5,
+        fontWeight: FontWeight.w500,
+        color: linkColor,
+      ),
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-      child: Wrap(
+      padding: const EdgeInsets.fromLTRB(20, 12, 8, 0),
+      child: Row(
         key: const Key('composer-command-chips'),
-        spacing: 8,
-        runSpacing: 6,
-        crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
-          InputChip(
-            key: const Key('composer-command-chip'),
-            label: Text(command.displayLabel),
-            avatar: builtin
-                ? const Icon(Icons.bolt, size: 16)
-                : const Icon(Icons.auto_awesome_outlined, size: 16),
-            onDeleted: widget.draftController.clearCommandState,
-            visualDensity: VisualDensity.compact,
-          ),
-          for (final skill in command.selectedSkills)
-            InputChip(
-              key: Key('composer-skill-chip-${skill.name}'),
-              label: Text('⚡ ${skill.name}'),
-              onDeleted: () => widget.draftController.removeSkill(skill.name),
-              visualDensity: VisualDensity.compact,
-            ),
-          if (builtin && builtinHint != null)
-            SizedBox(
-              width: 200,
-              height: 34,
+          if (builtin && builtinHint != null) ...[
+            Flexible(child: commandLabel),
+            Expanded(
               child: TextField(
                 key: const Key('composer-command-arg-field'),
                 controller: _commandArgController,
@@ -991,21 +1021,70 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                   if (_syncingArg) return;
                   widget.draftController.setBuiltinActionArg(value);
                 },
-                style: TextStyle(fontSize: tokens.fontSm),
+                style: TextStyle(fontSize: 15.5, color: tokens.textPrimary),
                 decoration: InputDecoration(
                   hintText: builtinHint,
+                  hintStyle: TextStyle(
+                    color: tokens.textTertiary,
+                    fontSize: 15.5,
+                  ),
+                  filled: false,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 8,
-                    vertical: 8,
+                    vertical: 6,
                   ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(tokens.radiusSm),
-                    borderSide: BorderSide.none,
-                  ),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
                 ),
               ),
             ),
+          ] else
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    commandLabel,
+                    for (final skill in command.selectedSkills)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: InkWell(
+                          key: Key('composer-skill-chip-${skill.name}'),
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () =>
+                              widget.draftController.removeSkill(skill.name),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 2,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              '⚡ ${skill.name}',
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w500,
+                                color: linkColor,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          IconButton(
+            key: const Key('composer-command-clear'),
+            tooltip: l10n.commonClose,
+            onPressed: widget.draftController.clearCommandState,
+            visualDensity: VisualDensity.compact,
+            iconSize: 18,
+            icon: Icon(Icons.close, color: tokens.textTertiary),
+          ),
         ],
       ),
     );
@@ -1019,8 +1098,8 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
   }
 }
 
-class _ToolbarIconButton extends StatelessWidget {
-  const _ToolbarIconButton({
+class _RoundIconButton extends StatelessWidget {
+  const _RoundIconButton({
     super.key,
     required this.icon,
     required this.tooltip,
@@ -1033,12 +1112,23 @@ class _ToolbarIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onTap,
-      icon: Icon(icon),
-      visualDensity: VisualDensity.compact,
-      iconSize: 20,
+    final tokens = KimiTokens.of(context);
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: tokens.bgCanvas,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(icon, size: 20, color: tokens.textSecondary),
+          ),
+        ),
+      ),
     );
   }
 }

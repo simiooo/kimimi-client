@@ -27,7 +27,7 @@ export 'ui/attachment_preview_dialog.dart' show showAttachmentPreviewDialog;
 export 'ui/attachment_strip.dart' show AttachmentStrip;
 export 'ui/command_panel.dart'
     show CommandPanel, CommandPanelSelection, showCommandPanel;
-export 'ui/composer_bar.dart' show ComposerBar;
+export 'ui/composer_bar.dart' show ComposerBar, ComposerBarState;
 export 'ui/composer_widget.dart' show ComposerWidget;
 export 'ui/mention_panel.dart' show MentionPanel, showMentionPanel;
 export 'ui/model_thinking_sheet.dart'

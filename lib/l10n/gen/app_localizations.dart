@@ -2465,6 +2465,12 @@ abstract class AppLocalizations {
   /// **'Running tool · {tool}'**
   String chatPhaseToolRunningWithName(String tool);
 
+  /// No description provided for @chatPlanFloatingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan mode'**
+  String get chatPlanFloatingLabel;
+
   /// No description provided for @chatPresenceSheetTitle.
   ///
   /// In en, this message translates to:
@@ -2518,6 +2524,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} queued ahead · View queue'**
   String chatQueueAhead(int count);
+
+  /// No description provided for @chatQueueFloatingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} queued'**
+  String chatQueueFloatingLabel(int count);
 
   /// No description provided for @chatQueueWaitingCount.
   ///
@@ -4228,6 +4240,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Language'**
   String get languageTitle;
+
+  /// No description provided for @modelAllModels.
+  ///
+  /// In en, this message translates to:
+  /// **'All models'**
+  String get modelAllModels;
+
+  /// No description provided for @modelProviderAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get modelProviderAll;
+
+  /// No description provided for @modelProviderDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get modelProviderDefault;
+
+  /// No description provided for @modelProviderRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get modelProviderRow;
+
+  /// No description provided for @modelRecentlyUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently used'**
+  String get modelRecentlyUsed;
+
+  /// No description provided for @modelSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search models'**
+  String get modelSearchHint;
+
+  /// No description provided for @modelSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch model'**
+  String get modelSwitchTitle;
+
+  /// No description provided for @modelThinkingRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking'**
+  String get modelThinkingRow;
 
   /// No description provided for @museProjectsSessionsLoadFailed.
   ///
@@ -7816,6 +7876,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Task not found or already ended'**
   String get swarmWatchTaskMissing;
+
+  /// No description provided for @workspaceAttachmentsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos & files'**
+  String get workspaceAttachmentsAction;
+
+  /// No description provided for @workspaceCommandAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick commands'**
+  String get workspaceCommandAction;
+
+  /// No description provided for @workspaceMembersAcl.
+  ///
+  /// In en, this message translates to:
+  /// **'Members & permissions'**
+  String get workspaceMembersAcl;
+
+  /// No description provided for @workspaceMentionAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Mention a file'**
+  String get workspaceMentionAction;
+
+  /// No description provided for @workspaceSideChatAction.
+  ///
+  /// In en, this message translates to:
+  /// **'New side chat'**
+  String get workspaceSideChatAction;
 }
 
 class _AppLocalizationsDelegate

@@ -1406,6 +1406,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get chatPlanFloatingLabel => 'Plan mode';
+
+  @override
   String get chatPresenceSheetTitle => 'Online members and editing';
 
   @override
@@ -1436,6 +1439,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String chatQueueAhead(int count) {
     return '$count queued ahead · View queue';
+  }
+
+  @override
+  String chatQueueFloatingLabel(int count) {
+    return '$count queued';
   }
 
   @override
@@ -2419,6 +2427,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageTitle => 'Language';
+
+  @override
+  String get modelAllModels => 'All models';
+
+  @override
+  String get modelProviderAll => 'All';
+
+  @override
+  String get modelProviderDefault => 'Default';
+
+  @override
+  String get modelProviderRow => 'Provider';
+
+  @override
+  String get modelRecentlyUsed => 'Recently used';
+
+  @override
+  String get modelSearchHint => 'Search models';
+
+  @override
+  String get modelSwitchTitle => 'Switch model';
+
+  @override
+  String get modelThinkingRow => 'Thinking';
 
   @override
   String get museProjectsSessionsLoadFailed => 'Couldn\'t load sessions';
@@ -4482,4 +4514,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get swarmWatchTaskMissing => 'Task not found or already ended';
+
+  @override
+  String get workspaceAttachmentsAction => 'Photos & files';
+
+  @override
+  String get workspaceCommandAction => 'Quick commands';
+
+  @override
+  String get workspaceMembersAcl => 'Members & permissions';
+
+  @override
+  String get workspaceMentionAction => 'Mention a file';
+
+  @override
+  String get workspaceSideChatAction => 'New side chat';
 }
