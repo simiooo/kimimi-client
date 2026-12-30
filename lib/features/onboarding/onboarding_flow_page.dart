@@ -61,6 +61,7 @@ class OnboardingFlowPage extends StatefulWidget {
 class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   final PageController _pageController = PageController();
   final TextEditingController _addressController = TextEditingController();
+  final TextEditingController _pasteTextController = TextEditingController();
   final TextEditingController _nicknameController = TextEditingController();
   final TextEditingController _keyController = TextEditingController();
   late final OnboardingPrefsStore _prefsStore;
@@ -90,6 +91,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     _addressController.removeListener(_onFieldChanged);
     _nicknameController.removeListener(_onFieldChanged);
     _addressController.dispose();
+    _pasteTextController.dispose();
     _nicknameController.dispose();
     _keyController.dispose();
     _pageController.dispose();
@@ -323,7 +325,22 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     final text = await _readClipboardText();
     if (!mounted) return;
     if (text == null || text.trim().isEmpty) return;
-    _applyRawInput(text);
+    final trimmed = text.trim();
+    if (_pasteTextController.text != trimmed) {
+      _pasteTextController.text = trimmed;
+    }
+    _applyRawInput(trimmed);
+  }
+
+  void _onPasteFieldChanged(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return;
+    final recognized =
+        parseConnectionQrPayload(trimmed) != null ||
+        _looksLikeInvite(trimmed) ||
+        _normalizeRaw(trimmed) != null;
+    if (!recognized) return;
+    _applyRawInput(trimmed);
   }
 
   Future<void> _scan() async {
@@ -422,68 +439,108 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final tokens = KimiTokens.of(context);
+    final topInset = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context),
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                physics: const PageScrollPhysics(
-                  parent: BouncingScrollPhysics(),
+      backgroundColor: tokens.bgCanvas,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: museFloatingHeaderInset(
+                  context,
+                  gap: kMuseHeaderBottomGap,
                 ),
-                onPageChanged: (index) {
-                  if (!mounted || index == _step) return;
-                  setState(() {
-                    _step = index;
-                    _errorMessage = null;
-                  });
-                },
-                children: [
-                  _buildIntroStep(context),
-                  _buildConnectStep(context),
-                ],
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: PageView(
+                        controller: _pageController,
+                        physics: const PageScrollPhysics(
+                          parent: BouncingScrollPhysics(),
+                        ),
+                        onPageChanged: (index) {
+                          if (!mounted || index == _step) return;
+                          setState(() {
+                            _step = index;
+                            _errorMessage = null;
+                          });
+                        },
+                        children: [
+                          _buildIntroStep(context),
+                          _buildConnectStep(context),
+                        ],
+                      ),
+                    ),
+                    _buildProgress(context),
+                    _buildBottomBar(context),
+                  ],
+                ),
               ),
             ),
-            _buildProgress(context),
-            _buildBottomBar(context),
-          ],
-        ),
+          ),
+          Positioned(
+            top: topInset + kMuseHeaderTopOffset,
+            left: 16,
+            right: 16,
+            child: _buildHeader(context),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildHeader(BuildContext context) {
+    final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-      child: SizedBox(
-        height: 48,
-        child: Row(
-          children: [
-            if (_step > 0)
-              IconButton(
-                key: const ValueKey('onboarding_back'),
-                icon: const Icon(Icons.arrow_back_rounded, size: 22),
-                tooltip: l10n.commonBack,
-                onPressed: _connecting ? null : () => _goToStep(_step - 1),
-              )
-            else
-              const SizedBox(width: 48),
-            const Spacer(),
-            if (_step == 0)
-              TextButton(
-                key: const ValueKey('onboarding_skip'),
-                onPressed: _handleSkip,
-                child: Text(l10n.onbSkip),
-              )
-            else
-              const SizedBox(width: 48, height: 44),
-          ],
-        ),
+    return SizedBox(
+      height: kMuseHeaderButtonExtent,
+      child: Row(
+        children: [
+          if (_step > 0)
+            MuseCircleButton(
+              key: const ValueKey('onboarding_back'),
+              icon: Icons.arrow_back_rounded,
+              tooltip: l10n.commonBack,
+              onPressed: _connecting ? null : () => _goToStep(_step - 1),
+            ),
+          const Spacer(),
+          if (_step == 0)
+            PressableScale(
+              key: const ValueKey('onboarding_skip'),
+              onTap: _handleSkip,
+              borderRadius: BorderRadius.circular(kMuseHeaderButtonExtent / 2),
+              child: Material(
+                color: tokens.bgElevated,
+                shape: const StadiumBorder(),
+                elevation: 0,
+                clipBehavior: Clip.antiAlias,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: kMuseHeaderButtonExtent,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: Center(
+                      child: Text(
+                        l10n.onbSkip,
+                        style: TextStyle(
+                          fontSize: tokens.fontBase,
+                          fontWeight: FontWeight.w600,
+                          color: tokens.textSecondary,
+                          fontFamilyFallback: kimiFontFallback,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -492,33 +549,39 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     final tokens = KimiTokens.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var i = 0; i < 2; i++)
-            GestureDetector(
-              key: ValueKey('onboarding_progress_tap_$i'),
-              behavior: HitTestBehavior.opaque,
-              onTap: _connecting ? null : () => _goToStep(i),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 8),
-                child: AnimatedContainer(
-                  key: ValueKey('onboarding_progress_$i'),
-                  duration: _reduceMotion
-                      ? Duration.zero
-                      : const Duration(milliseconds: 280),
-                  curve: Curves.easeOutCubic,
-                  width: i == _step ? 24 : 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: i == _step ? scheme.primary : tokens.borderStrong,
-                    borderRadius: BorderRadius.circular(20),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < 2; i++)
+              GestureDetector(
+                key: ValueKey('onboarding_progress_tap_$i'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _connecting ? null : () => _goToStep(i),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 3,
+                    vertical: 8,
+                  ),
+                  child: AnimatedContainer(
+                    key: ValueKey('onboarding_progress_$i'),
+                    duration: _reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 280),
+                    curve: Curves.easeOutCubic,
+                    width: i == _step ? 24 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: i == _step ? scheme.primary : tokens.borderStrong,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -548,9 +611,18 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
         key: key,
         onPressed: onPressed,
         style: FilledButton.styleFrom(
+          backgroundColor: tokens.brand,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: tokens.bgSurface,
+          disabledForegroundColor: tokens.textTertiary,
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          side: BorderSide.none,
           minimumSize: const Size.fromHeight(52),
-          shape: const StadiumBorder(),
           padding: const EdgeInsets.symmetric(horizontal: 20),
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(26),
+          ),
           textStyle: TextStyle(
             fontSize: tokens.fontLg,
             fontWeight: FontWeight.w600,
@@ -584,6 +656,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
 
   Widget _buildConnectAction(BuildContext context) {
     final l10n = L10n.of(context);
+    final tokens = KimiTokens.of(context);
     final invite = _invite;
     final inviteAction = invite != null && widget.onInviteLink != null;
     final draft = _currentDraft(l10n);
@@ -598,12 +671,12 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
       label: label,
       icon: inviteAction ? Icons.arrow_forward_rounded : Icons.bolt_rounded,
       leading: _connecting
-          ? const SizedBox(
+          ? SizedBox(
               width: 16,
               height: 16,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: Colors.white,
+                color: tokens.brand,
               ),
             )
           : null,
@@ -816,43 +889,38 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   Widget _buildScanBody(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-      decoration: ShapeDecoration(
-        color: tokens.bgSurface,
-        shape: museSquircle(tokens.radiusLg),
-      ),
+    return MuseGroupCard(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
       child: Column(
         children: [
-          Container(
-            width: 112,
-            height: 112,
-            alignment: Alignment.center,
-            decoration: ShapeDecoration(
-              color: tokens.bgElevated,
-              shape: museSquircle(tokens.radiusMd),
-            ),
-            child: Icon(
-              Icons.qr_code_2_rounded,
-              size: 60,
-              color: tokens.textTertiary,
+          Icon(Icons.qr_code_2_rounded, size: 56, color: tokens.brand),
+          const SizedBox(height: kMuseGroupGap),
+          Text(
+            l10n.onbMethodHintScan,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: tokens.fontSm,
+              color: tokens.textSecondary,
+              fontFamilyFallback: kimiFontFallback,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: kMuseCardPadding),
           PressableScale(
             onTap: _connecting ? null : _scan,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(23),
             child: Material(
-              color: scheme.primary,
-              shape: const StadiumBorder(),
+              color: tokens.brand,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(23),
+              ),
+              elevation: 0,
               clipBehavior: Clip.antiAlias,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                constraints: const BoxConstraints(minWidth: 132, minHeight: 46),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 10,
+                    horizontal: 22,
+                    vertical: 11,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -886,139 +954,188 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   Widget _buildPasteBody(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    return PressableScale(
-      key: const ValueKey('onboarding_paste_box'),
-      onTap: _connecting ? null : _pasteFromClipboard,
-      borderRadius: BorderRadius.circular(tokens.radiusLg),
-      child: Container(
-        height: 132,
-        decoration: ShapeDecoration(
-          color: Color.alphaBlend(
-            scheme.primary.withValues(alpha: 0.06),
-            tokens.bgSurface,
-          ),
-          shape: museSquircle(tokens.radiusLg),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.content_paste_rounded, size: 34, color: scheme.primary),
-            const SizedBox(height: 10),
-            Text(
-              l10n.onbPasteBoxLabel,
-              style: TextStyle(
-                fontSize: tokens.fontSm,
-                color: tokens.textSecondary,
-                fontFamilyFallback: kimiFontFallback,
+    return MuseGroupCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const ValueKey('onboarding_paste_field'),
+            controller: _pasteTextController,
+            enabled: !_connecting,
+            minLines: 2,
+            maxLines: 4,
+            keyboardType: TextInputType.multiline,
+            onChanged: _onPasteFieldChanged,
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: tokens.bgCanvas,
+              hintText: l10n.onbPasteBoxLabel,
+              prefixIcon: const Icon(Icons.link_rounded, size: 20),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
               ),
             ),
-          ],
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.tonalIcon(
+              key: const ValueKey('onboarding_paste_box'),
+              onPressed: _connecting ? null : _pasteFromClipboard,
+              icon: const Icon(Icons.content_paste_go_rounded, size: 18),
+              label: Text(l10n.onbPasteInviteTooltip),
+              style: FilledButton.styleFrom(
+                backgroundColor: tokens.brandSoft,
+                foregroundColor: tokens.brand,
+                elevation: 0,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAdvancedToggle(KimiTokens tokens, AppLocalizations l10n) {
+    return Tooltip(
+      message: l10n.onbMoreTooltip,
+      child: PressableScale(
+        key: const ValueKey('onboarding_advanced_toggle'),
+        onTap: () => setState(() => _showAdvanced = !_showAdvanced),
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                _showAdvanced ? Icons.expand_less_rounded : Icons.tune_rounded,
+                size: 18,
+                color: tokens.textSecondary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                l10n.onbMoreLabel,
+                style: TextStyle(
+                  fontSize: tokens.fontSm,
+                  fontWeight: FontWeight.w500,
+                  color: tokens.textSecondary,
+                  fontFamilyFallback: kimiFontFallback,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildManualBody(BuildContext context) {
+    final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        GatewayAddressField(
-          fieldKey: const ValueKey('onboarding_address_field'),
-          controller: _addressController,
-          enabled: !_connecting,
-          textInputAction: TextInputAction.done,
-          addressProbe: widget.addressProbe,
-          onProbeStateChanged: (status) {
-            if (!mounted || _previewProbe == status) return;
-            setState(() => _previewProbe = status);
-          },
-          previewKey: const ValueKey('onboarding_address_preview'),
-          statusKey: const ValueKey('onboarding_address_probe_status'),
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.computer_outlined, size: 20),
-            hintText: l10n.onbAddressHint,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: IconPillAction(
-            key: const ValueKey('onboarding_advanced_toggle'),
-            icon: _showAdvanced
-                ? Icons.expand_less_rounded
-                : Icons.tune_rounded,
-            label: l10n.onbMoreLabel,
-            selected: _showAdvanced,
-            tooltip: l10n.onbMoreTooltip,
-            onTap: () => setState(() => _showAdvanced = !_showAdvanced),
-          ),
-        ),
-        FluidExpand(
-          expanded: _showAdvanced,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  key: const ValueKey('onboarding_nickname_field'),
-                  controller: _nicknameController,
-                  enabled: !_connecting,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.badge_outlined, size: 20),
-                    hintText: l10n.onbNicknameHint,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const ValueKey('onboarding_key_field'),
-                  controller: _keyController,
-                  enabled: !_connecting,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.lock_outline, size: 20),
-                    hintText: l10n.onbKeyHint,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SpringSegmented<String>(
-                  selected: _mode,
-                  compact: true,
-                  height: 40,
-                  options: [
-                    SegmentOption(
-                      value: 'gateway',
-                      label: l10n.hostModeGatewayLabel,
-                    ),
-                    SegmentOption(
-                      value: 'direct',
-                      label: l10n.hostModeDirectLabel,
-                    ),
-                  ],
-                  onChanged: (value) => setState(() => _mode = value),
-                ),
-              ],
+    return MuseGroupCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GatewayAddressField(
+            fieldKey: const ValueKey('onboarding_address_field'),
+            controller: _addressController,
+            enabled: !_connecting,
+            textInputAction: TextInputAction.done,
+            addressProbe: widget.addressProbe,
+            onProbeStateChanged: (status) {
+              if (!mounted || _previewProbe == status) return;
+              setState(() => _previewProbe = status);
+            },
+            previewKey: const ValueKey('onboarding_address_preview'),
+            statusKey: const ValueKey('onboarding_address_probe_status'),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: tokens.bgCanvas,
+              prefixIcon: const Icon(Icons.computer_outlined, size: 20),
+              hintText: l10n.onbAddressHint,
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _buildAdvancedToggle(tokens, l10n),
+          ),
+          FluidExpand(
+            expanded: _showAdvanced,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    key: const ValueKey('onboarding_nickname_field'),
+                    controller: _nicknameController,
+                    enabled: !_connecting,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: tokens.bgCanvas,
+                      prefixIcon: const Icon(Icons.badge_outlined, size: 20),
+                      hintText: l10n.onbNicknameHint,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    key: const ValueKey('onboarding_key_field'),
+                    controller: _keyController,
+                    enabled: !_connecting,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: tokens.bgCanvas,
+                      prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                      hintText: l10n.onbKeyHint,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SpringSegmented<String>(
+                    selected: _mode,
+                    compact: true,
+                    height: 40,
+                    options: [
+                      SegmentOption(
+                        value: 'gateway',
+                        label: l10n.hostModeGatewayLabel,
+                      ),
+                      SegmentOption(
+                        value: 'direct',
+                        label: l10n.hostModeDirectLabel,
+                      ),
+                    ],
+                    onChanged: (value) => setState(() => _mode = value),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _previewShell({required Widget child, Key? key}) {
     final tokens = KimiTokens.of(context);
-    final scheme = Theme.of(context).colorScheme;
     return Container(
       key: key,
       padding: const EdgeInsets.all(16),
       decoration: ShapeDecoration(
-        color: Color.alphaBlend(
-          scheme.primary.withValues(alpha: 0.08),
-          tokens.bgSurface,
-        ),
-        shape: museSquircle(tokens.radiusLg),
+        color: tokens.bgElevated,
+        shape: museSquircle(kMuseCardRadius),
       ),
       child: child,
     );
@@ -1036,7 +1153,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: ShapeDecoration(
         color: tokens.bgElevated,
-        shape: museSquircle(tokens.radiusLg),
+        shape: museSquircle(kMuseCardRadius),
       ),
       child: Row(
         children: [
@@ -1251,53 +1368,62 @@ class _MethodCard extends StatelessWidget {
     final tokens = KimiTokens.of(context);
     final scheme = Theme.of(context).colorScheme;
     final radius = BorderRadius.circular(24);
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return PressableScale(
       onTap: onTap,
       borderRadius: radius,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
-        height: 92,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        height: 80,
         decoration: ShapeDecoration(
           color: selected ? tokens.brandSoft : tokens.bgElevated,
           shape: museSquircle(24),
         ),
         child: Stack(
-          alignment: Alignment.topCenter,
+          clipBehavior: Clip.hardEdge,
           children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Icon(
-                  icon,
-                  size: 26,
-                  color: selected ? scheme.primary : tokens.textSecondary,
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 23,
+                      color: selected ? scheme.primary : tokens.textSecondary,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.2,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                        color: selected ? scheme.primary : tokens.textPrimary,
+                        fontFamilyFallback: kimiFontFallback,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    height: 1.2,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: selected ? scheme.primary : tokens.textPrimary,
-                    fontFamilyFallback: kimiFontFallback,
-                  ),
-                ),
-              ],
+              ),
             ),
             if (selected)
               Positioned(
-                top: 0,
-                right: -2,
+                top: 8,
+                right: 8,
                 child: Icon(
                   Icons.check_circle,
-                  size: 18,
+                  size: 14,
                   color: scheme.primary,
                 ),
               ),
