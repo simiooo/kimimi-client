@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_tokens.dart';
+import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../core/db/database.dart';
 import '../../../l10n/l10n.dart';
 import '../../composer/domain/draft_scope.dart';
@@ -182,27 +183,53 @@ class _DraftBoxPageState extends State<DraftBoxPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
+    final tokens = KimiTokens.of(context);
     return AnimatedBuilder(
       animation: widget.controller,
-      builder: (context, _) => Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.navDrafts),
-          actions: [
-            IconButton(
-              key: const Key('draft-box-refresh'),
-              tooltip: l10n.draftRefresh,
-              onPressed: widget.controller.isLoading
-                  ? null
-                  : () => unawaited(widget.controller.refresh()),
-              icon: const Icon(Icons.refresh),
+      builder: (context, _) => MuseScaffold(
+        headerActions: [
+          MusePlainIconButton(
+            key: const Key('draft-box-refresh'),
+            icon: Icons.refresh,
+            tooltip: l10n.draftRefresh,
+            onPressed: widget.controller.isLoading
+                ? null
+                : () => unawaited(widget.controller.refresh()),
+          ),
+        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      l10n.navDrafts,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: _DraftBoxContent(
+                controller: widget.controller,
+                onOpenDraft: widget.onOpenDraft,
+                onNewDraft: widget.onNewDraft,
+                sessionTitleResolver: widget.sessionTitleResolver,
+              ),
             ),
           ],
-        ),
-        body: _DraftBoxContent(
-          controller: widget.controller,
-          onOpenDraft: widget.onOpenDraft,
-          onNewDraft: widget.onNewDraft,
-          sessionTitleResolver: widget.sessionTitleResolver,
         ),
       ),
     );
@@ -362,12 +389,16 @@ Future<void> showDraftBoxSheet(
   String? Function(String sessionId)? sessionTitleResolver,
   VoidCallback? onClose,
 }) {
+  final tokens = KimiTokens.of(context);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Theme.of(context).colorScheme.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    backgroundColor: tokens.bgElevated,
+    elevation: 0,
+    shape: RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(tokens.radiusXl),
+      ),
     ),
     builder: (sheetContext) => SizedBox(
       height: MediaQuery.of(sheetContext).size.height * 0.85,
@@ -688,10 +719,6 @@ class _DraftCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 4),
       elevation: 0,
       color: tokens.bgElevated,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(tokens.radiusLg),
-        side: BorderSide(color: tokens.borderSubtle),
-      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: ValueKey('draft-open-${item.scopeKey}'),

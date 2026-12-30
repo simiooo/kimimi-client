@@ -70,6 +70,7 @@ void main() {
     var logoutCalls = 0;
     var openAdminCalls = 0;
     var openCacheCalls = 0;
+    var openArchivedCalls = 0;
 
     await tester.pumpWidget(
       buildTestApp(
@@ -85,6 +86,7 @@ void main() {
             rttMs: 42,
           ),
           onThemeModeChanged: themeChanges.add,
+          onOpenArchived: () => openArchivedCalls++,
           onOpenGatewayAdmin: () => openAdminCalls++,
           onOpenCacheStorage: () => openCacheCalls++,
           onLogout: () => logoutCalls++,
@@ -96,7 +98,6 @@ void main() {
     expect(find.text('alice'), findsOneWidget);
     expect(find.text('管理员'), findsOneWidget);
     expect(find.text('Mac mini'), findsOneWidget);
-    expect(find.text('http://192.168.31.47:18800'), findsOneWidget);
     expect(find.text('版本 1.4.0'), findsOneWidget);
     expect(
       tester
@@ -105,17 +106,33 @@ void main() {
       '已连接',
     );
 
-    await scrollToAndTap(tester, find.text('浅色'));
+    Future<void> pickTheme(String optionKey) async {
+      await scrollToAndTap(
+        tester,
+        find.byKey(const ValueKey('theme-settings-tile')),
+      );
+      await pumpFrames(tester, frames: 25);
+      await tester.tap(find.byKey(ValueKey(optionKey)));
+      await pumpFrames(tester, frames: 25);
+    }
+
+    await pickTheme('theme-option-light');
     expect(themeChanges, <ThemeMode>[ThemeMode.light]);
-    await scrollToAndTap(tester, find.text('深色'));
+    await pickTheme('theme-option-dark');
     expect(themeChanges.last, ThemeMode.dark);
-    await scrollToAndTap(tester, find.text('系统'));
+    await pickTheme('theme-option-system');
     expect(themeChanges.last, ThemeMode.system);
     expect(themeChanges, <ThemeMode>[
       ThemeMode.light,
       ThemeMode.dark,
       ThemeMode.system,
     ]);
+
+    await scrollToAndTap(
+      tester,
+      find.byKey(const ValueKey('archived-projects-tile')),
+    );
+    expect(openArchivedCalls, 1);
 
     await scrollToAndTap(
       tester,

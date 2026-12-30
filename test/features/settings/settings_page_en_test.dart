@@ -12,6 +12,8 @@ void main() {
     tester,
   ) async {
     setTestSurface(tester, const Size(390, 844));
+    final themeChanges = <ThemeMode>[];
+    var archivedCalls = 0;
     await tester.pumpWidget(
       MaterialApp(
         theme: KimiTheme.light(),
@@ -26,6 +28,8 @@ void main() {
           gatewayVersion: '1.4.0',
           appVersion: '1.0.0',
           isAdmin: true,
+          onThemeModeChanged: themeChanges.add,
+          onOpenArchived: () => archivedCalls++,
           connectionSnapshot: const ConnectionSnapshot(
             phase: ConnectionPhase.online,
           ),
@@ -40,25 +44,40 @@ void main() {
       expect(finder, findsWidgets);
     }
 
-    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('alice'), findsOneWidget);
     expect(find.text('Admin'), findsOneWidget);
+    expect(find.text('Mac mini'), findsOneWidget);
     expect(find.text('Connected'), findsOneWidget);
     expect(find.text('Version 1.4.0'), findsOneWidget);
 
-    await expectVisible(find.text('Appearance'));
     await expectVisible(find.text('Theme mode'));
     expect(find.text('System'), findsOneWidget);
+    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Archived'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('theme-settings-tile')));
+    await pumpFrames(tester, frames: 25);
     expect(find.text('Light'), findsOneWidget);
     expect(find.text('Dark'), findsOneWidget);
-    expect(find.text('Language'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('theme-option-light')));
+    await pumpFrames(tester, frames: 25);
+    expect(themeChanges, <ThemeMode>[ThemeMode.light]);
+    expect(find.text('Light'), findsOneWidget);
 
-    await expectVisible(find.text('Connection & Devices'));
-    expect(find.text('Connection status'), findsOneWidget);
-    expect(find.text('Connection & Device Maintenance'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('archived-projects-tile')),
+      150,
+      scrollable: scrollable,
+    );
+    await tester.tap(find.byKey(const ValueKey('archived-projects-tile')));
+    await pumpFrames(tester);
+    expect(archivedCalls, 1);
+
+    await expectVisible(find.text('Connection status'));
+    await expectVisible(find.text('Connection & Device Maintenance'));
     await expectVisible(find.text('Storage & Cache').first);
-    await expectVisible(find.text('Account & Security'));
-    expect(find.text('Change password'), findsOneWidget);
-    expect(find.text('Sign out of this account'), findsOneWidget);
+    await expectVisible(find.text('Change password'));
+    await expectVisible(find.text('Sign out of this account'));
     await expectVisible(find.text('Version 1.0.0'));
 
     await disposeTree(tester);

@@ -12,8 +12,8 @@ import '../domain/settings_formatters.dart';
 import 'connection_diagnostics_page.dart';
 import 'gateway_admin_page.dart';
 
-/// 设置主页：当前用户/主机信息卡、主题模式、连接诊断与网关管理入口、
-/// 存储缓存入口与账号安全（退出登录不删除本地草稿与未发送消息）。
+/// 设置主页：Muse 风格灰底白卡，包含账户/状态卡、外观与语言、已归档入口、
+/// 连接诊断与设备维护、存储缓存入口与账号安全（退出登录不删除本地草稿与未发送消息）。
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
     super.key,
@@ -32,6 +32,7 @@ class SettingsPage extends StatefulWidget {
     this.onThemeModeChanged,
     this.localeMode = 'system',
     this.onLocaleModeChanged,
+    this.onOpenArchived,
     this.onOpenConnectionDiagnostics,
     this.onReconnectNow,
     this.onRefreshProbes,
@@ -59,7 +60,7 @@ class SettingsPage extends StatefulWidget {
   final String? gatewayVersion;
   final String? appVersion;
 
-  /// 是否展示「网关管理与诊断」入口。
+  /// 是否展示「连接与设备维护」入口。
   final bool isAdmin;
 
   /// 非管理员也展示管理入口时置为 true（进入后由 403 友好提示兜底）。
@@ -70,6 +71,7 @@ class SettingsPage extends StatefulWidget {
   final Stream<ConnectionSnapshot>? connectionStream;
 
   final ValueChanged<ThemeMode>? onThemeModeChanged;
+  final VoidCallback? onOpenArchived;
   final VoidCallback? onOpenConnectionDiagnostics;
   final VoidCallback? onReconnectNow;
   final Future<void> Function()? onRefreshProbes;
@@ -124,12 +126,6 @@ class _SettingsPageState extends State<SettingsPage> {
   String get _displayName {
     final name = widget.userName?.trim() ?? '';
     return name.isEmpty ? L10n.of(context).settingsGuestUser : name;
-  }
-
-  String get _avatarText {
-    final name = widget.userName?.trim() ?? '';
-    if (name.isEmpty) return 'K';
-    return name.substring(0, 1).toUpperCase();
   }
 
   String get _roleLabel {
@@ -230,6 +226,10 @@ class _SettingsPageState extends State<SettingsPage> {
     _showSnack(L10n.of(context).settingsChangePasswordOnLogin);
   }
 
+  void _openArchivedProjects() {
+    widget.onOpenArchived?.call();
+  }
+
   Future<void> _confirmLogout() async {
     final l10n = L10n.of(context);
     final confirmed = await showDialog<bool>(
@@ -268,6 +268,15 @@ class _SettingsPageState extends State<SettingsPage> {
     widget.onLogout?.call();
   }
 
+  Widget _centered(Widget child) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: child,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
@@ -275,184 +284,118 @@ class _SettingsPageState extends State<SettingsPage> {
     final snapshot = widget.connectionSnapshot;
     final showAdminEntry = widget.isAdmin || widget.showAdminEntry;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.navSettings)),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                tokens.space4,
-                tokens.space4,
-                tokens.space4,
-                tokens.space6,
-              ),
-              children: [
-                _buildProfileCard(tokens, l10n, snapshot),
-                SizedBox(height: tokens.space5),
-                _SectionLabel(l10n.settingsAppearanceSection),
-                SizedBox(height: tokens.space2),
-                _GroupCard(
-                  child: Padding(
-                    padding: EdgeInsets.all(tokens.space3),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.settingsThemeModeTitle,
-                          style: TextStyle(
-                            fontSize: tokens.fontSm,
-                            fontWeight: FontWeight.w600,
-                            color: tokens.textPrimary,
-                          ),
-                        ),
-                        SizedBox(height: tokens.space2),
-                        SizedBox(
-                          width: double.infinity,
-                          child: SegmentedButton<ThemeMode>(
-                            key: const ValueKey('theme-mode-segmented'),
-                            showSelectedIcon: false,
-                            style: SegmentedButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            segments: [
-                              ButtonSegment<ThemeMode>(
-                                value: ThemeMode.system,
-                                icon: const Icon(
-                                  Icons.brightness_auto_outlined,
-                                  size: 16,
-                                ),
-                                label: Text(l10n.settingsThemeSystem),
-                              ),
-                              ButtonSegment<ThemeMode>(
-                                value: ThemeMode.light,
-                                icon: const Icon(
-                                  Icons.light_mode_outlined,
-                                  size: 16,
-                                ),
-                                label: Text(l10n.settingsThemeLight),
-                              ),
-                              ButtonSegment<ThemeMode>(
-                                value: ThemeMode.dark,
-                                icon: const Icon(
-                                  Icons.dark_mode_outlined,
-                                  size: 16,
-                                ),
-                                label: Text(l10n.settingsThemeDark),
-                              ),
-                            ],
-                            selected: <ThemeMode>{_themeMode},
-                            onSelectionChanged: (selection) {
-                              if (selection.isEmpty) return;
-                              final next = selection.first;
-                              setState(() => _themeMode = next);
-                              widget.onThemeModeChanged?.call(next);
-                            },
-                          ),
-                        ),
-                        const Divider(height: 24),
-                        ListTile(
-                          key: const ValueKey('language-settings-tile'),
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.language_outlined),
-                          title: Text(L10n.of(context).languageTitle),
-                          subtitle: Text(
-                            _localeModeLabel(L10n.of(context), _localeMode),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => _openLanguageSheet(context),
-                        ),
-                      ],
-                    ),
+    return MuseScaffold(
+      child: ListView(
+        key: const ValueKey('settings-list'),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
+        children: [
+          _centered(_buildProfileCard(tokens, l10n, snapshot)),
+          const SizedBox(height: 20),
+          _centered(
+            MuseGroupCard(
+              child: Column(
+                children: [
+                  MuseMenuRow(
+                    key: const ValueKey('theme-settings-tile'),
+                    icon: Icons.color_lens_outlined,
+                    title: l10n.settingsThemeModeTitle,
+                    trailingText: _themeModeLabel(l10n, _themeMode),
+                    onTap: () => _openThemeSheet(context),
                   ),
-                ),
-                SizedBox(height: tokens.space5),
-                _SectionLabel(l10n.settingsConnectionSection),
-                SizedBox(height: tokens.space2),
-                _GroupCard(
-                  child: Column(
-                    children: [
-                      ListTile(
-                        key: const ValueKey('connection-diagnostics-tile'),
-                        leading: const Icon(Icons.network_check_outlined),
-                        title: Text(l10n.settingsConnectionStatusTitle),
-                        subtitle: Text(l10n.settingsConnectionStatusSubtitle),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: _openConnectionDiagnostics,
-                      ),
-                      if (showAdminEntry) ...[
-                        Divider(height: 1, color: tokens.borderSubtle),
-                        ListTile(
-                          key: const ValueKey('admin-entry-tile'),
-                          leading: const Icon(
-                            Icons.admin_panel_settings_outlined,
-                          ),
-                          title: Text(l10n.settingsMaintenanceTitle),
-                          subtitle: Text(l10n.settingsMaintenanceSubtitle),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: _openGatewayAdmin,
-                        ),
-                      ],
-                    ],
+                  const MuseRowDivider(),
+                  MuseMenuRow(
+                    key: const ValueKey('language-settings-tile'),
+                    icon: Icons.language_outlined,
+                    title: l10n.languageTitle,
+                    trailingText: _localeModeLabel(l10n, _localeMode),
+                    onTap: () => _openLanguageSheet(context),
                   ),
-                ),
-                SizedBox(height: tokens.space5),
-                _SectionLabel(l10n.settingsStorageSection),
-                SizedBox(height: tokens.space2),
-                _GroupCard(
-                  child: ListTile(
-                    key: const ValueKey('cache-storage-tile'),
-                    leading: const Icon(Icons.storage_outlined),
-                    title: Text(l10n.settingsStorageSection),
-                    subtitle: Text(l10n.settingsStorageSubtitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: _openCacheStorage,
-                  ),
-                ),
-                SizedBox(height: tokens.space5),
-                _SectionLabel(l10n.settingsAccountSection),
-                SizedBox(height: tokens.space2),
-                _GroupCard(
-                  child: Column(
-                    children: [
-                      ListTile(
-                        key: const ValueKey('change-password-tile'),
-                        leading: const Icon(Icons.lock_outline),
-                        title: Text(l10n.settingsChangePassword),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: _handleChangePassword,
-                      ),
-                      Divider(height: 1, color: tokens.borderSubtle),
-                      ListTile(
-                        key: const ValueKey('logout-tile'),
-                        leading: Icon(Icons.logout, color: tokens.danger),
-                        title: Text(
-                          l10n.settingsLogoutTitle,
-                          style: TextStyle(color: tokens.danger),
-                        ),
-                        subtitle: Text(l10n.settingsLogoutSubtitle),
-                        onTap: _confirmLogout,
-                      ),
-                    ],
-                  ),
-                ),
-                if (widget.appVersion != null) ...[
-                  SizedBox(height: tokens.space5),
-                  Center(
-                    child: Text(
-                      l10n.settingsVersionLabel(widget.appVersion!),
-                      style: TextStyle(
-                        fontSize: tokens.fontXs,
-                        color: tokens.textTertiary,
-                      ),
-                    ),
+                  const MuseRowDivider(),
+                  MuseMenuRow(
+                    key: const ValueKey('archived-projects-tile'),
+                    icon: Icons.archive_outlined,
+                    title: l10n.projArchived,
+                    onTap: _openArchivedProjects,
                   ),
                 ],
-              ],
+              ),
             ),
           ),
-        ),
+          const SizedBox(height: 20),
+          _centered(
+            MuseGroupCard(
+              child: Column(
+                children: [
+                  MuseMenuRow(
+                    key: const ValueKey('connection-diagnostics-tile'),
+                    icon: Icons.network_check_outlined,
+                    title: l10n.settingsConnectionStatusTitle,
+                    onTap: _openConnectionDiagnostics,
+                  ),
+                  if (showAdminEntry) ...[
+                    const MuseRowDivider(),
+                    MuseMenuRow(
+                      key: const ValueKey('admin-entry-tile'),
+                      icon: Icons.tune_outlined,
+                      title: l10n.settingsMaintenanceTitle,
+                      subtitle: l10n.settingsMaintenanceSubtitle,
+                      onTap: _openGatewayAdmin,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          _centered(
+            MuseGroupCard(
+              child: MuseMenuRow(
+                key: const ValueKey('cache-storage-tile'),
+                icon: Icons.storage_outlined,
+                title: l10n.settingsStorageSection,
+                subtitle: l10n.settingsStorageSubtitle,
+                onTap: _openCacheStorage,
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          _centered(
+            MuseGroupCard(
+              child: Column(
+                children: [
+                  MuseMenuRow(
+                    key: const ValueKey('change-password-tile'),
+                    icon: Icons.lock_outline,
+                    title: l10n.settingsChangePassword,
+                    onTap: _handleChangePassword,
+                  ),
+                  const MuseRowDivider(),
+                  MuseMenuRow(
+                    key: const ValueKey('logout-tile'),
+                    icon: Icons.logout,
+                    title: l10n.settingsLogoutTitle,
+                    subtitle: l10n.settingsLogoutSubtitle,
+                    iconColor: tokens.danger,
+                    textColor: tokens.danger,
+                    onTap: _confirmLogout,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (widget.appVersion != null) ...[
+            const SizedBox(height: 20),
+            Center(
+              child: Text(
+                l10n.settingsVersionLabel(widget.appVersion!),
+                style: TextStyle(
+                  fontSize: tokens.fontXs,
+                  color: tokens.textTertiary,
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -468,137 +411,155 @@ class _SettingsPageState extends State<SettingsPage> {
       attempt: snapshot.attempt,
       l10n: l10n,
     );
-    return Container(
+    final hostLabel = widget.hostName?.trim().isNotEmpty == true
+        ? widget.hostName!.trim()
+        : l10n.settingsNoHost;
+
+    return MuseGroupCard(
       key: const ValueKey('settings-profile-card'),
-      padding: EdgeInsets.all(tokens.space4),
-      decoration: BoxDecoration(
-        color: tokens.bgSurface,
-        borderRadius: BorderRadius.circular(tokens.radiusLg),
-        border: Border.all(color: tokens.borderSubtle),
-      ),
-      child: Row(
+      padding: const EdgeInsets.all(20),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 26,
-            backgroundColor: tokens.brandSoft,
-            child: Text(
-              _avatarText,
-              style: TextStyle(
-                fontSize: tokens.fontXl,
-                fontWeight: FontWeight.w600,
-                color: tokens.brand,
-              ),
-            ),
-          ),
-          SizedBox(width: tokens.space3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        _displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: tokens.fontLg,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.textPrimary,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: tokens.space2),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: tokens.brandSoft,
-                        borderRadius: BorderRadius.circular(tokens.radiusPill),
-                      ),
-                      child: Text(
-                        _roleLabel,
-                        style: TextStyle(
-                          fontSize: tokens.fontXs,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.brand,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: tokens.space1),
-                Text(
-                  widget.hostName?.trim().isNotEmpty == true
-                      ? widget.hostName!.trim()
-                      : l10n.settingsNoHost,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: tokens.fontSm,
-                    color: tokens.textSecondary,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textPrimary,
                   ),
                 ),
-                SizedBox(height: tokens.space1),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.brandSoft,
+                  borderRadius: BorderRadius.circular(tokens.radiusPill),
+                ),
+                child: Text(
+                  _roleLabel,
+                  style: TextStyle(
+                    fontSize: tokens.fontXs,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.brand,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            hostLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: tokens.fontSm,
+              color: tokens.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: phaseColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    phaseLabel,
+                    key: const ValueKey('settings-connection-phase'),
+                    style: TextStyle(
+                      fontSize: tokens.fontSm,
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              if (widget.gatewayVersion?.trim().isNotEmpty == true)
                 Text(
-                  widget.gatewayUrl?.trim().isNotEmpty == true
-                      ? widget.gatewayUrl!.trim()
-                      : '--',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  l10n.settingsVersionLabel(widget.gatewayVersion!.trim()),
                   style: TextStyle(
                     fontSize: tokens.fontXs,
                     color: tokens.textTertiary,
                   ),
                 ),
-                SizedBox(height: tokens.space2),
-                Wrap(
-                  spacing: tokens.space3,
-                  runSpacing: tokens.space1,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: phaseColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        SizedBox(width: tokens.space1),
-                        Text(
-                          phaseLabel,
-                          key: const ValueKey('settings-connection-phase'),
-                          style: TextStyle(
-                            fontSize: tokens.fontXs,
-                            color: tokens.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (widget.gatewayVersion?.trim().isNotEmpty == true)
-                      Text(
-                        l10n.settingsVersionLabel(
-                          widget.gatewayVersion!.trim(),
-                        ),
-                        style: TextStyle(
-                          fontSize: tokens.fontXs,
-                          color: tokens.textTertiary,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Divider(height: 1, thickness: 1, color: tokens.borderSubtle),
+          ),
+          const SizedBox(height: 6),
+          TextButton(
+            key: const ValueKey('profile-connection-action'),
+            onPressed: _openConnectionDiagnostics,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              minimumSize: const Size(0, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              foregroundColor: tokens.brand,
+              textStyle: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
             ),
+            child: Text(l10n.settingsConnectionStatusSubtitle),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _openThemeSheet(BuildContext context) async {
+    final l10n = L10n.of(context);
+    await showGentleSheet<void>(
+      context,
+      titleRow: Text(l10n.settingsThemeModeTitle),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final entry in <(ThemeMode, String, String)>[
+              (ThemeMode.system, 'system', l10n.settingsThemeSystem),
+              (ThemeMode.light, 'light', l10n.settingsThemeLight),
+              (ThemeMode.dark, 'dark', l10n.settingsThemeDark),
+            ])
+              ListTile(
+                key: ValueKey('theme-option-${entry.$2}'),
+                title: Text(entry.$3),
+                trailing: _themeMode == entry.$1
+                    ? Icon(
+                        Icons.check_circle,
+                        color: Theme.of(context).colorScheme.primary,
+                      )
+                    : const Icon(Icons.circle_outlined),
+                onTap: () {
+                  setState(() => _themeMode = entry.$1);
+                  widget.onThemeModeChanged?.call(entry.$1);
+                  Navigator.of(context).maybePop();
+                },
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -639,45 +600,14 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    return Padding(
-      padding: EdgeInsets.only(left: tokens.space1),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: tokens.fontSm,
-          fontWeight: FontWeight.w600,
-          color: tokens.textSecondary,
-        ),
-      ),
-    );
-  }
-}
-
-class _GroupCard extends StatelessWidget {
-  const _GroupCard({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    return Material(
-      color: tokens.bgElevated,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(tokens.radiusLg),
-        side: BorderSide(color: tokens.borderSubtle),
-      ),
-      child: child,
-    );
+String _themeModeLabel(AppLocalizations l10n, ThemeMode mode) {
+  switch (mode) {
+    case ThemeMode.light:
+      return l10n.settingsThemeLight;
+    case ThemeMode.dark:
+      return l10n.settingsThemeDark;
+    case ThemeMode.system:
+      return l10n.settingsThemeSystem;
   }
 }
 
