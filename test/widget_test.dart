@@ -220,4 +220,53 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('手机端悬浮底栏为圆角 Material，4 个 Tab 可切换且 390x844 无溢出', (tester) async {
+    await _setPhoneSize(tester);
+    final harness = await createTestHarness(onboardingCompleted: true);
+    addTearDown(harness.dispose);
+    await tester.pumpWidget(
+      KimimiApp(
+        services: harness.services,
+        providerOverrides: <Override>[
+          inboxControllerProvider.overrideWithValue(_emptyInbox()),
+        ],
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () =>
+          find.byKey(const ValueKey('shell-bottom-nav')).evaluate().isNotEmpty,
+      reason: 'Shell 可见',
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    final surface = find.byKey(const ValueKey('shell-bottom-nav-surface'));
+    expect(surface, findsOneWidget);
+    final material = tester.widget<Material>(surface);
+    expect(material.borderRadius, BorderRadius.circular(28));
+    expect(material.elevation, 4);
+    expect(material.clipBehavior, Clip.antiAlias);
+    final scaffold = tester.widget<Scaffold>(
+      find.ancestor(of: surface, matching: find.byType(Scaffold)).first,
+    );
+    expect(scaffold.extendBody, isTrue);
+    final navRect = tester.getRect(
+      find.byKey(const ValueKey('shell-bottom-nav')),
+    );
+    expect(navRect.left, greaterThanOrEqualTo(16.0));
+    expect(navRect.right, lessThanOrEqualTo(390.0 - 16.0 + 0.1));
+    expect(navRect.bottom, lessThanOrEqualTo(844.0 - 10.0 + 0.1));
+    expect(tester.takeException(), isNull);
+
+    Finder navLabel(String label) => find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text(label),
+    );
+    for (final label in const ['项目', '电脑', '设置', '收件箱']) {
+      await tester.tap(navLabel(label));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.takeException(), isNull, reason: '切换到 $label 无溢出');
+    }
+  });
 }
