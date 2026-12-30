@@ -93,4 +93,4 @@ jobs:
           (cd packages/kimi_protocol && dart pub get)
 
       - name: Flutter unit tests
-        run: flutter test --concurrency=4
+        run: flutter test --concurrency=2

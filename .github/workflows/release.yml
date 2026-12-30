@@ -90,7 +90,7 @@ jobs:
           python3 tool/merge_l10n.py --check
           cd packages/kimi_protocol && dart test && cd ../..
           flutter analyze
-          flutter test --concurrency=4
+          flutter test --concurrency=2
 
   build-android:
     needs: verify
@@ -143,19 +143,23 @@ jobs:
           flutter precache --android
           flutter pub get
 
-      - name: Cache Android platform 37
-        id: android-platform-37
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.ANDROID_HOME }}/platforms/android-37
-          key: android-sdk-platform-37-v1
-
-      - name: Ensure Android platform 37 and licenses
+      - name: Pre-accept Android SDK licenses
+        shell: bash
         run: |
-          if [ ! -d "$ANDROID_HOME/platforms/android-37" ]; then
-            yes | sdkmanager --licenses >/dev/null 2>&1 || true
-            sdkmanager "platforms;android-37"
+          mkdir -p "$ANDROID_HOME/licenses"
+          printf "8933bad161af4178b1185d1a37dfdc30cc6b5a67\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > "$ANDROID_HOME/licenses/android-sdk-license"
+
+      - name: Ensure Android platform 37 installed
+        shell: bash
+        run: |
+          if [ ! -f "$ANDROID_HOME/platforms/android-37/android.jar" ]; then
+            SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)"
+            if [ -z "$SDKMANAGER" ]; then SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
+            echo "Using sdkmanager: $SDKMANAGER"
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" "platforms;android-37"
           fi
+          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
 
       - name: Decode persistent release keystore
         env:
