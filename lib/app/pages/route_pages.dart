@@ -7,6 +7,7 @@ import 'package:kimi_client/app/services/app_services.dart';
 import 'package:kimi_client/app/shell/app_shell.dart';
 import 'package:kimi_client/app/pages/session_workspace_page.dart';
 import 'package:kimi_client/app/theme/kimi_theme.dart';
+import 'package:kimi_client/app/ui/muse_ui.dart';
 import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/drafts/drafts_feature.dart';
@@ -587,6 +588,32 @@ Future<String> _resolveDefaultHostName(
     if (result.reachable && suggested.isNotEmpty) return suggested;
   } catch (_) {}
   return trimmed.isEmpty ? L10n.current.routeDefaultHostName : trimmed;
+}
+
+/// 管理员账号管理路由页（当前激活电脑上的账号、邀请码管理）。
+class AccountManagementRoutePage extends ConsumerWidget {
+  const AccountManagementRoutePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final host = ref.watch(activeHostProvider);
+    final services = ref.watch(appServicesProvider);
+    if (host == null) {
+      return MuseScaffold(
+        child: Center(child: Text(L10n.of(context).shellProjectsNoHost)),
+      );
+    }
+    services.configureHost(host);
+    final baseUrl = host.preferredBaseUrl ?? '';
+    final session = ref.watch(authSessionManagerProvider).session;
+    return AccountManagementPage(
+      api: HttpAccountAdminApi(
+        client: services.hostHub.apiClientFor(host.hostId),
+      ),
+      currentUserId: session?.userId ?? '',
+      baseUrl: baseUrl,
+    );
+  }
 }
 
 /// 通知中心路由页（由底部悬浮栏铃铛进入）。

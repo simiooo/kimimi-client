@@ -516,6 +516,10 @@ class SettingsTabPage extends ConsumerWidget {
               ).toString(),
             ),
       onOpenCacheStorage: () => context.push('/settings/cache'),
+      onOpenAccountManagement: () => context.push('/settings/accounts'),
+      onChangePassword: host == null
+          ? null
+          : () => unawaited(_changeOwnPasswordFlow(context, ref, host)),
       onOpenArchived: () async {
         await context.push('/projects/archived');
         if (!context.mounted) return;
@@ -545,4 +549,38 @@ class SettingsTabPage extends ConsumerWidget {
             },
     );
   }
+}
+
+Future<void> _changeOwnPasswordFlow(
+  BuildContext context,
+  WidgetRef ref,
+  AppHostProfile host,
+) async {
+  final services = ref.read(appServicesProvider);
+  final baseUrl = host.preferredBaseUrl ?? '';
+  services.configureHost(host);
+  final api = HttpAccountAdminApi(
+    client: services.hostHub.apiClientFor(host.hostId),
+  );
+  final ok = await showChangePasswordSheet(context, api: api);
+  if (ok != true || !context.mounted) return;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final message = L10n.of(context).changePasswordSuccessSnack;
+  final manager = services.authManagerFor(
+    hostId: host.hostId,
+    baseUrl: baseUrl,
+  );
+  await manager.logout(hostId: host.hostId, baseUrl: baseUrl);
+  services.clearSession(host.hostId);
+  if (!context.mounted) return;
+  messenger?.showSnackBar(SnackBar(content: Text(message)));
+  context.go(
+    Uri(
+      path: '/login',
+      queryParameters: <String, String>{
+        'hostId': host.hostId,
+        if (baseUrl.isNotEmpty) 'baseUrl': baseUrl,
+      },
+    ).toString(),
+  );
 }

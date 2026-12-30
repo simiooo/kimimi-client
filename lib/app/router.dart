@@ -122,6 +122,10 @@ class AppRouter {
               builder: (context, state) => const GatewayAdminRoutePage(),
             ),
             GoRoute(
+              path: '/settings/accounts',
+              builder: (context, state) => const AccountManagementRoutePage(),
+            ),
+            GoRoute(
               path: '/session/new',
               builder: (context, state) => NewSessionRoutePage(
                 workspaceId: state.uri.queryParameters['workspaceId'] ?? '',
