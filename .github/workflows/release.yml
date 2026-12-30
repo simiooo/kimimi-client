@@ -25,6 +25,7 @@ permissions:
 
 env:
   PUB_CACHE: /home/runner/.pub-cache
+  ANDROID_HOME: ${{ runner.env.ANDROID_HOME }}
 
 jobs:
   verify_static:
@@ -93,10 +94,6 @@ jobs:
 
   verify_tests:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3]
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -122,8 +119,8 @@ jobs:
       - name: Pub get
         run: flutter pub get
 
-      - name: Run Flutter test shard ${{ matrix.shard }}/4
-        run: flutter test --no-pub --concurrency=2 --total-shards 4 --shard-index ${{ matrix.shard }}
+      - name: Run Flutter tests
+        run: flutter test --no-pub --concurrency=2
 
   build-android:
     needs: [verify_static, verify_tests]
