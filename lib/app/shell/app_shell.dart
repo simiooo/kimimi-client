@@ -7,6 +7,7 @@ import 'package:kimi_client/app/theme/kimi_theme.dart';
 import 'package:kimi_client/core/connection/connection_state.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
+import 'package:kimi_client/features/notifications/notifications_feature.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/settings/settings_feature.dart';
 import 'package:kimi_client/l10n/l10n.dart';
@@ -114,6 +115,11 @@ Future<void> openSessionRoute(
   if (hostId != null && hostId.isNotEmpty) {
     await activateHostForRef(ref, hostId);
     if (!context.mounted) return;
+    try {
+      ref
+          .read(notificationsControllerProvider.notifier)
+          .markSessionRead(hostId, sessionId);
+    } catch (_) {}
   }
   final uri = sessionUri(
     sessionId: sessionId,
@@ -140,6 +146,20 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        ref
+            .read(notificationsControllerProvider.notifier)
+            .ensureLoaded()
+            .catchError((Object _) {}),
+      );
+    });
+  }
+
   void _selectTab(int index) {
     final tab = ShellTab.values[index];
     ref.read(shellActiveTabProvider.notifier).select(tab);
@@ -167,6 +187,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final storedTab = ref.watch(shellActiveTabProvider);
     final activeTab = mainTab ?? storedTab;
     final isDetail = mainTab == null;
+    final notificationsUnread = ref.watch(notificationsUnreadCountProvider);
 
     if (!isWide) {
       if (isDetail) return widget.child;
@@ -213,6 +234,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                               onPressed: () => _selectTab(tab.index),
                             ),
                         ],
+                        floatingActionButton: buildNotificationsBellFab(
+                          context,
+                          unreadCount: notificationsUnread,
+                          onPressed: () => context.push('/notifications'),
+                        ),
                       ),
                     ),
                   ),
@@ -240,6 +266,10 @@ class _AppShellState extends ConsumerState<AppShell> {
             labelType: NavigationRailLabelType.all,
             minWidth: 72,
             backgroundColor: tokens.bgCanvas,
+            trailing: const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: NotificationsRailButton(),
+            ),
             indicatorColor: tokens.brandSoft,
             onDestinationSelected: _selectTab,
             destinations: [
@@ -420,6 +450,9 @@ class HostsTabPage extends ConsumerWidget {
         Uri(pathSegments: <String>['hosts', 'edit', host.hostId]).toString(),
       ),
       onHostSelected: (host) => context.go('/projects'),
+      onOpenHostDetail: (host) => context.push(
+        Uri(pathSegments: <String>['hosts', 'detail', host.hostId]).toString(),
+      ),
     );
   }
 }

@@ -11,6 +11,7 @@ import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/drafts/drafts_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
+import 'package:kimi_client/features/notifications/notifications_feature.dart';
 import 'package:kimi_client/features/onboarding/onboarding_feature.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/settings/settings_feature.dart';
@@ -185,13 +186,20 @@ class _OnboardingRoutePageState extends ConsumerState<OnboardingRoutePage> {
         try {
           final hostService = ref.read(hostServiceProvider);
           final nickname = draft.nickname?.trim() ?? '';
-          final saved = await hostService.saveHost(
-            name: nickname.isEmpty
+          final normalizedUrl =
+              tryNormalizeGatewayAddressInput(draft.baseUrl) ?? draft.baseUrl;
+          final resolvedName = await _resolveDefaultHostName(
+            ref,
+            baseUrl: normalizedUrl,
+            currentName: nickname.isEmpty
                 ? L10n.current.routeDefaultHostName
                 : nickname,
+          );
+          if (!context.mounted) return false;
+          final saved = await hostService.saveHost(
+            name: resolvedName,
             mode: draft.mode == 'direct' ? HostMode.direct : HostMode.gateway,
-            lanBaseUrl:
-                tryNormalizeGatewayAddressInput(draft.baseUrl) ?? draft.baseUrl,
+            lanBaseUrl: normalizedUrl,
             bearerToken: draft.mode == 'direct' ? draft.accessKey : null,
             validateAddresses: false,
           );
@@ -293,9 +301,15 @@ Future<void> _completeAuthAndEnterProjects(
   final hostService = ref.read(hostServiceProvider);
   var saved = await hostService.getHost(hostId);
   if (saved == null && effectiveBase.isNotEmpty) {
+    final defaultName = await _resolveDefaultHostName(
+      ref,
+      baseUrl: effectiveBase,
+      currentName: L10n.current.routeDefaultHostName,
+    );
+    if (!context.mounted) return;
     saved = await hostService.saveHost(
       hostId: hostId == 'default' ? null : hostId,
-      name: L10n.current.routeDefaultHostName,
+      name: defaultName,
       mode: HostMode.gateway,
       lanBaseUrl: effectiveBase,
       validateAddresses: false,
@@ -551,6 +565,76 @@ class ProjectSessionsRoutePage extends ConsumerWidget {
             tab: ShellTab.projects,
           ),
         );
+      },
+    );
+  }
+}
+
+Future<String> _resolveDefaultHostName(
+  WidgetRef ref, {
+  required String baseUrl,
+  required String currentName,
+}) async {
+  final trimmed = currentName.trim();
+  final isDefault =
+      trimmed.isEmpty || trimmed == L10n.current.routeDefaultHostName;
+  if (!isDefault || baseUrl.trim().isEmpty) return trimmed;
+  try {
+    final result = await ref
+        .read(hostProbeClientProvider)
+        .probe(baseUrl.trim(), timeout: const Duration(seconds: 2));
+    final suggested = result.instanceName?.trim() ?? '';
+    if (result.reachable && suggested.isNotEmpty) return suggested;
+  } catch (_) {}
+  return trimmed.isEmpty ? L10n.current.routeDefaultHostName : trimmed;
+}
+
+/// 通知中心路由页（由底部悬浮栏铃铛进入）。
+class NotificationsRoutePage extends ConsumerWidget {
+  const NotificationsRoutePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return NotificationsPage(
+      onOpenNotification: (item) {
+        unawaited(
+          openSessionRoute(
+            ref,
+            context,
+            sessionId: item.sessionId,
+            hostId: item.hostId,
+            workspaceId: item.workspaceId.trim().isEmpty
+                ? null
+                : item.workspaceId.trim(),
+            title: item.title.trim().isEmpty ? null : item.title.trim(),
+            projectName: item.projectName,
+            tab: ShellTab.projects,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 设备详情管理路由页（由电脑列表卡片点击进入）。
+class HostDetailRoutePage extends StatelessWidget {
+  const HostDetailRoutePage({super.key, required this.hostId});
+
+  final String hostId;
+
+  @override
+  Widget build(BuildContext context) {
+    return HostDetailPage(
+      hostId: hostId,
+      onOpenEditor: (host) => context.push(
+        Uri(pathSegments: <String>['hosts', 'edit', host.hostId]).toString(),
+      ),
+      onDeleted: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/hosts');
+        }
       },
     );
   }

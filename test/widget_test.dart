@@ -227,7 +227,7 @@ void main() {
     );
     expect(scaffold.extendBody, isTrue);
     expect(scaffold.bottomNavigationBar, isNull);
-    final rect = tester.getRect(capsule);
+    final rect = tester.getRect(toolbar);
     expect(rect.left, greaterThanOrEqualTo(16.0 - 0.01));
     expect(rect.right, lessThanOrEqualTo(390.0 - 16.0 + 0.01));
     expect(rect.bottom, lessThanOrEqualTo(844.0 - 12.0 + 0.01));

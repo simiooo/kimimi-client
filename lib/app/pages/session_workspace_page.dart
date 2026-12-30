@@ -82,6 +82,42 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
   bool _pinned = false;
   final GlobalKey<ComposerBarState> _composerKey =
       GlobalKey<ComposerBarState>();
+  List<ComposerModelOption> _catalogModels = const <ComposerModelOption>[];
+  bool _catalogRequested = false;
+
+  Future<void> _loadModelCatalog(SessionWorkspaceController controller) async {
+    try {
+      final response = await controller.apiClient.get('/api/v1/models');
+      final data = response.dataMap ?? const <String, dynamic>{};
+      final rawItems = data['items'];
+      if (rawItems is! List) return;
+      final options = <ComposerModelOption>[];
+      for (final raw in rawItems) {
+        if (raw is! Map) continue;
+        final map = Map<String, dynamic>.from(raw);
+        final modelId = (map['model'] ?? map['id'] ?? '').toString().trim();
+        if (modelId.isEmpty) continue;
+        final rawLevels = map['support_efforts'];
+        final levels = rawLevels is List
+            ? rawLevels
+                  .map((e) => e.toString().trim())
+                  .where((e) => e.isNotEmpty)
+                  .toList()
+            : const <String>['off', 'low', 'medium', 'high'];
+        options.add(
+          ComposerModelOption(
+            modelId: modelId,
+            label: map['display_name']?.toString(),
+            provider: map['provider']?.toString(),
+            thinkingLevels: levels.isEmpty
+                ? const <String>['off', 'low', 'medium', 'high']
+                : levels,
+          ),
+        );
+      }
+      if (mounted) setState(() => _catalogModels = options);
+    } catch (_) {}
+  }
 
   @override
   void initState() {
@@ -394,6 +430,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     BuildContext context,
     SessionWorkspaceController controller,
   ) {
+    _scheduleModelCatalogLoad();
     final state = controller.state;
     final sid = controller.sessionId;
     final draft = controller.draftController;
@@ -502,6 +539,31 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     );
   }
 
+  List<ComposerModelOption> _mergedModelOptions(String currentModel) {
+    final merged = <ComposerModelOption>[..._catalogModels];
+    if (currentModel.isNotEmpty &&
+        !merged.any((option) => option.modelId == currentModel)) {
+      merged.insert(0, ComposerModelOption(modelId: currentModel));
+    }
+    return merged;
+  }
+
+  void _scheduleModelCatalogLoad() {
+    if (_catalogRequested) return;
+    bool enableNetwork = false;
+    try {
+      enableNetwork = ref.read(appServicesProvider).enableNetworkIO;
+    } catch (_) {
+      enableNetwork = false;
+    }
+    if (!enableNetwork) return;
+    _catalogRequested = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _controller == null || _controller!.isDisposed) return;
+      unawaited(_loadModelCatalog(_controller!));
+    });
+  }
+
   Widget _buildComposer(
     BuildContext context,
     SessionWorkspaceController controller,
@@ -535,9 +597,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       isSessionBusy: state.isAgentRunning || state.activeRunningTurn != null,
       currentModel: state.model,
       currentThinking: state.thinking,
-      models: <ComposerModelOption>[
-        if (model.isNotEmpty) ComposerModelOption(modelId: model),
-      ],
+      models: _mergedModelOptions(model),
       onlineEditors: controller.onlineEditors,
       onCursorSelectionChanged: controller.updateLocalCursor,
       onRetryUploadAttachment: (attId) =>
@@ -866,19 +926,19 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
                         const MuseRowDivider(),
                         row(
                           id: 'attach',
-                          rowKey: const Key('composer-add-button'),
+                          rowKey: const Key('composer-menu-add'),
                           icon: Icons.image_outlined,
                           title: l10n.workspaceAttachmentsAction,
                         ),
                         row(
                           id: 'mention',
-                          rowKey: const Key('composer-mention-button'),
+                          rowKey: const Key('composer-menu-mention'),
                           icon: Icons.alternate_email,
                           title: l10n.workspaceMentionAction,
                         ),
                         row(
                           id: 'command',
-                          rowKey: const Key('composer-command-button'),
+                          rowKey: const Key('composer-menu-command'),
                           icon: Icons.code,
                           title: l10n.workspaceCommandAction,
                         ),

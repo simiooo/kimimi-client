@@ -61,6 +61,15 @@ class AppRouter {
           builder: (context, state) => const ArchivedProjectsRoutePage(),
         ),
         GoRoute(
+          path: '/notifications',
+          builder: (context, state) => const NotificationsRoutePage(),
+        ),
+        GoRoute(
+          path: '/hosts/detail/:hostId',
+          builder: (context, state) =>
+              HostDetailRoutePage(hostId: state.pathParameters['hostId'] ?? ''),
+        ),
+        GoRoute(
           path: '/login',
           builder: (context, state) => LoginRoutePage(
             hostId: state.uri.queryParameters['hostId'],

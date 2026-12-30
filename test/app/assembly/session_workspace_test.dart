@@ -186,9 +186,9 @@ void main() {
       find.byKey(const ValueKey('workspace-preview-action')),
       findsOneWidget,
     );
-    expect(find.byKey(const Key('composer-add-button')), findsOneWidget);
-    expect(find.byKey(const Key('composer-mention-button')), findsOneWidget);
-    expect(find.byKey(const Key('composer-command-button')), findsOneWidget);
+    expect(find.byKey(const Key('composer-menu-add')), findsOneWidget);
+    expect(find.byKey(const Key('composer-menu-mention')), findsOneWidget);
+    expect(find.byKey(const Key('composer-menu-command')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('workspace-queue-action')));
     await pumpUntil(
       tester,
