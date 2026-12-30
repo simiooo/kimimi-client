@@ -654,4 +654,55 @@ void main() {
       await tester.pump();
     });
   });
+
+  group('用户气泡外观', () {
+    testWidgets('正式与乐观用户气泡使用白色超椭圆大圆角背景并右对齐', (tester) async {
+      await setTestSurface(tester, const Size(390, 844));
+      await tester.pumpWidget(
+        wrapTestApp(
+          ChatDetailPage(
+            sessionId: 's1',
+            title: 'T',
+            state: ConversationState(
+              turns: <ChatTurn>[
+                makeTurn(
+                  turnId: 'turn-b',
+                  items: <ChatItem>[
+                    userItem(itemId: 'u-bubble', text: '正式消息气泡'),
+                  ],
+                ),
+              ],
+              optimistic: const <OptimisticMessage>[
+                OptimisticMessage(
+                  promptId: 'p-bubble',
+                  text: '乐观消息气泡',
+                  createdAtMs: 1,
+                  deliveryState: OptimisticDeliveryState.queuedLocal,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await pumpFrames(tester, frames: 10);
+
+      for (final text in const <String>['正式消息气泡', '乐观消息气泡']) {
+        final textFinder = find.text(text);
+        expect(textFinder, findsOneWidget);
+        final container = tester.widget<Container>(
+          find.ancestor(of: textFinder, matching: find.byType(Container)).first,
+        );
+        final decoration = container.decoration as ShapeDecoration;
+        expect(decoration.color, const Color(0xFFFFFFFF));
+        final shape = decoration.shape as RoundedSuperellipseBorder;
+        final radius = shape.borderRadius.resolve(TextDirection.ltr).topLeft.x;
+        expect(radius, greaterThanOrEqualTo(24));
+
+        final align = tester.widget<Align>(
+          find.ancestor(of: textFinder, matching: find.byType(Align)).first,
+        );
+        expect(align.alignment, Alignment.centerRight);
+      }
+    });
+  });
 }

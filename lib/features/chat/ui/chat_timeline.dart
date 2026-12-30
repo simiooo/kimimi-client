@@ -243,12 +243,14 @@ class _UserMessageWidget extends StatelessWidget {
               onLongPress: () => _showMenu(context),
               child: Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
+                  horizontal: 16,
+                  vertical: 12,
                 ),
-                decoration: BoxDecoration(
-                  color: tokens.bgSurface,
-                  borderRadius: BorderRadius.circular(tokens.radiusXl),
+                decoration: ShapeDecoration(
+                  color: tokens.bgElevated,
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(tokens.radiusLg),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1483,10 +1485,12 @@ class OptimisticBubbleWidget extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 560),
             child: Container(
               key: ValueKey('optimistic-bubble-${entry.promptId}'),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: tokens.bgSurface,
-                borderRadius: BorderRadius.circular(tokens.radiusXl),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: ShapeDecoration(
+                color: tokens.bgElevated,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(tokens.radiusLg),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
