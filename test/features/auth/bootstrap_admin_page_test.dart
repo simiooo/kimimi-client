@@ -79,8 +79,11 @@ void main() {
   testWidgets('renders bootstrap admin form with notice text', (tester) async {
     await tester.pumpWidget(wrap(BootstrapAdminPage(sessionManager: manager)));
     await tester.pump();
-    expect(find.text('初始化管理员'), findsOneWidget);
-    expect(find.textContaining('该网关尚未初始化管理员'), findsOneWidget);
+    expect(find.text('初始化这台电脑'), findsOneWidget);
+    expect(find.textContaining('首次使用需要设置一个管理员账号'), findsOneWidget);
+    expect(find.text('初始化码'), findsOneWidget);
+    expect(find.text('电脑屏幕上显示的 8 位码，如 K7M9-2Q4X'), findsOneWidget);
+    expect(find.byKey(const ValueKey('bootstrap-token-hint')), findsOneWidget);
     expect(find.byKey(const ValueKey('bootstrap-token-field')), findsOneWidget);
     expect(
       find.byKey(const ValueKey('bootstrap-username-field')),
@@ -104,7 +107,7 @@ void main() {
       find.byKey(const ValueKey('bootstrap-submit-button')),
     );
     await settle(tester);
-    expect(find.text('请输入 bootstrap token'), findsOneWidget);
+    expect(find.text('请输入初始化码'), findsOneWidget);
     expect(find.text('请输入管理员用户名'), findsOneWidget);
     expect(find.text('请输入密码'), findsOneWidget);
     expect(find.text('请再次输入密码'), findsOneWidget);
@@ -195,7 +198,7 @@ void main() {
     expect(store.snapshot().values.contains('BT-SECRET-777'), isFalse);
   });
 
-  testWidgets('401 error displays bootstrap token invalid message inline', (
+  testWidgets('401 error displays bootstrap code invalid message inline', (
     tester,
   ) async {
     api.onBootstrap = () async => throw unauthorizedException();
@@ -210,7 +213,7 @@ void main() {
     final error = tester.widget<Text>(
       find.byKey(const ValueKey('bootstrap-error-text')),
     );
-    expect(error.data, 'bootstrap token 无效或已失效');
+    expect(error.data, '初始化码不对或已失效');
     final visibleTexts = tester
         .widgetList<Text>(find.byType(Text))
         .where(

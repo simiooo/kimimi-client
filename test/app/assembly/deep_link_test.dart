@@ -4,6 +4,7 @@ import 'package:kimi_client/app/di/app_providers.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/chat/ui/chat_ui.dart';
 import 'package:kimi_client/features/inbox/inbox_feature.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kimi_client/main.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -158,5 +159,121 @@ void main() {
       () => find.byType(ChatDetailPage).evaluate().isNotEmpty,
       reason: '冷启动深链进入会话详情',
     );
+  });
+
+  testWidgets('初始化深链打开统一认证页初始化分段并预填地址与初始化码', (tester) async {
+    await _setPhoneSize(tester);
+    final harness = await createTestHarness(onboardingCompleted: true);
+    addTearDown(harness.dispose);
+    await tester.pumpWidget(
+      KimimiApp(
+        services: harness.services,
+        providerOverrides: <Override>[
+          inboxControllerProvider.overrideWithValue(_emptyInbox()),
+        ],
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () =>
+          find.byKey(const ValueKey('shell-bottom-nav')).evaluate().isNotEmpty,
+      reason: 'Shell 可见',
+    );
+
+    await harness.services.handleDeepLink(
+      'kimiapp://bootstrap?url=http%3A%2F%2F127.0.0.1%3A18800&token=K7M9-2Q4X',
+    );
+    await pumpUntil(
+      tester,
+      () => find
+          .byKey(const ValueKey('bootstrap-token-field'))
+          .evaluate()
+          .isNotEmpty,
+      reason: '初始化深链打开初始化分段',
+    );
+    expect(find.byType(AuthFlowPage), findsOneWidget);
+    final fields = tester
+        .widgetList<EditableText>(find.byType(EditableText))
+        .map((field) => field.controller.text)
+        .toList();
+    expect(fields.contains('K7M9-2Q4X'), isTrue);
+    expect(fields.contains('http://127.0.0.1:18800'), isTrue);
+  });
+
+  testWidgets('旧 /bootstrap 与 /invite 路由重定向到唯一 /login 认证页', (tester) async {
+    await _setPhoneSize(tester);
+    final harness = await createTestHarness(onboardingCompleted: true);
+    addTearDown(harness.dispose);
+    await tester.pumpWidget(
+      KimimiApp(
+        services: harness.services,
+        providerOverrides: <Override>[
+          inboxControllerProvider.overrideWithValue(_emptyInbox()),
+        ],
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () =>
+          find.byKey(const ValueKey('shell-bottom-nav')).evaluate().isNotEmpty,
+      reason: 'Shell 可见',
+    );
+
+    final router = GoRouter.of(
+      tester.element(find.byKey(const ValueKey('shell-bottom-nav'))),
+    );
+    router.go(
+      Uri(
+        path: '/bootstrap',
+        queryParameters: const <String, String>{
+          'hostId': 'h1',
+          'baseUrl': 'http://127.0.0.1:18800',
+        },
+      ).toString(),
+    );
+    await pumpUntil(
+      tester,
+      () => find.byType(AuthFlowPage).evaluate().isNotEmpty,
+      reason: '/bootstrap 重定向到 /login',
+    );
+    await pumpUntil(
+      tester,
+      () => find
+          .byKey(const ValueKey('bootstrap-token-field'))
+          .evaluate()
+          .isNotEmpty,
+      reason: '/bootstrap 落到初始化分段',
+    );
+    final location = router.routerDelegate.currentConfiguration.uri;
+    expect(location.path, '/login');
+    expect(location.queryParameters['tab'], 'bootstrap');
+    expect(location.queryParameters['hostId'], 'h1');
+
+    router.go(
+      Uri(
+        path: '/invite',
+        queryParameters: const <String, String>{
+          'baseUrl': 'http://127.0.0.1:18800',
+          'code': 'INV-777',
+        },
+      ).toString(),
+    );
+    await pumpUntil(
+      tester,
+      () =>
+          find.byKey(const ValueKey('invite-code-field')).evaluate().isNotEmpty,
+      reason: '/invite 落到邀请分段',
+    );
+    final inviteLocation = router.routerDelegate.currentConfiguration.uri;
+    expect(inviteLocation.path, '/login');
+    expect(inviteLocation.queryParameters['tab'], 'invite');
+    final inviteField = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const ValueKey('invite-code-field')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(inviteField.controller.text, 'INV-777');
+    expect(find.byType(InviteRegisterPage), findsOneWidget);
   });
 }

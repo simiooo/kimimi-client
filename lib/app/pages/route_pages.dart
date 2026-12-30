@@ -18,11 +18,81 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ulid/ulid.dart';
 
 /// 首启引导路由页。
-class OnboardingRoutePage extends ConsumerWidget {
+class OnboardingRoutePage extends ConsumerStatefulWidget {
   const OnboardingRoutePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OnboardingRoutePage> createState() =>
+      _OnboardingRoutePageState();
+}
+
+class _OnboardingRoutePageState extends ConsumerState<OnboardingRoutePage> {
+  String? _savedHostId;
+
+  Future<void> _markCompleted(
+    SettingsOnboardingPrefsStore prefsStore,
+    ValueNotifier<bool> completedNotifier,
+  ) async {
+    try {
+      await prefsStore.setCompleted();
+    } catch (_) {}
+    completedNotifier.value = true;
+  }
+
+  String _resolveHostIdForBaseUrl(String baseUrl) {
+    final normalized =
+        tryNormalizeGatewayAddressInput(baseUrl) ?? baseUrl.trim();
+    final hosts = ref.read(hostsNotifierProvider).hosts;
+    if (normalized.isNotEmpty) {
+      for (final host in hosts) {
+        final url =
+            tryNormalizeGatewayAddressInput(host.preferredBaseUrl ?? '') ??
+            (host.preferredBaseUrl ?? '').trim();
+        if (url == normalized) return host.hostId;
+      }
+      return Ulid().toString();
+    }
+    return 'default';
+  }
+
+  Future<bool> _addressProbe(String normalizedBaseUrl) async {
+    final services = ref.read(appServicesProvider);
+    if (services.enableNetworkIO) {
+      return probeGatewayAddressReachable(normalizedBaseUrl);
+    }
+    try {
+      final result = await services.hostProbeClient.probe(
+        normalizedBaseUrl,
+        timeout: const Duration(seconds: 4),
+      );
+      return result.reachable;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _probeConnection(OnboardingConnectDraft draft) async {
+    try {
+      final services = ref.read(appServicesProvider);
+      final result = await services.hostProbeClient.probe(
+        draft.baseUrl,
+        bearerToken: draft.mode == 'direct' ? draft.accessKey : null,
+        timeout: const Duration(seconds: 4),
+      );
+      return result.reachable;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<String?> _scanQr(BuildContext context) {
+    return Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(builder: (_) => const HostQrScannerPage()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final services = ref.watch(appServicesProvider);
     final prefsStore = SettingsOnboardingPrefsStore(
       SettingsRepository(services.db),
@@ -30,15 +100,85 @@ class OnboardingRoutePage extends ConsumerWidget {
     final completedNotifier = ref.read(onboardingCompletedNotifierProvider);
 
     Future<void> finish() async {
-      try {
-        await prefsStore.setCompleted();
-      } catch (_) {}
-      completedNotifier.value = true;
+      await _markCompleted(prefsStore, completedNotifier);
       if (context.mounted) context.go('/inbox');
+    }
+
+    Future<void> handleConnectFinished(OnboardingConnectDraft draft) async {
+      final savedHostId = _savedHostId;
+      await _markCompleted(prefsStore, completedNotifier);
+      if (!mounted || !context.mounted) return;
+      String? token;
+      if (savedHostId != null) {
+        try {
+          token = await services.readAccessToken(savedHostId);
+        } catch (_) {
+          token = null;
+        }
+      }
+      if (!mounted || !context.mounted) return;
+      if (savedHostId != null && token != null && token.isNotEmpty) {
+        context.go('/inbox');
+        return;
+      }
+      final params = <String, String>{
+        'hostId': ?savedHostId,
+        if (draft.baseUrl.trim().isNotEmpty) 'baseUrl': draft.baseUrl.trim(),
+      };
+      final bootstrapToken = draft.bootstrapToken?.trim() ?? '';
+      final inviteCode = draft.inviteCode?.trim() ?? '';
+      if (bootstrapToken.isNotEmpty) {
+        params['tab'] = 'bootstrap';
+        params['token'] = bootstrapToken;
+      } else if (draft.isInvite && inviteCode.isNotEmpty) {
+        params['tab'] = 'invite';
+        params['code'] = inviteCode;
+      }
+      final uri = Uri(path: '/login', queryParameters: params);
+      context.go(uri.toString());
+    }
+
+    Future<void> handleBootstrapLink(
+      String baseUrl,
+      String bootstrapToken,
+    ) async {
+      await _markCompleted(prefsStore, completedNotifier);
+      if (!mounted || !context.mounted) return;
+      final hostId = _resolveHostIdForBaseUrl(baseUrl);
+      final uri = Uri(
+        path: '/login',
+        queryParameters: <String, String>{
+          'tab': 'bootstrap',
+          'hostId': hostId,
+          if (baseUrl.trim().isNotEmpty) 'baseUrl': baseUrl.trim(),
+          'token': bootstrapToken,
+        },
+      );
+      context.go(uri.toString());
+    }
+
+    Future<void> handleInviteLink(String baseUrl, String code) async {
+      await _markCompleted(prefsStore, completedNotifier);
+      if (!mounted || !context.mounted) return;
+      final hostId = _resolveHostIdForBaseUrl(baseUrl);
+      final uri = Uri(
+        path: '/login',
+        queryParameters: <String, String>{
+          'tab': 'invite',
+          'hostId': hostId,
+          if (baseUrl.trim().isNotEmpty) 'baseUrl': baseUrl.trim(),
+          'code': code,
+        },
+      );
+      context.go(uri.toString());
     }
 
     return OnboardingFlowPage(
       prefsStore: prefsStore,
+      addressProbe: _addressProbe,
+      probeConnection: _probeConnection,
+      onScanQr: _scanQr,
+      onBootstrapLink: handleBootstrapLink,
       onConnect: (draft) async {
         try {
           final hostService = ref.read(hostServiceProvider);
@@ -46,10 +186,12 @@ class OnboardingRoutePage extends ConsumerWidget {
           final saved = await hostService.saveHost(
             name: nickname.isEmpty ? '我的电脑' : nickname,
             mode: draft.mode == 'direct' ? HostMode.direct : HostMode.gateway,
-            lanBaseUrl: draft.baseUrl,
+            lanBaseUrl:
+                tryNormalizeGatewayAddressInput(draft.baseUrl) ?? draft.baseUrl,
             bearerToken: draft.mode == 'direct' ? draft.accessKey : null,
             validateAddresses: false,
           );
+          _savedHostId = saved.hostId;
           await services.readAccessToken(saved.hostId);
           services.configureHost(saved);
           await ref.read(hostsNotifierProvider.notifier).load();
@@ -59,23 +201,11 @@ class OnboardingRoutePage extends ConsumerWidget {
           return false;
         }
       },
+      onConnectFinished: (draft) => unawaited(handleConnectFinished(draft)),
       onSkip: () => unawaited(finish()),
       onDone: () => unawaited(finish()),
-      onInviteLink: (baseUrl, code) async {
-        try {
-          await prefsStore.setCompleted();
-        } catch (_) {}
-        completedNotifier.value = true;
-        if (!context.mounted) return;
-        final uri = Uri(
-          path: '/invite',
-          queryParameters: <String, String>{
-            if (baseUrl.trim().isNotEmpty) 'baseUrl': baseUrl.trim(),
-            'code': code,
-          },
-        );
-        context.go(uri.toString());
-      },
+      onInviteLink: (baseUrl, code) =>
+          unawaited(handleInviteLink(baseUrl, code)),
     );
   }
 }
@@ -186,141 +316,99 @@ Future<void> _completeAuthAndOpenInbox(
   if (context.mounted) context.go('/inbox');
 }
 
-/// 登录路由页。
-class LoginRoutePage extends ConsumerWidget {
+/// 统一认证路由页：解析 `/login` 的 query 并渲染 [AuthFlowPage]。
+class LoginRoutePage extends ConsumerStatefulWidget {
   const LoginRoutePage({
     super.key,
-    required this.hostId,
-    required this.baseUrl,
-  });
-
-  final String hostId;
-  final String baseUrl;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final services = ref.watch(appServicesProvider);
-    final manager = services.authManagerFor(hostId: hostId, baseUrl: baseUrl);
-    return LoginPage(
-      hostId: hostId,
-      initialGatewayUrl: baseUrl,
-      sessionManager: manager,
-      onAuthenticated: (session) {
-        unawaited(
-          _completeAuthAndOpenInbox(
-            context,
-            ref,
-            services,
-            hostId: hostId,
-            baseUrl: baseUrl,
-            session: session,
-          ),
-        );
-      },
-      onOpenBootstrap: () => context.push(
-        Uri(
-          path: '/bootstrap',
-          queryParameters: <String, String>{
-            'hostId': hostId,
-            if (baseUrl.isNotEmpty) 'baseUrl': baseUrl,
-          },
-        ).toString(),
-      ),
-      onOpenInvite: () => context.push('/invite'),
-    );
-  }
-}
-
-/// 管理员初始化路由页。
-class BootstrapRoutePage extends ConsumerWidget {
-  const BootstrapRoutePage({
-    super.key,
-    required this.hostId,
-    required this.baseUrl,
-  });
-
-  final String hostId;
-  final String baseUrl;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final services = ref.watch(appServicesProvider);
-    final manager = services.authManagerFor(hostId: hostId, baseUrl: baseUrl);
-    return BootstrapAdminPage(
-      hostId: hostId,
-      initialGatewayUrl: baseUrl,
-      sessionManager: manager,
-      readClipboard: () async => null,
-      onBack: () {
-        if (context.canPop()) {
-          context.pop();
-        } else {
-          context.go('/inbox');
-        }
-      },
-      onAuthenticated: (session) {
-        unawaited(
-          _completeAuthAndOpenInbox(
-            context,
-            ref,
-            services,
-            hostId: hostId,
-            baseUrl: baseUrl,
-            session: session,
-            markOnboarding: true,
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// 邀请注册路由页（预填邀请码 / 邀请链接）。
-class InviteRoutePage extends ConsumerStatefulWidget {
-  const InviteRoutePage({
-    super.key,
+    this.hostId,
     this.baseUrl = '',
+    this.tab,
     this.code = '',
     this.raw = '',
-    this.hostId,
+    this.token = '',
   });
 
+  final String? hostId;
   final String baseUrl;
+  final String? tab;
   final String code;
   final String raw;
-  final String? hostId;
+  final String token;
 
   @override
-  ConsumerState<InviteRoutePage> createState() => _InviteRoutePageState();
+  ConsumerState<LoginRoutePage> createState() => _LoginRoutePageState();
 }
 
-class _InviteRoutePageState extends ConsumerState<InviteRoutePage> {
-  late final String _hostId;
+class _LoginRoutePageState extends ConsumerState<LoginRoutePage> {
+  late String _hostId;
 
   @override
   void initState() {
     super.initState();
-    final explicit = widget.hostId;
-    if (explicit != null && explicit.isNotEmpty) {
-      _hostId = explicit;
-      return;
+    _hostId = _resolveHostId();
+  }
+
+  @override
+  void didUpdateWidget(covariant LoginRoutePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.hostId != widget.hostId ||
+        oldWidget.baseUrl != widget.baseUrl ||
+        oldWidget.tab != widget.tab) {
+      _hostId = _resolveHostId();
     }
-    final hosts = ref.read(hostsNotifierProvider).hosts;
-    final normalized = widget.baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
-    String? matched;
-    if (normalized.isNotEmpty) {
-      for (final host in hosts) {
-        final url = (host.preferredBaseUrl ?? '').trim().replaceAll(
-          RegExp(r'/+$'),
-          '',
-        );
-        if (url == normalized) {
-          matched = host.hostId;
-          break;
+  }
+
+  String _resolveHostId() {
+    final explicit = widget.hostId?.trim() ?? '';
+    if (explicit.isNotEmpty) return explicit;
+    if (AuthFlowTab.fromValue(widget.tab) == AuthFlowTab.invite) {
+      final normalized =
+          tryNormalizeGatewayAddressInput(widget.baseUrl) ??
+          widget.baseUrl.trim();
+      final hosts = ref.read(hostsNotifierProvider).hosts;
+      if (normalized.isNotEmpty) {
+        for (final host in hosts) {
+          final url =
+              tryNormalizeGatewayAddressInput(host.preferredBaseUrl ?? '') ??
+              (host.preferredBaseUrl ?? '').trim();
+          if (url == normalized) return host.hostId;
         }
       }
+      return Ulid().toString();
     }
-    _hostId = matched ?? Ulid().toString();
+    return 'default';
+  }
+
+  Future<bool> _loadBootstrapStatus(
+    AppServices services,
+    String baseUrl,
+  ) async {
+    if (!services.enableNetworkIO) return false;
+    final normalized = tryNormalizeGatewayAddressInput(baseUrl);
+    if (normalized == null) return false;
+    try {
+      return await fetchNeedsBootstrapStatus(
+        services.authClientForBaseUrl(normalized),
+        timeout: const Duration(seconds: 4),
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _addressProbe(AppServices services, String baseUrl) async {
+    if (services.enableNetworkIO) {
+      return probeGatewayAddressReachable(baseUrl);
+    }
+    try {
+      final result = await services.hostProbeClient.probe(
+        baseUrl,
+        timeout: const Duration(seconds: 4),
+      );
+      return result.reachable;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override
@@ -330,21 +418,26 @@ class _InviteRoutePageState extends ConsumerState<InviteRoutePage> {
       hostId: _hostId,
       baseUrl: widget.baseUrl,
     );
-    final initial = widget.raw.trim().isNotEmpty
+    final tab = AuthFlowTab.fromValue(widget.tab);
+    final initialInvite = widget.raw.trim().isNotEmpty
         ? widget.raw.trim()
         : widget.code.trim();
-    return InviteRegisterPage(
+    final markOnboarding =
+        tab == AuthFlowTab.bootstrap || tab == AuthFlowTab.invite;
+    return AuthFlowPage(
       hostId: _hostId,
-      initialInviteLinkOrCode: initial,
       initialGatewayUrl: widget.baseUrl,
+      initialTab: tab?.value,
+      initialInviteCodeOrLink: initialInvite,
+      initialBootstrapToken: widget.token,
       sessionManager: manager,
-      onBack: () {
-        if (context.canPop()) {
-          context.pop();
-        } else {
-          context.go('/inbox');
-        }
-      },
+      needsBootstrapLoader: (baseUrl) =>
+          _loadBootstrapStatus(services, baseUrl),
+      addressProbe: (baseUrl) => _addressProbe(services, baseUrl),
+      onBack: context.canPop() ? () => context.pop() : null,
+      onScanCode: (context) => Navigator.of(context).push<String>(
+        MaterialPageRoute<String>(builder: (_) => const HostQrScannerPage()),
+      ),
       onAuthenticated: (session) {
         unawaited(
           _completeAuthAndOpenInbox(
@@ -354,7 +447,7 @@ class _InviteRoutePageState extends ConsumerState<InviteRoutePage> {
             hostId: _hostId,
             baseUrl: widget.baseUrl,
             session: session,
-            markOnboarding: true,
+            markOnboarding: markOnboarding,
           ),
         );
       },
@@ -467,9 +560,25 @@ class HostEditorRoutePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final services = ref.watch(appServicesProvider);
+    Future<bool> addressProbe(String normalizedBaseUrl) async {
+      if (services.enableNetworkIO) {
+        return probeGatewayAddressReachable(normalizedBaseUrl);
+      }
+      try {
+        final result = await services.hostProbeClient.probe(
+          normalizedBaseUrl,
+          timeout: const Duration(seconds: 4),
+        );
+        return result.reachable;
+      } catch (_) {
+        return false;
+      }
+    }
+
     return AddOrEditHostPage(
       hostId: hostId,
       readClipboard: () async => null,
+      addressProbe: addressProbe,
       onSaved: (saved) async {
         final token = await services.readAccessToken(saved.hostId);
         try {
@@ -503,8 +612,9 @@ class HostEditorRoutePage extends ConsumerWidget {
       },
       onInviteLink: (baseUrl, code) {
         final uri = Uri(
-          path: '/invite',
+          path: '/login',
           queryParameters: <String, String>{
+            'tab': 'invite',
             if (baseUrl.trim().isNotEmpty) 'baseUrl': baseUrl.trim(),
             'code': code,
           },

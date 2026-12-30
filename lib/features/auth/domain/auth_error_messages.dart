@@ -7,7 +7,7 @@ import '../../../core/api/models.dart';
 String friendlyAuthError(
   Object error, {
   String unauthorizedMessage = '用户名或密码错误',
-  String networkMessage = '无法连接服务器，请检查网关地址与网络',
+  String networkMessage = '无法连接服务器，请检查连接地址与网络',
   String fallbackMessage = '操作失败，请稍后重试',
 }) {
   if (error is GatewayApiException) {
@@ -35,7 +35,7 @@ String friendlyAuthError(
       return error.msg.isNotEmpty ? error.msg : '输入信息有误，请检查后重试';
     }
     if (error.kind == ApiErrorKind.notFound) {
-      return '服务器未找到该接口，请检查网关地址是否正确';
+      return '服务器未找到该接口，请检查连接地址是否正确';
     }
     if (error.isCancelled) return '请求已取消';
     return error.msg.isNotEmpty ? error.msg : fallbackMessage;

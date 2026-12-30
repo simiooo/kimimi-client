@@ -69,17 +69,30 @@ void main() {
           tester,
           find.byKey(const ValueKey('onboarding_start')),
         );
-        expect(find.text('一起写'), findsOneWidget);
-        expect(find.text('随手续'), findsOneWidget);
-        expect(find.text('看图看稿'), findsOneWidget);
+        expect(find.text('怎么连这台电脑？'), findsOneWidget);
+        expect(find.text('扫码连接'), findsOneWidget);
+        expect(find.text('粘贴链接'), findsOneWidget);
+        expect(find.text('手动输入'), findsOneWidget);
         expect(find.byKey(const ValueKey('onboarding_back')), findsOneWidget);
         expect(find.byKey(const ValueKey('onboarding_skip')), findsOneWidget);
-        expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
+        // 默认选中手动输入
+        expect(find.byIcon(Icons.check_circle), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('onboarding_method_hint_manual')),
+          findsOneWidget,
+        );
 
-        await tester.tap(find.text('一起写'));
+        await tester.tap(find.text('扫码连接'));
         await tester.pump(const Duration(milliseconds: 200));
-        expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.check_circle), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('onboarding_method_hint_scan')),
+          findsOneWidget,
+        );
         expect(drafts, isEmpty);
+
+        await tester.tap(find.text('手动输入'));
+        await tester.pump(const Duration(milliseconds: 200));
 
         // 第 3 幕
         await _tapAndAdvance(
@@ -125,7 +138,7 @@ void main() {
           tester,
           find.byKey(const ValueKey('onboarding_back')),
         );
-        expect(find.text('一起写'), findsOneWidget);
+        expect(find.text('怎么连这台电脑？'), findsOneWidget);
         await _tapAndAdvance(
           tester,
           find.byKey(const ValueKey('onboarding_next')),
@@ -688,7 +701,7 @@ void main() {
         find.byKey(const ValueKey('onboarding_start')),
         duration: const Duration(milliseconds: 10),
       );
-      expect(find.text('一起写'), findsOneWidget);
+      expect(find.text('怎么连这台电脑？'), findsOneWidget);
 
       await _tapAndAdvance(
         tester,
@@ -705,6 +718,234 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(drafts.length, 1);
+    });
+  });
+
+  group('OnboardingFlowPage 手势与连接方式', () {
+    testWidgets('水平手势左右滑动切换三幕，圆点点击与底部按钮同步', (tester) async {
+      await _setSize(tester, const Size(390, 844));
+      await tester.pumpWidget(
+        _app(OnboardingFlowPage(onConnect: (_) async => true)),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('灵感，接着聊'), findsOneWidget);
+
+      await tester.fling(find.byType(PageView), const Offset(-320, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text('怎么连这台电脑？'), findsOneWidget);
+      expect(find.byKey(const ValueKey('onboarding_next')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('onboarding_progress_tap_2')));
+      await tester.pumpAndSettle();
+      expect(find.text('连上电脑'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('onboarding_primary_action')),
+        findsOneWidget,
+      );
+
+      await tester.fling(find.byType(PageView), const Offset(320, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text('怎么连这台电脑？'), findsOneWidget);
+
+      await tester.fling(find.byType(PageView), const Offset(320, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text('灵感，接着聊'), findsOneWidget);
+    });
+
+    testWidgets('第 2 幕选连接方式卡后第 3 幕展示对应输入体', (tester) async {
+      await _setSize(tester, const Size(390, 844));
+      await tester.pumpWidget(
+        _app(OnboardingFlowPage(onConnect: (_) async => true)),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await _tapAndAdvance(
+        tester,
+        find.byKey(const ValueKey('onboarding_start')),
+      );
+
+      // 扫码连接
+      await tester.tap(find.byKey(const ValueKey('onboarding_method_scan')));
+      await tester.pump(const Duration(milliseconds: 200));
+      await _tapAndAdvance(
+        tester,
+        find.byKey(const ValueKey('onboarding_next')),
+      );
+      expect(find.text('扫一扫'), findsOneWidget);
+      expect(find.byKey(_addressKey), findsNothing);
+
+      // 返回选择粘贴链接
+      await _tapAndAdvance(
+        tester,
+        find.byKey(const ValueKey('onboarding_back')),
+      );
+      await tester.tap(find.byKey(const ValueKey('onboarding_method_paste')));
+      await tester.pump(const Duration(milliseconds: 200));
+      await _tapAndAdvance(
+        tester,
+        find.byKey(const ValueKey('onboarding_next')),
+      );
+      expect(
+        find.byKey(const ValueKey('onboarding_paste_box')),
+        findsOneWidget,
+      );
+      expect(find.byKey(_addressKey), findsNothing);
+
+      // 返回选择手动输入
+      await _tapAndAdvance(
+        tester,
+        find.byKey(const ValueKey('onboarding_back')),
+      );
+      await tester.tap(find.byKey(const ValueKey('onboarding_method_manual')));
+      await tester.pump(const Duration(milliseconds: 200));
+      await _tapAndAdvance(
+        tester,
+        find.byKey(const ValueKey('onboarding_next')),
+      );
+      expect(find.byKey(_addressKey), findsOneWidget);
+    });
+
+    testWidgets('手势滑页与手动切步不会丢失已选方式与输入地址', (tester) async {
+      await _setSize(tester, const Size(390, 844));
+      await tester.pumpWidget(
+        _app(OnboardingFlowPage(onConnect: (_) async => true)),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await _goToConnectStep(tester);
+      await tester.enterText(find.byKey(_addressKey), '192.168.1.8');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('将连接到 http://192.168.1.8:18800'), findsOneWidget);
+
+      await tester.fling(find.byType(PageView), const Offset(320, 0), 1000);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('怎么连这台电脑？'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('onboarding_method_hint_manual')),
+        findsOneWidget,
+      );
+
+      await tester.fling(find.byType(PageView), const Offset(-320, 0), 1000);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        tester.widget<TextField>(find.byKey(_addressKey)).controller!.text,
+        '192.168.1.8',
+      );
+      expect(
+        find.byKey(const ValueKey('onboarding_method_hint_manual')),
+        findsNothing,
+      );
+    });
+  });
+
+  group('OnboardingFlowPage 初始化链接与连接完成回调', () {
+    const bootstrapLink =
+        'kimiapp://bootstrap?url=http%3A%2F%2F192.168.1.8%3A18800&token=K7M9-2Q4X';
+
+    testWidgets('粘贴初始化链接调用 onBootstrapLink 并传入地址与初始化码', (tester) async {
+      await _setSize(tester, const Size(390, 844));
+      final calls = <(String, String)>[];
+      await tester.pumpWidget(
+        _app(
+          OnboardingFlowPage(
+            onConnect: (_) async => true,
+            readClipboard: () async => bootstrapLink,
+            onBootstrapLink: (baseUrl, token) async {
+              calls.add((baseUrl, token));
+            },
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await _tapAndAdvance(
+        tester,
+        find.byKey(const ValueKey('onboarding_paste_entry')),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(calls, [('http://192.168.1.8:18800', 'K7M9-2Q4X')]);
+    });
+
+    testWidgets('无 onBootstrapLink 时暂存初始化码并在连接草稿中带出', (tester) async {
+      await _setSize(tester, const Size(390, 844));
+      final drafts = <OnboardingConnectDraft>[];
+      await tester.pumpWidget(
+        _app(
+          OnboardingFlowPage(
+            onConnect: (draft) async {
+              drafts.add(draft);
+              return true;
+            },
+            readClipboard: () async => bootstrapLink,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await _tapAndAdvance(
+        tester,
+        find.byKey(const ValueKey('onboarding_paste_entry')),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('连上电脑'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byKey(_addressKey)).controller!.text,
+        'http://192.168.1.8:18800',
+      );
+      await tester.tap(find.byKey(const ValueKey('onboarding_primary_action')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(drafts, hasLength(1));
+      expect(drafts.single.baseUrl, 'http://192.168.1.8:18800');
+      expect(drafts.single.bootstrapToken, 'K7M9-2Q4X');
+    });
+
+    testWidgets('扫码识别 kimi-gateway://bootstrap 兼容链接', (tester) async {
+      await _setSize(tester, const Size(390, 844));
+      final calls = <(String, String)>[];
+      await tester.pumpWidget(
+        _app(
+          OnboardingFlowPage(
+            onConnect: (_) async => true,
+            onScanQr: (context) async =>
+                'kimi-gateway://bootstrap?baseUrl=192.168.1.9&code=ABCD-EFGH',
+            onBootstrapLink: (baseUrl, token) async {
+              calls.add((baseUrl, token));
+            },
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await _goToConnectStep(tester);
+      await tester.tap(find.text('扫码'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('扫一扫'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(calls, [('http://192.168.1.9:18800', 'ABCD-EFGH')]);
+    });
+
+    testWidgets('onConnectFinished 存在时替代 onDone 并带上草稿', (tester) async {
+      await _setSize(tester, const Size(390, 844));
+      var doneCalls = 0;
+      final finished = <OnboardingConnectDraft>[];
+      await tester.pumpWidget(
+        _app(
+          OnboardingFlowPage(
+            onDone: () => doneCalls++,
+            onConnectFinished: finished.add,
+            onConnect: (draft) async => true,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await _goToConnectStep(tester);
+      await tester.enterText(find.byKey(_addressKey), '192.168.1.8');
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.byKey(const ValueKey('onboarding_primary_action')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(doneCalls, 0);
+      expect(finished, hasLength(1));
+      expect(finished.single.baseUrl, 'http://192.168.1.8:18800');
     });
   });
 }

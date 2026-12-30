@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../hosts/domain/address_autofill.dart';
 import '../../hosts/domain/host_import_parser.dart';
 
 /// 解析后的邀请链接 / 邀请码。
@@ -77,7 +78,7 @@ ParsedInviteLink parseInviteLink(String raw) {
     final rawUrl = params['url']?.trim();
     String? baseUrl;
     if (rawUrl != null && rawUrl.isNotEmpty) {
-      baseUrl = normalizeBaseUrl(rawUrl);
+      baseUrl = normalizeGatewayAddressInput(rawUrl);
     }
     return ParsedInviteLink(baseUrl: baseUrl, code: code);
   }

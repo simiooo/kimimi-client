@@ -24,16 +24,18 @@ class AppRouter {
       redirect: (context, state) {
         final location = state.uri.path;
         final completed = onboardingCompleted.value;
+        if (location == '/bootstrap' || location == '/invite') {
+          final params = <String, String>{
+            ...state.uri.queryParameters,
+            'tab': location == '/bootstrap' ? 'bootstrap' : 'invite',
+          };
+          return Uri(path: '/login', queryParameters: params).toString();
+        }
         if (location == '/') {
           return completed ? '/inbox' : '/onboarding';
         }
         if (!completed) {
-          const allowed = <String>{
-            '/onboarding',
-            '/login',
-            '/bootstrap',
-            '/invite',
-          };
+          const allowed = <String>{'/onboarding', '/login'};
           if (allowed.contains(location)) return null;
           return '/onboarding';
         }
@@ -52,24 +54,12 @@ class AppRouter {
         GoRoute(
           path: '/login',
           builder: (context, state) => LoginRoutePage(
-            hostId: state.uri.queryParameters['hostId'] ?? 'default',
+            hostId: state.uri.queryParameters['hostId'],
             baseUrl: state.uri.queryParameters['baseUrl'] ?? '',
-          ),
-        ),
-        GoRoute(
-          path: '/bootstrap',
-          builder: (context, state) => BootstrapRoutePage(
-            hostId: state.uri.queryParameters['hostId'] ?? 'default',
-            baseUrl: state.uri.queryParameters['baseUrl'] ?? '',
-          ),
-        ),
-        GoRoute(
-          path: '/invite',
-          builder: (context, state) => InviteRoutePage(
-            baseUrl: state.uri.queryParameters['baseUrl'] ?? '',
+            tab: state.uri.queryParameters['tab'],
             code: state.uri.queryParameters['code'] ?? '',
             raw: state.uri.queryParameters['raw'] ?? '',
-            hostId: state.uri.queryParameters['hostId'],
+            token: state.uri.queryParameters['token'] ?? '',
           ),
         ),
         ShellRoute(
@@ -180,12 +170,30 @@ class AppRouter {
       try {
         final invite = parseInviteLink(trimmed);
         final uri = Uri(
-          path: '/invite',
+          path: '/login',
           queryParameters: <String, String>{
+            'tab': 'invite',
             if (invite.baseUrl != null && invite.baseUrl!.isNotEmpty)
               'baseUrl': invite.baseUrl!,
             'code': invite.code,
             'raw': trimmed,
+          },
+        );
+        router.push(uri.toString());
+      } on FormatException {
+        _showMessage('链接无效或已损坏');
+      }
+      return;
+    }
+    if (isBootstrapLink(trimmed)) {
+      try {
+        final bootstrap = parseBootstrapLink(trimmed);
+        final uri = Uri(
+          path: '/login',
+          queryParameters: <String, String>{
+            'tab': 'bootstrap',
+            if (bootstrap.hasBaseUrl) 'baseUrl': bootstrap.baseUrl!,
+            'token': bootstrap.token,
           },
         );
         router.push(uri.toString());
