@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/kimi_mascot_loader.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/conversation_domain.dart';
 import 'chat_markdown.dart';
@@ -319,20 +320,13 @@ class _AssistantMessageWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    final theme = Theme.of(context);
     final l10n = L10n.of(context);
     return Align(
       alignment: Alignment.centerLeft,
       child: KeyedSubtree(
         key: ValueKey('assistant-message-${entry.itemId}'),
         child: entry.text.isEmpty && entry.isStreaming
-            ? Text(
-                l10n.chatAssistantReplying,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: tokens.textTertiary,
-                ),
-              )
+            ? KimiLogoLoadingIndicator(text: l10n.chatAssistantReplying)
             : ChatMarkdown(
                 entry.text,
                 isStreaming: entry.isStreaming,
