@@ -154,12 +154,12 @@ class _HostsPageState extends ConsumerState<HostsPage> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
-          final horizontalPadding = width >= 600 ? 24.0 : tokens.space4;
+          const horizontalPadding = kMusePagePaddingH;
           final maxContent = width >= 840 ? 960.0 : 640.0;
           final contentWidth = width - horizontalPadding * 2;
           final twoColumns = width >= 840 && contentWidth >= 720;
           final cardWidth = twoColumns
-              ? ((maxContent - tokens.space4) / 2).clamp(300.0, 472.0)
+              ? ((maxContent - kMuseGroupGap) / 2).clamp(300.0, 472.0)
               : null;
 
           if (state.hosts.isEmpty) {
@@ -183,7 +183,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 380),
                             child: MuseGroupCard(
-                              padding: EdgeInsets.all(tokens.space5),
+                              padding: const EdgeInsets.all(kMuseCardPadding),
                               child: _EmptyState(
                                 errorMessage: state.errorMessage == null
                                     ? null
@@ -235,8 +235,8 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                       SizedBox(height: tokens.space3),
                     ],
                     Wrap(
-                      spacing: tokens.space4,
-                      runSpacing: tokens.space3,
+                      spacing: kMuseGroupGap,
+                      runSpacing: kMuseGroupGap,
                       children: cards,
                     ),
                   ],
@@ -290,10 +290,10 @@ class _EmptyState extends StatelessWidget {
           width: 72,
           height: 72,
           decoration: BoxDecoration(
-            color: tokens.brandSoft,
+            color: tokens.bgSurface,
             shape: BoxShape.circle,
           ),
-          child: Icon(KimiIcons.server, size: 34, color: tokens.brand),
+          child: Icon(KimiIcons.server, size: 34, color: tokens.textSecondary),
         ),
         SizedBox(height: tokens.space4),
         Text(
@@ -428,7 +428,7 @@ class _HostCard extends StatelessWidget {
                       color: tokens.textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   Row(
                     children: [
                       Expanded(
@@ -437,7 +437,7 @@ class _HostCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: tokens.fontSm,
+                            fontSize: 13.5,
                             color: tokens.textSecondary,
                           ),
                         ),
@@ -447,7 +447,7 @@ class _HostCard extends StatelessWidget {
                         latencyText,
                         maxLines: 1,
                         style: TextStyle(
-                          fontSize: tokens.fontSm,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w500,
                           color: isOnline == true
                               ? tokens.success

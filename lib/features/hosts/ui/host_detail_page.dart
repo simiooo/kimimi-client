@@ -227,7 +227,7 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
               : ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 380),
                   child: MuseGroupCard(
-                    padding: EdgeInsets.all(tokens.space5),
+                    padding: const EdgeInsets.all(kMuseCardPadding),
                     child: Text(
                       l10n.hostDetailNotFound,
                       key: const ValueKey('host-detail-not-found'),
@@ -273,7 +273,12 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
       showBackWhenCanPop: true,
       child: ListView(
         key: const ValueKey('host-detail-list'),
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 110),
+        padding: const EdgeInsets.fromLTRB(
+          kMusePagePaddingH,
+          4,
+          kMusePagePaddingH,
+          110,
+        ),
         children: [
           Center(
             child: ConstrainedBox(
@@ -282,23 +287,20 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   MuseGroupCard(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 20,
-                    ),
+                    padding: const EdgeInsets.all(kMuseCardPadding),
                     child: Row(
                       children: [
                         Container(
                           width: 56,
                           height: 56,
                           decoration: BoxDecoration(
-                            color: tokens.brandSoft,
+                            color: tokens.bgSurface,
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             Icons.computer_outlined,
                             size: 26,
-                            color: tokens.brand,
+                            color: tokens.textSecondary,
                           ),
                         ),
                         const SizedBox(width: 16),
@@ -318,7 +320,7 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                                   color: tokens.textPrimary,
                                 ),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: kMuseItemGap),
                               Row(
                                 children: [
                                   Container(
@@ -336,7 +338,7 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: tokens.fontBase,
+                                        fontSize: 13.5,
                                         color: tokens.textSecondary,
                                       ),
                                     ),
@@ -346,7 +348,7 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                                     latencyText,
                                     maxLines: 1,
                                     style: TextStyle(
-                                      fontSize: tokens.fontBase,
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w500,
                                       color: runtime.online == true
                                           ? tokens.success
@@ -356,7 +358,7 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                                 ],
                               ),
                               if (statusText != null) ...[
-                                const SizedBox(height: 6),
+                                const SizedBox(height: kMuseItemGap),
                                 Text(
                                   statusText,
                                   key: const ValueKey('host-detail-status'),
@@ -376,7 +378,7 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: kMuseSectionGap),
                   MuseGroupCard(
                     child: Column(
                       children: [
@@ -407,7 +409,7 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: kMuseSectionGap),
                   MuseGroupCard(
                     child: MuseMenuRow(
                       key: ValueKey('delete-host-${current.hostId}'),

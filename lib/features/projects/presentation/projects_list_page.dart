@@ -331,14 +331,37 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(
+              kMusePagePaddingH,
+              0,
+              kMusePagePaddingH,
+              kMuseGroupGap,
+            ),
             child: TextField(
               key: const Key('projects-search-field'),
               controller: _searchController,
               onChanged: notifier.setSearchQuery,
               decoration: InputDecoration(
+                filled: true,
+                fillColor: tokens.bgElevated,
                 hintText: l10n.projSearchHint,
-                prefixIcon: const Icon(KimiLucideIcons.search, size: 18),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 14,
+                ),
+                prefixIcon: Icon(
+                  KimiLucideIcons.search,
+                  size: 20,
+                  color: tokens.textSecondary,
+                ),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 48,
+                  minHeight: 44,
+                ),
+                border: const OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(28)),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
           ),
@@ -350,15 +373,20 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
             ),
           if (state.errorMessage != null && state.items.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding: const EdgeInsets.fromLTRB(
+                kMusePagePaddingH,
+                0,
+                kMusePagePaddingH,
+                kMuseGroupGap,
+              ),
               child: Container(
                 key: const Key('projects-stale-banner'),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
+                  horizontal: 16,
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF4CE),
+                  color: const Color(0xFFFFF8E8),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
@@ -368,7 +396,10 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                         l10n.projRefreshFailed(state.errorMessage ?? ''),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12),
+                        style: TextStyle(
+                          fontSize: tokens.fontXs,
+                          color: tokens.warning,
+                        ),
                       ),
                     ),
                     TextButton(
@@ -407,20 +438,31 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 720;
         if (wide) {
-          final effectiveWidth = math.min(constraints.maxWidth - 32, 920.0);
-          final cardWidth = math.max(200.0, (effectiveWidth - 16) / 2);
+          final effectiveWidth = math.min(
+            constraints.maxWidth - kMusePagePaddingH * 2,
+            920.0,
+          );
+          final cardWidth = math.max(
+            200.0,
+            (effectiveWidth - kMuseGroupGap) / 2,
+          );
           return RefreshIndicator(
             onRefresh: notifier.refresh,
             child: SingleChildScrollView(
               key: const Key('projects-grid'),
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+              padding: const EdgeInsets.fromLTRB(
+                kMusePagePaddingH,
+                8,
+                kMusePagePaddingH,
+                120,
+              ),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 920),
                   child: Wrap(
-                    spacing: 16,
-                    runSpacing: 16,
+                    spacing: kMuseGroupGap,
+                    runSpacing: kMuseGroupGap,
                     crossAxisAlignment: WrapCrossAlignment.start,
                     children: [
                       for (final project in state.items)
@@ -440,9 +482,15 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
           child: ListView.separated(
             key: const Key('projects-list'),
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+            padding: const EdgeInsets.fromLTRB(
+              kMusePagePaddingH,
+              8,
+              kMusePagePaddingH,
+              120,
+            ),
             itemCount: state.items.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
+            separatorBuilder: (context, index) =>
+                const SizedBox(height: kMuseGroupGap),
             itemBuilder: (context, index) =>
                 _buildProjectCard(state.items[index]),
           ),
@@ -463,7 +511,6 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
         ),
       );
     }
-    final scheme = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -474,13 +521,13 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: scheme.primary.withValues(alpha: 0.1),
+                color: tokens.bgElevated,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 KimiLucideIcons.folder,
                 size: 30,
-                color: scheme.primary,
+                color: tokens.textTertiary,
               ),
             ),
             const SizedBox(height: 16),
@@ -507,7 +554,6 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
   }
 
   Widget _buildProjectCard(ProjectItem project) {
-    final theme = Theme.of(context);
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
     final wsId = project.workspaceId;
@@ -533,7 +579,8 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                         key: ValueKey('project-name-$wsId'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
+                        style: TextStyle(
+                          fontSize: 16.5,
                           fontWeight: FontWeight.w600,
                           color: tokens.textPrimary,
                         ),
@@ -569,7 +616,11 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                     ),
                   IconButton(
                     key: ValueKey('project-collapse-$wsId'),
-                    visualDensity: VisualDensity.compact,
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(44, 44),
+                      padding: EdgeInsets.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     icon: Icon(
                       expanded
                           ? Icons.expand_less_rounded
@@ -581,7 +632,11 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                   IconButton(
                     key: ValueKey('project-menu-$wsId'),
                     tooltip: l10n.projMenuTooltip,
-                    visualDensity: VisualDensity.compact,
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(44, 44),
+                      padding: EdgeInsets.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     icon: const Icon(KimiLucideIcons.moreHorizontal, size: 20),
                     onPressed: () => _showProjectMenu(project),
                   ),
@@ -1007,17 +1062,21 @@ class _ProjectInlineSessionsState
       onTap: () => _openRow(session),
       onLongPress: () => _openSessionOptions(session),
       child: Padding(
-        padding: const EdgeInsets.only(left: 20, right: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(
           children: [
             Expanded(
-              child: Text(
-                session.displayTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: tokens.fontBase,
-                  color: tokens.textPrimary,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  session.displayTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: tokens.textPrimary,
+                  ),
                 ),
               ),
             ),
@@ -1025,8 +1084,8 @@ class _ProjectInlineSessionsState
               Padding(
                 padding: const EdgeInsets.only(left: 8),
                 child: SizedBox(
-                  width: 16,
-                  height: 16,
+                  width: 14,
+                  height: 14,
                   child: CircularProgressIndicator(
                     key: ValueKey('project-session-loading-${session.id}'),
                     strokeWidth: 2,
@@ -1047,7 +1106,11 @@ class _ProjectInlineSessionsState
               ),
             IconButton(
               key: ValueKey('project-session-options-${session.id}'),
-              visualDensity: VisualDensity.compact,
+              style: IconButton.styleFrom(
+                minimumSize: const Size(44, 44),
+                padding: EdgeInsets.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               icon: const Icon(Icons.more_horiz_rounded, size: 18),
               onPressed: () => _openSessionOptions(session),
             ),
@@ -1079,7 +1142,7 @@ class _InlineActionRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         child: Row(
           children: [
-            Icon(icon, size: 18, color: tokens.textSecondary),
+            Icon(icon, size: 18, color: tokens.brand),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -1088,7 +1151,8 @@ class _InlineActionRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: tokens.fontBase,
-                  color: tokens.textPrimary,
+                  fontWeight: FontWeight.w500,
+                  color: tokens.brand,
                 ),
               ),
             ),
@@ -1118,15 +1182,20 @@ class _ProjectsSkeleton extends StatelessWidget {
     final tokens = KimiTokens.of(context);
     return ListView(
       key: const Key('projects-skeleton'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(
+        kMusePagePaddingH,
+        8,
+        kMusePagePaddingH,
+        24,
+      ),
       children: [
         for (var i = 0; i < 6; i++)
           Container(
             height: 60,
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
+            margin: const EdgeInsets.only(bottom: kMuseGroupGap),
+            decoration: ShapeDecoration(
               color: tokens.bgElevated,
-              borderRadius: BorderRadius.circular(kMuseCardRadius),
+              shape: museSquircle(kMuseCardRadius),
             ),
           ),
       ],

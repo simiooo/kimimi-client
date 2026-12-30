@@ -287,10 +287,15 @@ class _SettingsPageState extends State<SettingsPage> {
     return MuseScaffold(
       child: ListView(
         key: const ValueKey('settings-list'),
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
+        padding: const EdgeInsets.fromLTRB(
+          kMusePagePaddingH,
+          4,
+          kMusePagePaddingH,
+          120,
+        ),
         children: [
           _centered(_buildProfileCard(tokens, l10n, snapshot)),
-          const SizedBox(height: 20),
+          const SizedBox(height: kMuseSectionGap),
           _centered(
             MuseGroupCard(
               child: Column(
@@ -321,7 +326,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: kMuseSectionGap),
           _centered(
             MuseGroupCard(
               child: Column(
@@ -346,7 +351,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: kMuseSectionGap),
           _centered(
             MuseGroupCard(
               child: MuseMenuRow(
@@ -358,7 +363,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: kMuseSectionGap),
           _centered(
             MuseGroupCard(
               child: Column(
@@ -384,7 +389,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           if (widget.appVersion != null) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: kMuseSectionGap),
             Center(
               child: Text(
                 l10n.settingsVersionLabel(widget.appVersion!),
@@ -417,7 +422,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
     return MuseGroupCard(
       key: const ValueKey('settings-profile-card'),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(kMuseCardPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -436,22 +441,12 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: tokens.brandSoft,
-                  borderRadius: BorderRadius.circular(tokens.radiusPill),
-                ),
-                child: Text(
-                  _roleLabel,
-                  style: TextStyle(
-                    fontSize: tokens.fontXs,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.brand,
-                  ),
+              Text(
+                _roleLabel,
+                style: TextStyle(
+                  fontSize: tokens.fontXs,
+                  fontWeight: FontWeight.w500,
+                  color: tokens.textTertiary,
                 ),
               ),
             ],
@@ -461,10 +456,7 @@ class _SettingsPageState extends State<SettingsPage> {
             hostLabel,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: tokens.fontSm,
-              color: tokens.textSecondary,
-            ),
+            style: TextStyle(fontSize: 13.5, color: tokens.textSecondary),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -505,21 +497,22 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(top: 14),
+            padding: const EdgeInsets.only(top: kMuseItemGap),
             child: Divider(height: 1, thickness: 1, color: tokens.borderSubtle),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           TextButton(
             key: const ValueKey('profile-connection-action'),
             onPressed: _openConnectionDiagnostics,
             style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              minimumSize: const Size(0, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 10),
+              minimumSize: const Size(0, 44),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              alignment: Alignment.centerLeft,
               foregroundColor: tokens.brand,
               textStyle: const TextStyle(
                 fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
             child: Text(l10n.settingsConnectionStatusSubtitle),

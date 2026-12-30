@@ -156,9 +156,15 @@ class _ArchivedProjectsPageState extends ConsumerState<ArchivedProjectsPage> {
     }
     return ListView.separated(
       key: const ValueKey('archived-projects-list'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+      padding: const EdgeInsets.fromLTRB(
+        kMusePagePaddingH,
+        8,
+        kMusePagePaddingH,
+        120,
+      ),
       itemCount: _items.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 12),
+      separatorBuilder: (context, index) =>
+          const SizedBox(height: kMuseGroupGap),
       itemBuilder: (context, index) => _buildCard(context, _items[index]),
     );
   }
@@ -180,14 +186,14 @@ class _ArchivedProjectsPageState extends ConsumerState<ArchivedProjectsPage> {
             children: [
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Text(
                     project.displayName,
                     key: ValueKey('archived-project-name-$wsId'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: tokens.fontLg,
+                      fontSize: 16.5,
                       fontWeight: FontWeight.w600,
                       color: tokens.textPrimary,
                     ),
@@ -197,6 +203,10 @@ class _ArchivedProjectsPageState extends ConsumerState<ArchivedProjectsPage> {
               IconButton(
                 key: ValueKey('archived-restore-$wsId'),
                 tooltip: l10n.projMenuRestore,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(44, 44),
+                  padding: EdgeInsets.zero,
+                ),
                 onPressed: restoring ? null : () => _restore(project),
                 icon: restoring
                     ? const SizedBox(
