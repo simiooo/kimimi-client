@@ -1,9 +1,19 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../sessions/presentation/kimi_lucide_icons.dart';
-
+import '../../../app/shell/shell_drafts_button.dart';
+import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../l10n/l10n.dart';
+import '../../sessions/application/sessions_providers.dart';
+import '../../sessions/domain/session_ids.dart';
+import '../../sessions/domain/session_models.dart';
+import '../../sessions/presentation/kimi_lucide_icons.dart';
+import '../../sessions/presentation/session_options_sheet.dart';
 import '../application/projects_providers.dart';
 import '../data/projects_data_source.dart';
 import '../domain/project_models.dart';
@@ -13,7 +23,7 @@ import 'project_members_page.dart';
 const Color _kAmber = Color(0xFFD29922);
 const Color _kOrange = Color(0xFFBC4C00);
 
-/// 项目列表页：搜索、归档筛选、聚活动图标、长按/菜单操作与平板双列网格。
+/// 项目列表页：Muse 风格可折叠项目卡片、内联会话列表与菜单操作。
 class ProjectsListPage extends ConsumerStatefulWidget {
   const ProjectsListPage({
     super.key,
@@ -21,9 +31,12 @@ class ProjectsListPage extends ConsumerStatefulWidget {
     this.isAdmin = false,
     this.onOpenProjectEditor,
     this.onOpenMembers,
+    this.onOpenSession,
+    this.onCreateDraftSession,
+    this.onOpenArchived,
   });
 
-  /// 点击项目卡片回调（由路由层跳转到该项目会话列表）。
+  /// 打开项目全部会话（菜单「查看全部会话」/面板底部「查看全部」触发）。
   final ValueChanged<ProjectItem> onOpenProject;
 
   /// 系统 admin 展示「认领项目」入口（普通成员不显示）。
@@ -36,12 +49,24 @@ class ProjectsListPage extends ConsumerStatefulWidget {
   final void Function(ProjectItem project, ProjectMembersTab initialTab)?
   onOpenMembers;
 
+  /// 可选：点击内联会话行回调；为空时回退到 [onOpenProject]。
+  final void Function(String sessionId, ProjectItem project, String? title)?
+  onOpenSession;
+
+  /// 可选：面板底部「新建会话」回调；为空时回退到 [onOpenProject]。
+  final void Function(String draftUlid, String workspaceId)?
+  onCreateDraftSession;
+
+  /// 兼容兜底回调（已归档入口已迁移到设置页，本页不显示该按钮）。
+  final VoidCallback? onOpenArchived;
+
   @override
   ConsumerState<ProjectsListPage> createState() => _ProjectsListPageState();
 }
 
 class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
   final TextEditingController _searchController = TextEditingController();
+  final Set<String> _expanded = <String>{};
 
   @override
   void initState() {
@@ -56,6 +81,14 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  bool _isExpanded(String workspaceId) => _expanded.contains(workspaceId);
+
+  void _toggleExpanded(String workspaceId) {
+    setState(() {
+      if (!_expanded.remove(workspaceId)) _expanded.add(workspaceId);
+    });
   }
 
   void _showSnack(String message) {
@@ -155,6 +188,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
 
   Future<void> _showProjectMenu(ProjectItem project) async {
     final actions = <_ProjectMenuAction>[
+      _ProjectMenuAction.viewSessions,
       if (project.canEditMetadata) _ProjectMenuAction.edit,
       if (project.myRole != 'none' || project.canViewMembers)
         _ProjectMenuAction.members,
@@ -167,53 +201,51 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
       if (project.myRole == 'none' && project.claimed && !widget.isAdmin)
         _ProjectMenuAction.requestJoin,
     ];
-    if (actions.isEmpty) {
-      actions.add(_ProjectMenuAction.members);
-    }
-    final action = await showModalBottomSheet<_ProjectMenuAction>(
-      context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+    final action = await showGentleSheet<_ProjectMenuAction>(
+      context,
+      titleRow: Text(
+        project.displayName,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
-      builder: (sheetContext) {
-        return SafeArea(
-          top: false,
-          child: Column(
+      child: Builder(
+        builder: (sheetContext) {
+          final l10n = L10n.of(sheetContext);
+          final tokens = KimiTokens.of(sheetContext);
+          return Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
+              if (project.root.trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
                   child: Text(
-                    project.displayName,
+                    project.root,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(sheetContext).textTheme.titleMedium,
+                    style: TextStyle(
+                      fontSize: tokens.fontXs,
+                      color: tokens.textTertiary,
+                    ),
                   ),
                 ),
-              ),
-              for (final action in actions)
-                ListTile(
-                  key: ValueKey('project-action-${action.name}'),
-                  dense: true,
-                  leading: Icon(_menuIcon(action), size: 20),
-                  title: Text(
-                    _menuLabel(action, project, L10n.of(sheetContext)),
-                    style: action == _ProjectMenuAction.archive ? null : null,
-                  ),
-                  onTap: () => Navigator.of(sheetContext).pop(action),
+              for (final item in actions)
+                MuseMenuRow(
+                  key: ValueKey('project-action-${item.name}'),
+                  icon: _menuIcon(item),
+                  title: _menuLabel(item, project, l10n),
+                  showChevron: false,
+                  onTap: () => Navigator.of(sheetContext).pop(item),
                 ),
-              const SizedBox(height: 8),
             ],
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
     if (!mounted || action == null) return;
     switch (action) {
+      case _ProjectMenuAction.viewSessions:
+        widget.onOpenProject(project);
       case _ProjectMenuAction.edit:
         await _openEditor(project);
       case _ProjectMenuAction.members:
@@ -233,6 +265,8 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
 
   IconData _menuIcon(_ProjectMenuAction action) {
     switch (action) {
+      case _ProjectMenuAction.viewSessions:
+        return KimiLucideIcons.messageCircle;
       case _ProjectMenuAction.edit:
         return KimiLucideIcons.pencil;
       case _ProjectMenuAction.members:
@@ -256,6 +290,8 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
     AppLocalizations l10n,
   ) {
     switch (action) {
+      case _ProjectMenuAction.viewSessions:
+        return l10n.projMenuViewSessions;
       case _ProjectMenuAction.edit:
         return l10n.projMenuEdit;
       case _ProjectMenuAction.members:
@@ -280,39 +316,22 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
     final state = ref.watch(projectsListProvider);
     final notifier = ref.read(projectsListProvider.notifier);
     final l10n = L10n.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.navProjects),
-        actions: [
-          TextButton.icon(
-            key: const Key('toggle-archived-button'),
-            onPressed: () => notifier.toggleShowArchived(),
-            style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-            icon: Icon(
-              state.showArchived
-                  ? KimiLucideIcons.archiveRestore
-                  : KimiLucideIcons.archive,
-              size: 16,
-            ),
-            label: Text(
-              state.showArchived ? l10n.projHideArchived : l10n.projArchived,
-            ),
-          ),
-          IconButton(
-            key: const Key('create-project-button'),
-            tooltip: l10n.projNewProject,
-            onPressed: () => _openEditor(null),
-            icon: const Icon(KimiLucideIcons.plus),
-          ),
-        ],
-      ),
-      body: Column(
+    final tokens = KimiTokens.of(context);
+    return MuseScaffold(
+      showBackWhenCanPop: false,
+      headerActions: [
+        const ShellDraftsEntryButton(),
+        MusePlainIconButton(
+          key: const Key('create-project-button'),
+          icon: KimiLucideIcons.plus,
+          tooltip: l10n.projNewProject,
+          onPressed: () => _openEditor(null),
+        ),
+      ],
+      child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: TextField(
               key: const Key('projects-search-field'),
               controller: _searchController,
@@ -320,40 +339,45 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
               decoration: InputDecoration(
                 hintText: l10n.projSearchHint,
                 prefixIcon: const Icon(KimiLucideIcons.search, size: 18),
-                isDense: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
               ),
             ),
           ),
           if (state.isRefreshing)
-            const LinearProgressIndicator(
-              key: Key('projects-refresh-indicator'),
+            LinearProgressIndicator(
+              key: const Key('projects-refresh-indicator'),
               minHeight: 2,
+              backgroundColor: tokens.bgCanvas,
             ),
           if (state.errorMessage != null && state.items.isNotEmpty)
-            Container(
-              key: const Key('projects-stale-banner'),
-              width: double.infinity,
-              color: const Color(0xFFFFF4CE),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.projRefreshFailed(state.errorMessage ?? ''),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Container(
+                key: const Key('projects-stale-banner'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF4CE),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.projRefreshFailed(state.errorMessage ?? ''),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12),
+                      ),
                     ),
-                  ),
-                  TextButton(
-                    key: const Key('projects-stale-retry-button'),
-                    onPressed: notifier.refresh,
-                    child: Text(l10n.commonRetry),
-                  ),
-                ],
+                    TextButton(
+                      key: const Key('projects-stale-retry-button'),
+                      onPressed: notifier.refresh,
+                      child: Text(l10n.commonRetry),
+                    ),
+                  ],
+                ),
               ),
             ),
           Expanded(child: _buildBody(state, notifier)),
@@ -383,35 +407,44 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 720;
         if (wide) {
+          final effectiveWidth = math.min(constraints.maxWidth - 32, 920.0);
+          final cardWidth = math.max(200.0, (effectiveWidth - 16) / 2);
           return RefreshIndicator(
             onRefresh: notifier.refresh,
-            child: GridView.builder(
+            child: SingleChildScrollView(
               key: const Key('projects-grid'),
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                mainAxisExtent: 148,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 920),
+                  child: Wrap(
+                    spacing: 16,
+                    runSpacing: 16,
+                    crossAxisAlignment: WrapCrossAlignment.start,
+                    children: [
+                      for (final project in state.items)
+                        SizedBox(
+                          width: cardWidth,
+                          child: _buildProjectCard(project),
+                        ),
+                    ],
+                  ),
+                ),
               ),
-              itemCount: state.items.length,
-              itemBuilder: (context, index) =>
-                  _buildProjectCard(state.items[index]),
             ),
           );
         }
         return RefreshIndicator(
           onRefresh: notifier.refresh,
-          child: ListView.builder(
+          child: ListView.separated(
             key: const Key('projects-list'),
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
             itemCount: state.items.length,
-            itemBuilder: (context, index) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: _buildProjectCard(state.items[index]),
-            ),
+            separatorBuilder: (context, index) => const SizedBox(height: 12),
+            itemBuilder: (context, index) =>
+                _buildProjectCard(state.items[index]),
           ),
         );
       },
@@ -420,6 +453,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
 
   Widget _buildEmpty(ProjectsListState state) {
     final l10n = L10n.of(context);
+    final tokens = KimiTokens.of(context);
     if (state.query.trim().isNotEmpty) {
       return Center(
         child: Text(
@@ -453,8 +487,11 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
             Text(
               l10n.projEmpty,
               key: const Key('projects-empty'),
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: tokens.fontLg,
+                fontWeight: FontWeight.w600,
+                color: tokens.textPrimary,
+              ),
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
@@ -471,215 +508,116 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
 
   Widget _buildProjectCard(ProjectItem project) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return _PressableCard(
-      child: Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
-        ),
-        elevation: 0,
-        child: InkWell(
-          key: ValueKey('project-card-${project.workspaceId}'),
-          onTap: () => widget.onOpenProject(project),
-          onLongPress: () => _showProjectMenu(project),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      KimiLucideIcons.folder,
-                      size: 20,
-                      color: scheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
+    final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
+    final wsId = project.workspaceId;
+    final expanded = _isExpanded(wsId);
+    return MuseGroupCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            key: ValueKey('project-card-$wsId'),
+            onTap: () => _toggleExpanded(wsId),
+            onLongPress: () => _showProjectMenu(project),
+            child: Padding(
+              padding: const EdgeInsets.only(left: 20, right: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
                       child: Text(
                         project.displayName,
-                        key: ValueKey('project-name-${project.workspaceId}'),
+                        key: ValueKey('project-name-$wsId'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
+                          color: tokens.textPrimary,
                         ),
                       ),
-                    ),
-                    if (project.hasDraft)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: Tooltip(
-                          message: L10n.of(context).projHasDraft,
-                          child: Icon(
-                            KimiLucideIcons.edit3,
-                            key: ValueKey(
-                              'project-draft-${project.workspaceId}',
-                            ),
-                            size: 16,
-                            color: _kOrange,
-                          ),
-                        ),
-                      ),
-                    IconButton(
-                      key: ValueKey('project-menu-${project.workspaceId}'),
-                      tooltip: L10n.of(context).projMenuTooltip,
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(
-                        KimiLucideIcons.moreHorizontal,
-                        size: 20,
-                      ),
-                      onPressed: () => _showProjectMenu(project),
-                    ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Text(
-                    project.root,
-                    key: ValueKey('project-root-${project.workspaceId}'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
                     ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (project.archived)
-                      _TagChip(
-                        key: ValueKey(
-                          'project-archived-${project.workspaceId}',
-                        ),
-                        label: L10n.of(context).projArchived,
-                      ),
-                    if (project.additionalDirs.isNotEmpty)
-                      _TagChip(
-                        key: ValueKey(
-                          'project-additional-${project.workspaceId}',
-                        ),
-                        label: L10n.of(
-                          context,
-                        ).projAdditionalFolders(project.additionalDirs.length),
-                      ),
-                    if (project.myRole.isNotEmpty && project.myRole != 'none')
-                      _TagChip(
-                        key: ValueKey('project-role-${project.workspaceId}'),
-                        label: roleLabel(project.myRole, L10n.of(context)),
-                      ),
-                    if (project.pendingInteractionCount > 0)
-                      _ActivityCountChip(
-                        key: ValueKey(
-                          'project-approval-${project.workspaceId}',
-                        ),
-                        icon: KimiLucideIcons.shieldAlert,
-                        color: _kAmber,
-                        count: project.pendingInteractionCount,
-                      ),
-                    if (project.busySessionCount > 0)
-                      _ActivityCountChip(
-                        key: ValueKey('project-running-${project.workspaceId}'),
-                        icon: KimiLucideIcons.activitySquare,
-                        color: scheme.primary,
-                        count: project.busySessionCount,
-                      ),
-                    if (project.sessionCount > 0 &&
-                        project.pendingInteractionCount == 0 &&
-                        project.busySessionCount == 0)
-                      Text(
-                        L10n.of(context).projSessionCount(project.sessionCount),
-                        key: ValueKey(
-                          'project-session-count-${project.workspaceId}',
-                        ),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                  if (project.busySessionCount > 0)
+                    _ActivityBadge(
+                      key: ValueKey('project-running-$wsId'),
+                      icon: KimiLucideIcons.activitySquare,
+                      color: tokens.brand,
+                      count: project.busySessionCount,
+                    ),
+                  if (project.pendingInteractionCount > 0)
+                    _ActivityBadge(
+                      key: ValueKey('project-approval-$wsId'),
+                      icon: KimiLucideIcons.shieldAlert,
+                      color: _kAmber,
+                      count: project.pendingInteractionCount,
+                    ),
+                  if (project.hasDraft)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: Tooltip(
+                        message: l10n.projHasDraft,
+                        child: Icon(
+                          KimiLucideIcons.edit3,
+                          key: ValueKey('project-draft-$wsId'),
+                          size: 16,
+                          color: _kOrange,
                         ),
                       ),
-                  ],
-                ),
-              ],
+                    ),
+                  IconButton(
+                    key: ValueKey('project-collapse-$wsId'),
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      expanded
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
+                      size: 22,
+                    ),
+                    onPressed: () => _toggleExpanded(wsId),
+                  ),
+                  IconButton(
+                    key: ValueKey('project-menu-$wsId'),
+                    tooltip: l10n.projMenuTooltip,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(KimiLucideIcons.moreHorizontal, size: 20),
+                    onPressed: () => _showProjectMenu(project),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
+          FluidExpand(
+            expanded: expanded,
+            child: expanded
+                ? Column(
+                    key: ValueKey('project-sessions-panel-$wsId'),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const MuseRowDivider(indent: 20),
+                      _ProjectInlineSessions(
+                        workspaceId: wsId,
+                        project: project,
+                        onOpenSession: widget.onOpenSession,
+                        onOpenProject: widget.onOpenProject,
+                        onCreateDraftSession: widget.onCreateDraftSession,
+                      ),
+                    ],
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _PressableCard extends StatefulWidget {
-  const _PressableCard({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_PressableCard> createState() => _PressableCardState();
-}
-
-class _PressableCardState extends State<_PressableCard> {
-  bool _pressed = false;
-
-  void _setPressed(bool value) {
-    if (_pressed == value) return;
-    setState(() => _pressed = value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onTapDown: (_) => _setPressed(true),
-      onTapUp: (_) => _setPressed(false),
-      onTapCancel: () => _setPressed(false),
-      child: AnimatedScale(
-        scale: _pressed ? 0.985 : 1,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
-        child: widget.child,
-      ),
-    );
-  }
-}
-
-enum _ProjectMenuAction {
-  edit,
-  members,
-  joinRequests,
-  archive,
-  restore,
-  claim,
-  requestJoin,
-}
-
-class _TagChip extends StatelessWidget {
-  const _TagChip({super.key, required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(label, style: Theme.of(context).textTheme.labelSmall),
-    );
-  }
-}
-
-class _ActivityCountChip extends StatelessWidget {
-  const _ActivityCountChip({
+/// 卡片标题行右侧的轻度活动提示（icon + 小号计数）。
+class _ActivityBadge extends StatelessWidget {
+  const _ActivityBadge({
     super.key,
     required this.icon,
     required this.color,
@@ -692,17 +630,13 @@ class _ActivityCountChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(10),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(left: 6),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 3),
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 2),
           Text(
             '$count',
             style: TextStyle(
@@ -717,24 +651,482 @@ class _ActivityCountChip extends StatelessWidget {
   }
 }
 
+/// 展开面板内的内联会话列表（最多 20 条、过滤已归档、容错未注入数据源）。
+class _ProjectInlineSessions extends ConsumerStatefulWidget {
+  const _ProjectInlineSessions({
+    required this.workspaceId,
+    required this.project,
+    required this.onOpenSession,
+    required this.onOpenProject,
+    required this.onCreateDraftSession,
+  });
+
+  final String workspaceId;
+  final ProjectItem project;
+  final void Function(String sessionId, ProjectItem project, String? title)?
+  onOpenSession;
+  final ValueChanged<ProjectItem> onOpenProject;
+  final void Function(String draftUlid, String workspaceId)?
+  onCreateDraftSession;
+
+  @override
+  ConsumerState<_ProjectInlineSessions> createState() =>
+      _ProjectInlineSessionsState();
+}
+
+class _ProjectInlineSessionsState
+    extends ConsumerState<_ProjectInlineSessions> {
+  bool _started = false;
+  bool _unavailable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _started) return;
+      _started = true;
+      unawaited(_ensureLoaded());
+    });
+  }
+
+  Future<void> _ensureLoaded() async {
+    try {
+      await ref
+          .read(sessionListProvider(widget.workspaceId).notifier)
+          .ensureLoaded();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _unavailable = true);
+    }
+  }
+
+  Future<void> _retry() async {
+    if (!mounted) return;
+    setState(() => _unavailable = false);
+    try {
+      await ref
+          .read(sessionListProvider(widget.workspaceId).notifier)
+          .refresh(silent: false);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _unavailable = true);
+    }
+  }
+
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  SessionListItem _lookup(SessionListItem fallback) {
+    final items = ref.read(sessionListProvider(widget.workspaceId)).items;
+    for (final item in items) {
+      if (item.id == fallback.id) return item;
+    }
+    return fallback;
+  }
+
+  void _openRow(SessionListItem session) {
+    try {
+      ref
+          .read(sessionListProvider(widget.workspaceId).notifier)
+          .markRead(session.id);
+    } catch (_) {
+      // 未注入数据源时忽略已读上报失败。
+    }
+    final onOpenSession = widget.onOpenSession;
+    if (onOpenSession != null) {
+      onOpenSession(session.id, widget.project, session.displayTitle);
+    } else {
+      widget.onOpenProject(widget.project);
+    }
+  }
+
+  void _startNewDraft() {
+    final onCreate = widget.onCreateDraftSession;
+    if (onCreate == null) {
+      widget.onOpenProject(widget.project);
+      return;
+    }
+    onCreate(generateDraftUlid(), widget.workspaceId);
+  }
+
+  SessionCommandPort? _portOrNull() {
+    try {
+      return ref.read(sessionCommandPortProvider);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _openSessionOptions(SessionListItem session) async {
+    final current = _lookup(session);
+    await showSessionOptionsSheet(
+      context,
+      session: current,
+      callbacks: SessionOptionsCallbacks(
+        onPin: () => unawaited(_togglePin(current)),
+        onRename: () => unawaited(_renameSession(current)),
+        onFork: () => unawaited(_forkSession(current)),
+        onSideChat: () => _openRow(current),
+        onArchive: () => unawaited(_setArchived(current, archived: true)),
+        onRestore: () => unawaited(_setArchived(current, archived: false)),
+        onDelete: () => unawaited(_deleteSession(current)),
+      ),
+    );
+  }
+
+  Future<void> _togglePin(SessionListItem session) async {
+    final l10n = L10n.of(context);
+    final port = _portOrNull();
+    if (port == null) {
+      _snack(l10n.museProjectsSessionsLoadFailed);
+      return;
+    }
+    final notifier = ref.read(sessionListProvider(widget.workspaceId).notifier);
+    final nextPinned = !session.pinned;
+    notifier.replaceItem(session.copyWith(pinned: nextPinned));
+    try {
+      await port.setPin(sessionId: session.id, pinned: nextPinned);
+    } catch (error) {
+      if (!mounted) return;
+      notifier.replaceItem(session);
+      _snack(l10n.sessPinFailed(sessionErrorText(error)));
+    }
+  }
+
+  Future<void> _renameSession(SessionListItem session) async {
+    final l10n = L10n.of(context);
+    final port = _portOrNull();
+    if (port == null) {
+      _snack(l10n.museProjectsSessionsLoadFailed);
+      return;
+    }
+    final newTitle = await showRenameSessionDialog(
+      context,
+      session: session,
+      commandPort: port,
+    );
+    if (!mounted || newTitle == null) return;
+    final latest = _lookup(session);
+    ref
+        .read(sessionListProvider(widget.workspaceId).notifier)
+        .replaceItem(latest.copyWith(title: newTitle));
+  }
+
+  Future<void> _forkSession(SessionListItem session) async {
+    final l10n = L10n.of(context);
+    final port = _portOrNull();
+    if (port == null) {
+      _snack(l10n.museProjectsSessionsLoadFailed);
+      return;
+    }
+    final result = await showForkSessionDialog(
+      context,
+      session: session,
+      commandPort: port,
+    );
+    if (!mounted || result == null) return;
+    try {
+      await ref
+          .read(sessionListProvider(widget.workspaceId).notifier)
+          .refresh();
+    } catch (_) {
+      // 刷新失败时保留当前列表。
+    }
+  }
+
+  Future<void> _setArchived(
+    SessionListItem session, {
+    required bool archived,
+  }) async {
+    final l10n = L10n.of(context);
+    final port = _portOrNull();
+    if (port == null) {
+      _snack(l10n.museProjectsSessionsLoadFailed);
+      return;
+    }
+    try {
+      if (archived) {
+        await port.archiveSession(session.id);
+      } else {
+        await port.restoreSession(session.id);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      _snack(
+        archived
+            ? l10n.sessArchiveFailed(sessionErrorText(error))
+            : l10n.sessRestoreFailed(sessionErrorText(error)),
+      );
+      return;
+    }
+    if (!mounted) return;
+    ref
+        .read(sessionListProvider(widget.workspaceId).notifier)
+        .replaceItem(session.copyWith(isArchived: archived));
+    _snack(archived ? l10n.sessArchived : l10n.sessRestored);
+  }
+
+  Future<void> _deleteSession(SessionListItem session) async {
+    final l10n = L10n.of(context);
+    final confirmed = await showDeleteSessionConfirmDialog(
+      context,
+      sessionTitle: session.displayTitle,
+    );
+    if (!mounted || confirmed != true) return;
+    final port = _portOrNull();
+    if (port == null) {
+      _snack(l10n.museProjectsSessionsLoadFailed);
+      return;
+    }
+    try {
+      await port.deleteSession(session.id);
+    } catch (error) {
+      if (!mounted) return;
+      _snack(l10n.sessDeleteFailed(sessionErrorText(error)));
+      return;
+    }
+    if (!mounted) return;
+    ref
+        .read(sessionListProvider(widget.workspaceId).notifier)
+        .removeItem(session.id);
+    _snack(l10n.sessDeleted);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(sessionListProvider(widget.workspaceId));
+    final l10n = L10n.of(context);
+    final tokens = KimiTokens.of(context);
+    final visible = state.items
+        .where((item) => !item.isArchived)
+        .take(20)
+        .toList(growable: false);
+
+    final hasError = state.errorMessage != null || _unavailable;
+    final Widget content;
+    if (visible.isEmpty && hasError) {
+      content = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.museProjectsSessionsLoadFailed,
+                key: ValueKey('project-sessions-error-${widget.workspaceId}'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: tokens.fontSm,
+                  color: tokens.textSecondary,
+                ),
+              ),
+            ),
+            TextButton(
+              key: ValueKey('project-sessions-retry-${widget.workspaceId}'),
+              onPressed: _retry,
+              child: Text(l10n.commonRetry),
+            ),
+          ],
+        ),
+      );
+    } else if (visible.isEmpty && state.isLoading) {
+      content = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              key: ValueKey('project-sessions-loading-${widget.workspaceId}'),
+              strokeWidth: 2,
+            ),
+          ),
+        ),
+      );
+    } else if (visible.isEmpty) {
+      content = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: Text(
+          l10n.sessEmpty,
+          key: ValueKey('project-sessions-empty-${widget.workspaceId}'),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: tokens.fontSm, color: tokens.textTertiary),
+        ),
+      );
+    } else {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < visible.length; i++) ...[
+            if (i > 0) const MuseRowDivider(indent: 20),
+            _buildSessionRow(context, visible[i], tokens, l10n),
+          ],
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        content,
+        const MuseRowDivider(indent: 20),
+        _InlineActionRow(
+          key: ValueKey('project-new-session-${widget.workspaceId}'),
+          icon: KimiLucideIcons.plus,
+          label: l10n.sessNewSession,
+          onTap: _startNewDraft,
+        ),
+        const MuseRowDivider(indent: 20),
+        _InlineActionRow(
+          key: ValueKey('project-view-all-sessions-${widget.workspaceId}'),
+          icon: KimiLucideIcons.messageCircle,
+          label: l10n.projMenuViewSessions,
+          onTap: () => widget.onOpenProject(widget.project),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSessionRow(
+    BuildContext context,
+    SessionListItem session,
+    KimiTokens tokens,
+    AppLocalizations l10n,
+  ) {
+    final elapsed = formatRelativeElapsed(session.updatedAtMs, l10n);
+    return InkWell(
+      key: ValueKey('project-session-row-${session.id}'),
+      onTap: () => _openRow(session),
+      onLongPress: () => _openSessionOptions(session),
+      child: Padding(
+        padding: const EdgeInsets.only(left: 20, right: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                session.displayTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: tokens.fontBase,
+                  color: tokens.textPrimary,
+                ),
+              ),
+            ),
+            if (session.isRunning)
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    key: ValueKey('project-session-loading-${session.id}'),
+                    strokeWidth: 2,
+                  ),
+                ),
+              ),
+            if (elapsed.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Text(
+                  elapsed,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: tokens.fontXs,
+                    color: tokens.textTertiary,
+                  ),
+                ),
+              ),
+            IconButton(
+              key: ValueKey('project-session-options-${session.id}'),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.more_horiz_rounded, size: 18),
+              onPressed: () => _openSessionOptions(session),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InlineActionRow extends StatelessWidget {
+  const _InlineActionRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: tokens.textSecondary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: tokens.fontBase,
+                  color: tokens.textPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _ProjectMenuAction {
+  viewSessions,
+  edit,
+  members,
+  joinRequests,
+  archive,
+  restore,
+  claim,
+  requestJoin,
+}
+
 class _ProjectsSkeleton extends StatelessWidget {
   const _ProjectsSkeleton();
 
   @override
   Widget build(BuildContext context) {
-    final base = Theme.of(context).colorScheme.onSurface
-        .withValues(alpha: 0.08);
+    final tokens = KimiTokens.of(context);
     return ListView(
       key: const Key('projects-skeleton'),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         for (var i = 0; i < 6; i++)
           Container(
-            height: 78,
-            margin: const EdgeInsets.symmetric(vertical: 6),
+            height: 60,
+            margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              color: base,
-              borderRadius: BorderRadius.circular(12),
+              color: tokens.bgElevated,
+              borderRadius: BorderRadius.circular(kMuseCardRadius),
             ),
           ),
       ],

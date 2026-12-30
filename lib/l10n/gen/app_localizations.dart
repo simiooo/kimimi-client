@@ -4193,6 +4193,12 @@ abstract class AppLocalizations {
   /// **'Language'**
   String get languageTitle;
 
+  /// No description provided for @museProjectsSessionsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load sessions'**
+  String get museProjectsSessionsLoadFailed;
+
   /// No description provided for @museTimeDaysAgo.
   ///
   /// In en, this message translates to:

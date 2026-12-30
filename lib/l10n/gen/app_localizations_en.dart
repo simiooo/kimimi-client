@@ -2403,6 +2403,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageTitle => 'Language';
 
   @override
+  String get museProjectsSessionsLoadFailed => 'Couldn\'t load sessions';
+
+  @override
   String museTimeDaysAgo(int count) {
     return '${count}d ago';
   }

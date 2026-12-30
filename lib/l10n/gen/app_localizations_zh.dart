@@ -2307,6 +2307,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get languageTitle => '语言';
 
   @override
+  String get museProjectsSessionsLoadFailed => '会话加载失败';
+
+  @override
   String museTimeDaysAgo(int count) {
     return '$count 天前';
   }

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/muse_ui.dart';
 import '../../sessions/presentation/kimi_lucide_icons.dart';
 
 import '../../../l10n/l10n.dart';
@@ -231,26 +233,46 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? l10n.projEditProject : l10n.projNewProject),
+    return MuseScaffold(
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton(
+            key: const Key('save-project-button'),
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(l10n.commonSave),
+          ),
+        ),
       ),
-      body: Center(
+      child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    _isEdit ? l10n.projEditProject : l10n.projNewProject,
+                    style: theme.textTheme.titleLarge,
+                  ),
+                ),
                 TextField(
                   key: const Key('project-name-field'),
                   controller: _nameController,
                   decoration: InputDecoration(
                     labelText: l10n.projNameLabel,
                     hintText: l10n.projNameHint,
-                    border: const OutlineInputBorder(),
                   ),
                   onChanged: (_) => setState(_markChanged),
                 ),
@@ -268,11 +290,8 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest.withValues(
-                      alpha: 0.5,
-                    ),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: scheme.outlineVariant),
+                    color: tokens.bgElevated,
+                    borderRadius: BorderRadius.circular(28),
                   ),
                   child: Row(
                     children: [
@@ -338,8 +357,8 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: scheme.outlineVariant),
+                            color: tokens.bgElevated,
+                            borderRadius: BorderRadius.circular(24),
                           ),
                           child: Row(
                             children: [
@@ -398,7 +417,7 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: scheme.errorContainer,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       _formError!,
@@ -408,22 +427,6 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                 ],
               ],
             ),
-          ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
-            key: const Key('save-project-button'),
-            onPressed: _saving ? null : _save,
-            child: _saving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(l10n.commonSave),
           ),
         ),
       ),

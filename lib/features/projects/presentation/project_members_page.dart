@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/muse_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../../sessions/presentation/kimi_lucide_icons.dart';
 
@@ -68,20 +69,14 @@ class _AddProjectMemberDialogState extends State<AddProjectMemberDialog> {
             key: const Key('add-member-userid-field'),
             controller: _userIdController,
             autofocus: true,
-            decoration: InputDecoration(
-              labelText: l10n.projUserIdLabel,
-              border: const OutlineInputBorder(),
-            ),
+            decoration: InputDecoration(labelText: l10n.projUserIdLabel),
             onSubmitted: (_) => _confirm(),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             key: const Key('add-member-role-field'),
             initialValue: _role,
-            decoration: InputDecoration(
-              labelText: l10n.projRoleLabel,
-              border: const OutlineInputBorder(),
-            ),
+            decoration: InputDecoration(labelText: l10n.projRoleLabel),
             items: [
               DropdownMenuItem(
                 value: 'viewer',
@@ -482,49 +477,25 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
       child: DefaultTabController(
         length: 2,
         initialIndex: widget.initialTab.index,
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(
-              widget.project.displayName.isEmpty
-                  ? l10n.projMembersTitle
-                  : l10n.projProjectMembersTitle(widget.project.displayName),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            bottom: TabBar(
-              tabs: [
-                Tab(key: const Key('members-tab'), text: l10n.projMembersTitle),
-                Tab(
-                  key: const Key('join-requests-tab'),
-                  text: l10n.projMenuJoinRequests,
-                ),
-              ],
-            ),
-          ),
-          body: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: TabBarView(
-                children: [_buildMembersTab(theme), _buildRequestsTab(theme)],
-              ),
-            ),
-          ),
+        child: MuseScaffold(
           bottomNavigationBar: _hasPending
               ? SafeArea(
                   top: false,
                   child: Container(
                     key: const ValueKey('members-pending-bar'),
-                    padding: EdgeInsets.fromLTRB(
+                    margin: EdgeInsets.fromLTRB(
                       tokens.space4,
                       tokens.space2,
                       tokens.space4,
                       tokens.space3,
                     ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: tokens.space4,
+                      vertical: tokens.space3,
+                    ),
                     decoration: BoxDecoration(
-                      color: tokens.bgCanvas,
-                      border: Border(
-                        top: BorderSide(color: tokens.borderSubtle),
-                      ),
+                      color: tokens.bgElevated,
+                      borderRadius: BorderRadius.circular(32),
                     ),
                     child: Row(
                       children: [
@@ -556,6 +527,48 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                   ),
                 )
               : null,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: Text(
+                      widget.project.displayName.isEmpty
+                          ? l10n.projMembersTitle
+                          : l10n.projProjectMembersTitle(
+                              widget.project.displayName,
+                            ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                  ),
+                  TabBar(
+                    tabs: [
+                      Tab(
+                        key: const Key('members-tab'),
+                        text: l10n.projMembersTitle,
+                      ),
+                      Tab(
+                        key: const Key('join-requests-tab'),
+                        text: l10n.projMenuJoinRequests,
+                      ),
+                    ],
+                  ),
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        _buildMembersTab(theme),
+                        _buildRequestsTab(theme),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -610,9 +623,6 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                 decoration: BoxDecoration(
                   color: tokens.danger.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(tokens.radiusMd),
-                  border: Border.all(
-                    color: tokens.danger.withValues(alpha: 0.3),
-                  ),
                 ),
                 child: Row(
                   children: [
@@ -714,15 +724,10 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
           color: hasRoleChange
               ? Color.alphaBlend(
                   scheme.primary.withValues(alpha: 0.06),
-                  scheme.surface,
+                  tokens.bgElevated,
                 )
-              : scheme.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: hasRoleChange
-                ? scheme.primary.withValues(alpha: 0.5)
-                : scheme.outlineVariant.withValues(alpha: 0.6),
-          ),
+              : tokens.bgElevated,
+          borderRadius: BorderRadius.circular(28),
         ),
         child: Row(
           key: ValueKey('member-row-${member.userId}'),
@@ -877,84 +882,86 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
     final scheme = theme.colorScheme;
     final deciding = _decidingRequestIds.contains(request.id);
     final timeLabel = _formatRequestTime(request.createdAtMs);
-    return Card(
-      key: ValueKey('join-request-${request.id}'),
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: MuseGroupCard(
+        key: ValueKey('join-request-${request.id}'),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      request.effectiveRequesterName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      roleLabel(request.requestedRole, L10n.of(context)),
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ),
+                ],
+              ),
+              if (request.message.trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    request.effectiveRequesterName,
-                    maxLines: 1,
+                    request.message,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+              if (timeLabel.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    timeLabel,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    key: ValueKey('reject-request-${request.id}'),
+                    onPressed: deciding ? null : () => _rejectRequest(request),
+                    child: Text(L10n.of(context).projReject),
                   ),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(10),
+                  const SizedBox(width: 8),
+                  FilledButton.tonal(
+                    key: ValueKey('approve-request-${request.id}'),
+                    onPressed: deciding ? null : () => _approveRequest(request),
+                    child: Text(
+                      deciding
+                          ? L10n.of(context).projProcessing
+                          : L10n.of(context).projApprove,
+                    ),
                   ),
-                  child: Text(
-                    roleLabel(request.requestedRole, L10n.of(context)),
-                    style: theme.textTheme.labelSmall,
-                  ),
-                ),
-              ],
-            ),
-            if (request.message.trim().isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  request.message,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium,
-                ),
+                ],
               ),
-            if (timeLabel.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  timeLabel,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            const SizedBox(height: 6),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  key: ValueKey('reject-request-${request.id}'),
-                  onPressed: deciding ? null : () => _rejectRequest(request),
-                  child: Text(L10n.of(context).projReject),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.tonal(
-                  key: ValueKey('approve-request-${request.id}'),
-                  onPressed: deciding ? null : () => _approveRequest(request),
-                  child: Text(
-                    deciding
-                        ? L10n.of(context).projProcessing
-                        : L10n.of(context).projApprove,
-                  ),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

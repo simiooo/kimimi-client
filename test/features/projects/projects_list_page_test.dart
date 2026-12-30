@@ -6,6 +6,7 @@ import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/sessions/sessions_feature.dart';
 
 import 'fakes.dart';
+import 'session_fakes.dart';
 
 Widget _wrapProjects({
   required FakeProjectsDataSource dataSource,
@@ -14,11 +15,18 @@ Widget _wrapProjects({
   void Function(ProjectItem? project)? onOpenProjectEditor,
   void Function(ProjectItem project, ProjectMembersTab initialTab)?
   onOpenMembers,
+  void Function(String sessionId, ProjectItem project, String? title)?
+  onOpenSession,
+  void Function(String draftUlid, String workspaceId)? onCreateDraftSession,
+  VoidCallback? onOpenArchived,
+  FakeInlineSessionsDataSource? sessionsDataSource,
   Future<Map<String, String>> Function(String workspaceId)? draftLoader,
 }) {
   return ProviderScope(
     overrides: [
       projectsDataSourceProvider.overrideWithValue(dataSource),
+      if (sessionsDataSource != null)
+        sessionsListDataSourceProvider.overrideWithValue(sessionsDataSource),
       if (draftLoader != null)
         draftSummaryProvider.overrideWithValue(draftLoader),
     ],
@@ -28,9 +36,22 @@ Widget _wrapProjects({
         isAdmin: isAdmin,
         onOpenProjectEditor: onOpenProjectEditor,
         onOpenMembers: onOpenMembers,
+        onOpenSession: onOpenSession,
+        onCreateDraftSession: onCreateDraftSession,
+        onOpenArchived: onOpenArchived,
       ),
     ),
   );
+}
+
+Future<void> _pumpFrames(
+  WidgetTester tester, {
+  int frames = 12,
+  Duration step = const Duration(milliseconds: 30),
+}) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.pump(step);
+  }
 }
 
 ProjectItem _project(
@@ -62,9 +83,27 @@ ProjectItem _project(
   );
 }
 
+SessionListItem _session(
+  String id, {
+  required String workspaceId,
+  String title = '',
+  int updatedAtMs = 0,
+  bool isBusy = false,
+  bool isArchived = false,
+}) {
+  return SessionListItem(
+    id: id,
+    workspaceId: workspaceId,
+    title: title,
+    updatedAtMs: updatedAtMs,
+    isBusy: isBusy,
+    isArchived: isArchived,
+  );
+}
+
 void main() {
   group('ProjectsListPage', () {
-    testWidgets('首次加载显示骨架，完成后渲染项目卡片字段', (tester) async {
+    testWidgets('首次加载显示骨架，完成后折叠态只显示标题', (tester) async {
       final dataSource = FakeProjectsDataSource()
         ..projects = [
           _project(
@@ -81,13 +120,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('projects-skeleton')), findsNothing);
       expect(find.text('Alpha'), findsOneWidget);
-      expect(find.text('/home/u/alpha'), findsOneWidget);
-      expect(find.text('+2 个文件夹'), findsOneWidget);
-      expect(find.text('可编辑'), findsOneWidget);
-      expect(find.text('5 个会话'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('project-collapse-ws1')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('project-sessions-panel-ws1')),
+        findsNothing,
+      );
+      expect(find.text('/home/u/alpha'), findsNothing);
+      expect(find.text('+2 个文件夹'), findsNothing);
+      expect(find.text('可编辑'), findsNothing);
+      expect(find.text('5 个会话'), findsNothing);
+      expect(find.byKey(const Key('toggle-archived-button')), findsNothing);
+      expect(find.byKey(const ValueKey('project-root-ws1')), findsNothing);
     });
 
-    testWidgets('未命名项目展示 root basename；聚合活动与草稿图标显示', (tester) async {
+    testWidgets('未命名项目展示 root basename；活动状态以轻量图标显示', (tester) async {
       final dataSource = FakeProjectsDataSource()
         ..projects = [
           _project(
@@ -108,23 +157,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('demo-dir'), findsOneWidget);
-      expect(find.byKey(const Key('project-approval-ws1')), findsOneWidget);
-      expect(find.byKey(const Key('project-running-ws1')), findsOneWidget);
-      expect(find.byKey(const Key('project-draft-ws1')), findsOneWidget);
       expect(
-        find.descendant(
-          of: find.byKey(const Key('project-approval-ws1')),
-          matching: find.text('2'),
-        ),
+        find.byKey(const ValueKey('project-approval-ws1')),
         findsOneWidget,
       );
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('project-running-ws1')),
-          matching: find.text('3'),
-        ),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('project-running-ws1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('project-draft-ws1')), findsOneWidget);
     });
 
     testWidgets('空项目态显示提示与新建按钮', (tester) async {
@@ -177,22 +215,21 @@ void main() {
       await tester.pump();
       expect(find.text('Cached Project'), findsOneWidget);
       expect(find.byKey(const Key('projects-stale-banner')), findsOneWidget);
+      expect(
+        find.byKey(const Key('projects-stale-retry-button')),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('显示已归档开关切换并重新请求 includeArchived=true', (tester) async {
+    testWidgets('顶栏含草稿入口与新建按钮，不展示已归档按钮', (tester) async {
       final dataSource = FakeProjectsDataSource()
-        ..projects = [
-          _project('ws1', name: 'Active'),
-          _project('ws2', name: 'Archived', archived: true),
-        ];
+        ..projects = [_project('ws1', name: 'Alpha')];
       await tester.pumpWidget(_wrapProjects(dataSource: dataSource));
       await tester.pumpAndSettle();
-      expect(find.text('Archived'), findsNothing);
-      await tester.tap(find.byKey(const Key('toggle-archived-button')));
-      await tester.pumpAndSettle();
-      expect(find.text('Archived'), findsOneWidget);
-      expect(dataSource.listArgs.last.includeArchived, isTrue);
-      expect(find.text('隐藏已归档'), findsOneWidget);
+      expect(find.byKey(const ValueKey('shell-drafts-action')), findsOneWidget);
+      expect(find.byKey(const Key('create-project-button')), findsOneWidget);
+      expect(find.byKey(const Key('toggle-archived-button')), findsNothing);
+      expect(find.text('已归档'), findsNothing);
     });
 
     testWidgets('搜索框 150ms 防抖过滤名称与路径', (tester) async {
@@ -236,9 +273,203 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('点击项目卡片回调 onOpenProject', (tester) async {
+    testWidgets('点击卡片切换展开/折叠，展开后显示内联会话与相对时间', (tester) async {
       final dataSource = FakeProjectsDataSource()
-        ..projects = [_project('ws1', name: 'Clicked')];
+        ..projects = [_project('ws1', name: 'Alpha')];
+      final now = DateTime.now();
+      final s1 = _session(
+        's1',
+        workspaceId: 'ws1',
+        title: 'Fix login bug',
+        updatedAtMs: now
+            .subtract(const Duration(minutes: 5))
+            .millisecondsSinceEpoch,
+      );
+      final s2 = _session(
+        's2',
+        workspaceId: 'ws1',
+        title: 'A very long running session title that should ellipsize',
+        updatedAtMs: now
+            .subtract(const Duration(hours: 3))
+            .millisecondsSinceEpoch,
+        isBusy: true,
+      );
+      final s3 = _session(
+        's3',
+        workspaceId: 'ws1',
+        title: 'Archived session',
+        updatedAtMs: now.millisecondsSinceEpoch,
+        isArchived: true,
+      );
+      final sessions = FakeInlineSessionsDataSource(items: [s1, s2, s3]);
+      await tester.pumpWidget(
+        _wrapProjects(dataSource: dataSource, sessionsDataSource: sessions),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('project-sessions-panel-ws1')),
+        findsNothing,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('project-card-ws1')));
+      await _pumpFrames(tester);
+      expect(
+        find.byKey(const ValueKey('project-sessions-panel-ws1')),
+        findsOneWidget,
+      );
+      expect(find.text('Fix login bug'), findsOneWidget);
+      expect(
+        find.text('A very long running session title that should ellipsize'),
+        findsOneWidget,
+      );
+      expect(find.text('5 分钟前'), findsOneWidget);
+      expect(find.text('3 小时前'), findsOneWidget);
+      expect(find.text('Archived session'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('project-session-loading-s2')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('project-session-loading-s1')),
+        findsNothing,
+      );
+      expect(sessions.fetchCalls, 1);
+
+      await tester.tap(find.byKey(const ValueKey('project-collapse-ws1')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.byKey(const ValueKey('project-sessions-panel-ws1')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('project-session-loading-s2')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('点击会话行触发 onOpenSession 回调参数正确', (tester) async {
+      final dataSource = FakeProjectsDataSource()
+        ..projects = [_project('ws1', name: 'Alpha')];
+      final sessions = FakeInlineSessionsDataSource(
+        items: [
+          _session(
+            's1',
+            workspaceId: 'ws1',
+            title: 'Fix login bug',
+            updatedAtMs: DateTime.now().millisecondsSinceEpoch,
+          ),
+        ],
+      );
+      String? openedSessionId;
+      ProjectItem? openedProject;
+      String? openedTitle;
+      await tester.pumpWidget(
+        _wrapProjects(
+          dataSource: dataSource,
+          sessionsDataSource: sessions,
+          onOpenSession: (sessionId, project, title) {
+            openedSessionId = sessionId;
+            openedProject = project;
+            openedTitle = title;
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('project-card-ws1')));
+      await _pumpFrames(tester);
+      await tester.tap(find.byKey(const ValueKey('project-session-row-s1')));
+      await _pumpFrames(tester, frames: 4);
+      expect(openedSessionId, 's1');
+      expect(openedProject?.workspaceId, 'ws1');
+      expect(openedTitle, 'Fix login bug');
+      expect(sessions.markReadIds, ['s1']);
+    });
+
+    testWidgets('未注入会话数据源时展开不抛异常并显示重试入口', (tester) async {
+      final dataSource = FakeProjectsDataSource()
+        ..projects = [_project('ws1', name: 'Alpha')];
+      await tester.pumpWidget(_wrapProjects(dataSource: dataSource));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('project-card-ws1')));
+      await _pumpFrames(tester);
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byKey(const ValueKey('project-sessions-retry-ws1')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('project-sessions-retry-ws1')),
+      );
+      await _pumpFrames(tester);
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byKey(const ValueKey('project-sessions-retry-ws1')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('展开面板底部「新建会话」与「查看全部会话」回调正确', (tester) async {
+      final dataSource = FakeProjectsDataSource()
+        ..projects = [_project('ws1', name: 'Alpha')];
+      final sessions = FakeInlineSessionsDataSource();
+      String? draftUlid;
+      String? draftWorkspaceId;
+      ProjectItem? opened;
+      await tester.pumpWidget(
+        _wrapProjects(
+          dataSource: dataSource,
+          sessionsDataSource: sessions,
+          onCreateDraftSession: (ulid, wsId) {
+            draftUlid = ulid;
+            draftWorkspaceId = wsId;
+          },
+          onOpenProject: (project) => opened = project,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('project-card-ws1')));
+      await _pumpFrames(tester);
+      expect(find.text('还没有会话，点击右下角开始新对话'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('project-new-session-ws1')));
+      await _pumpFrames(tester, frames: 4);
+      expect(draftWorkspaceId, 'ws1');
+      expect(draftUlid, isNotNull);
+      expect(draftUlid!.length, 26);
+
+      await tester.tap(
+        find.byKey(const ValueKey('project-view-all-sessions-ws1')),
+      );
+      await _pumpFrames(tester, frames: 4);
+      expect(opened?.workspaceId, 'ws1');
+    });
+
+    testWidgets('无 onOpenSession 时点击会话行回退 onOpenProject', (tester) async {
+      final dataSource = FakeProjectsDataSource()
+        ..projects = [_project('ws1', name: 'Alpha')];
+      final sessions = FakeInlineSessionsDataSource(
+        items: [_session('s1', workspaceId: 'ws1', title: 'Alpha session')],
+      );
+      ProjectItem? opened;
+      await tester.pumpWidget(
+        _wrapProjects(
+          dataSource: dataSource,
+          sessionsDataSource: sessions,
+          onOpenProject: (project) => opened = project,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('project-card-ws1')));
+      await _pumpFrames(tester);
+      await tester.tap(find.byKey(const ValueKey('project-session-row-s1')));
+      await _pumpFrames(tester, frames: 4);
+      expect(opened?.workspaceId, 'ws1');
+    });
+
+    testWidgets('项目菜单通过底部弹层显示路径与「查看全部会话」', (tester) async {
+      final dataSource = FakeProjectsDataSource()
+        ..projects = [
+          _project('ws1', name: 'Alpha', root: '/home/u/alpha', role: 'owner'),
+        ];
       ProjectItem? opened;
       await tester.pumpWidget(
         _wrapProjects(
@@ -247,8 +478,19 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('project-card-ws1')));
-      await tester.pump();
+      expect(find.text('/home/u/alpha'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('project-menu-ws1')));
+      await tester.pumpAndSettle();
+      expect(find.text('/home/u/alpha'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('project-action-viewSessions')),
+        findsOneWidget,
+      );
+      expect(find.text('查看全部会话'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('project-action-viewSessions')),
+      );
+      await tester.pumpAndSettle();
       expect(opened?.workspaceId, 'ws1');
     });
 
@@ -307,7 +549,6 @@ void main() {
         _wrapProjects(dataSource: dataSource, isAdmin: true),
       );
       await tester.pumpAndSettle();
-      expect(find.text('所有者'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('project-menu-ws1')));
       await tester.pumpAndSettle();
       expect(
@@ -317,7 +558,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('project-action-claim')));
       await tester.pumpAndSettle();
       expect(dataSource.claimCalls.single.workspaceId, 'ws1');
-      expect(find.text('所有者'), findsOneWidget);
+      expect(find.text('已认领项目'), findsOneWidget);
     });
 
     testWidgets('普通成员（isAdmin=false）不显示认领项目入口', (tester) async {
@@ -383,7 +624,7 @@ void main() {
       expect(find.text('Second'), findsOneWidget);
     });
 
-    testWidgets('手机宽度 390x844 多字段卡片无 overflow', (tester) async {
+    testWidgets('手机宽度 390x844 折叠与展开无 overflow', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -401,9 +642,21 @@ void main() {
           ),
           _project('ws2', name: '', root: '/home/u/unnamed', role: 'viewer'),
         ];
+      final sessions = FakeInlineSessionsDataSource(
+        items: [
+          _session(
+            's1',
+            workspaceId: 'ws1',
+            title: '一个特别特别特别特别特别特别特别长的会话标题用来验证省略号不溢出',
+            updatedAtMs: DateTime.now().millisecondsSinceEpoch,
+            isBusy: true,
+          ),
+        ],
+      );
       await tester.pumpWidget(
         _wrapProjects(
           dataSource: dataSource,
+          sessionsDataSource: sessions,
           draftLoader: (_) async => const {'s1': 'draft'},
           isAdmin: true,
         ),
@@ -411,9 +664,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('projects-list')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('project-card-ws1')));
+      await _pumpFrames(tester);
+      expect(tester.takeException(), isNull);
     });
 
-    testWidgets('平板宽度 1400x1000 渲染两列网格不溢出', (tester) async {
+    testWidgets('平板宽度 1400x1000 渲染两列 Wrap 且展开不溢出', (tester) async {
       tester.view.physicalSize = const Size(1400, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -422,12 +678,28 @@ void main() {
           _project('ws1', name: 'Tablet One', busy: 1),
           _project('ws2', name: 'Tablet Two', additionalDirs: const ['/x']),
         ];
-      await tester.pumpWidget(_wrapProjects(dataSource: dataSource));
+      final sessions = FakeInlineSessionsDataSource(
+        items: [
+          _session(
+            's1',
+            workspaceId: 'ws1',
+            title: 'Tablet session',
+            updatedAtMs: DateTime.now().millisecondsSinceEpoch,
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _wrapProjects(dataSource: dataSource, sessionsDataSource: sessions),
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('projects-grid')), findsOneWidget);
       expect(find.byKey(const ValueKey('project-card-ws1')), findsOneWidget);
       expect(find.byKey(const ValueKey('project-card-ws2')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('project-card-ws1')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Tablet session'), findsOneWidget);
     });
   });
 }
