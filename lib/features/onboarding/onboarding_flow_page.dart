@@ -300,6 +300,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     if (method == _method && _errorMessage == null) return;
     setState(() {
       _method = method;
+      if (method != OnboardingConnectMethod.paste) _invite = null;
       _errorMessage = null;
     });
   }
