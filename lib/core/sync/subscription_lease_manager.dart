@@ -265,6 +265,21 @@ class SubscriptionLeaseManager {
     }
   }
 
+  /// 强制重新向服务端请求一次全量快照（不带 cursor 发送 `sub.sync`）。
+  ///
+  /// 供新页面控制器重建时主动拉取快照，绕过宽限期内重新 acquire 不重发
+  /// `sub.sync` 的优化；无租约时以瞬态条目发送（连接未就绪时静默丢弃）。
+  void forceResync(String sessionId, {String agentId = 'main'}) {
+    if (_disposed) return;
+    final entry = _entries[_key(sessionId, agentId)];
+    if (entry != null && !entry.removed && entry.refCount > 0) {
+      _sendSubscribe(entry, includeCursor: false);
+      return;
+    }
+    final transient = _LeaseEntry(sessionId, agentId)..refCount = 1;
+    _sendSubNow(transient);
+  }
+
   /// 强制取消某会话（或某 session+agent）的活跃订阅（access.revoked）。
   void forceUnsubscribeSession(String sessionId, {String? agentId}) {
     if (_disposed) return;

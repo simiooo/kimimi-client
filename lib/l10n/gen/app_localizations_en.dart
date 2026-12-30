@@ -4402,6 +4402,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessUntitledSession => 'Untitled session';
 
   @override
+  String get sessionLoadAuthExpired =>
+      'Your sign-in has expired. Sign in again to view this conversation.';
+
+  @override
+  String get sessionLoadLoginAction => 'Sign in';
+
+  @override
+  String get sessionLoadTimeout =>
+      'Loading this conversation timed out. Check your connection and try again.';
+
+  @override
   String get sessionOptionsArchive => 'Archive';
 
   @override

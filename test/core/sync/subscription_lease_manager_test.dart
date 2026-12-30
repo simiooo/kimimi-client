@@ -168,4 +168,65 @@ void main() {
     await waitUntil(() => h.ofType('unsub').length >= 2);
     h.manager.dispose();
   });
+
+  test('forceResync 在宽限期内重发不带 cursor 的 sub.sync', () {
+    final h = _Harness(grace: const Duration(milliseconds: 200));
+    h.cursors['s1::main'] = 'opaque-1';
+    final lease = h.manager.acquireSubscription(sessionId: 's1');
+    expect(h.ofType('sub.sync').length, 1);
+    expect(
+      (h.ofType('sub.sync').first['payload'] as Map)['cursor'],
+      'opaque-1',
+    );
+    // 释放进入宽限期：entry 未 removed，重新 acquire 不重发 sub.sync。
+    lease.dispose();
+    expect(h.manager.refCountFor('s1', 'main'), 0);
+    expect(h.manager.pendingTimerCount, 1);
+    h.sent.clear();
+    h.manager.forceResync('s1');
+    expect(h.ofType('sub.sync').length, 1);
+    final payload = h.ofType('sub.sync').single['payload'] as Map;
+    expect(payload['session_id'], 's1');
+    expect(payload['agent_id'], 'main');
+    expect(payload.containsKey('cursor'), isFalse);
+    h.manager.dispose();
+  });
+
+  test('forceResync 对活跃租约发送不带 cursor 的 sub.sync 且不改引用计数', () {
+    final h = _Harness();
+    h.cursors['s2::main'] = 'opaque-9';
+    final lease = h.manager.acquireSubscription(sessionId: 's2');
+    h.sent.clear();
+    h.manager.forceResync('s2', agentId: 'main');
+    expect(h.ofType('sub.sync').length, 1);
+    final payload = h.ofType('sub.sync').single['payload'] as Map;
+    expect(payload['session_id'], 's2');
+    expect(payload['agent_id'], 'main');
+    expect(payload.containsKey('cursor'), isFalse);
+    expect(h.manager.refCountFor('s2', 'main'), 1);
+    lease.dispose();
+    h.manager.dispose();
+  });
+
+  test('forceResync 无租约时发送瞬态 sub.sync，未连接或已销毁时不发送', () {
+    final h = _Harness();
+    h.manager.forceResync('s-none', agentId: 'side');
+    expect(h.ofType('sub.sync').length, 1);
+    final payload = h.ofType('sub.sync').single['payload'] as Map;
+    expect(payload['session_id'], 's-none');
+    expect(payload['agent_id'], 'side');
+    expect(payload.containsKey('cursor'), isFalse);
+    expect(h.manager.activeSubscriptionCount, 0);
+
+    h.sent.clear();
+    h.connected = false;
+    h.manager.forceResync('s-none');
+    expect(h.ofType('sub.sync'), isEmpty);
+
+    h.connected = true;
+    h.manager.dispose();
+    h.sent.clear();
+    h.manager.forceResync('s-none');
+    expect(h.ofType('sub.sync'), isEmpty);
+  });
 }

@@ -4231,6 +4231,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessUntitledSession => '未命名会话';
 
   @override
+  String get sessionLoadAuthExpired => '登录状态已失效，请重新登录后查看';
+
+  @override
+  String get sessionLoadLoginAction => '去登录';
+
+  @override
+  String get sessionLoadTimeout => '会话内容加载超时，请检查网络后重试';
+
+  @override
   String get sessionOptionsArchive => '归档';
 
   @override

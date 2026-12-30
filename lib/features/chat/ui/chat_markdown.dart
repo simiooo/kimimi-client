@@ -30,35 +30,129 @@ class ChatMarkdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tokens = KimiTokens.of(context);
-    final style =
-        theme.textTheme.bodyMedium?.copyWith(
-          fontSize: tokens.fontBase,
+    final isDark = theme.brightness == Brightness.dark;
+    final linkColor = kimiLinkColor(context);
+    final base = theme.textTheme.bodyMedium ?? const TextStyle();
+    final style = base.copyWith(
+      fontSize: tokens.fontBase + 1,
+      color: tokens.textPrimary,
+      height: 1.6,
+      fontWeight: FontWeight.w400,
+    );
+    TextStyle headingStyle(double size) => style.copyWith(
+      fontSize: size,
+      fontWeight: FontWeight.w600,
+      height: 1.4,
+      color: tokens.textPrimary,
+    );
+    final inlineCodeStyle = InlineCodeStyle(
+      fontFamily: 'monospace',
+      fontFamilyFallback: kimiMonoFontFallback,
+      fontSizeFactor: 0.9,
+      fontWeight: FontWeight.w400,
+      color: tokens.textPrimary,
+      backgroundColor: isDark
+          ? const Color(0x1AFFFFFF)
+          : const Color(0x09000000),
+      borderColor: Colors.transparent,
+      borderWidth: 0.0,
+      borderRadius: const Radius.circular(8),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+    );
+    final styleSheet = GptMarkdownStyleSheet(
+      blockQuote: BlockQuoteStyle(
+        barWidth: 3,
+        barColor: tokens.borderStrong,
+        barRadius: const Radius.circular(2),
+        backgroundColor: Colors.transparent,
+        padding: const EdgeInsetsDirectional.only(start: 12, top: 2, bottom: 2),
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        textStyle: style.copyWith(color: tokens.textSecondary, height: 1.55),
+      ),
+      heading: const HeadingStyle(
+        showDivider: false,
+        padding: EdgeInsets.only(top: 6, bottom: 2),
+      ),
+      link: LinkStyle(
+        color: linkColor,
+        hoverColor: linkColor,
+        decoration: TextDecoration.underline,
+        decorationThickness: 1,
+        fontWeight: FontWeight.w500,
+      ),
+      list: ListStyle(
+        bulletSize: 5,
+        bulletColor: tokens.textSecondary,
+        indent: 8,
+        gapAfterMarker: 8,
+        markerTextStyle: TextStyle(
+          color: tokens.textSecondary,
+          fontWeight: FontWeight.w400,
+        ),
+      ),
+      codeBlock: CodeBlockStyle(
+        backgroundColor: tokens.bgElevated,
+        borderColor: Colors.transparent,
+        borderWidth: 0,
+        borderRadius: const Radius.circular(24),
+        fontFamily: 'monospace',
+        fontSize: tokens.fontBase - 1,
+        textColor: tokens.textPrimary,
+      ),
+      table: TableStyle(
+        borderColor: tokens.borderSubtle,
+        borderWidth: 1,
+        borderRadius: const Radius.circular(8),
+        cellPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        headerBackground: tokens.bgElevated,
+        headerTextStyle: style.copyWith(
+          fontSize: tokens.fontSm,
+          fontWeight: FontWeight.w600,
           color: tokens.textPrimary,
-          height: 1.55,
-        ) ??
-        TextStyle(fontSize: tokens.fontBase, color: tokens.textPrimary);
+        ),
+        rowStripeColor: Colors.transparent,
+        overflow: TableOverflow.scroll,
+      ),
+      hr: HrStyle(
+        thickness: 1,
+        color: tokens.borderSubtle,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+      ),
+    );
+    final markdownTheme = GptMarkdownThemeData(
+      brightness: theme.brightness,
+      h1: headingStyle(20),
+      h2: headingStyle(18),
+      h3: headingStyle(16.5),
+      h4: headingStyle(15),
+      h5: headingStyle(15),
+      h6: headingStyle(15),
+      autoAddDividerLineAfterH1: false,
+      linkColor: linkColor,
+      linkHoverColor: linkColor,
+      hrLineThickness: 1,
+      hrLineColor: tokens.borderSubtle,
+      hrLinePadding: const EdgeInsets.symmetric(vertical: 12),
+      styleSheet: styleSheet,
+    );
     return Padding(
       padding: padding,
-      child: GptMarkdown(
-        data,
-        style: style,
-        isStreaming: isStreaming,
-        animation: GptMarkdownAnimation.none,
-        blockAnimation: GptMarkdownBlockAnimation.none,
-        onLinkTap: onLinkTap,
-        codeBuilder: (context, name, code, closed) => ChatCodeBlock(
-          language: name,
-          code: code,
-          closed: closed,
+      child: GptMarkdownTheme(
+        gptThemeData: markdownTheme,
+        child: GptMarkdown(
+          data,
+          style: style,
           isStreaming: isStreaming,
-        ),
-        styleSheet: GptMarkdownStyleSheet(
-          codeBlock: CodeBlockStyle(
-            backgroundColor: tokens.codeBg,
-            borderColor: tokens.borderSubtle,
-            fontFamily: 'monospace',
-            fontSize: tokens.fontBase - 2,
-            textColor: tokens.textPrimary,
+          animation: GptMarkdownAnimation.none,
+          blockAnimation: GptMarkdownBlockAnimation.none,
+          onLinkTap: onLinkTap,
+          inlineCodeStyle: inlineCodeStyle,
+          styleSheet: styleSheet,
+          codeBuilder: (context, name, code, closed) => ChatCodeBlock(
+            language: name,
+            code: code,
+            closed: closed,
+            isStreaming: isStreaming,
           ),
         ),
       ),
@@ -93,7 +187,6 @@ class _ChatCodeBlockState extends State<ChatCodeBlock> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
     final lines = const LineSplitter().convert(widget.code);
@@ -104,7 +197,7 @@ class _ChatCodeBlockState extends State<ChatCodeBlock> {
     final monoStyle = TextStyle(
       fontFamily: 'monospace',
       fontFamilyFallback: kimiMonoFontFallback,
-      fontSize: tokens.fontBase - 2,
+      fontSize: tokens.fontBase - 1,
       height: 1.45,
       color: tokens.textPrimary,
     );
@@ -113,16 +206,18 @@ class _ChatCodeBlockState extends State<ChatCodeBlock> {
         : widget.language.trim();
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      decoration: BoxDecoration(
-        color: tokens.codeBg,
-        borderRadius: BorderRadius.circular(tokens.radiusMd),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      decoration: ShapeDecoration(
+        color: tokens.bgElevated,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 4, 4, 0),
+            padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
             child: Row(
               children: [
                 Expanded(
@@ -130,7 +225,9 @@ class _ChatCodeBlockState extends State<ChatCodeBlock> {
                     language,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                       color: tokens.textTertiary,
                     ),
                   ),
@@ -140,24 +237,26 @@ class _ChatCodeBlockState extends State<ChatCodeBlock> {
                   style: TextButton.styleFrom(
                     minimumSize: const Size(40, 32),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
+                    foregroundColor: _copied
+                        ? tokens.success
+                        : tokens.textSecondary,
+                    textStyle: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: widget.code));
                     setState(() => _copied = true);
                   },
-                  child: Text(
-                    _copied ? l10n.chatCopied : l10n.chatCopy,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: tokens.brand,
-                    ),
-                  ),
+                  child: Text(_copied ? l10n.chatCopied : l10n.chatCopy),
                 ),
               ],
             ),
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
             child: Text(
               displayCode.isEmpty ? ' ' : displayCode,
               style: monoStyle,
@@ -171,16 +270,18 @@ class _ChatCodeBlockState extends State<ChatCodeBlock> {
                 key: ValueKey('code-expand-${widget.code.hashCode}'),
                 style: TextButton.styleFrom(
                   minimumSize: const Size(40, 30),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  foregroundColor: tokens.textSecondary,
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 onPressed: () => setState(() => _expanded = !_expanded),
                 child: Text(
                   _expanded
                       ? l10n.chatShowLess
                       : l10n.chatCodeExpandLines(lines.length),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: tokens.brand,
-                  ),
                 ),
               ),
             ),

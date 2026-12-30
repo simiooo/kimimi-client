@@ -1,0 +1,14 @@
+{
+  "sessionLoadAuthExpired": {
+    "zh": "登录状态已失效，请重新登录后查看",
+    "en": "Your sign-in has expired. Sign in again to view this conversation."
+  },
+  "sessionLoadLoginAction": {
+    "zh": "去登录",
+    "en": "Sign in"
+  },
+  "sessionLoadTimeout": {
+    "zh": "会话内容加载超时，请检查网络后重试",
+    "en": "Loading this conversation timed out. Check your connection and try again."
+  }
+}
