@@ -26,7 +26,7 @@
   "sessLoadFailedRetry": {"zh": "加载失败 · 点击重试", "en": "Load failed · Tap to retry"},
   "sessNewSession": {"zh": "新建会话", "en": "New session"},
   "sessNoMatch": {"zh": "没有匹配的会话", "en": "No matching sessions"},
-  "sessEmpty": {"zh": "还没有会话，点击右下角开始新对话", "en": "No sessions yet. Tap the button at the bottom right to start a new one"},
+  "sessEmpty": {"zh": "还没有会话，点击右上角新建对话", "en": "No sessions yet. Tap + at the top right to start a new one"},
   "sessLoadMore": {"zh": "加载更多", "en": "Load more"},
   "sessOptionsUnpin": {"zh": "取消置顶", "en": "Unpin"},
   "sessRenameHint": {"zh": "输入会话标题", "en": "Enter session title"},

@@ -2666,7 +2666,7 @@
   },
   "sessDeleteTitle": "删除会话？",
   "sessDeleted": "已删除会话",
-  "sessEmpty": "还没有会话，点击右下角开始新对话",
+  "sessEmpty": "还没有会话，点击右上角新建对话",
   "sessErrorRequestFailed": "请求失败（{code}）",
   "@sessErrorRequestFailed": {
     "placeholders": {

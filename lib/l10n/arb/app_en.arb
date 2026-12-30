@@ -2666,7 +2666,7 @@
   },
   "sessDeleteTitle": "Delete session?",
   "sessDeleted": "Session deleted",
-  "sessEmpty": "No sessions yet. Tap the button at the bottom right to start a new one",
+  "sessEmpty": "No sessions yet. Tap + at the top right to start a new one",
   "sessErrorRequestFailed": "Request failed ({code})",
   "@sessErrorRequestFailed": {
     "placeholders": {

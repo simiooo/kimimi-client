@@ -4155,7 +4155,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessDeleted => '已删除会话';
 
   @override
-  String get sessEmpty => '还没有会话，点击右下角开始新对话';
+  String get sessEmpty => '还没有会话，点击右上角新建对话';
 
   @override
   String sessErrorRequestFailed(int code) {

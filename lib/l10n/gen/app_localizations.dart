@@ -7586,7 +7586,7 @@ abstract class AppLocalizations {
   /// No description provided for @sessEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No sessions yet. Tap the button at the bottom right to start a new one'**
+  /// **'No sessions yet. Tap + at the top right to start a new one'**
   String get sessEmpty;
 
   /// No description provided for @sessErrorRequestFailed.

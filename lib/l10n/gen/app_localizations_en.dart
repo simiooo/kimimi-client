@@ -4321,7 +4321,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessEmpty =>
-      'No sessions yet. Tap the button at the bottom right to start a new one';
+      'No sessions yet. Tap + at the top right to start a new one';
 
   @override
   String sessErrorRequestFailed(int code) {
