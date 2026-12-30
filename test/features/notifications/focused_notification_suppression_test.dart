@@ -7,7 +7,6 @@ import 'package:kimi_client/app/services/app_services.dart';
 import 'package:kimi_client/core/db/database.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
-import 'package:kimi_client/features/notifications/application/focused_session_provider.dart';
 import 'package:kimi_client/features/notifications/notifications_feature.dart';
 import 'package:kimi_client/features/onboarding/onboarding_feature.dart';
 

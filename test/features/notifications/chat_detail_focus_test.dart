@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_client/app/theme/kimi_theme.dart';
 import 'package:kimi_client/features/chat/ui/chat_ui.dart';
-import 'package:kimi_client/features/notifications/application/focused_session_provider.dart';
 import 'package:kimi_client/features/notifications/notifications_feature.dart';
 import 'package:material_ui/material_ui.dart';
 

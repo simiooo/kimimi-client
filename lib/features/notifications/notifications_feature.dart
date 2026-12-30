@@ -1,6 +1,7 @@
 /// kimi-client 跨设备通知中心 feature 公开出口。
 library;
 
+export 'application/focused_session_provider.dart';
 export 'application/notifications_controller.dart';
 export 'application/notifications_live_bridge.dart';
 export 'data/notifications_data_source.dart';
