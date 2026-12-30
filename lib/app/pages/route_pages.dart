@@ -14,6 +14,7 @@ import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/onboarding/onboarding_feature.dart';
 import 'package:kimi_client/features/settings/settings_feature.dart';
 import 'package:kimi_client/features/sessions/sessions_feature.dart';
+import 'package:kimi_client/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ulid/ulid.dart';
 
@@ -184,7 +185,9 @@ class _OnboardingRoutePageState extends ConsumerState<OnboardingRoutePage> {
           final hostService = ref.read(hostServiceProvider);
           final nickname = draft.nickname?.trim() ?? '';
           final saved = await hostService.saveHost(
-            name: nickname.isEmpty ? '我的电脑' : nickname,
+            name: nickname.isEmpty
+                ? L10n.current.routeDefaultHostName
+                : nickname,
             mode: draft.mode == 'direct' ? HostMode.direct : HostMode.gateway,
             lanBaseUrl:
                 tryNormalizeGatewayAddressInput(draft.baseUrl) ?? draft.baseUrl,
@@ -291,7 +294,7 @@ Future<void> _completeAuthAndOpenInbox(
   if (saved == null && effectiveBase.isNotEmpty) {
     saved = await hostService.saveHost(
       hostId: hostId == 'default' ? null : hostId,
-      name: '我的电脑',
+      name: L10n.current.routeDefaultHostName,
       mode: HostMode.gateway,
       lanBaseUrl: effectiveBase,
       validateAddresses: false,
@@ -531,8 +534,9 @@ class ProjectSessionsRoutePage extends ConsumerWidget {
       },
       onForkCreated: (result) {
         if (result.sessionId.isEmpty) {
-          ScaffoldMessenger.maybeOf(context)
-              ?.showSnackBar(const SnackBar(content: Text('已开始分叉，请稍候查看新会话')));
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text(L10n.of(context).routeForkStarted)),
+          );
           return;
         }
         unawaited(
@@ -658,11 +662,12 @@ class GatewayAdminRoutePage extends ConsumerWidget {
     final services = ref.watch(appServicesProvider);
     final host = ref.watch(activeHostProvider);
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     if (host == null) {
       return Scaffold(
         backgroundColor: tokens.bgCanvas,
-        appBar: AppBar(title: const Text('本机管理')),
-        body: const Center(child: Text('请先添加电脑')),
+        appBar: AppBar(title: Text(l10n.routeLocalAdminTitle)),
+        body: Center(child: Text(l10n.routeAddHostFirst)),
       );
     }
     try {
@@ -751,11 +756,12 @@ class NewSessionRoutePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     if (draftUlid.trim().isEmpty) {
       return Scaffold(
         backgroundColor: tokens.bgCanvas,
-        appBar: AppBar(title: const Text('新会话')),
-        body: const Center(child: Text('缺少草稿信息，请返回重试')),
+        appBar: AppBar(title: Text(l10n.routeNewSessionTitle)),
+        body: Center(child: Text(l10n.routeMissingDraftInfo)),
       );
     }
     void goBack() {

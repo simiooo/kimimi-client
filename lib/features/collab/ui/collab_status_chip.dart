@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../composer/domain/composer_models.dart' show EditorPresence;
 import '../domain/collab_models.dart';
 
@@ -20,6 +21,8 @@ class CollabStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = L10n.of(context);
+    final separator = l10n.localeName.startsWith('zh') ? '、' : ', ';
     final statusColor = _statusColor(colorScheme);
     final typingNames = <String>[
       for (final editor in editors)
@@ -27,8 +30,8 @@ class CollabStatusChip extends StatelessWidget {
           editor.name.trim(),
     ];
     final presenceLabel = typingNames.isNotEmpty
-        ? '${typingNames.join('、')} 正在输入…'
-        : (editors.isNotEmpty ? '${editors.length} 人在线' : '');
+        ? l10n.collabTypingSummary(typingNames.join(separator))
+        : (editors.isNotEmpty ? l10n.collabOnlineCount(editors.length) : '');
 
     final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -38,7 +41,7 @@ class CollabStatusChip extends StatelessWidget {
           Icon(_statusIcon, size: 14, color: statusColor),
           const SizedBox(width: 4),
           Text(
-            syncStatus.label,
+            syncStatus.localizedLabel(l10n),
             key: const Key('collab-status-label'),
             style: theme.textTheme.labelSmall?.copyWith(color: statusColor),
           ),

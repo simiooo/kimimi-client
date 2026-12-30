@@ -307,6 +307,7 @@ class TestHarness {
 Future<TestHarness> createTestHarness({
   bool onboardingCompleted = false,
   List<({String hostId, String name, String baseUrl, HostMode mode})>? hosts,
+  String localeMode = 'zh',
 }) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final db = AppDatabase(NativeDatabase.memory());
@@ -324,6 +325,13 @@ Future<TestHarness> createTestHarness({
   if (onboardingCompleted) {
     await SettingsOnboardingPrefsStore(SettingsRepository(db)).setCompleted();
   }
+  await SettingsRepository(db).upsertSetting(
+    key: 'app_locale_mode',
+    ownerUserKey: 'device',
+    hostId: 'global',
+    value: localeMode,
+    nowMs: DateTime.now().millisecondsSinceEpoch,
+  );
   final harness = TestHarness(
     db: db,
     services: services,

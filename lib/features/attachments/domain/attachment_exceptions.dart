@@ -1,3 +1,5 @@
+import '../../../l10n/l10n.dart';
+
 /// 附件上传协调器统一异常。
 ///
 /// 网络层（[GatewayAttachmentApi]）把 Dio/HTTP 响应统一映射成本异常，
@@ -20,21 +22,21 @@ class AttachmentUploadException implements Exception {
   });
 
   /// 调用方主动取消（CancelToken / close），必须立即停止且不重试。
-  factory AttachmentUploadException.cancelled([String message = '上传已取消']) {
+  factory AttachmentUploadException.cancelled([String? message]) {
     return AttachmentUploadException(
-      message: message,
+      message: message ?? L10n.current.attUploadCancelled,
       cancelled: true,
       permanent: true,
     );
   }
 
   factory AttachmentUploadException.unauthorized({
-    String message = '未授权',
+    String? message,
     int? httpStatus,
     int? code,
   }) {
     return AttachmentUploadException(
-      message: message,
+      message: message ?? L10n.current.attUnauthorized,
       httpStatus: httpStatus,
       code: code,
       unauthorized: true,

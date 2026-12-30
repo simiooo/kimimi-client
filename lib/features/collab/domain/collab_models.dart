@@ -1,6 +1,8 @@
 /// 协同草稿同步共用模型与常量。
 library;
 
+import '../../../l10n/l10n.dart';
+
 /// 房间协同同步状态（驱动 [CollabStatusChip] 与上层连接提示）。
 enum CollabSyncStatus {
   /// 尚未开始/未连接过。
@@ -23,20 +25,20 @@ enum CollabSyncStatus {
 }
 
 extension CollabSyncStatusLabels on CollabSyncStatus {
-  String get label {
+  String localizedLabel(AppLocalizations l10n) {
     switch (this) {
       case CollabSyncStatus.idle:
-        return '协同未连接';
+        return l10n.collabSyncIdle;
       case CollabSyncStatus.syncing:
-        return '同步中…';
+        return l10n.collabSyncSyncing;
       case CollabSyncStatus.synced:
-        return '已同步';
+        return l10n.collabSyncSynced;
       case CollabSyncStatus.offline:
-        return '离线待同步';
+        return l10n.collabSyncOffline;
       case CollabSyncStatus.readOnly:
-        return '只读房间';
+        return l10n.collabSyncReadOnly;
       case CollabSyncStatus.error:
-        return '同步异常';
+        return l10n.collabSyncError;
     }
   }
 }

@@ -19,6 +19,7 @@ import 'package:kimi_client/features/preview/preview_feature.dart';
 import 'package:kimi_client/features/swarm/swarm_feature.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:ulid/ulid.dart';
+import 'package:kimi_client/l10n/l10n.dart';
 
 /// 会话工作台依赖（生产由路由页组装，测试可注入 fake/fake seam）。
 class SessionWorkspaceDeps {
@@ -37,7 +38,7 @@ class SessionWorkspaceDeps {
     this.initialTitle = '',
     this.projectName,
     this.userId = 'local-device',
-    this.userName = '我',
+    this.userName = '',
     this.tokenProvider,
     this.runtime,
     this.qualityMaxConcurrent,
@@ -381,7 +382,9 @@ class SessionWorkspaceController extends ChangeNotifier {
           manager = CollabSessionManager(
             transport: GatewaySocketCollabTransport(socket),
             userId: deps.userId,
-            displayName: deps.userName,
+            displayName: deps.userName.isEmpty
+                ? L10n.current.routeSelfName
+                : deps.userName,
           );
         }
       }
@@ -816,7 +819,7 @@ class SessionWorkspaceController extends ChangeNotifier {
   Future<void> createSideChat() async {
     final sid = _sessionId;
     if (sid == null) {
-      _showNotice('请先发送第一条消息创建会话');
+      _showNotice(L10n.current.routeSendFirstMessage);
       return;
     }
     try {
@@ -828,13 +831,13 @@ class SessionWorkspaceController extends ChangeNotifier {
       final rawId = data['agent_id'] ?? data['btw_agent_id'] ?? data['agentId'];
       final agentId = rawId == null ? '' : rawId.toString().trim();
       if (agentId.isEmpty) {
-        _showNotice('创建侧聊失败，请稍后再试');
+        _showNotice(L10n.current.routeCreateSideChatFailed);
         return;
       }
       final rawTitle = data['title'];
       final title = rawTitle is String && rawTitle.trim().isNotEmpty
           ? rawTitle.trim()
-          : '侧聊 ${_sideChats.length + 1}';
+          : L10n.current.routeSideChatTitle(_sideChats.length + 1);
       _sideChats = <SideChatTabItem>[
         ..._sideChats,
         SideChatTabItem(agentId: agentId, title: title),
@@ -842,7 +845,9 @@ class SessionWorkspaceController extends ChangeNotifier {
       _notify();
       await switchAgent(agentId);
     } catch (error) {
-      _showNotice('创建侧聊失败：${_describeError(error)}');
+      _showNotice(
+        L10n.current.routeCreateSideChatFailedWithError(_describeError(error)),
+      );
     }
   }
 
@@ -893,7 +898,7 @@ class SessionWorkspaceController extends ChangeNotifier {
   Future<String> _doCreateSession(ComposerSubmitRequest request) async {
     final draftUlid = _draftController?.scope.draftUlid ?? _draftUlid;
     if (draftUlid == null || draftUlid.isEmpty) {
-      throw StateError('缺少草稿标识，无法创建会话');
+      throw StateError(L10n.current.routeMissingDraftId);
     }
     final title = _deriveTitle(request);
     final newSessionId = await deps.commandPort.createSession(
@@ -931,14 +936,18 @@ class SessionWorkspaceController extends ChangeNotifier {
   Future<ComposerSubmitResult> submitPrompt(
     ComposerSubmitRequest request,
   ) async {
-    if (_disposed) return ComposerSubmitResult.failure('页面已关闭');
+    if (_disposed) {
+      return ComposerSubmitResult.failure(L10n.current.routePageClosed);
+    }
     final String sid;
     try {
       sid = await _ensureSessionCreated(request);
     } catch (error) {
       return ComposerSubmitResult.failure(_describeError(error));
     }
-    if (_disposed) return ComposerSubmitResult.failure('页面已关闭');
+    if (_disposed) {
+      return ComposerSubmitResult.failure(L10n.current.routePageClosed);
+    }
     final agentId = _activeAgentId;
     final online = _connection?.isOnline ?? true;
     if (deps.isGateway && online) {
@@ -966,7 +975,7 @@ class SessionWorkspaceController extends ChangeNotifier {
         final data = response.dataMap ?? const <String, dynamic>{};
         final stateText = data['state']?.toString();
         if (stateText == 'failed') {
-          return ComposerSubmitResult.failure('发送失败，请重试');
+          return ComposerSubmitResult.failure(L10n.current.compSendFailedRetry);
         }
         final updated = data['updated_doc_state'];
         final jobIdRaw = data['job_id'];
@@ -979,10 +988,14 @@ class SessionWorkspaceController extends ChangeNotifier {
         );
       } on GatewayApiException catch (error) {
         if (error.isTransientNetworkFailure) {
-          return ComposerSubmitResult.failure('网络不稳定，请稍后重试');
+          return ComposerSubmitResult.failure(
+            L10n.current.routeNetworkUnstable,
+          );
         }
         return ComposerSubmitResult.failure(
-          error.msg.trim().isEmpty ? '发送失败，请重试' : error.msg.trim(),
+          error.msg.trim().isEmpty
+              ? L10n.current.compSendFailedRetry
+              : error.msg.trim(),
         );
       } catch (error) {
         return ComposerSubmitResult.failure(_describeError(error));
@@ -1001,7 +1014,7 @@ class SessionWorkspaceController extends ChangeNotifier {
         ),
       );
       if (!result.submitted) {
-        return ComposerSubmitResult.failure('发送失败，请重试');
+        return ComposerSubmitResult.failure(L10n.current.compSendFailedRetry);
       }
       _maybeNotifySessionCreated(sid);
       return ComposerSubmitResult.success(jobId: result.jobId);
@@ -1024,10 +1037,14 @@ class SessionWorkspaceController extends ChangeNotifier {
     String arg,
     ComposerSubmitRequest request,
   ) async {
-    if (_disposed) return ComposerSubmitResult.failure('页面已关闭');
+    if (_disposed) {
+      return ComposerSubmitResult.failure(L10n.current.routePageClosed);
+    }
     final sid = _sessionId;
     if (sid == null) {
-      return ComposerSubmitResult.failure('请先发送一条消息创建会话');
+      return ComposerSubmitResult.failure(
+        L10n.current.routeSendFirstBeforeCreate,
+      );
     }
     final normalized = action.trim().toLowerCase();
     try {
@@ -1060,7 +1077,9 @@ class SessionWorkspaceController extends ChangeNotifier {
         case 'undo':
           final latest = state.latestTurn;
           if (latest == null) {
-            return ComposerSubmitResult.failure('当前没有可撤销的对话');
+            return ComposerSubmitResult.failure(
+              L10n.current.routeNothingToUndo,
+            );
           }
           await deps.commandPort.undo(
             sessionId: sid,
@@ -1089,7 +1108,7 @@ class SessionWorkspaceController extends ChangeNotifier {
               ? request.displayText.trim()
               : arg.trim();
           if (objective.isEmpty) {
-            return ComposerSubmitResult.failure('请先写下目标内容');
+            return ComposerSubmitResult.failure(L10n.current.routeGoalEmpty);
           }
           await deps.commandPort.setAgentConfig(
             sessionId: sid,
@@ -1098,7 +1117,9 @@ class SessionWorkspaceController extends ChangeNotifier {
           );
           return ComposerSubmitResult.success();
         default:
-          return ComposerSubmitResult.failure('暂不支持该命令');
+          return ComposerSubmitResult.failure(
+            L10n.current.routeUnsupportedCommand,
+          );
       }
     } catch (error) {
       return ComposerSubmitResult.failure(_describeError(error));
@@ -1189,17 +1210,19 @@ class SessionWorkspaceController extends ChangeNotifier {
   String _describeError(Object error) {
     if (error is CommandException) {
       return error.message.trim().isEmpty
-          ? '请求失败（${error.code}）'
+          ? L10n.current.routeRequestFailedWithCode(error.code)
           : error.message.trim();
     }
     if (error is GatewayApiException) {
-      return error.msg.trim().isEmpty ? '请求失败' : error.msg.trim();
+      return error.msg.trim().isEmpty
+          ? L10n.current.routeRequestFailed
+          : error.msg.trim();
     }
     final text = error.toString();
     if (text.startsWith('Exception: ')) {
       return text.substring('Exception: '.length);
     }
-    return text.isEmpty ? '请求失败，请稍后重试' : text;
+    return text.isEmpty ? L10n.current.routeRequestFailedRetry : text;
   }
 
   @override

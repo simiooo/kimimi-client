@@ -12,20 +12,33 @@ import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/inbox/inbox_feature.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/settings/settings_feature.dart';
+import 'package:kimi_client/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 主导航 4 个 Tab。
 enum ShellTab {
-  inbox('收件箱', Icons.inbox_outlined, '/inbox'),
-  projects('项目', Icons.folder_outlined, '/projects'),
-  hosts('电脑', Icons.computer_outlined, '/hosts'),
-  settings('设置', Icons.settings_outlined, '/settings');
+  inbox(Icons.inbox_outlined, '/inbox'),
+  projects(Icons.folder_outlined, '/projects'),
+  hosts(Icons.computer_outlined, '/hosts'),
+  settings(Icons.settings_outlined, '/settings');
 
-  const ShellTab(this.label, this.icon, this.location);
+  const ShellTab(this.icon, this.location);
 
-  final String label;
   final IconData icon;
   final String location;
+
+  String labelOf(AppLocalizations l10n) {
+    switch (this) {
+      case ShellTab.inbox:
+        return l10n.navInbox;
+      case ShellTab.projects:
+        return l10n.navProjects;
+      case ShellTab.hosts:
+        return l10n.navHosts;
+      case ShellTab.settings:
+        return l10n.navSettings;
+    }
+  }
 
   static ShellTab? fromLocation(String location) {
     for (final tab in values) {
@@ -252,7 +265,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           child: IconPillAction(
             key: const ValueKey('shell-drafts-action'),
             icon: Icons.drafts_outlined,
-            tooltip: '草稿箱',
+            tooltip: L10n.of(context).navDrafts,
             badgeCount: _draftCount,
             onTap: _openDrafts,
           ),
@@ -264,6 +277,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= 840;
     final mainTab = ShellTab.fromLocation(widget.location);
@@ -313,7 +327,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                     NavigationDestination(
                       key: ValueKey('shell-tab-${tab.name}'),
                       icon: Icon(tab.icon),
-                      label: tab.label,
+                      label: tab.labelOf(l10n),
                     ),
                 ],
               ),
@@ -347,7 +361,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                 NavigationRailDestination(
                   icon: Icon(tab.icon),
                   selectedIcon: Icon(tab.icon, color: tokens.brand),
-                  label: Text(tab.label),
+                  label: Text(tab.labelOf(l10n)),
                 ),
             ],
           ),
@@ -382,7 +396,7 @@ class _DetailEmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            '在左侧选择一个会话',
+            L10n.of(context).shellDetailEmpty,
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: tokens.textTertiary),
           ),
@@ -464,20 +478,22 @@ class ProjectsTabPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final host = ref.watch(activeHostProvider);
     if (host == null) {
+      final l10n = L10n.of(context);
       return _SimpleHintScaffold(
-        title: '项目',
+        title: l10n.navProjects,
         icon: Icons.folder_outlined,
-        message: '先在「电脑」里添加一台电脑',
-        actionLabel: '去添加',
+        message: l10n.shellProjectsNoHost,
+        actionLabel: l10n.shellProjectsAddHost,
         onAction: () => context.go('/hosts'),
       );
     }
     if (host.mode == HostMode.direct) {
+      final l10n = L10n.of(context);
       return _SimpleHintScaffold(
-        title: '项目',
+        title: l10n.navProjects,
         icon: Icons.folder_outlined,
-        message: '协同模式可管理团队项目',
-        actionLabel: '去切换',
+        message: l10n.shellProjectsCollabHint,
+        actionLabel: l10n.shellProjectsSwitch,
         onAction: () => context.go('/hosts'),
       );
     }
@@ -588,9 +604,11 @@ class SettingsTabPage extends ConsumerWidget {
               await manager.logout(hostId: host.hostId, baseUrl: baseUrl);
               services.clearSession(host.hostId);
               if (context.mounted) {
-                ScaffoldMessenger.maybeOf(
-                  context,
-                )?.showSnackBar(const SnackBar(content: Text('已退出登录，本地草稿已保留')));
+                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                  SnackBar(
+                    content: Text(L10n.of(context).shellLoggedOutDraftsKept),
+                  ),
+                );
               }
             },
     );

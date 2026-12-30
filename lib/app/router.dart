@@ -7,6 +7,7 @@ import 'package:kimi_client/app/shell/app_shell.dart';
 import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/inbox/domain/inbox_deep_link.dart';
+import 'package:kimi_client/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 应用路由总表、首启重定向与深链接入。
@@ -163,7 +164,7 @@ class AppRouter {
   Future<void> handleDeepLink(String raw) async {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) {
-      _showMessage('链接无效或已损坏');
+      _showMessage(L10n.current.routeInvalidLink);
       return;
     }
     if (_isInviteLink(trimmed)) {
@@ -181,7 +182,7 @@ class AppRouter {
         );
         router.push(uri.toString());
       } on FormatException {
-        _showMessage('链接无效或已损坏');
+        _showMessage(L10n.current.routeInvalidLink);
       }
       return;
     }
@@ -198,7 +199,7 @@ class AppRouter {
         );
         router.push(uri.toString());
       } on FormatException {
-        _showMessage('链接无效或已损坏');
+        _showMessage(L10n.current.routeInvalidLink);
       }
       return;
     }
@@ -222,10 +223,10 @@ class AppRouter {
       return;
     }
     if (result.isUnknownHost) {
-      _showMessage('该链接指向的电脑尚未添加');
+      _showMessage(L10n.current.routeUnknownHostLink);
       return;
     }
-    _showMessage('链接无效或已损坏');
+    _showMessage(L10n.current.routeInvalidLink);
   }
 
   void dispose() {

@@ -10,6 +10,7 @@ import 'package:kimi_client/core/db/database.dart';
 import 'package:kimi_client/features/composer/controller/composer_draft_controller.dart';
 import 'package:kimi_client/features/composer/data/draft_file_store.dart';
 import 'package:kimi_client/features/composer/domain/composer_models.dart';
+import 'package:kimi_client/l10n/l10n.dart';
 
 import '../api/attachment_api.dart';
 import '../domain/attachment_exceptions.dart';
@@ -391,7 +392,7 @@ class AttachmentUploadCoordinator {
       if (task.control.request.attId != attId) continue;
       if (hostId != null && task.control.request.hostId != hostId) continue;
       if (!task.control.isCancelled) {
-        task.control.cancel('用户取消上传');
+        task.control.cancel(L10n.current.attCanceledByUser);
         cancelledAny = true;
       }
     }
@@ -400,7 +401,7 @@ class AttachmentUploadCoordinator {
       if (entry.control.request.attId != attId) continue;
       if (hostId != null && entry.control.request.hostId != hostId) continue;
       if (!entry.control.isCancelled) {
-        entry.control.cancel('用户取消上传');
+        entry.control.cancel(L10n.current.attCanceledByUser);
         cancelledAny = true;
       }
     }
@@ -584,7 +585,7 @@ class AttachmentUploadCoordinator {
         AttachmentUploadResult.failure(
           attId: entry.control.request.attId,
           clientFileId: entry.control.request.clientFileId,
-          errorMessage: '上传调度异常：$error',
+          errorMessage: L10n.current.attUploadSchedulingFailed('$error'),
         ),
       );
     }
@@ -599,7 +600,7 @@ class AttachmentUploadCoordinator {
                 AttachmentUploadResult.failure(
                   attId: entry.control.request.attId,
                   clientFileId: entry.control.request.clientFileId,
-                  errorMessage: '上传异常：$error',
+                  errorMessage: L10n.current.attUploadException('$error'),
                 ),
               );
             }

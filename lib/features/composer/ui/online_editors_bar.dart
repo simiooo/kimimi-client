@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/composer_models.dart';
 
 /// 输入框上方在线成员叠放头像条。
@@ -22,10 +23,15 @@ class OnlineEditorsBar extends StatelessWidget {
     final tokens = KimiTokens.of(context);
     final visible = presences.take(maxAvatars).toList(growable: false);
     final overflow = presences.length - visible.length;
+    final l10n = L10n.of(context);
+    final separator = l10n.localeName.startsWith('zh') ? '、' : ', ';
     final names = presences.map((p) => p.name).toList(growable: false);
     final summary = names.length <= 2
-        ? '${names.join('、')} 在线'
-        : '${names.take(2).join('、')} 等 ${names.length} 人在线';
+        ? l10n.compOnlineSummarySimple(names.join(separator))
+        : l10n.compOnlineSummaryMany(
+            names.length,
+            names.take(2).join(separator),
+          );
     return InkWell(
       key: const Key('composer-online-editors'),
       onTap: onTap,
@@ -142,6 +148,7 @@ class _OnlineEditorsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       child: Column(
@@ -160,7 +167,7 @@ class _OnlineEditorsSheet extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            '当前在线（${presences.length}）',
+            l10n.compOnlineSheetTitle(presences.length),
             key: const Key('online-editors-title'),
             style: TextStyle(
               fontSize: tokens.fontLg,
@@ -173,7 +180,7 @@ class _OnlineEditorsSheet extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
-                '暂无在线成员',
+                l10n.compOnlineSheetEmpty,
                 style: TextStyle(color: tokens.textTertiary),
               ),
             )
@@ -222,7 +229,9 @@ class _OnlineEditorsSheet extends StatelessWidget {
                         ],
                       ),
                       subtitle: Text(
-                        presence.isTyping ? '正在编辑…' : '空闲',
+                        presence.isTyping
+                            ? l10n.compEditingStatus
+                            : l10n.compIdleStatus,
                         style: TextStyle(
                           color: presence.isTyping
                               ? tokens.brand

@@ -1,6 +1,158 @@
 {
   "@@locale": "en",
   "appTitle": "Kimi",
+  "attAlignOffsetFailed": "Could not align upload offset with server. Please try again later",
+  "attBusinessError": "Request failed ({code})",
+  "@attBusinessError": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "attCanceledByUser": "Canceled by user",
+  "attChecksumMismatch": "Checksum mismatch",
+  "attDirectNetworkFailed": "Network unstable, direct upload failed: {message}",
+  "@attDirectNetworkFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "attDirectUploadException": "Direct upload error: {error}",
+  "@attDirectUploadException": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "attExpiredReupload": "Attachment expired. Please upload again",
+  "attFileTooLarge": "File exceeds the size limit",
+  "attForbidden": "Permission denied",
+  "attInvalidRequest": "Invalid request",
+  "attLocalLengthMismatch": "Local attachment size does not match expected length",
+  "attMissingFileId": "Direct upload response is missing a file id",
+  "attNetworkConnectionError": "Network connection error: {error}",
+  "@attNetworkConnectionError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "attNetworkError": "Network error: {message}",
+  "@attNetworkError": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "attNetworkRequestFailed": "Network request failed: {error}",
+  "@attNetworkRequestFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "attNetworkTimeout": "Network timeout: {message}",
+  "@attNetworkTimeout": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "attNetworkUnstableUploadFailed": "Network unstable, upload failed: {message}",
+  "@attNetworkUnstableUploadFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "attNotFound": "Attachment not found",
+  "attOffsetMismatch": "Upload offset mismatch",
+  "attOffsetMismatchAborted": "Repeated upload offset mismatches; upload aborted (please retry)",
+  "attOffsetNotAdvanced": "Upload offset did not advance (current {offset})",
+  "@attOffsetNotAdvanced": {
+    "placeholders": {
+      "offset": {
+        "type": "int"
+      }
+    }
+  },
+  "attReadLocalFileChunkFailed": "Failed to read local attachment: {error}",
+  "@attReadLocalFileChunkFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "attReadLocalFileFailed": "Cannot read local attachment file: {error}",
+  "@attReadLocalFileFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "attServiceUnavailable": "Service unavailable (HTTP {status})",
+  "@attServiceUnavailable": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "attStatusResponseInvalid": "Invalid attachment status response",
+  "attTransferFailed": "Attachment transfer failed",
+  "attTransferTimeout": "Timed out waiting for attachment transfer. Please try again later",
+  "attUnauthorized": "Not authorized",
+  "attUploadCancelled": "Upload canceled",
+  "attUploadException": "Upload error: {error}",
+  "@attUploadException": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "attUploadResponseInvalid": "Invalid upload response",
+  "attUploadSchedulingFailed": "Upload scheduling error: {error}",
+  "@attUploadSchedulingFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "collabOnlineCount": "{count} online",
+  "@collabOnlineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collabSyncError": "Sync error",
+  "collabSyncIdle": "Not connected",
+  "collabSyncOffline": "Offline",
+  "collabSyncReadOnly": "View only",
+  "collabSyncSynced": "Synced",
+  "collabSyncSyncing": "Syncing…",
+  "collabTypingSummary": "{names} typing…",
+  "@collabTypingSummary": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "commonBack": "Back",
   "commonCancel": "Cancel",
   "commonClose": "Close",
@@ -12,6 +164,116 @@
   "commonOk": "OK",
   "commonRetry": "Retry",
   "commonSave": "Save",
+  "compAddAttachmentFailed": "Failed to add attachment: {error}",
+  "@compAddAttachmentFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "compAddAttachmentTooltip": "Add attachment",
+  "compAttachCamera": "Camera",
+  "compAttachFile": "File",
+  "compAttachGallery": "Photo library",
+  "compAttachmentPendingHint": "Uploading attachments, please wait",
+  "compBuiltinCommandsTitle": "Built-in commands",
+  "compCmdCompactArgHint": "Optional compaction instructions",
+  "compCmdCompactDesc": "Compact the current session context",
+  "compCmdForkDesc": "Fork the current session",
+  "compCmdGoalArgHint": "Goal description",
+  "compCmdGoalDesc": "Set the session goal",
+  "compCmdPlanDesc": "Toggle Plan mode",
+  "compCmdReloadDesc": "Reload the session",
+  "compCmdSwarmDesc": "Toggle Swarm mode",
+  "compCmdUndoDesc": "Undo the last turn",
+  "compCommandSearchHint": "Type a command or search skills",
+  "compCommandTooltip": "Commands",
+  "compConfirm": "Confirm",
+  "compDraftAutosaved": "Draft saved automatically",
+  "compEditingStatus": "Editing…",
+  "compIdleStatus": "Idle",
+  "compImageEditFailed": "Image edit failed: {error}",
+  "@compImageEditFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "compInputHint": "Type a message…",
+  "compLocalFileCleaned": "Local file cleaned up",
+  "compLocalFileCleanedWithName": "Local file cleaned up: {name}",
+  "@compLocalFileCleanedWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compMentionEmpty": "No matches",
+  "compMentionSearchFailed": "Search failed: {error}",
+  "@compMentionSearchFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "compMentionSearchHint": "Search files, folders, skills or sessions",
+  "compMentionTabFile": "Files",
+  "compMentionTabFolder": "Folders",
+  "compMentionTabSession": "Sessions",
+  "compMentionTooltip": "Mention",
+  "compMissingBuiltinHandler": "Built-in command handler is missing",
+  "compModelThinkingTitle": "Model & thinking level",
+  "compNoSkills": "No skills yet",
+  "compOnlineSheetEmpty": "No one online",
+  "compOnlineSheetTitle": "Online now ({count})",
+  "@compOnlineSheetTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compOnlineSummaryMany": "{names} and {count} people online",
+  "@compOnlineSummaryMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "compOnlineSummarySimple": "{names} online",
+  "@compOnlineSummarySimple": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "compRetryUpload": "Retry",
+  "compSaveDraftAndClose": "Save draft & close",
+  "compSelectModel": "Select model",
+  "compSendFailedRetry": "Failed to send. Please try again",
+  "compSendModeQueueShort": "Queue",
+  "compSendModeQueueSubtitle": "Add to the end of the queue while the session is running",
+  "compSendModeQueueTitle": "Queue send",
+  "compSendModeSteerShort": "Steer",
+  "compSendModeSteerSubtitle": "Insert guidance after the current tool batch",
+  "compSendModeSteerTitle": "Steer now",
+  "compSendQueueTooltip": "Queue send",
+  "compSendSteerTooltip": "Send with steer",
+  "compSendTooltip": "Send",
+  "compSkillsTitle": "Skills",
+  "compStopTooltip": "Stop",
+  "compThinkingLevelTitle": "Thinking level",
+  "compTyping": "Typing…",
+  "compUploadFailed": "Upload failed",
   "languageChinese": "Simplified Chinese",
   "languageEnglish": "English",
   "languageSystem": "System default",
@@ -21,6 +283,135 @@
   "navInbox": "Inbox",
   "navProjects": "Projects",
   "navSettings": "Settings",
+  "routeActionFailed": "Action failed: {error}",
+  "@routeActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routeAddHostFirst": "Add a device first",
+  "routeCreateSideChatFailed": "Failed to start a side chat. Please try again later",
+  "routeCreateSideChatFailedWithError": "Failed to start a side chat: {error}",
+  "@routeCreateSideChatFailedWithError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routeDefaultHostName": "My computer",
+  "routeDeleteFailed": "Delete failed: {error}",
+  "@routeDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routeDeleteSessionBody": "This can't be undone.",
+  "routeDeleteSessionTitle": "Delete session?",
+  "routeForkFailed": "Fork failed: {error}",
+  "@routeForkFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routeForkStarted": "Fork started. Check the new session shortly",
+  "routeForkSubmitted": "Fork submitted",
+  "routeGoalActionFailed": "Failed to update goal: {error}",
+  "@routeGoalActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routeGoalEmpty": "Describe the goal first",
+  "routeHostNoAddress": "This device has no connection address yet",
+  "routeInvalidLink": "This link is invalid or damaged",
+  "routeLoadFailedRetry": "Failed to load. Please try again later",
+  "routeLocalAdminTitle": "Local admin",
+  "routeMainConversationTitle": "Chat",
+  "routeMissingDraftId": "Missing draft ID, cannot create session",
+  "routeMissingDraftInfo": "Draft info is missing. Go back and try again",
+  "routeNetworkUnstable": "Network is unstable. Please try again later",
+  "routeNewSessionTitle": "New session",
+  "routeNothingToUndo": "Nothing to undo",
+  "routeOpenPreview": "Open preview",
+  "routePageClosed": "Page is closed",
+  "routePermissionModeFailed": "Failed to change permission mode: {error}",
+  "@routePermissionModeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routePinned": "Pinned",
+  "routePreviewPathHint": "Enter a file path, e.g. src/main.dart",
+  "routeRenameFailed": "Rename failed: {error}",
+  "@routeRenameFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routeRenameSessionTitle": "Rename session",
+  "routeRenamed": "Renamed",
+  "routeRequestFailed": "Request failed",
+  "routeRequestFailedRetry": "Request failed. Please try again later",
+  "routeRequestFailedWithCode": "Request failed ({code})",
+  "@routeRequestFailedWithCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "routeSelfName": "Me",
+  "routeSendFirstBeforeCreate": "Send a message first to create a session",
+  "routeSendFirstMessage": "Send your first message to create a session",
+  "routeSessionArchived": "Session archived",
+  "routeSessionDeleted": "Session deleted",
+  "routeSessionNameHint": "Session name",
+  "routeSessionRestored": "Session restored",
+  "routeSessionTitle": "Session",
+  "routeSideChatTitle": "Side chat {count}",
+  "@routeSideChatTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routeToolMembers": "Members",
+  "routeToolPreview": "Preview file",
+  "routeToolQueue": "Message queue",
+  "routeToolSubtasks": "Subtasks",
+  "routeUndoFailed": "Undo failed: {error}",
+  "@routeUndoFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routeUnknownHostLink": "This link points to a device that hasn't been added yet",
+  "routeUnpinned": "Unpinned",
+  "routeUnsupportedCommand": "Command not supported yet",
+  "routeUpdateModelFailed": "Failed to update model: {error}",
+  "@routeUpdateModelFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "sessionOptionsArchive": "Archive",
   "sessionOptionsDelete": "Delete",
   "sessionOptionsFork": "Fork session",
@@ -28,5 +419,11 @@
   "sessionOptionsRename": "Rename",
   "sessionOptionsRestore": "Unarchive",
   "sessionOptionsSideChat": "Side Chat",
-  "sessionOptionsTitle": "Options"
+  "sessionOptionsTitle": "Options",
+  "shellDetailEmpty": "Select a conversation on the left",
+  "shellLoggedOutDraftsKept": "Signed out. Local drafts are kept",
+  "shellProjectsAddHost": "Add device",
+  "shellProjectsCollabHint": "Team projects are available in collab mode",
+  "shellProjectsNoHost": "Add a device under Devices first",
+  "shellProjectsSwitch": "Switch"
 }

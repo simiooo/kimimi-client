@@ -14,6 +14,7 @@ import 'package:kimi_client/features/preview/preview_feature.dart';
 import 'package:kimi_client/features/queue/queue_feature.dart';
 import 'package:kimi_client/features/session_acl/session_acl_feature.dart';
 import 'package:kimi_client/features/swarm/swarm_feature.dart';
+import 'package:kimi_client/l10n/l10n.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ulid/ulid.dart';
@@ -129,9 +130,9 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
   Future<SessionWorkspaceDeps> _buildProductionDeps() async {
     final services = ref.read(appServicesProvider);
     final host = ref.read(activeHostProvider);
-    if (host == null) throw StateError('请先添加电脑');
+    if (host == null) throw StateError(L10n.current.routeAddHostFirst);
     final baseUrl = host.preferredBaseUrl ?? '';
-    if (baseUrl.isEmpty) throw StateError('这台电脑还没有连接地址');
+    if (baseUrl.isEmpty) throw StateError(L10n.current.routeHostNoAddress);
     final owner = services.ownerUserKeyFor(host.hostId);
     await services.readAccessToken(host.hostId);
     services.configureHost(host);
@@ -152,7 +153,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
         initialTitle: widget.initialTitle,
         projectName: widget.projectName,
         userId: owner,
-        userName: '我',
+        userName: L10n.current.routeSelfName,
         tokenProvider: () => services.tokenFor(host.hostId) ?? '',
         loadTurns: (_, _) async => const <Map<String, dynamic>>[],
         enableRealtime: false,
@@ -186,7 +187,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       initialTitle: widget.initialTitle,
       projectName: widget.projectName,
       userId: owner,
-      userName: '我',
+      userName: L10n.current.routeSelfName,
       tokenProvider: () => services.tokenFor(host.hostId) ?? '',
       runtime: runtime,
       enableRealtime: true,
@@ -235,7 +236,9 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
 
   String _describeError(Object error) {
     if (error is CommandException) {
-      return error.message.trim().isEmpty ? '请求失败' : error.message.trim();
+      return error.message.trim().isEmpty
+          ? L10n.current.routeRequestFailed
+          : error.message.trim();
     }
     final text = error.toString();
     if (text.startsWith('Exception: ')) {
@@ -244,7 +247,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     if (text.startsWith('Bad state: ')) {
       return text.substring('Bad state: '.length);
     }
-    return text.isEmpty ? '加载失败，请稍后重试' : text;
+    return text.isEmpty ? L10n.current.routeLoadFailedRetry : text;
   }
 
   void _showSnack(String message) {
@@ -266,7 +269,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     if (_bootstrapError != null) {
       return Scaffold(
         backgroundColor: tokens.bgCanvas,
-        appBar: AppBar(title: const Text('会话')),
+        appBar: AppBar(title: Text(L10n.of(context).routeSessionTitle)),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -286,7 +289,10 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
                       ?.copyWith(color: tokens.textSecondary),
                 ),
                 const SizedBox(height: 12),
-                FilledButton(onPressed: _bootstrap, child: const Text('重试')),
+                FilledButton(
+                  onPressed: _bootstrap,
+                  child: Text(L10n.of(context).commonRetry),
+                ),
               ],
             ),
           ),
@@ -321,7 +327,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     if (controller.draftController == null && controller.errorMessage != null) {
       return Scaffold(
         backgroundColor: tokens.bgCanvas,
-        appBar: AppBar(title: const Text('会话')),
+        appBar: AppBar(title: Text(L10n.of(context).routeSessionTitle)),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -346,7 +352,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
               SideChatTabs(
                 sideChats: controller.sideChats,
                 activeAgentId: controller.activeAgentId,
-                mainTitle: '对话',
+                mainTitle: L10n.of(context).routeMainConversationTitle,
                 onSelectAgent: (agentId) {
                   unawaited(controller.switchAgent(agentId));
                 },
@@ -405,7 +411,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
             IconPillAction(
               key: const ValueKey('workspace-queue-action'),
               icon: Icons.queue_outlined,
-              tooltip: '消息队列',
+              tooltip: L10n.of(context).routeToolQueue,
               badgeCount: state.queue.queued.length,
               onTap: () => unawaited(_openQueue(context, controller)),
             ),
@@ -413,7 +419,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
             IconPillAction(
               key: const ValueKey('workspace-swarm-action'),
               icon: Icons.account_tree_outlined,
-              tooltip: '子任务',
+              tooltip: L10n.of(context).routeToolSubtasks,
               badgeCount: controller.swarmActiveCount,
               selected: controller.swarmActiveCount > 0,
               onTap: () => unawaited(_openSwarm(context, controller)),
@@ -423,7 +429,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
               IconPillAction(
                 key: const ValueKey('workspace-acl-action'),
                 icon: Icons.group_outlined,
-                tooltip: '权限成员',
+                tooltip: L10n.of(context).routeToolMembers,
                 onTap: () => unawaited(_openAcl(context, controller)),
               ),
             ],
@@ -431,7 +437,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
             IconPillAction(
               key: const ValueKey('workspace-preview-action'),
               icon: Icons.description_outlined,
-              tooltip: '预览文件',
+              tooltip: L10n.of(context).routeToolPreview,
               onTap: () => unawaited(_openPreviewPicker(context, controller)),
             ),
           ],
@@ -464,7 +470,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
           name: editor.name,
           color: Color(editor.colorValue),
           isTyping: editor.isTyping,
-          cursorLabel: editor.isTyping ? '正在输入…' : null,
+          cursorLabel: editor.isTyping ? L10n.of(context).compTyping : null,
         ),
     ];
     return ChatDetailPage(
@@ -483,7 +489,9 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       onPermissionModeChanged: (mode) {
         unawaited(
           controller.updatePermissionMode(mode).catchError((Object error) {
-            _showSnack('切换权限模式失败：${_describeError(error)}');
+            _showSnack(
+              L10n.current.routePermissionModeFailed(_describeError(error)),
+            );
           }),
         );
       },
@@ -495,14 +503,18 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
                 thinking: selection.thinking,
               )
               .catchError((Object error) {
-                _showSnack('更新模型失败：${_describeError(error)}');
+                _showSnack(
+                  L10n.current.routeUpdateModelFailed(_describeError(error)),
+                );
               }),
         );
       },
       onGoalControl: (action) {
         unawaited(
           controller.controlGoal(action).catchError((Object error) {
-            _showSnack('目标操作失败：${_describeError(error)}');
+            _showSnack(
+              L10n.current.routeGoalActionFailed(_describeError(error)),
+            );
           }),
         );
       },
@@ -619,7 +631,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     final swarm = controller.swarmController;
     await showGentleSheet<void>(
       context,
-      titleRow: const Text('子任务'),
+      titleRow: Text(L10n.of(context).routeToolSubtasks),
       child: SizedBox(
         height: 380,
         child: swarm == null
@@ -648,7 +660,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
   ) async {
     final sid = controller.sessionId;
     if (sid == null) {
-      _showSnack('请先发送一条消息创建会话');
+      _showSnack(L10n.of(context).routeSendFirstBeforeCreate);
       return;
     }
     await showSessionAclSheet(
@@ -706,7 +718,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     final textController = TextEditingController();
     final chosen = await showGentleSheet<String>(
       context,
-      titleRow: const Text('预览文件'),
+      titleRow: Text(L10n.of(context).routeToolPreview),
       child: Builder(
         builder: (sheetContext) {
           return Column(
@@ -733,8 +745,8 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
               TextField(
                 key: const ValueKey('preview-path-field'),
                 controller: textController,
-                decoration: const InputDecoration(
-                  hintText: '输入文件路径，例如 src/main.dart',
+                decoration: InputDecoration(
+                  hintText: L10n.of(context).routePreviewPathHint,
                 ),
                 onSubmitted: (value) {
                   final trimmed = value.trim();
@@ -752,7 +764,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
                     Navigator.of(sheetContext).pop(trimmed);
                   }
                 },
-                child: const Text('打开预览'),
+                child: Text(L10n.of(context).routeOpenPreview),
               ),
             ],
           );
@@ -807,9 +819,10 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     try {
       await controller.commandPort.setPin(sessionId: sid, pinned: next);
       if (mounted) setState(() => _pinned = next);
-      _showSnack(next ? '已置顶' : '已取消置顶');
+      final l10n = L10n.current;
+      _showSnack(next ? l10n.routePinned : l10n.routeUnpinned);
     } catch (error) {
-      _showSnack('操作失败：${_describeError(error)}');
+      _showSnack(L10n.current.routeActionFailed(_describeError(error)));
     }
   }
 
@@ -820,22 +833,24 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     final nextTitle = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('重命名会话'),
+        title: Text(L10n.of(context).routeRenameSessionTitle),
         content: TextField(
           key: const ValueKey('rename-session-field'),
           controller: textController,
           autofocus: true,
-          decoration: const InputDecoration(hintText: '会话名称'),
+          decoration: InputDecoration(
+            hintText: L10n.of(dialogContext).routeSessionNameHint,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('取消'),
+            child: Text(L10n.of(dialogContext).commonCancel),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.of(dialogContext).pop(textController.text.trim()),
-            child: const Text('保存'),
+            child: Text(L10n.of(dialogContext).commonSave),
           ),
         ],
       ),
@@ -849,9 +864,9 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
         idempotencyKey: Ulid().toString(),
       );
       controller.setTitle(nextTitle);
-      _showSnack('已重命名');
+      _showSnack(L10n.current.routeRenamed);
     } catch (error) {
-      _showSnack('重命名失败：${_describeError(error)}');
+      _showSnack(L10n.current.routeRenameFailed(_describeError(error)));
     }
   }
 
@@ -874,10 +889,10 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       if (result.sessionId.isNotEmpty) {
         widget.onOpenSession?.call(result.sessionId);
       } else {
-        _showSnack('分叉任务已提交');
+        _showSnack(L10n.current.routeForkSubmitted);
       }
     } catch (error) {
-      _showSnack('分叉失败：${_describeError(error)}');
+      _showSnack(L10n.current.routeForkFailed(_describeError(error)));
     }
   }
 
@@ -896,7 +911,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       );
       await controller.refreshHistory();
     } catch (error) {
-      _showSnack('撤销失败：${_describeError(error)}');
+      _showSnack(L10n.current.routeUndoFailed(_describeError(error)));
     }
   }
 
@@ -913,10 +928,13 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
         await controller.commandPort.archiveSession(sid);
       }
       if (!mounted) return;
-      _showSnack(restore ? '已恢复会话' : '已归档会话');
+      final l10n = L10n.of(context);
+      _showSnack(
+        restore ? l10n.routeSessionRestored : l10n.routeSessionArchived,
+      );
       widget.onBack?.call();
     } catch (error) {
-      _showSnack('操作失败：${_describeError(error)}');
+      _showSnack(L10n.of(context).routeActionFailed(_describeError(error)));
     }
   }
 
@@ -926,17 +944,17 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('删除会话？'),
-        content: const Text('删除后无法恢复。'),
+        title: Text(L10n.of(dialogContext).routeDeleteSessionTitle),
+        content: Text(L10n.of(dialogContext).routeDeleteSessionBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
+            child: Text(L10n.of(dialogContext).commonCancel),
           ),
           FilledButton(
             key: const ValueKey('confirm-delete-session'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('删除'),
+            child: Text(L10n.of(dialogContext).commonDelete),
           ),
         ],
       ),
@@ -945,10 +963,10 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     try {
       await controller.commandPort.deleteSession(sid);
       if (!mounted) return;
-      _showSnack('已删除会话');
+      _showSnack(L10n.current.routeSessionDeleted);
       widget.onBack?.call();
     } catch (error) {
-      _showSnack('删除失败：${_describeError(error)}');
+      _showSnack(L10n.current.routeDeleteFailed(_describeError(error)));
     }
   }
 }
