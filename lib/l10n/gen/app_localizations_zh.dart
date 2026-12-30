@@ -2342,10 +2342,37 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navHosts => '电脑';
 
   @override
+  String get navNotifications => '通知';
+
+  @override
   String get navProjects => '项目';
 
   @override
   String get navSettings => '设置';
+
+  @override
+  String get notifCompletedBody => '这一轮回复已完成';
+
+  @override
+  String get notifEmptyBody => '需要你处理的事会出现在这里';
+
+  @override
+  String get notifEmptyTitle => '现在很清静';
+
+  @override
+  String get notifLoadFailed => '暂时没能加载通知';
+
+  @override
+  String get notifMarkAllRead => '全部标为已读';
+
+  @override
+  String get notifPendingApprovalBody => '有个操作在等你确认，点进来处理吧';
+
+  @override
+  String get notifPendingQuestionBody => '有个问题等你回复';
+
+  @override
+  String get notifRunningBody => '正在处理中，完成后告诉你';
 
   @override
   String get onbAcceptInvite => '接受邀请';

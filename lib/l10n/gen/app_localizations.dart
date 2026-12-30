@@ -4247,6 +4247,12 @@ abstract class AppLocalizations {
   /// **'Devices'**
   String get navHosts;
 
+  /// No description provided for @navNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get navNotifications;
+
   /// No description provided for @navProjects.
   ///
   /// In en, this message translates to:
@@ -4258,6 +4264,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get navSettings;
+
+  /// No description provided for @notifCompletedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This reply is finished'**
+  String get notifCompletedBody;
+
+  /// No description provided for @notifEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Things that need your attention will show up here'**
+  String get notifEmptyBody;
+
+  /// No description provided for @notifEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All quiet for now'**
+  String get notifEmptyTitle;
+
+  /// No description provided for @notifLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load notifications'**
+  String get notifLoadFailed;
+
+  /// No description provided for @notifMarkAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get notifMarkAllRead;
+
+  /// No description provided for @notifPendingApprovalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'An action is waiting for your confirmation'**
+  String get notifPendingApprovalBody;
+
+  /// No description provided for @notifPendingQuestionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A question is waiting for your reply'**
+  String get notifPendingQuestionBody;
+
+  /// No description provided for @notifRunningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Working on it, will let you know when it\'s done'**
+  String get notifRunningBody;
 
   /// No description provided for @onbAcceptInvite.
   ///
