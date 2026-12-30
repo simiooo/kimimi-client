@@ -612,11 +612,15 @@ class _HostCard extends StatelessWidget {
             Row(
               children: [
                 if (runtime.online == true && runtime.latencyMs != null)
-                  Text(
-                    '${runtime.latencyMs}ms$addressKindLabel',
-                    style: TextStyle(
-                      fontSize: tokens.fontXs,
-                      color: tokens.success,
+                  Expanded(
+                    child: Text(
+                      '${runtime.latencyMs}ms$addressKindLabel',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: tokens.fontXs,
+                        color: tokens.success,
+                      ),
                     ),
                   )
                 else if (runtime.online == false)
