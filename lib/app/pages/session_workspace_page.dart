@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kimi_client/app/di/app_providers.dart';
 import 'package:kimi_client/app/di/host_runtime.dart';
 import 'package:kimi_client/app/services/session_workspace_service.dart';
@@ -528,14 +529,30 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       onForkFromTurn: (turnId) =>
           unawaited(_forkSession(controller, turnId: turnId)),
       onUndoFromTurn: (turnId) => unawaited(_undoFromTurn(controller, turnId)),
-      isHistoryLoading:
-          controller.loadingHistory ||
-          controller.isInitializing ||
-          !controller.isInitialized,
+      isHistoryLoading: controller.isInitialHistoryLoading,
+      historyLoadError: controller.initialHistoryError,
+      onRetryHistoryLoad: () => unawaited(controller.retryInitialHistory()),
+      onOpenLogin: controller.initialHistoryNeedsLogin
+          ? () => _openLogin(context, controller)
+          : null,
       onOpenOptions: () => unawaited(_openOptionsSheet(controller)),
       composer: draft == null
           ? null
           : _buildComposer(context, controller, draft, state),
+    );
+  }
+
+  void _openLogin(BuildContext context, SessionWorkspaceController controller) {
+    final params = <String, String>{
+      if (controller.deps.hostId.isNotEmpty) 'hostId': controller.deps.hostId,
+      if (controller.deps.baseUrl.isNotEmpty)
+        'baseUrl': controller.deps.baseUrl,
+    };
+    context.push(
+      Uri(
+        path: '/login',
+        queryParameters: params.isEmpty ? null : params,
+      ).toString(),
     );
   }
 

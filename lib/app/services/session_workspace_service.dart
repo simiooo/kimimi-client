@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:kimi_client/app/di/ws_rpc_bus.dart';
 import 'package:kimi_client/core/api/exceptions.dart';
+import 'package:kimi_client/core/api/models.dart';
 import 'package:kimi_client/core/api/host_api_client.dart';
 import 'package:kimi_client/core/connection/connection_state.dart';
 import 'package:kimi_client/core/connection/gateway_socket.dart';
@@ -20,6 +21,9 @@ import 'package:kimi_client/features/swarm/swarm_feature.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:ulid/ulid.dart';
 import 'package:kimi_client/l10n/l10n.dart';
+
+/// 会话历史初次加载三态。
+enum SessionHistoryLoadStatus { loading, ready, error }
 
 /// 会话工作台依赖（生产由路由页组装，测试可注入 fake/fake seam）。
 class SessionWorkspaceDeps {
@@ -50,6 +54,7 @@ class SessionWorkspaceDeps {
     this.createAttachmentCoordinator,
     this.enableRealtime = true,
     this.enableAttachments = true,
+    this.historyLoadTimeout = const Duration(seconds: 8),
   });
 
   final AppDatabase db;
@@ -83,6 +88,7 @@ class SessionWorkspaceDeps {
   final AttachmentUploadCoordinator Function()? createAttachmentCoordinator;
   final bool enableRealtime;
   final bool enableAttachments;
+  final Duration historyLoadTimeout;
 
   bool get isGateway => mode != 'direct';
   bool get isDirect => !isGateway;
@@ -167,7 +173,13 @@ class SessionWorkspaceController extends ChangeNotifier {
   bool _initializing = false;
   bool _disposed = false;
   String? _errorMessage;
-  bool _loadingHistory = false;
+  SessionHistoryLoadStatus _initialHistoryStatus =
+      SessionHistoryLoadStatus.ready;
+  String? _initialHistoryError;
+  bool _initialHistoryNeedsLogin = false;
+  int _historyLoadSeq = 0;
+  Timer? _historyLoadTimeoutTimer;
+  Object? _restHistoryError;
   String? _noticeMessage;
   String? _boundCreatedSessionId;
   String? _pendingRouteSessionId;
@@ -199,7 +211,20 @@ class SessionWorkspaceController extends ChangeNotifier {
   bool get isDisposed => _disposed;
   String? get errorMessage => _errorMessage;
   String? get noticeMessage => _noticeMessage;
-  bool get loadingHistory => _loadingHistory;
+  bool get loadingHistory => isInitialHistoryLoading;
+  SessionHistoryLoadStatus get initialHistoryStatus => _sessionId == null
+      ? SessionHistoryLoadStatus.ready
+      : _initialHistoryStatus;
+  String? get initialHistoryError =>
+      initialHistoryStatus == SessionHistoryLoadStatus.error
+      ? _initialHistoryError
+      : null;
+  bool get isInitialHistoryLoading =>
+      _sessionId != null &&
+      _initialHistoryStatus == SessionHistoryLoadStatus.loading;
+  bool get initialHistoryNeedsLogin =>
+      initialHistoryStatus == SessionHistoryLoadStatus.error &&
+      _initialHistoryNeedsLogin;
   String? get sessionId => _sessionId;
   bool get isNewDraft => _sessionId == null;
   String get activeAgentId => _activeAgentId;
@@ -268,6 +293,15 @@ class SessionWorkspaceController extends ChangeNotifier {
       _activeAgentId = deps.initialAgentId.trim().isEmpty
           ? 'main'
           : deps.initialAgentId.trim();
+      if (_sessionId != null) {
+        _initialHistoryStatus = SessionHistoryLoadStatus.loading;
+        _initialHistoryError = null;
+        _initialHistoryNeedsLogin = false;
+      } else {
+        _initialHistoryStatus = SessionHistoryLoadStatus.ready;
+        _initialHistoryError = null;
+        _initialHistoryNeedsLogin = false;
+      }
       _connection = _runtimeConnection(deps.runtime);
       _connSub = _runtimeConnectionSnapshots(deps.runtime).listen((snapshot) {
         if (_disposed) return;
@@ -283,7 +317,7 @@ class SessionWorkspaceController extends ChangeNotifier {
       _setupSwarm();
       await _bindAgent(_activeAgentId);
       if (_sessionId != null) {
-        unawaited(_loadInitialTurns(_activeAgentId));
+        unawaited(_startInitialHistoryLoad(_activeAgentId, forceLoading: true));
       }
       _initialized = true;
     } catch (error) {
@@ -428,7 +462,13 @@ class SessionWorkspaceController extends ChangeNotifier {
     }
     _acquireLease(sessionId, _activeAgentId);
     _resetSwarmForSession(sessionId);
-    unawaited(_loadInitialTurns(_activeAgentId));
+    unawaited(
+      _startInitialHistoryLoad(
+        _activeAgentId,
+        forceLoading: false,
+        includeSessionMeta: false,
+      ),
+    );
     _notify();
   }
 
@@ -557,14 +597,29 @@ class SessionWorkspaceController extends ChangeNotifier {
     if (sid == null || event.sessionId != sid) return;
     if (event is SessionSnapshotEvent) {
       final agentId = event.agentId.isEmpty ? 'main' : event.agentId;
-      final current = _statesByAgent[agentId] ?? const ConversationState();
-      final next = ConversationReducer.applyUpstreamFrame(
-        current,
+      var next = _statesByAgent[agentId] ?? const ConversationState();
+      for (final entry in event.states.entries) {
+        final type = entry.key.trim();
+        final payload = entry.value;
+        if (type.isEmpty || payload is! Map) continue;
+        next = ConversationReducer.applyUpstreamFrame(
+          next,
+          type,
+          Map<String, dynamic>.from(payload),
+          agentId: agentId,
+        );
+      }
+      next = ConversationReducer.applyUpstreamFrame(
+        next,
         'turns',
         <String, dynamic>{'turns': event.turns, 'has_more': event.hasMore},
       );
       _statesByAgent[agentId] = next;
       if (agentId == _activeAgentId) _notify();
+      if (agentId == _activeAgentId &&
+          _initialHistoryStatus == SessionHistoryLoadStatus.loading) {
+        _finishHistoryLoadReady();
+      }
       return;
     }
     if (event is SessionStreamEvent) {
@@ -620,29 +675,244 @@ class SessionWorkspaceController extends ChangeNotifier {
   ) async {
     final response = await deps.apiClient.get(
       '/api/v1/sessions/$sessionId/agents/$agentId/turns',
+      queryParameters: const <String, dynamic>{'page_size': 200},
     );
     return _extractTurns(response.data);
   }
 
-  Future<void> _loadInitialTurns(String agentId) async {
-    final sid = _sessionId;
-    if (sid == null || _disposed) return;
-    _loadingHistory = true;
-    _notify();
-    try {
-      final turns = deps.loadTurns != null
-          ? await deps.loadTurns!(sid, agentId)
-          : await _fetchTurnsRaw(sid, agentId);
-      if (_disposed) return;
-      _applyTurnsForAgent(agentId, turns);
-    } catch (_) {
-      // Gateway 不代理 turns REST 时会返回 403；静默等待 WS 快照。
-    } finally {
-      if (!_disposed) {
-        _loadingHistory = false;
-        _notify();
+  Future<_TurnsPage> _fetchTurnsPage(String sessionId, String agentId) async {
+    final response = await deps.apiClient.get(
+      '/api/v1/sessions/$sessionId/agents/$agentId/turns',
+      queryParameters: const <String, dynamic>{'page_size': 200},
+    );
+    final data = response.data;
+    bool? hasMore;
+    if (data is Map) {
+      final map = Map<String, dynamic>.from(data);
+      final raw = map['has_more'] ?? map['hasMore'];
+      if (raw is bool) hasMore = raw;
+      if (hasMore == null) {
+        final nested = map['data'];
+        if (nested is Map) {
+          final inner = Map<String, dynamic>.from(nested);
+          final innerRaw = inner['has_more'] ?? inner['hasMore'];
+          if (innerRaw is bool) hasMore = innerRaw;
+        }
       }
     }
+    return _TurnsPage(_extractTurns(data), hasMore ?? false);
+  }
+
+  Future<void> _startInitialHistoryLoad(
+    String agentId, {
+    bool forceLoading = false,
+    bool includeSessionMeta = true,
+  }) async {
+    final sid = _sessionId;
+    if (sid == null || _disposed) return;
+    final seq = ++_historyLoadSeq;
+    _historyLoadTimeoutTimer?.cancel();
+    _historyLoadTimeoutTimer = null;
+    _restHistoryError = null;
+    _initialHistoryNeedsLogin = false;
+    final shouldShowLoading =
+        forceLoading ||
+        (_initialHistoryStatus == SessionHistoryLoadStatus.error &&
+            agentId == _activeAgentId);
+    if (shouldShowLoading) {
+      _initialHistoryStatus = SessionHistoryLoadStatus.loading;
+      _initialHistoryError = null;
+    }
+    if (_initialHistoryStatus == SessionHistoryLoadStatus.loading) {
+      _historyLoadTimeoutTimer = Timer(deps.historyLoadTimeout, () {
+        _handleHistoryLoadTimeout(seq, agentId);
+      });
+    }
+    _notify();
+    if (deps.isGateway && deps.enableRealtime) {
+      final engine = deps.syncEngine;
+      if (engine != null) {
+        try {
+          engine.leaseManager.forceResync(sid, agentId: agentId);
+        } catch (_) {}
+      }
+    }
+    final metaFuture = includeSessionMeta
+        ? _fetchSessionMeta(sid, agentId, seq)
+        : Future<void>.value();
+    await _completeHistoryLoadFromRest(sid, agentId, seq);
+    await metaFuture;
+  }
+
+  Future<void> _completeHistoryLoadFromRest(
+    String sid,
+    String agentId,
+    int seq,
+  ) async {
+    try {
+      final _TurnsPage page;
+      final loader = deps.loadTurns;
+      if (loader != null) {
+        page = _TurnsPage(await loader(sid, agentId), false);
+      } else {
+        page = await _fetchTurnsPage(sid, agentId);
+      }
+      if (_disposed || seq != _historyLoadSeq) return;
+      _applyTurnsForAgent(agentId, page.turns, hasMore: page.hasMore);
+      if (agentId == _activeAgentId &&
+          _initialHistoryStatus == SessionHistoryLoadStatus.loading) {
+        _finishHistoryLoadReady();
+      }
+    } catch (error) {
+      if (_disposed || seq != _historyLoadSeq) return;
+      _restHistoryError = error;
+      if (agentId == _activeAgentId &&
+          _initialHistoryStatus == SessionHistoryLoadStatus.loading &&
+          _isAuthError(error)) {
+        _finishHistoryLoadError(
+          L10n.current.sessionLoadAuthExpired,
+          needsLogin: true,
+        );
+      }
+      // 404/405（旧 Gateway 未代理 turns 路由）等错误不立即失败，等待 WS 快照或超时。
+    }
+  }
+
+  void _handleHistoryLoadTimeout(int seq, String agentId) {
+    if (_disposed || seq != _historyLoadSeq) return;
+    _historyLoadTimeoutTimer = null;
+    if (agentId != _activeAgentId) return;
+    if (_initialHistoryStatus != SessionHistoryLoadStatus.loading) return;
+    final current = _statesByAgent[agentId] ?? const ConversationState();
+    if (current.turns.isNotEmpty || current.optimistic.isNotEmpty) {
+      _finishHistoryLoadReady();
+      return;
+    }
+    if (_isAuthError(_restHistoryError)) {
+      _finishHistoryLoadError(
+        L10n.current.sessionLoadAuthExpired,
+        needsLogin: true,
+      );
+    } else {
+      _finishHistoryLoadError(L10n.current.sessionLoadTimeout);
+    }
+  }
+
+  void _finishHistoryLoadReady() {
+    _historyLoadTimeoutTimer?.cancel();
+    _historyLoadTimeoutTimer = null;
+    _initialHistoryStatus = SessionHistoryLoadStatus.ready;
+    _initialHistoryError = null;
+    _initialHistoryNeedsLogin = false;
+    _notify();
+  }
+
+  void _finishHistoryLoadError(String message, {bool needsLogin = false}) {
+    _historyLoadTimeoutTimer?.cancel();
+    _historyLoadTimeoutTimer = null;
+    _initialHistoryStatus = SessionHistoryLoadStatus.error;
+    _initialHistoryError = message;
+    _initialHistoryNeedsLogin = needsLogin;
+    _notify();
+  }
+
+  bool _isAuthError(Object? error) {
+    if (error is! GatewayApiException) return false;
+    if (error.httpStatus == 401) return true;
+    if (error.kind == ApiErrorKind.unauthorized) return true;
+    if (error.code == 401) return true;
+    return error.code >= 40100 && error.code < 40200;
+  }
+
+  Future<void> _fetchSessionMeta(
+    String sessionId,
+    String agentId,
+    int seq,
+  ) async {
+    if (!deps.isGateway) return;
+    try {
+      final response = await deps.apiClient.get('/api/v1/sessions/$sessionId');
+      if (_disposed || seq != _historyLoadSeq) return;
+      final data = response.dataMap;
+      if (data == null) return;
+      final rawSession = data['session'];
+      final session = rawSession is Map
+          ? Map<String, dynamic>.from(rawSession)
+          : Map<String, dynamic>.from(data);
+      final model = _extractSessionMetaString(session, const <String>[
+        'model',
+        'model_id',
+        'modelId',
+      ]);
+      final thinking = _extractSessionMetaString(session, const <String>[
+        'thinking',
+        'thinking_level',
+      ]);
+      final permission = _extractSessionMetaString(session, const <String>[
+        'permission_mode',
+        'permissionMode',
+      ]);
+      if (model.isEmpty && thinking.isEmpty && permission.isEmpty) return;
+      final current = _statesByAgent[agentId] ?? const ConversationState();
+      final nextModel =
+          (current.model == null || current.model!.trim().isEmpty) &&
+              model.isNotEmpty
+          ? model
+          : current.model;
+      final nextThinking =
+          (current.thinking == null || current.thinking!.trim().isEmpty) &&
+              thinking.isNotEmpty
+          ? thinking
+          : current.thinking;
+      final nextPermission =
+          (current.permissionMode == null ||
+                  current.permissionMode!.trim().isEmpty) &&
+              permission.isNotEmpty
+          ? permission
+          : current.permissionMode;
+      if (nextModel == current.model &&
+          nextThinking == current.thinking &&
+          nextPermission == current.permissionMode) {
+        return;
+      }
+      _statesByAgent[agentId] = current.copyWith(
+        model: nextModel,
+        thinking: nextThinking,
+        permissionMode: nextPermission,
+      );
+      if (agentId == _activeAgentId) _notify();
+    } catch (_) {
+      // 会话详情兜底失败不影响主加载流程。
+    }
+  }
+
+  String _extractSessionMetaString(
+    Map<String, dynamic> session,
+    List<String> keys,
+  ) {
+    final candidates = <Map<String, dynamic>>[session];
+    for (final containerKey in const <String>[
+      'agent_config',
+      'agentConfig',
+      'agent',
+      'profile',
+      'meta',
+      'metadata',
+      'state',
+    ]) {
+      final raw = session[containerKey];
+      if (raw is Map) candidates.add(Map<String, dynamic>.from(raw));
+    }
+    for (final map in candidates) {
+      for (final key in keys) {
+        final raw = map[key];
+        if (raw is String) {
+          final trimmed = raw.trim();
+          if (trimmed.isNotEmpty) return trimmed;
+        }
+      }
+    }
+    return '';
   }
 
   void _applyTurnsForAgent(
@@ -661,10 +931,23 @@ class SessionWorkspaceController extends ChangeNotifier {
     if (agentId == _activeAgentId) _notify();
   }
 
-  Future<void> refreshHistory() async {
+  Future<void> refreshHistory({bool showFullLoading = false}) async {
     final sid = _sessionId;
     if (sid == null) return;
-    await _loadInitialTurns(_activeAgentId);
+    await _startInitialHistoryLoad(
+      _activeAgentId,
+      forceLoading: showFullLoading,
+    );
+  }
+
+  Future<void> retryInitialHistory() async {
+    if (_disposed) return;
+    final sid = _sessionId;
+    if (sid == null) return;
+    if (_sessionId != null && deps.isGateway && deps.enableRealtime) {
+      _acquireLease(sid, _activeAgentId);
+    }
+    unawaited(_startInitialHistoryLoad(_activeAgentId, forceLoading: true));
   }
 
   Future<List<Map<String, dynamic>>> loadContextItems() async {
@@ -811,7 +1094,10 @@ class SessionWorkspaceController extends ChangeNotifier {
     _statesByAgent.putIfAbsent(agentId, () => const ConversationState());
     await _bindAgent(agentId);
     if (_sessionId != null) {
-      unawaited(_loadInitialTurns(agentId));
+      final target = _statesByAgent[agentId] ?? const ConversationState();
+      unawaited(
+        _startInitialHistoryLoad(agentId, forceLoading: target.turns.isEmpty),
+      );
     }
     _notify();
   }
@@ -918,7 +1204,13 @@ class SessionWorkspaceController extends ChangeNotifier {
     }
     _acquireLease(newSessionId, _activeAgentId);
     _resetSwarmForSession(newSessionId);
-    unawaited(_loadInitialTurns(_activeAgentId));
+    unawaited(
+      _startInitialHistoryLoad(
+        _activeAgentId,
+        forceLoading: false,
+        includeSessionMeta: false,
+      ),
+    );
     _notify();
     return newSessionId;
   }
@@ -1229,6 +1521,9 @@ class SessionWorkspaceController extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _historyLoadSeq++;
+    _historyLoadTimeoutTimer?.cancel();
+    _historyLoadTimeoutTimer = null;
     _editorsSub?.cancel();
     _editorsSub = null;
     _eventSub?.cancel();
@@ -1259,4 +1554,11 @@ class SessionWorkspaceController extends ChangeNotifier {
     }
     super.dispose();
   }
+}
+
+class _TurnsPage {
+  const _TurnsPage(this.turns, this.hasMore);
+
+  final List<Map<String, dynamic>> turns;
+  final bool hasMore;
 }

@@ -83,6 +83,9 @@ class ChatDetailPage extends StatefulWidget {
     this.commandPort,
     this.clock,
     this.isHistoryLoading = false,
+    this.historyLoadError,
+    this.onRetryHistoryLoad,
+    this.onOpenLogin,
   });
 
   final String sessionId;
@@ -191,6 +194,15 @@ class ChatDetailPage extends StatefulWidget {
 
   /// 初次加载历史消息期间显示会话骨架，避免空态闪烁。
   final bool isHistoryLoading;
+
+  /// 初次加载失败时的用户可读错误文案；非空且无内容时渲染错误态。
+  final String? historyLoadError;
+
+  /// 错误态「重试」回调。
+  final VoidCallback? onRetryHistoryLoad;
+
+  /// 登录失效时错误态「去登录」回调；为空则不显示入口。
+  final VoidCallback? onOpenLogin;
 
   @override
   State<ChatDetailPage> createState() => _ChatDetailPageState();
@@ -510,15 +522,21 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
         ),
       );
     }
-    final showSkeleton =
-        widget.isHistoryLoading &&
-        state.turns.isEmpty &&
-        state.optimistic.isEmpty;
-    if (items.isEmpty && !showSkeleton) {
+    final historyErrorText = widget.historyLoadError?.trim() ?? '';
+    final hasVisibleContent =
+        items.isNotEmpty ||
+        state.turns.isNotEmpty ||
+        state.optimistic.isNotEmpty;
+    final showSkeleton = widget.isHistoryLoading && !hasVisibleContent;
+    final showHistoryError =
+        !widget.isHistoryLoading &&
+        historyErrorText.isNotEmpty &&
+        !hasVisibleContent;
+    if (items.isEmpty && !showSkeleton && !showHistoryError) {
       items.add(_buildEmptyState(context));
     }
     final projectName = widget.projectName?.trim() ?? '';
-    if (projectName.isNotEmpty) {
+    if (projectName.isNotEmpty && !showSkeleton && !showHistoryError) {
       items.insert(
         0,
         Padding(
@@ -567,114 +585,183 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
       );
     }
 
+    final banner = widget.connectionBanner;
+    if (!showSkeleton &&
+        !showHistoryError &&
+        banner != null &&
+        banner.kind != ConnectionBannerKind.online) {
+      items.insert(
+        0,
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: ConnectionBannerWidget(
+            data: banner,
+            onReconnect: widget.onReconnect,
+          ),
+        ),
+      );
+    }
+
+    final safeTop = MediaQuery.paddingOf(context).top;
+    final listTopPadding =
+        safeTop + kMuseHeaderTopOffset + kMuseHeaderButtonExtent + 8;
+
     return Scaffold(
       backgroundColor: tokens.bgCanvas,
-      body: Stack(
-        children: [
-          Padding(
-            padding: EdgeInsets.only(
-              top:
-                  MediaQuery.paddingOf(context).top +
-                  kMuseHeaderTopOffset +
-                  kMuseHeaderButtonExtent +
-                  6,
-            ),
-            child: SafeArea(
-              top: false,
-              child: Column(
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: Stack(
                 children: [
-                  if (!showSkeleton &&
-                      widget.connectionBanner != null &&
-                      widget.connectionBanner!.kind !=
-                          ConnectionBannerKind.online)
-                    ConnectionBannerWidget(
-                      data: widget.connectionBanner!,
-                      onReconnect: widget.onReconnect,
-                    ),
-                  Expanded(
-                    child: Stack(
-                      children: [
-                        Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 860),
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 200),
-                              child: showSkeleton
-                                  ? const _ChatHistorySkeleton(
-                                      key: ValueKey('chat-history-skeleton'),
-                                    )
-                                  : ListView.builder(
-                                      key: const ValueKey('chat-history-list'),
-                                      controller: _scrollController,
-                                      padding: const EdgeInsets.fromLTRB(
-                                        16,
-                                        12,
-                                        16,
-                                        16,
-                                      ),
-                                      itemCount: items.length,
-                                      itemBuilder: (context, index) =>
-                                          items[index],
-                                    ),
-                            ),
-                          ),
+                  Positioned.fill(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 860),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 200),
+                          child: showSkeleton
+                              ? _ChatHistorySkeleton(
+                                  key: const ValueKey('chat-history-skeleton'),
+                                  topPadding: listTopPadding,
+                                )
+                              : showHistoryError
+                              ? _buildHistoryErrorView(context)
+                              : ListView.builder(
+                                  key: const ValueKey('chat-history-list'),
+                                  controller: _scrollController,
+                                  padding: EdgeInsets.fromLTRB(
+                                    16,
+                                    listTopPadding,
+                                    16,
+                                    16,
+                                  ),
+                                  itemCount: items.length,
+                                  itemBuilder: (context, index) => items[index],
+                                ),
                         ),
-                        if (_showJumpToBottom && !showSkeleton)
-                          Positioned(
-                            right: 16,
-                            bottom: 12,
-                            child: _JumpToBottomPill(onTap: _jumpToBottom),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 860),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ConversationStatusBar(
-                            status: status,
-                            state: state,
-                            nowMs: nowMs,
-                            showStopButton: busy && widget.composer == null,
-                            onStop: _showStopScopeSheet,
-                            onRetryNow: widget.onRetryNow,
-                          ),
-                          _buildFloatingLayers(context, state),
-                          if (widget.composer == null)
-                            ChatMetaBar(
-                              usage: usage,
-                              modelPillLabel: _modelPillLabel(state),
-                              onTapModel: _handleModelPillTap,
-                              onTapContext: () =>
-                                  _openContextSheet(usage, state),
-                            ),
-                          widget.composer ??
-                              FallbackComposer(
-                                isRunning: busy || _controller.userHalting,
-                                onSend: widget.onSendMessage,
-                                onStop: _showStopScopeSheet,
-                                hintText: widget.isDraftNew
-                                    ? l10n.chatDraftHint
-                                    : l10n.chatInputHint,
-                              ),
-                        ],
                       ),
                     ),
+                  ),
+                  if (_showJumpToBottom && !showSkeleton && !showHistoryError)
+                    Positioned(
+                      right: 16,
+                      bottom: 12,
+                      child: _JumpToBottomPill(onTap: _jumpToBottom),
+                    ),
+                  Positioned(
+                    top: safeTop + kMuseHeaderTopOffset,
+                    left: 16,
+                    right: 16,
+                    child: _buildFloatingHeader(context, state, status),
                   ),
                 ],
               ),
             ),
-          ),
-          Positioned(
-            top: MediaQuery.paddingOf(context).top + kMuseHeaderTopOffset,
-            left: 16,
-            right: 16,
-            child: _buildFloatingHeader(context, state, status),
-          ),
-        ],
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 860),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ConversationStatusBar(
+                      status: status,
+                      state: state,
+                      nowMs: nowMs,
+                      showStopButton: busy && widget.composer == null,
+                      onStop: _showStopScopeSheet,
+                      onRetryNow: widget.onRetryNow,
+                    ),
+                    _buildFloatingLayers(context, state),
+                    if (widget.composer == null)
+                      ChatMetaBar(
+                        usage: usage,
+                        modelPillLabel: _modelPillLabel(state),
+                        onTapModel: _handleModelPillTap,
+                        onTapContext: () => _openContextSheet(usage, state),
+                      ),
+                    widget.composer ??
+                        FallbackComposer(
+                          isRunning: busy || _controller.userHalting,
+                          onSend: widget.onSendMessage,
+                          onStop: _showStopScopeSheet,
+                          hintText: widget.isDraftNew
+                              ? l10n.chatDraftHint
+                              : l10n.chatInputHint,
+                        ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistoryErrorView(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
+    final message = widget.historyLoadError?.trim() ?? '';
+    final retry = widget.onRetryHistoryLoad ?? widget.onRefreshHistory;
+    return Center(
+      key: const ValueKey('chat-history-error-view'),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(32, 96, 32, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.cloud_off_outlined,
+              size: 36,
+              color: tokens.textSecondary,
+            ),
+            const SizedBox(height: 12),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.45,
+                  color: tokens.textSecondary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 4,
+              children: [
+                FilledButton(
+                  key: const ValueKey('chat-history-retry-button'),
+                  style: FilledButton.styleFrom(
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(23),
+                    ),
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 10,
+                    ),
+                  ),
+                  onPressed: retry,
+                  child: Text(l10n.commonRetry),
+                ),
+                if (widget.onOpenLogin != null)
+                  TextButton(
+                    key: const ValueKey('chat-error-login-button'),
+                    onPressed: widget.onOpenLogin,
+                    child: Text(l10n.sessionLoadLoginAction),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1833,7 +1920,9 @@ class _StopScopeSheet extends StatelessWidget {
 }
 
 class _ChatHistorySkeleton extends StatelessWidget {
-  const _ChatHistorySkeleton({super.key});
+  const _ChatHistorySkeleton({super.key, this.topPadding = 12});
+
+  final double topPadding;
 
   static const List<(bool right, double widthFactor, double height)> _specs =
       <(bool, double, double)>[
@@ -1856,7 +1945,7 @@ class _ChatHistorySkeleton extends StatelessWidget {
         final bubbleMax = available - 32;
         return SingleChildScrollView(
           physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          padding: EdgeInsets.fromLTRB(16, topPadding, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

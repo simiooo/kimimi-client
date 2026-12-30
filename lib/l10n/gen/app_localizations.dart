@@ -7715,6 +7715,24 @@ abstract class AppLocalizations {
   /// **'Untitled session'**
   String get sessUntitledSession;
 
+  /// No description provided for @sessionLoadAuthExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in has expired. Sign in again to view this conversation.'**
+  String get sessionLoadAuthExpired;
+
+  /// No description provided for @sessionLoadLoginAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get sessionLoadLoginAction;
+
+  /// No description provided for @sessionLoadTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading this conversation timed out. Check your connection and try again.'**
+  String get sessionLoadTimeout;
+
   /// No description provided for @sessionOptionsArchive.
   ///
   /// In en, this message translates to:

@@ -449,21 +449,35 @@ void main() {
     addTearDown(harness.dispose);
     final port = FakeCommandPort();
     final adapter = FakeHttpClientAdapter();
-    adapter.enqueueJson(<String, dynamic>{
-      'code': 0,
-      'msg': 'ok',
-      'data': <String, dynamic>{'agent_id': 'btw_1', 'title': '侧聊一'},
-    });
-    adapter.enqueueJson(<String, dynamic>{
-      'code': 0,
-      'msg': 'ok',
-      'data': <String, dynamic>{'cancelled': true},
-    });
-    adapter.enqueueJson(<String, dynamic>{
-      'code': 0,
-      'msg': 'ok',
-      'data': <String, dynamic>{'closed': true},
-    });
+    adapter.fallback = (request) {
+      final path = request.uri.path;
+      if (path == '/api/v1/sessions/s_side:btw') {
+        return FakeHttpClientAdapter.responseJson(<String, dynamic>{
+          'code': 0,
+          'msg': 'ok',
+          'data': <String, dynamic>{'agent_id': 'btw_1', 'title': '侧聊一'},
+        });
+      }
+      if (path == '/api/v1/sessions/s_side:cancel') {
+        return FakeHttpClientAdapter.responseJson(<String, dynamic>{
+          'code': 0,
+          'msg': 'ok',
+          'data': <String, dynamic>{'cancelled': true},
+        });
+      }
+      if (path == '/api/v1/sessions/s_side/agents/btw_1:close') {
+        return FakeHttpClientAdapter.responseJson(<String, dynamic>{
+          'code': 0,
+          'msg': 'ok',
+          'data': <String, dynamic>{'closed': true},
+        });
+      }
+      return FakeHttpClientAdapter.responseJson(<String, dynamic>{
+        'code': 0,
+        'msg': 'ok',
+        'data': <String, dynamic>{},
+      });
+    };
     final apiClient = HostApiClient(
       baseUrl: 'http://127.0.0.1:18800',
       httpClientAdapter: adapter,
@@ -486,7 +500,10 @@ void main() {
     expect(controller.sideChats, hasLength(1));
     expect(controller.sideChats.single.agentId, 'btw_1');
     expect(controller.activeAgentId, 'btw_1');
-    expect(adapter.requests.first.uri.path, '/api/v1/sessions/s_side:btw');
+    expect(
+      adapter.requests.map((request) => request.uri.path),
+      contains('/api/v1/sessions/s_side:btw'),
+    );
 
     await controller.closeSideChat('btw_1');
     expect(controller.sideChats, isEmpty);
