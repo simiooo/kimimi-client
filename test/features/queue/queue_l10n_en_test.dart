@@ -80,13 +80,15 @@ void main() {
     expect(find.byTooltip('Queued for over 60 min'), findsOneWidget);
     expect(find.text('Checking steer…'), findsOneWidget);
     expect(find.text('Steer declined · Back in queue'), findsOneWidget);
-    expect(find.text('Steer'), findsWidgets);
-    expect(find.text('Withdraw'), findsWidgets);
+    expect(find.byTooltip('Steer'), findsWidgets);
+    expect(find.byTooltip('Withdraw'), findsWidgets);
+    expect(find.text('Steer'), findsNothing);
+    expect(find.text('Withdraw'), findsNothing);
     expect(find.text('Withdraw all'), findsOneWidget);
-    expect(find.byTooltip('Move to top'), findsWidgets);
-    expect(find.byTooltip('Move up'), findsWidgets);
-    expect(find.byTooltip('Move down'), findsWidgets);
-    expect(find.byTooltip('Move to bottom'), findsWidgets);
+    expect(find.byTooltip('Move to top'), findsNothing);
+    expect(find.byTooltip('Move up'), findsNothing);
+    expect(find.byTooltip('Move down'), findsNothing);
+    expect(find.byTooltip('Move to bottom'), findsNothing);
     expect(find.text('撤回全部'), findsNothing);
 
     await tester.tap(find.byKey(const Key('queue-abort-all-button')));

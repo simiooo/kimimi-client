@@ -191,5 +191,13 @@
   "queueErrorReloadFailed": {
     "zh": "刷新队列失败，请稍后重试",
     "en": "Couldn't refresh the queue. Try again later."
+  },
+  "queueWithdrawTitle": {
+    "zh": "撤回这条排队消息？",
+    "en": "Withdraw this queued message?"
+  },
+  "queueWithdrawBody": {
+    "zh": "撤回后这条消息不会进入执行，你可以重新编辑或发送。",
+    "en": "It won't be executed. You can edit and send it again."
   }
 }

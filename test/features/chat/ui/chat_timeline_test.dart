@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_client/features/chat/domain/conversation_domain.dart';
 import 'package:kimi_client/features/chat/ui/chat_ui.dart';
@@ -349,10 +350,14 @@ void main() {
       await pumpFrames(tester);
       expect(find.textContaining('line19();'), findsOneWidget);
       expect(find.text('收起'), findsOneWidget);
-      // 复制按钮点击无异常。
+      // 复制按钮点击无异常，2 秒后恢复可再次复制。
       await tester.tap(find.text('复制'));
       await pumpFrames(tester);
       expect(find.text('已复制'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await pumpFrames(tester);
+      expect(find.text('复制'), findsOneWidget);
+      expect(find.text('已复制'), findsNothing);
     });
 
     testWidgets('流式未闭合代码围栏渲染不抛异常', (tester) async {
@@ -653,6 +658,110 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
+    });
+  });
+
+  group('assistant 复制与系统提示卡', () {
+    testWidgets('助手消息底部快捷复制按钮与长按菜单均复制完整 Markdown', (tester) async {
+      await setTestSurface(tester, const Size(390, 844));
+      final copiedTexts = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            final args = (call.arguments as Map).cast<String, dynamic>();
+            copiedTexts.add(args['text']?.toString() ?? '');
+          }
+          return null;
+        },
+      );
+      addTearDown(() {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        );
+      });
+
+      const fullText = '这是助手完整回复 **Markdown** 与 `code`';
+      await tester.pumpWidget(
+        wrapTestApp(
+          ChatDetailPage(
+            sessionId: 's1',
+            title: 'T',
+            state: ConversationState(
+              turns: <ChatTurn>[
+                makeTurn(
+                  items: <ChatItem>[
+                    assistantItem(
+                      itemId: 'a-copy',
+                      text: fullText,
+                      status: 'ended',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await pumpFrames(tester, frames: 10);
+
+      final copyBtn = find.byKey(const ValueKey('assistant-copy-a-copy'));
+      expect(copyBtn, findsOneWidget);
+      await tester.tap(copyBtn);
+      await pumpFrames(tester);
+      expect(copiedTexts, contains(fullText));
+      await tester.pump(const Duration(seconds: 3));
+      await pumpFrames(tester);
+
+      await tester.longPress(
+        find.byKey(const ValueKey('assistant-message-a-copy')),
+      );
+      await pumpFrames(tester, frames: 12);
+      final menuCopy = find.byKey(const ValueKey('assistant-menu-copy-a-copy'));
+      expect(menuCopy, findsOneWidget);
+      await tester.tap(menuCopy);
+      await pumpFrames(tester, frames: 30);
+      expect(
+        copiedTexts.where((t) => t == fullText).length,
+        greaterThanOrEqualTo(2),
+      );
+      expect(menuCopy, findsNothing);
+    });
+
+    testWidgets('普通系统提示卡使用浅灰超椭圆底色，不与白色正文画布融为一体', (tester) async {
+      await setTestSurface(tester, const Size(390, 844));
+      await tester.pumpWidget(
+        wrapTestApp(
+          ChatDetailPage(
+            sessionId: 's1',
+            title: 'T',
+            state: ConversationState(
+              turns: <ChatTurn>[
+                makeTurn(
+                  items: <ChatItem>[
+                    notificationItem(
+                      itemId: 'bg-done',
+                      notificationId: 'n-bg',
+                      title: 'Background process completed',
+                      body: '任务已结束',
+                      severity: 'info',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await pumpFrames(tester, frames: 10);
+
+      final card = tester.widget<Material>(
+        find.byKey(const ValueKey('notice-card-notification:bg-done')),
+      );
+      expect(card.color, const Color(0xFFF5F6F8));
+      final shape = card.shape as RoundedSuperellipseBorder;
+      expect(shape.borderRadius.resolve(TextDirection.ltr).topLeft.x, 20);
     });
   });
 

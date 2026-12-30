@@ -37,6 +37,7 @@ Future<void> showSessionOptionsSheet(
 }) {
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
     shape: const RoundedSuperellipseBorder(

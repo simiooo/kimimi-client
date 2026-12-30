@@ -363,6 +363,7 @@ Future<void> showDraftBoxSheet(
   final tokens = KimiTokens.of(context);
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: tokens.bgElevated,
     elevation: 0,

@@ -52,6 +52,7 @@ Future<String?> showHostDirectoryPickerSheet(
   final tokens = KimiTokens.of(context);
   return showModalBottomSheet<String>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: false,

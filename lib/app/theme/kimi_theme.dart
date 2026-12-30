@@ -355,3 +355,19 @@ Color kimiSelectedFill(BuildContext context) {
 const List<BoxShadow> kFloatingSoftShadow = <BoxShadow>[
   BoxShadow(color: Color(0x0A000000), blurRadius: 16, offset: Offset(0, 3)),
 ];
+
+const List<BoxShadow> kChatBubbleSoftShadow = <BoxShadow>[
+  BoxShadow(color: Color(0x12000000), blurRadius: 14, offset: Offset(0, 4)),
+];
+
+Color kimiChatCanvasColor(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? KimiTokens.of(context).bgCanvas
+      : const Color(0xFFFFFFFF);
+}
+
+Color kimiChatCardSurfaceColor(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? KimiTokens.of(context).bgSurface
+      : const Color(0xFFF5F6F8);
+}

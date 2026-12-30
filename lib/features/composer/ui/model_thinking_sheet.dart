@@ -14,6 +14,7 @@ Future<ModelThinkingSelection?> showModelThinkingSheet(
   final height = MediaQuery.sizeOf(context).height;
   return showModalBottomSheet<ModelThinkingSelection>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: KimiTokens.of(context).bgElevated,
     shape: const RoundedSuperellipseBorder(

@@ -113,17 +113,18 @@ void main() {
       );
       expect(normalDrag.enabled, isTrue);
 
-      final checkingMove = tester.widget<IconButton>(
-        find.descendant(
-          of: find.byKey(const Key('queue-to-front-p2')),
-          matching: find.byType(IconButton),
-        ),
-      );
-      expect(checkingMove.onPressed, isNull);
-      final checkingSteer = tester.widget<TextButton>(
+      expect(find.byKey(const Key('queue-to-front-p2')), findsNothing);
+      expect(find.byKey(const Key('queue-move-up-p2')), findsNothing);
+      expect(find.byKey(const Key('queue-move-down-p2')), findsNothing);
+      expect(find.byKey(const Key('queue-to-back-p2')), findsNothing);
+      final checkingSteer = tester.widget<IconButton>(
         find.byKey(const Key('queue-steer-p2')),
       );
       expect(checkingSteer.onPressed, isNull);
+      final abortIcon = tester.widget<IconButton>(
+        find.byKey(const Key('queue-abort-p1')),
+      );
+      expect(abortIcon.color, KimiTokens.light().danger);
 
       await _teardown(tester, controller);
     },
@@ -180,9 +181,7 @@ void main() {
     await _teardown(tester, controller);
   });
 
-  testWidgets('quick move buttons submit correct orders and disable edges', (
-    tester,
-  ) async {
+  testWidgets('卡片操作区只保留插队与撤销图标，proxyDecorator 使用超椭圆阴影而非方框', (tester) async {
     final port = FakeSessionCommandPort();
     final controller = QueuePanelController(
       initialSnapshot: _snap(<QueuedPromptItem>[
@@ -195,49 +194,41 @@ void main() {
     await tester.pumpWidget(_wrap(QueuePanel(controller: controller)));
     await _pumpSteps(tester);
 
-    IconButton iconAction(String key) => tester.widget<IconButton>(
-      find.descendant(
-        of: find.byKey(Key(key)),
-        matching: find.byType(IconButton),
-      ),
+    final row = find.byKey(const ValueKey('queue-item-p1'));
+    for (final key in [
+      'queue-to-front-p1',
+      'queue-move-up-p1',
+      'queue-move-down-p1',
+      'queue-to-back-p1',
+    ]) {
+      expect(find.byKey(Key(key)), findsNothing);
+    }
+    final steerBtn = tester.widget<IconButton>(
+      find.byKey(const Key('queue-steer-p1')),
     );
-    expect(iconAction('queue-to-front-p1').onPressed, isNull);
-    expect(iconAction('queue-move-up-p1').onPressed, isNull);
-    expect(iconAction('queue-move-down-p3').onPressed, isNull);
-    expect(iconAction('queue-to-back-p3').onPressed, isNull);
+    final abortBtn = tester.widget<IconButton>(
+      find.byKey(const Key('queue-abort-p1')),
+    );
+    expect(steerBtn.onPressed, isNotNull);
+    expect(abortBtn.onPressed, isNotNull);
+    expect(
+      find.descendant(of: row, matching: find.byType(TextButton)),
+      findsNothing,
+    );
+    expect(find.byKey(const Key('queue-drag-p1')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('queue-to-back-p1')));
+    final list = tester.widget<ReorderableListView>(
+      find.byKey(const Key('queue-reorder-list')),
+    );
+    expect(list.proxyDecorator, isNotNull);
+    list.onReorderItem!(0, 1);
     await _pumpSteps(tester);
-    expect(port.orderQueueCalls.last.orderedPromptIds, <String>[
-      'p2',
-      'p3',
-      'p1',
-    ]);
-
-    await tester.tap(find.byKey(const Key('queue-move-up-p3')));
-    await _pumpSteps(tester);
-    expect(port.orderQueueCalls.last.orderedPromptIds, <String>[
-      'p3',
+    expect(port.orderQueueCalls, hasLength(1));
+    expect(port.orderQueueCalls.single.orderedPromptIds, <String>[
       'p2',
       'p1',
-    ]);
-
-    await tester.tap(find.byKey(const Key('queue-move-down-p3')));
-    await _pumpSteps(tester);
-    expect(port.orderQueueCalls.last.orderedPromptIds, <String>[
-      'p2',
-      'p3',
-      'p1',
-    ]);
-
-    await tester.tap(find.byKey(const Key('queue-to-front-p1')));
-    await _pumpSteps(tester);
-    expect(port.orderQueueCalls.last.orderedPromptIds, <String>[
-      'p1',
-      'p2',
       'p3',
     ]);
-    expect(port.orderQueueCalls, hasLength(4));
 
     await _teardown(tester, controller);
   });
@@ -270,7 +261,11 @@ void main() {
     await tester.pumpWidget(_wrap(QueuePanel(controller: controller)));
     await _pumpSteps(tester);
 
-    await tester.tap(find.byKey(const Key('queue-move-up-p3')));
+    tester
+        .widget<ReorderableListView>(
+          find.byKey(const Key('queue-reorder-list')),
+        )
+        .onReorderItem!(2, 1);
     await _pumpSteps(tester);
 
     expect(find.text('部分消息已开始执行或已不在队列中，已为你刷新顺序'), findsOneWidget);
@@ -305,7 +300,11 @@ void main() {
     await tester.pumpWidget(_wrap(QueuePanel(controller: controller)));
     await _pumpSteps(tester);
 
-    await tester.tap(find.byKey(const Key('queue-move-up-p3')));
+    tester
+        .widget<ReorderableListView>(
+          find.byKey(const Key('queue-reorder-list')),
+        )
+        .onReorderItem!(2, 1);
     await _pumpSteps(tester);
 
     expect(find.byKey(const Key('queue-error-banner')), findsOneWidget);
@@ -343,15 +342,15 @@ void main() {
     await tester.tap(find.byKey(const Key('queue-steer-p1')));
     await tester.pump();
     expect(port.steerCalls, hasLength(1));
-    expect(find.text('插队中…'), findsOneWidget);
-    final steeringButton = tester.widget<TextButton>(
+    final steeringButton = tester.widget<IconButton>(
       find.byKey(const Key('queue-steer-p1')),
     );
     expect(steeringButton.onPressed, isNull);
+    expect(steeringButton.tooltip, '插队中…');
 
     completer.complete(true);
     await _pumpSteps(tester);
-    expect(find.text('插队'), findsOneWidget);
+    expect(find.text('插队'), findsNothing);
     // Still within 3s cooldown: tapping does nothing.
     await tester.tap(find.byKey(const Key('queue-steer-p1')));
     await tester.pump();
@@ -360,7 +359,7 @@ void main() {
     now = now.add(const Duration(seconds: 4));
     controller.applySnapshot(controller.authoritativeSnapshot);
     await tester.pump();
-    final cooled = tester.widget<TextButton>(
+    final cooled = tester.widget<IconButton>(
       find.byKey(const Key('queue-steer-p1')),
     );
     expect(cooled.onPressed, isNotNull);
@@ -396,6 +395,17 @@ void main() {
 
     await tester.tap(find.byKey(const Key('queue-abort-p1')));
     await _pumpSteps(tester);
+    expect(find.text('撤回这条排队消息？'), findsOneWidget);
+    expect(port.abortedIds, isEmpty);
+    await tester.tap(find.byKey(const Key('queue-abort-one-cancel')));
+    await _pumpSteps(tester);
+    expect(port.abortedIds, isEmpty);
+    expect(find.byKey(const ValueKey('queue-item-p1')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('queue-abort-p1')));
+    await _pumpSteps(tester);
+    await tester.tap(find.byKey(const Key('queue-abort-one-confirm')));
+    await _pumpSteps(tester, steps: 20);
 
     expect(find.byKey(const ValueKey('queue-item-p1')), findsNothing);
     expect(find.text('已撤回该排队消息'), findsOneWidget);
@@ -418,6 +428,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('queue-abort-p1')));
     await _pumpSteps(tester);
+    await tester.tap(find.byKey(const Key('queue-abort-one-confirm')));
+    await _pumpSteps(tester, steps: 20);
 
     expect(find.byKey(const ValueKey('queue-item-p1')), findsNothing);
     expect(find.text('该消息已开始或已结束'), findsOneWidget);
@@ -445,11 +457,15 @@ void main() {
 
     await tester.tap(find.byKey(const Key('queue-abort-p1')));
     await _pumpSteps(tester);
+    await tester.tap(find.byKey(const Key('queue-abort-one-confirm')));
+    await _pumpSteps(tester, steps: 20);
     expect(find.byKey(const ValueKey('queue-item-p1')), findsOneWidget);
     expect(find.text('撤回失败，请重试'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('queue-abort-p1')));
     await _pumpSteps(tester);
+    await tester.tap(find.byKey(const Key('queue-abort-one-confirm')));
+    await _pumpSteps(tester, steps: 20);
     expect(find.byKey(const ValueKey('queue-item-p1')), findsNothing);
     expect(find.text('已撤回该排队消息'), findsOneWidget);
 
@@ -563,7 +579,11 @@ void main() {
     );
     await tester.pumpWidget(_wrap(QueuePanel(controller: controller)));
     await _pumpSteps(tester);
-    await tester.tap(find.byKey(const Key('queue-move-down-p1')));
+    tester
+        .widget<ReorderableListView>(
+          find.byKey(const Key('queue-reorder-list')),
+        )
+        .onReorderItem!(0, 1);
     await _pumpSteps(tester);
     expect(find.byKey(const Key('queue-error-banner')), findsOneWidget);
     expect(find.byKey(const Key('queue-refresh-error-button')), findsOneWidget);

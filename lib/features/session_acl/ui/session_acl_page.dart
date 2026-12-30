@@ -1077,6 +1077,7 @@ Future<void> showSessionAclSheet(
 }) {
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: false,
     elevation: 0,

@@ -205,7 +205,7 @@ class ConversationStatusBar extends StatelessWidget {
     return Container(
       key: const Key('conversation-status-bar'),
       width: double.infinity,
-      color: tokens.bgCanvas,
+      color: kimiChatCanvasColor(context),
       padding: const EdgeInsets.fromLTRB(20, 6, 16, 8),
       child: Row(
         children: [
@@ -639,7 +639,7 @@ class ChatMetaBar extends StatelessWidget {
     final label = modelPillLabel?.trim() ?? '';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-      color: tokens.bgCanvas,
+      color: kimiChatCanvasColor(context),
       child: Row(
         children: [
           Expanded(

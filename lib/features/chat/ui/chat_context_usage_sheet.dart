@@ -155,6 +155,7 @@ Future<void> showContextUsageSheet(
   final height = MediaQuery.sizeOf(context).height;
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: KimiTokens.of(context).bgElevated,
     shape: const RoundedSuperellipseBorder(

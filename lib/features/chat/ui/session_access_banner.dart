@@ -78,6 +78,7 @@ class _SessionAccessBannerState extends State<SessionAccessBanner> {
     final l10n = L10n.of(context);
     return showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: tokens.bgElevated,
       shape: const RoundedSuperellipseBorder(

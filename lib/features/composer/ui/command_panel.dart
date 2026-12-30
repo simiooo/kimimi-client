@@ -30,6 +30,7 @@ Future<CommandPanelSelection?> showCommandPanel(
   );
   return showModalBottomSheet<CommandPanelSelection>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: KimiTokens.of(context).bgElevated,
     shape: const RoundedSuperellipseBorder(

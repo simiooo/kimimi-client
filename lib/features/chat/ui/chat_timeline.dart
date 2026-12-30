@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/gentle_sheet.dart';
 import '../../../app/ui/kimi_mascot_loader.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/conversation_domain.dart';
@@ -177,6 +179,7 @@ class _UserMessageWidget extends StatelessWidget {
   Future<void> _showMenu(BuildContext context) async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       builder: (sheetContext) {
         final l10n = L10n.of(sheetContext);
         return SafeArea(
@@ -245,6 +248,7 @@ class _UserMessageWidget extends StatelessWidget {
                 ),
                 decoration: ShapeDecoration(
                   color: tokens.bgElevated,
+                  shadows: kChatBubbleSoftShadow,
                   shape: RoundedSuperellipseBorder(
                     borderRadius: BorderRadius.circular(tokens.radiusLg),
                   ),
@@ -317,23 +321,125 @@ class _AssistantMessageWidget extends StatelessWidget {
   final TurnMessageEntry entry;
   final ChatTimelineActions actions;
 
+  Future<void> _showCopyMenu(BuildContext context) async {
+    final text = entry.text;
+    if (text.isEmpty) return;
+    final l10n = L10n.of(context);
+    await showGentleSheet<void>(
+      context,
+      child: Builder(
+        builder: (menuContext) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              key: ValueKey('assistant-menu-copy-${entry.itemId}'),
+              leading: const Icon(Icons.copy_rounded, size: 20),
+              title: Text(l10n.chatCopy),
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: text));
+                Navigator.of(menuContext).pop();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
+    final showActions = !entry.isStreaming && entry.text.isNotEmpty;
     return Align(
       alignment: Alignment.centerLeft,
       child: KeyedSubtree(
         key: ValueKey('assistant-message-${entry.itemId}'),
-        child: entry.text.isEmpty && entry.isStreaming
-            ? KimiLogoLoadingIndicator(text: l10n.chatAssistantReplying)
-            : ChatMarkdown(
-                entry.text,
-                isStreaming: entry.isStreaming,
-                hostId: actions.hostId,
-                sessionId: actions.sessionId,
-                workspaceId: actions.workspaceId,
-                imageBytesLoader: actions.imageBytesLoader,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            GestureDetector(
+              onLongPress: entry.text.isEmpty
+                  ? null
+                  : () => _showCopyMenu(context),
+              child: entry.text.isEmpty && entry.isStreaming
+                  ? KimiLogoLoadingIndicator(text: l10n.chatAssistantReplying)
+                  : ChatMarkdown(
+                      entry.text,
+                      isStreaming: entry.isStreaming,
+                      hostId: actions.hostId,
+                      sessionId: actions.sessionId,
+                      workspaceId: actions.workspaceId,
+                      imageBytesLoader: actions.imageBytesLoader,
+                    ),
+            ),
+            if (showActions)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: _AssistantActionFooter(
+                  key: ValueKey('assistant-actions-${entry.itemId}'),
+                  itemId: entry.itemId,
+                  text: entry.text,
+                ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AssistantActionFooter extends StatefulWidget {
+  const _AssistantActionFooter({
+    super.key,
+    required this.itemId,
+    required this.text,
+  });
+
+  final String itemId;
+  final String text;
+
+  @override
+  State<_AssistantActionFooter> createState() => _AssistantActionFooterState();
+}
+
+class _AssistantActionFooterState extends State<_AssistantActionFooter> {
+  bool _copied = false;
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _copy() {
+    Clipboard.setData(ClipboardData(text: widget.text));
+    _timer?.cancel();
+    setState(() => _copied = true);
+    _timer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
+    return InkWell(
+      key: ValueKey('assistant-copy-${widget.itemId}'),
+      onTap: _copy,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+        child: Tooltip(
+          message: l10n.chatCopy,
+          child: Icon(
+            _copied ? Icons.check_rounded : Icons.copy_rounded,
+            size: 15,
+            color: _copied ? tokens.success : tokens.textTertiary,
+          ),
+        ),
       ),
     );
   }
@@ -1261,9 +1367,11 @@ class SystemNoticeWidget extends StatelessWidget {
               key: ValueKey('notice-body-${entry.key}'),
               margin: const EdgeInsets.only(bottom: 6),
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: tokens.bgSurface,
-                borderRadius: BorderRadius.circular(tokens.radiusMd),
+              decoration: ShapeDecoration(
+                color: kimiChatCardSurfaceColor(context),
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(tokens.radiusMd),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1296,24 +1404,27 @@ class SystemNoticeWidget extends StatelessWidget {
         ? tokens.danger.withValues(alpha: 0.08)
         : isWarning
         ? tokens.warning.withValues(alpha: 0.10)
-        : tokens.bgSurface;
+        : kimiChatCardSurfaceColor(context);
     final foreground = isError
         ? tokens.danger
         : isWarning
         ? tokens.warning
         : tokens.textSecondary;
+    final titleColor = isError || isWarning ? foreground : tokens.textPrimary;
+    final shape = RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(20),
+    );
     final retryTarget = entry.noticeId ?? entry.key;
-    return Container(
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(tokens.radiusMd),
-      ),
+    return Material(
+      key: ValueKey('notice-card-${entry.key}'),
+      color: background,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: ValueKey('notice-toggle-${entry.key}'),
-        borderRadius: BorderRadius.circular(tokens.radiusMd),
         onTap: onToggle,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1336,7 +1447,7 @@ class SystemNoticeWidget extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: foreground,
+                        color: titleColor,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1485,6 +1596,7 @@ class OptimisticBubbleWidget extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: ShapeDecoration(
                 color: tokens.bgElevated,
+                shadows: kChatBubbleSoftShadow,
                 shape: RoundedSuperellipseBorder(
                   borderRadius: BorderRadius.circular(tokens.radiusLg),
                 ),

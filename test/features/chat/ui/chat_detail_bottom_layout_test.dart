@@ -250,10 +250,11 @@ void main() {
       final statusContainer = tester.widget<Container>(statusFinder);
       expect(statusContainer.color, isNotNull);
       expect(statusContainer.color!.a, 1.0);
-      expect(
-        statusContainer.color,
-        KimiTokens.of(tester.element(statusFinder)).bgCanvas,
+      expect(statusContainer.color, const Color(0xFFFFFFFF));
+      final scaffold = tester.widget<Scaffold>(
+        find.ancestor(of: statusFinder, matching: find.byType(Scaffold)).first,
       );
+      expect(scaffold.backgroundColor, const Color(0xFFFFFFFF));
 
       final statusRect = tester.getRect(statusFinder);
       final composerRect = tester.getRect(composerFinder);

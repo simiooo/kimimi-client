@@ -2557,6 +2557,8 @@
   },
   "queueWithdrawAllConfirm": "Withdraw all",
   "queueWithdrawAllTitle": "Withdraw all queued messages?",
+  "queueWithdrawBody": "It won't be executed. You can edit and send it again.",
+  "queueWithdrawTitle": "Withdraw this queued message?",
   "routeActionFailed": "Action failed: {error}",
   "@routeActionFailed": {
     "placeholders": {

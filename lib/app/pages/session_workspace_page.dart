@@ -914,6 +914,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     final state = controller.state;
     final choice = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: tokens.bgElevated,
       shape: const RoundedSuperellipseBorder(

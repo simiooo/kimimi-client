@@ -1297,7 +1297,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
     _scheduleBottomOverlayMeasure();
     return Scaffold(
-      backgroundColor: tokens.bgCanvas,
+      backgroundColor: kimiChatCanvasColor(context),
       body: SafeArea(
         top: false,
         child: Stack(
@@ -2016,6 +2016,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   Future<void> _showPermissionSheet(String currentMode) async {
     final selected = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       builder: (sheetContext) => _PermissionSheet(currentMode: currentMode),
     );
     if (!mounted || selected == null) return;
@@ -2086,6 +2087,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   Future<void> _showPresenceSheet(List<PresenceMember> members) async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (sheetContext) {
         final height = MediaQuery.sizeOf(sheetContext).height;
@@ -2192,6 +2194,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   Future<void> _showStopScopeSheet() async {
     final scope = await showModalBottomSheet<StopScope>(
       context: context,
+      useRootNavigator: true,
       builder: (sheetContext) => _StopScopeSheet(),
     );
     if (!mounted || scope == null) return;

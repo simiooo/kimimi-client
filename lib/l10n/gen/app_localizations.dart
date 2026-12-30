@@ -7145,6 +7145,18 @@ abstract class AppLocalizations {
   /// **'Withdraw all queued messages?'**
   String get queueWithdrawAllTitle;
 
+  /// No description provided for @queueWithdrawBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It won\'t be executed. You can edit and send it again.'**
+  String get queueWithdrawBody;
+
+  /// No description provided for @queueWithdrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw this queued message?'**
+  String get queueWithdrawTitle;
+
   /// No description provided for @routeActionFailed.
   ///
   /// In en, this message translates to:

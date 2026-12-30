@@ -3924,6 +3924,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get queueWithdrawAllTitle => '撤回全部排队消息？';
 
   @override
+  String get queueWithdrawBody => '撤回后这条消息不会进入执行，你可以重新编辑或发送。';
+
+  @override
+  String get queueWithdrawTitle => '撤回这条排队消息？';
+
+  @override
   String routeActionFailed(String error) {
     return '操作失败：$error';
   }

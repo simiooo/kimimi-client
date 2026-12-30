@@ -1,7 +1,6 @@
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/kimi_icons.dart';
 import '../../../app/theme/kimi_tokens.dart';
 import '../../chat/domain/queue_model.dart';
 import '../application/queue_panel_controller.dart';
@@ -219,6 +218,34 @@ class _QueuePanelState extends State<QueuePanel> {
                   buildDefaultDragHandles: false,
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
                   itemCount: items.length,
+                  proxyDecorator: (child, index, animation) {
+                    return AnimatedBuilder(
+                      animation: animation,
+                      builder: (context, child) {
+                        final t = Curves.easeOut.transform(animation.value);
+                        return Transform.scale(
+                          scale: 1 + 0.015 * t,
+                          child: Container(
+                            decoration: ShapeDecoration(
+                              color: Colors.transparent,
+                              shape: RoundedSuperellipseBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              shadows: const <BoxShadow>[
+                                BoxShadow(
+                                  color: Color(0x1F000000),
+                                  blurRadius: 22,
+                                  offset: Offset(0, 8),
+                                ),
+                              ],
+                            ),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: child,
+                    );
+                  },
                   onReorderItem: (oldIndex, newIndex) {
                     _controller.reorder(
                       oldIndex,
@@ -380,6 +407,39 @@ class _QueueItemRow extends StatelessWidget {
   final int total;
   final QueuePanelController controller;
 
+  Future<void> _confirmAbort(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final l10n = L10n.of(dialogContext);
+        final tokens = KimiTokens.of(dialogContext);
+        return AlertDialog(
+          title: Text(l10n.queueWithdrawTitle),
+          content: Text(l10n.queueWithdrawBody),
+          actions: [
+            TextButton(
+              key: const Key('queue-abort-one-cancel'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              key: const Key('queue-abort-one-confirm'),
+              style: FilledButton.styleFrom(
+                backgroundColor: tokens.danger,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.queueWithdrawAllConfirm),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed == true) {
+      await controller.abortPrompt(item.promptId);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
@@ -406,9 +466,11 @@ class _QueueItemRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Container(
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: tokens.bgElevated,
-          borderRadius: BorderRadius.circular(20),
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
         ),
         padding: const EdgeInsets.fromLTRB(10, 10, 6, 8),
         child: Column(
@@ -515,69 +577,43 @@ class _QueueItemRow extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 0,
-              runSpacing: 0,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                _CompactIconAction(
-                  key: Key('queue-to-front-$id'),
-                  icon: Icons.vertical_align_top,
-                  tooltip: l10n.queueMoveToTop,
-                  onPressed: controller.canMoveToFront(id)
-                      ? () => controller.moveToFront(id)
-                      : null,
-                ),
-                _CompactIconAction(
-                  key: Key('queue-move-up-$id'),
-                  icon: Icons.keyboard_arrow_up,
-                  tooltip: l10n.queueMoveUp,
-                  onPressed: controller.canMoveUp(id)
-                      ? () => controller.moveUp(id)
-                      : null,
-                ),
-                _CompactIconAction(
-                  key: Key('queue-move-down-$id'),
-                  icon: Icons.keyboard_arrow_down,
-                  tooltip: l10n.queueMoveDown,
-                  onPressed: controller.canMoveDown(id)
-                      ? () => controller.moveDown(id)
-                      : null,
-                ),
-                _CompactIconAction(
-                  key: Key('queue-to-back-$id'),
-                  icon: Icons.vertical_align_bottom,
-                  tooltip: l10n.queueMoveToBottom,
-                  onPressed: controller.canMoveToBack(id)
-                      ? () => controller.moveToBack(id)
-                      : null,
-                ),
-                TextButton.icon(
+                IconButton(
                   key: Key('queue-steer-$id'),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    minimumSize: const Size(0, 32),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  icon: const Icon(Icons.bolt, size: 16),
-                  label: Text(steering ? l10n.queueSteering : l10n.queueSteer),
+                  tooltip: steering ? l10n.queueSteering : l10n.queueSteer,
                   onPressed: canSteer ? () => controller.steer(id) : null,
-                ),
-                TextButton.icon(
-                  key: Key('queue-abort-$id'),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    minimumSize: const Size(0, 32),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 36,
+                    height: 34,
                   ),
-                  icon: const Icon(KimiIcons.trash2, size: 15),
-                  label: Text(l10n.queueWithdraw),
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    Icons.bolt_rounded,
+                    size: 20,
+                    color: canSteer ? tokens.brand : null,
+                  ),
+                  color: tokens.brand,
+                  disabledColor: tokens.textTertiary.withValues(alpha: 0.4),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  key: Key('queue-abort-$id'),
+                  tooltip: l10n.queueWithdraw,
                   onPressed: busy || !controller.canAbort(id)
                       ? null
-                      : () => controller.abortPrompt(id),
+                      : () => _confirmAbort(context),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 36,
+                    height: 34,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.undo_rounded, size: 19),
+                  color: tokens.danger,
+                  disabledColor: tokens.danger.withValues(alpha: 0.3),
                 ),
               ],
             ),
@@ -654,34 +690,6 @@ class _QueueChip extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _CompactIconAction extends StatelessWidget {
-  const _CompactIconAction({
-    super.key,
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    return IconButton(
-      tooltip: tooltip,
-      icon: Icon(icon, size: 18),
-      onPressed: onPressed,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-      visualDensity: VisualDensity.compact,
-      color: tokens.textSecondary,
-      disabledColor: tokens.textTertiary.withValues(alpha: 0.4),
     );
   }
 }
@@ -766,6 +774,7 @@ Future<void> showQueueSheet(
 }) {
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,

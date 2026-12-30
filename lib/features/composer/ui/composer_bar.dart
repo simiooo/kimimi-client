@@ -473,6 +473,7 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     final tokens = KimiTokens.of(context);
     final source = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: tokens.bgElevated,
       shape: const RoundedSuperellipseBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
@@ -758,6 +759,7 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     final current = widget.draftController.sendMode;
     final selected = await showModalBottomSheet<RunningSendMode>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: KimiTokens.of(context).bgElevated,
       shape: const RoundedSuperellipseBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(32)),

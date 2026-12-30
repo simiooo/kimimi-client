@@ -64,7 +64,7 @@ class ChatMarkdown extends StatelessWidget {
       color: tokens.textPrimary,
       backgroundColor: isDark
           ? const Color(0x1AFFFFFF)
-          : const Color(0x09000000),
+          : const Color(0xFFF2F4F7),
       borderColor: Colors.transparent,
       borderWidth: 0.0,
       borderRadius: const Radius.circular(8),
@@ -72,12 +72,11 @@ class ChatMarkdown extends StatelessWidget {
     );
     final styleSheet = GptMarkdownStyleSheet(
       blockQuote: BlockQuoteStyle(
-        barWidth: 3,
-        barColor: tokens.borderStrong,
-        barRadius: const Radius.circular(2),
+        barWidth: 0,
+        barColor: Colors.transparent,
         backgroundColor: Colors.transparent,
-        padding: const EdgeInsetsDirectional.only(start: 12, top: 2, bottom: 2),
-        margin: const EdgeInsets.symmetric(vertical: 6),
+        padding: EdgeInsets.zero,
+        margin: EdgeInsets.zero,
         textStyle: style.copyWith(color: tokens.textSecondary, height: 1.55),
       ),
       heading: const HeadingStyle(
@@ -102,7 +101,7 @@ class ChatMarkdown extends StatelessWidget {
         ),
       ),
       codeBlock: CodeBlockStyle(
-        backgroundColor: tokens.bgElevated,
+        backgroundColor: kimiChatCardSurfaceColor(context),
         borderColor: Colors.transparent,
         borderWidth: 0,
         borderRadius: const Radius.circular(24),
@@ -184,6 +183,19 @@ class ChatMarkdown extends StatelessWidget {
             closed: closed,
             isStreaming: isStreaming,
           ),
+          blockQuoteBuilder: (context, content, quoteStyle) => Container(
+            key: const Key('chat-blockquote-card'),
+            width: double.infinity,
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: ShapeDecoration(
+              color: kimiChatCardSurfaceColor(context),
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+            child: content,
+          ),
         ),
       ),
     );
@@ -214,6 +226,22 @@ class ChatCodeBlock extends StatefulWidget {
 class _ChatCodeBlockState extends State<ChatCodeBlock> {
   bool _expanded = false;
   bool _copied = false;
+  Timer? _copiedTimer;
+
+  @override
+  void dispose() {
+    _copiedTimer?.cancel();
+    super.dispose();
+  }
+
+  void _copyCode() {
+    Clipboard.setData(ClipboardData(text: widget.code));
+    _copiedTimer?.cancel();
+    setState(() => _copied = true);
+    _copiedTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -238,7 +266,7 @@ class _ChatCodeBlockState extends State<ChatCodeBlock> {
       width: double.infinity,
       margin: const EdgeInsets.symmetric(vertical: 6),
       decoration: ShapeDecoration(
-        color: tokens.bgElevated,
+        color: kimiChatCardSurfaceColor(context),
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(24),
         ),
@@ -262,24 +290,52 @@ class _ChatCodeBlockState extends State<ChatCodeBlock> {
                     ),
                   ),
                 ),
-                TextButton(
-                  key: ValueKey('code-copy-${widget.code.hashCode}'),
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(40, 32),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    foregroundColor: _copied
-                        ? tokens.success
-                        : tokens.textSecondary,
-                    textStyle: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: tokens.bgElevated,
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(999),
                     ),
                   ),
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: widget.code));
-                    setState(() => _copied = true);
-                  },
-                  child: Text(_copied ? l10n.chatCopied : l10n.chatCopy),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      key: ValueKey('code-copy-${widget.code.hashCode}'),
+                      onTap: _copyCode,
+                      customBorder: const StadiumBorder(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              _copied
+                                  ? Icons.check_rounded
+                                  : Icons.copy_rounded,
+                              size: 13,
+                              color: _copied
+                                  ? tokens.success
+                                  : tokens.textSecondary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              _copied ? l10n.chatCopied : l10n.chatCopy,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: _copied
+                                    ? tokens.success
+                                    : tokens.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

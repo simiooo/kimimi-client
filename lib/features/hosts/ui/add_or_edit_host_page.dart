@@ -187,6 +187,7 @@ Future<AppHostProfile?> showAddHostSheet(
 }) {
   return showModalBottomSheet<AppHostProfile>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (sheetContext) => AddHostSheet(

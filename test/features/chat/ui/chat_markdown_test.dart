@@ -67,9 +67,16 @@ void main() {
 
     final sheet = mdTheme.styleSheet;
     expect(sheet.heading?.showDivider, isFalse);
-    expect(sheet.blockQuote?.barWidth, 3);
-    expect(sheet.blockQuote?.barColor, tokens.borderStrong);
+    expect(sheet.blockQuote?.barWidth, 0);
+    expect(sheet.blockQuote?.barColor, Colors.transparent);
     expect(sheet.blockQuote?.backgroundColor, Colors.transparent);
+    final quoteCard = tester.widget<Container>(
+      find.byKey(const Key('chat-blockquote-card')),
+    );
+    final quoteDecoration = quoteCard.decoration as ShapeDecoration;
+    expect(quoteDecoration.color, const Color(0xFFF5F6F8));
+    final quoteShape = quoteDecoration.shape as RoundedSuperellipseBorder;
+    expect(quoteShape.borderRadius.resolve(TextDirection.ltr).topLeft.x, 20);
     expect(sheet.blockQuote?.textStyle?.color, tokens.textSecondary);
     expect(sheet.link?.color, const Color(0xFF0A5AD0));
     expect(sheet.link?.decoration, TextDecoration.underline);
@@ -91,7 +98,7 @@ void main() {
     expect(inline.fontSizeFactor, 0.9);
     expect(inline.fontWeight, FontWeight.w400);
     expect(inline.color, tokens.textPrimary);
-    expect(inline.backgroundColor, const Color(0x09000000));
+    expect(inline.backgroundColor, const Color(0xFFF2F4F7));
     expect(inline.borderColor, Colors.transparent);
     expect(inline.borderWidth, 0.0);
     expect(inline.borderRadius, const Radius.circular(8));
@@ -110,7 +117,7 @@ void main() {
     for (final span in codeSpans) {
       expect(span.codeStyle.borderWidth, 0.0);
       expect(span.codeStyle.borderColor, Colors.transparent);
-      expect(span.codeStyle.backgroundColor, const Color(0x09000000));
+      expect(span.codeStyle.backgroundColor, const Color(0xFFF2F4F7));
       expect(span.codeStyle.fontFamily, 'monospace');
     }
 
@@ -126,7 +133,7 @@ void main() {
         .whereType<ShapeDecoration>()
         .toList(growable: false);
     expect(shapeDecorations, isNotEmpty);
-    expect(shapeDecorations.first.color, tokens.bgElevated);
+    expect(shapeDecorations.first.color, const Color(0xFFF5F6F8));
     final shape = shapeDecorations.first.shape;
     expect(shape, isA<RoundedSuperellipseBorder>());
     expect(

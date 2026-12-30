@@ -4075,6 +4075,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get queueWithdrawAllTitle => 'Withdraw all queued messages?';
 
   @override
+  String get queueWithdrawBody =>
+      'It won\'t be executed. You can edit and send it again.';
+
+  @override
+  String get queueWithdrawTitle => 'Withdraw this queued message?';
+
+  @override
   String routeActionFailed(String error) {
     return 'Action failed: $error';
   }
