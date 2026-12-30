@@ -8,9 +8,14 @@ import 'package:kimi_client/core/db/database.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/onboarding/onboarding_feature.dart';
+import 'package:dio/dio.dart';
+import 'package:kimi_client/core/api/host_api_client.dart';
+import 'package:kimi_client/l10n/gen/app_localizations_en.dart';
+import 'package:kimi_client/l10n/gen/app_localizations_zh.dart';
 import 'package:kimi_client/l10n/l10n.dart';
 
 void main() {
+  mainAcceptLanguageTests();
   test('L10n locale resolution and fallback helpers', () {
     expect(L10n.resolveLocale(const Locale('zh', 'CN')), const Locale('zh'));
     expect(L10n.resolveLocale(const Locale('en', 'US')), const Locale('en'));
@@ -78,4 +83,39 @@ void main() {
     await second.read(appLocaleModeProvider.notifier).load();
     expect(second.read(appLocaleModeProvider), AppLocaleMode.en);
   });
+}
+
+class _CaptureHandler extends RequestInterceptorHandler {
+  RequestOptions? captured;
+  @override
+  void next(RequestOptions options) {
+    captured = options;
+  }
+}
+
+void mainAcceptLanguageTests() {
+  test(
+    'AcceptLanguageInterceptor follows L10n.current and preserves override',
+    () {
+      const interceptor = AcceptLanguageInterceptor();
+      L10n.current = AppLocalizationsZh();
+      var h = _CaptureHandler();
+      interceptor.onRequest(RequestOptions(path: '/x'), h);
+      expect(h.captured!.headers['Accept-Language'], 'zh');
+
+      L10n.current = AppLocalizationsEn();
+      h = _CaptureHandler();
+      interceptor.onRequest(RequestOptions(path: '/x'), h);
+      expect(h.captured!.headers['Accept-Language'], 'en');
+      L10n.current = AppLocalizationsZh();
+
+      h = _CaptureHandler();
+      final explicit = RequestOptions(
+        path: '/x',
+        headers: <String, dynamic>{'Accept-Language': 'en'},
+      );
+      interceptor.onRequest(explicit, h);
+      expect(h.captured!.headers['Accept-Language'], 'en');
+    },
+  );
 }

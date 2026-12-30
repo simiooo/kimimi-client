@@ -12,6 +12,7 @@ import 'exceptions.dart';
 import 'inflight_get_deduper.dart';
 import 'models.dart';
 import 'retry_policy.dart';
+import '../../l10n/l10n.dart';
 
 /// 42901 冷却拦截器：位于 Dio 拦截器链最前面，冷却期内直接本地
 /// reject（不发网络请求），与 [HostApiClient] 入口前置检查双保险。
@@ -63,6 +64,20 @@ class AuthHeaderInterceptor extends Interceptor {
     }
     if (token != null && token.isNotEmpty) {
       options.headers[authorizationHeader] = 'Bearer $token';
+    }
+    handler.next(options);
+  }
+}
+
+/// 按当前应用语言附加 `Accept-Language`（网关据此返回对应语言的错误消息）。
+class AcceptLanguageInterceptor extends Interceptor {
+  const AcceptLanguageInterceptor();
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    if (!options.headers.containsKey('Accept-Language')) {
+      options.headers['Accept-Language'] =
+          L10n.current.localeName.toLowerCase().startsWith('en') ? 'en' : 'zh';
     }
     handler.next(options);
   }
@@ -172,6 +187,7 @@ class HostApiClient {
     _dio.interceptors.add(
       AuthHeaderInterceptor(accessTokenProvider: accessTokenProvider),
     );
+    _dio.interceptors.add(const AcceptLanguageInterceptor());
     _dio.interceptors.add(const EnvelopeErrorInterceptor());
     _deduper = InFlightGetDeduper(hostKey: _hostKey, execute: _executeGet);
   }
