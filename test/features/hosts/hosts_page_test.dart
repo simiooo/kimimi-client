@@ -9,6 +9,7 @@ import 'package:kimi_client/core/db/database.dart';
 import 'package:kimi_client/features/hosts/data/secure_credential_store.dart';
 import 'package:kimi_client/features/hosts/domain/host_models.dart';
 import 'package:kimi_client/features/hosts/state/hosts_providers.dart';
+import 'package:kimi_client/features/hosts/ui/host_detail_page.dart';
 import 'package:kimi_client/features/hosts/ui/hosts_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -70,6 +71,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> openDetail(WidgetTester tester, String hostId) async {
+    await tester.tap(find.byKey(ValueKey('host-card-$hostId')));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('shows empty state and add button with >= 40dp height', (
     tester,
   ) async {
@@ -80,6 +86,7 @@ void main() {
     final addFinder = find.byKey(const ValueKey('add-host-button'));
     expect(addFinder, findsOneWidget);
     expect(tester.getSize(addFinder).height, greaterThanOrEqualTo(40));
+    expect(find.text('添加电脑'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -92,28 +99,92 @@ void main() {
     expect(added, 1);
   });
 
-  testWidgets(
-    'renders host card with name, mode tag, address and fingerprint',
-    (tester) async {
-      await seedHost();
-      await tester.pumpWidget(wrap(const HostsPage(autoLoad: false)));
-      final notifier = ProviderScope.containerOf(
-        tester.element(find.byType(HostsPage)),
-      ).read(hostsNotifierProvider.notifier);
-      await notifier.load();
-      await tester.pump();
-      expect(find.byKey(const ValueKey('host-card-h1')), findsOneWidget);
-      expect(find.text('家里电脑'), findsOneWidget);
-      expect(find.byKey(const ValueKey('host-mode-tag-h1')), findsOneWidget);
-      expect(find.text('协同'), findsOneWidget);
-      expect(find.text('http://192.168.31.47:18800'), findsOneWidget);
-      expect(find.textContaining('gw-insta'), findsOneWidget);
-      expect(find.byKey(const ValueKey('host-active-tag-h1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('connect-host-h1')), findsOneWidget);
-    },
-  );
+  testWidgets('non-empty list uses floating add button, no bottom button', (
+    tester,
+  ) async {
+    await seedHost();
+    var added = 0;
+    await tester.pumpWidget(
+      wrap(HostsPage(autoLoad: false, onAddHost: () => added++)),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HostsPage)),
+    );
+    await container.read(hostsNotifierProvider.notifier).load();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('add-host-button')), findsNothing);
+    final addButton = find.byKey(const ValueKey('hosts-add-button'));
+    expect(addButton, findsOneWidget);
+    await tester.tap(addButton);
+    await tester.pump();
+    expect(added, 1);
+  });
 
-  testWidgets('direct host card shows 直连 tag and never displays token', (
+  testWidgets('host card only shows name, network label and latency', (
+    tester,
+  ) async {
+    await seedHost();
+    probe.onProbe = (url, token, timeout) async => const HostProbeResult(
+      reachable: true,
+      isGateway: true,
+      gatewayInstanceId: 'gw-instance-abcdef123456',
+      latencyMs: 22,
+    );
+    await tester.pumpWidget(wrap(const HostsPage(autoLoad: false)));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HostsPage)),
+    );
+    await container.read(hostsNotifierProvider.notifier).load();
+    await container.read(hostsNotifierProvider.notifier).probeHost('h1');
+    await tester.pump();
+    expect(find.byKey(const ValueKey('host-card-h1')), findsOneWidget);
+    expect(find.text('家里电脑'), findsOneWidget);
+    expect(find.text('本机网络'), findsOneWidget);
+    expect(find.text('22ms'), findsOneWidget);
+    expect(find.text('http://192.168.31.47:18800'), findsNothing);
+    expect(find.textContaining('gw-insta'), findsNothing);
+    expect(find.text('协同'), findsNothing);
+    expect(find.byKey(const ValueKey('edit-host-h1')), findsNothing);
+    expect(find.byKey(const ValueKey('delete-host-h1')), findsNothing);
+    expect(find.byKey(const ValueKey('connect-host-h1')), findsNothing);
+  });
+
+  testWidgets('public network shows 外网 label and latency', (tester) async {
+    await seedHost(lan: null, pub: 'https://home.example.com');
+    probe.onProbe = (url, token, timeout) async => const HostProbeResult(
+      reachable: true,
+      isGateway: true,
+      gatewayInstanceId: 'gw-instance-abcdef123456',
+      latencyMs: 40,
+    );
+    await tester.pumpWidget(wrap(const HostsPage(autoLoad: false)));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HostsPage)),
+    );
+    await container.read(hostsNotifierProvider.notifier).load();
+    await container.read(hostsNotifierProvider.notifier).probeHost('h1');
+    await tester.pump();
+    expect(find.text('外网'), findsOneWidget);
+    expect(find.text('40ms'), findsOneWidget);
+    expect(find.text('https://home.example.com'), findsNothing);
+  });
+
+  testWidgets('offline host card shows 离线 and dash latency', (tester) async {
+    await seedHost();
+    probe.onProbe = (url, token, timeout) async =>
+        HostProbeResult.unreachable('连接超时');
+    await tester.pumpWidget(wrap(const HostsPage(autoLoad: false)));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HostsPage)),
+    );
+    await container.read(hostsNotifierProvider.notifier).load();
+    await container.read(hostsNotifierProvider.notifier).probeHost('h1');
+    await tester.pump();
+    expect(find.text('离线'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
+  });
+
+  testWidgets('direct host card never displays token or address', (
     tester,
   ) async {
     await seedHost(
@@ -128,32 +199,63 @@ void main() {
     );
     await container.read(hostsNotifierProvider.notifier).load();
     await tester.pump();
-    expect(find.text('直连'), findsOneWidget);
-    expect(find.text('http://192.168.1.20:58627'), findsOneWidget);
+    expect(find.text('家里电脑'), findsOneWidget);
+    expect(find.text('http://192.168.1.20:58627'), findsNothing);
     expect(find.textContaining('TOKEN-SHOULD-NOT-APPEAR'), findsNothing);
+    expect(find.text('直连'), findsNothing);
   });
 
-  testWidgets('connect button switches active host and calls onHostSelected', (
+  testWidgets(
+    'tapping host card opens detail page and set-active works there',
+    (tester) async {
+      await seedHost(hostId: 'h1', name: 'A');
+      await seedHost(
+        hostId: 'h2',
+        name: 'B',
+        lan: 'http://192.168.31.48:18800',
+      );
+      await tester.pumpWidget(wrap(const HostsPage(autoLoad: false)));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HostsPage)),
+      );
+      await container.read(hostsNotifierProvider.notifier).load();
+      await tester.pump();
+      await openDetail(tester, 'h2');
+      expect(find.byType(HostDetailPage), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('host-detail-name')))
+            .data,
+        'B',
+      );
+      expect(container.read(hostsNotifierProvider).activeHostId, 'h1');
+
+      await tester.tap(find.byKey(const ValueKey('set-active-host-h2')));
+      await tester.pump();
+      expect(container.read(hostsNotifierProvider).activeHostId, 'h2');
+      expect(find.text('已设为当前电脑'), findsOneWidget);
+    },
+  );
+
+  testWidgets('onOpenHostDetail overrides default detail navigation', (
     tester,
   ) async {
-    await seedHost(hostId: 'h1', name: 'A');
-    await seedHost(hostId: 'h2', name: 'B', lan: 'http://192.168.31.48:18800');
-    AppHostProfile? selected;
+    await seedHost();
+    AppHostProfile? opened;
     await tester.pumpWidget(
-      wrap(HostsPage(autoLoad: false, onHostSelected: (h) => selected = h)),
+      wrap(
+        HostsPage(autoLoad: false, onOpenHostDetail: (host) => opened = host),
+      ),
     );
     final container = ProviderScope.containerOf(
       tester.element(find.byType(HostsPage)),
     );
     await container.read(hostsNotifierProvider.notifier).load();
     await tester.pump();
-    expect(find.byKey(const ValueKey('host-active-tag-h1')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('connect-host-h2')));
+    await tester.tap(find.byKey(const ValueKey('host-card-h1')));
     await tester.pump();
-    expect(selected?.hostId, 'h2');
-    expect(container.read(hostsNotifierProvider).activeHostId, 'h2');
-    expect(find.byKey(const ValueKey('host-active-tag-h2')), findsOneWidget);
-    expect(find.byKey(const ValueKey('host-active-tag-h1')), findsNothing);
+    expect(opened?.hostId, 'h1');
+    expect(find.byType(HostDetailPage), findsNothing);
   });
 
   testWidgets('online state shows green dot and offline shows grey dot', (
@@ -229,6 +331,7 @@ void main() {
     );
     await container.read(hostsNotifierProvider.notifier).load();
     await tester.pump();
+    await openDetail(tester, 'h1');
     await tester.tap(find.byKey(const ValueKey('delete-host-h1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('delete-host-dialog')), findsOneWidget);
@@ -246,6 +349,7 @@ void main() {
       scopeKey: 's:sess-1:a:main',
     );
     expect(draft, isNotNull);
+    expect(find.byType(HostDetailPage), findsNothing);
     expect(find.byKey(const ValueKey('host-card-h1')), findsNothing);
   });
 
@@ -266,6 +370,7 @@ void main() {
     );
     await container.read(hostsNotifierProvider.notifier).load();
     await tester.pump();
+    await openDetail(tester, 'h1');
     await tester.tap(find.byKey(const ValueKey('delete-host-h1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('purge-drafts-checkbox')));
@@ -289,11 +394,15 @@ void main() {
     );
     await container.read(hostsNotifierProvider.notifier).load();
     await tester.pump();
+    await openDetail(tester, 'h1');
     await tester.tap(find.byKey(const ValueKey('delete-host-h1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('cancel-delete-host-button')));
     await tester.pumpAndSettle();
     expect(repo.deleteCalls, isEmpty);
+    expect(find.byKey(const ValueKey('host-detail-name')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('host-card-h1')), findsOneWidget);
   });
 
@@ -353,10 +462,10 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await seedHost(hostId: 'h1', name: '主机一');
+    await seedHost(hostId: 'h1', name: '电脑一');
     await seedHost(
       hostId: 'h2',
-      name: '主机二',
+      name: '电脑二',
       lan: 'http://192.168.31.48:18800',
     );
     await tester.pumpWidget(wrap(const HostsPage(autoLoad: false)));

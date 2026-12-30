@@ -451,6 +451,27 @@ void main() {
     },
   );
 
+  testWidgets('保存时未填名称采用探测返回的设备名', (tester) async {
+    probe.onProbe = (url, token, timeout) async => const HostProbeResult(
+      reachable: true,
+      isGateway: true,
+      gatewayInstanceId: 'gw-1',
+      instanceName: '松风书房·A3F9',
+      latencyMs: 10,
+    );
+    await tester.pumpWidget(wrap(AddOrEditHostPage(service: service)));
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('host-lan-url-field')),
+      'http://192.168.31.47:18800',
+    );
+    await tapVisible(tester, find.byKey(const ValueKey('save-host-button')));
+    await settle(tester);
+    final saved = await repo.listHosts();
+    expect(saved, hasLength(1));
+    expect(saved.single.name, '松风书房·A3F9');
+  });
+
   testWidgets('edit loads existing host and preserves hostId on save', (
     tester,
   ) async {

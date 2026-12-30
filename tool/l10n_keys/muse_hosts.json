@@ -1,0 +1,8 @@
+{
+  "hostNetworkLanShort": {"zh": "本机网络", "en": "Local network"},
+  "hostNetworkPublicShort": {"zh": "外网", "en": "Internet"},
+  "hostNetworkOffline": {"zh": "离线", "en": "Offline"},
+  "hostDetailSetActive": {"zh": "设为当前电脑", "en": "Use this computer"},
+  "hostDetailSetActiveDone": {"zh": "已设为当前电脑", "en": "Switched to this computer"},
+  "hostDetailNotFound": {"zh": "这台电脑已不存在", "en": "This computer is no longer available"}
+}

@@ -1431,6 +1431,9 @@
   "hostDeleteWithDrafts": "Delete computer and drafts",
   "hostDeletedKeptDrafts": "Deleted the computer. Local drafts were kept.",
   "hostDeletedWithDrafts": "Deleted the computer and local drafts",
+  "hostDetailNotFound": "This computer is no longer available",
+  "hostDetailSetActive": "Use this computer",
+  "hostDetailSetActiveDone": "Switched to this computer",
   "hostDeviceId": "Device ID {id}",
   "@hostDeviceId": {
     "placeholders": {
@@ -1489,6 +1492,9 @@
   "hostMyComputers": "My computers",
   "hostNameHint": "e.g. My computer",
   "hostNameLabel": "Device name (optional)",
+  "hostNetworkLanShort": "Local network",
+  "hostNetworkOffline": "Offline",
+  "hostNetworkPublicShort": "Internet",
   "hostOffline": "Offline",
   "hostOtherAddressHint": "e.g. home.example.com",
   "hostOtherAddressLabel": "Other network address (optional)",

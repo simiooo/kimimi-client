@@ -1431,6 +1431,9 @@
   "hostDeleteWithDrafts": "删除电脑与草稿",
   "hostDeletedKeptDrafts": "已删除电脑，本机草稿已保留",
   "hostDeletedWithDrafts": "已删除电脑与本地草稿",
+  "hostDetailNotFound": "这台电脑已不存在",
+  "hostDetailSetActive": "设为当前电脑",
+  "hostDetailSetActiveDone": "已设为当前电脑",
   "hostDeviceId": "设备标识 {id}",
   "@hostDeviceId": {
     "placeholders": {
@@ -1489,6 +1492,9 @@
   "hostMyComputers": "我的电脑",
   "hostNameHint": "例如：我的电脑",
   "hostNameLabel": "设备名称（可选）",
+  "hostNetworkLanShort": "本机网络",
+  "hostNetworkOffline": "离线",
+  "hostNetworkPublicShort": "外网",
   "hostOffline": "离线",
   "hostOtherAddressHint": "例如 home.example.com",
   "hostOtherAddressLabel": "其他网络地址（可选）",

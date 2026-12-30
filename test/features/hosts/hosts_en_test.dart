@@ -72,11 +72,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.byKey(const ValueKey('hosts-refresh-button')), findsOneWidget);
-    expect(find.text('Add computer'), findsOneWidget);
+    expect(find.byKey(const ValueKey('hosts-add-button')), findsOneWidget);
     expect(find.text('Home computer'), findsOneWidget);
-    expect(find.text('Shared'), findsOneWidget);
-    expect(find.text('Active'), findsOneWidget);
-    expect(find.text('Connected'), findsOneWidget);
+    expect(find.text('Local network'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
+    expect(find.text('Add computer'), findsNothing);
+    expect(find.text('Shared'), findsNothing);
+    expect(find.text('http://192.168.31.47:18800'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('host-card-h1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('host-detail-name')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('delete-host-h1')));
     await tester.pump(const Duration(milliseconds: 100));
@@ -88,7 +94,13 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Delete computer'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('delete-host-dialog')),
+        matching: find.text('Delete computer'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Cancel'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

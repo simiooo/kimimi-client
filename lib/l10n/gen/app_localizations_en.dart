@@ -2104,6 +2104,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hostDeletedWithDrafts => 'Deleted the computer and local drafts';
 
   @override
+  String get hostDetailNotFound => 'This computer is no longer available';
+
+  @override
+  String get hostDetailSetActive => 'Use this computer';
+
+  @override
+  String get hostDetailSetActiveDone => 'Switched to this computer';
+
+  @override
   String hostDeviceId(String id) {
     return 'Device ID $id';
   }
@@ -2256,6 +2265,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostNameLabel => 'Device name (optional)';
+
+  @override
+  String get hostNetworkLanShort => 'Local network';
+
+  @override
+  String get hostNetworkOffline => 'Offline';
+
+  @override
+  String get hostNetworkPublicShort => 'Internet';
 
   @override
   String get hostOffline => 'Offline';

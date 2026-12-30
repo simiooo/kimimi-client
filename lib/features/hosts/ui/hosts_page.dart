@@ -11,20 +11,21 @@ import '../domain/host_models.dart';
 import '../state/hosts_providers.dart';
 import 'add_or_edit_host_page.dart';
 import 'host_copy.dart';
+import 'host_detail_page.dart';
 
 import 'package:kimi_client/app/shell/shell_drafts_button.dart';
 
-/// 电脑 / 设备管理列表页。
+/// 电脑 / 设备列表页。
 ///
-/// 展示名称、模式短标签（协同 / 直连）、当前地址（永不含密钥）、在线状态、
-/// 设备标识与当前激活高亮；支持下拉刷新重新检查、添加入口与删除确认
-/// （默认保留本机未发送草稿）。
+/// 卡片只展示设备名称、网络与延迟三类信息，点击进入 [HostDetailPage] 管理
+/// （连接、编辑、重新检测、删除）；支持下拉刷新重新检查与右上角悬浮添加。
 class HostsPage extends ConsumerStatefulWidget {
   const HostsPage({
     super.key,
     this.onAddHost,
     this.onEditHost,
     this.onHostSelected,
+    this.onOpenHostDetail,
     this.autoLoad = true,
   });
 
@@ -35,8 +36,11 @@ class HostsPage extends ConsumerStatefulWidget {
   /// 自定义「编辑电脑」跳转；为空时内部 Navigator 打开 [AddOrEditHostPage]。
   final void Function(AppHostProfile host)? onEditHost;
 
-  /// 点击「连接」激活设备后的回调（上层可跳转会话页）。
+  /// 保留给上层装配的兼容参数；卡片点击现改为进入设备详情页。
   final void Function(AppHostProfile host)? onHostSelected;
+
+  /// 自定义「设备详情」跳转；为空时内部 Navigator 打开 [HostDetailPage]。
+  final void Function(AppHostProfile host)? onOpenHostDetail;
 
   /// 是否在首次挂载时自动加载并探测（默认 true）。
   final bool autoLoad;
@@ -87,124 +91,22 @@ class _HostsPageState extends ConsumerState<HostsPage> {
     }
   }
 
-  Future<void> _openEdit(AppHostProfile host) async {
-    final callback = widget.onEditHost;
+  Future<void> _openDetail(AppHostProfile host) async {
+    final callback = widget.onOpenHostDetail;
     if (callback != null) {
       callback(host);
       return;
     }
-    final saved = await Navigator.of(context).push<AppHostProfile>(
-      MaterialPageRoute<AppHostProfile>(
-        builder: (_) =>
-            AddOrEditHostPage(hostId: host.hostId, addressProbe: _addressProbe),
-      ),
-    );
-    if (!mounted) return;
-    if (saved != null) {
-      await ref.read(hostsNotifierProvider.notifier).load();
-    }
-  }
-
-  Future<void> _confirmDelete(AppHostProfile host) async {
-    var purgeDrafts = false;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final tokens = KimiTokens.of(context);
-            final l10n = L10n.of(context);
-            return AlertDialog(
-              key: const ValueKey('delete-host-dialog'),
-              title: Text(l10n.hostDeleteDialogTitle(host.name)),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.hostDeleteDialogBody,
-                    style: TextStyle(
-                      fontSize: tokens.fontSm,
-                      color: tokens.textSecondary,
-                      height: 1.5,
-                    ),
-                  ),
-                  SizedBox(height: tokens.space3),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(tokens.radiusMd),
-                    onTap: () =>
-                        setDialogState(() => purgeDrafts = !purgeDrafts),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: tokens.space1),
-                      child: Row(
-                        children: [
-                          Checkbox(
-                            key: const ValueKey('purge-drafts-checkbox'),
-                            value: purgeDrafts,
-                            activeColor: tokens.danger,
-                            onChanged: (value) => setDialogState(
-                              () => purgeDrafts = value ?? false,
-                            ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              l10n.hostDeletePurgeDrafts,
-                              style: TextStyle(
-                                fontSize: tokens.fontSm,
-                                color: tokens.danger,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  key: const ValueKey('cancel-delete-host-button'),
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: Text(l10n.commonCancel),
-                ),
-                FilledButton(
-                  key: const ValueKey('confirm-delete-host-button'),
-                  onPressed: () => Navigator.of(dialogContext).pop(true),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: tokens.danger,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: Text(
-                    purgeDrafts
-                        ? l10n.hostDeleteWithDrafts
-                        : l10n.hostDeleteComputer,
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-    if (confirmed != true || !mounted) return;
-    await ref
-        .read(hostsNotifierProvider.notifier)
-        .deleteHost(host.hostId, purgeDrafts: purgeDrafts);
-    if (!mounted) return;
-    final l10n = L10n.of(context);
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(
-        content: Text(
-          purgeDrafts ? l10n.hostDeletedWithDrafts : l10n.hostDeletedKeptDrafts,
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => HostDetailPage(
+          hostId: host.hostId,
+          onOpenEditor: widget.onEditHost,
         ),
       ),
     );
-  }
-
-  void _connect(AppHostProfile host) {
-    ref.read(hostsNotifierProvider.notifier).setActiveHost(host.hostId);
-    widget.onHostSelected?.call(host);
+    if (!mounted) return;
+    await ref.read(hostsNotifierProvider.notifier).load();
   }
 
   @override
@@ -231,20 +133,6 @@ class _HostsPageState extends ConsumerState<HostsPage> {
           onPressed: () => _openAdd(),
         ),
       ],
-      bottomNavigationBar: state.hosts.isEmpty
-          ? null
-          : SafeArea(
-              top: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  tokens.space4,
-                  tokens.space2,
-                  tokens.space4,
-                  tokens.space4,
-                ),
-                child: _AddHostButton(onPressed: _openAdd),
-              ),
-            ),
       child: _buildBody(context, tokens, state, l10n),
     );
   }
@@ -281,7 +169,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                 horizontalPadding,
                 4,
                 horizontalPadding,
-                tokens.space6,
+                110,
               ),
               child: Center(
                 child: ConstrainedBox(
@@ -321,10 +209,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                 child: _HostCard(
                   host: host,
                   runtime: state.runtimeFor(host.hostId),
-                  active: state.activeHostId == host.hostId,
-                  onConnect: () => _connect(host),
-                  onEdit: () => _openEdit(host),
-                  onDelete: () => _confirmDelete(host),
+                  onTap: () => _openDetail(host),
                 ),
               ),
           ];
@@ -335,7 +220,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
               horizontalPadding,
               4,
               horizontalPadding,
-              tokens.space6,
+              110,
             ),
             child: Center(
               child: ConstrainedBox(
@@ -466,18 +351,12 @@ class _HostCard extends StatelessWidget {
   const _HostCard({
     required this.host,
     required this.runtime,
-    required this.active,
-    required this.onConnect,
-    required this.onEdit,
-    required this.onDelete,
+    required this.onTap,
   });
 
   final AppHostProfile host;
   final HostRuntimeState runtime;
-  final bool active;
-  final VoidCallback onConnect;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -491,181 +370,94 @@ class _HostCard extends StatelessWidget {
               : (isOnline == false
                     ? tokens.textTertiary
                     : tokens.borderStrong));
-    final addressKindLabel = runtime.addressKind == HostAddressKind.lan
-        ? l10n.hostAddressKindLan
+    final networkLabel = isOnline == false
+        ? l10n.hostNetworkOffline
         : runtime.addressKind == HostAddressKind.public
-        ? l10n.hostAddressKindPublic
-        : '';
+        ? l10n.hostNetworkPublicShort
+        : l10n.hostNetworkLanShort;
+    final latencyText = isOnline == true && runtime.latencyMs != null
+        ? '${runtime.latencyMs}ms'
+        : '—';
 
     return _Pressable(
+      onTap: onTap,
       child: MuseGroupCard(
         key: ValueKey('host-card-${host.hostId}'),
-        color: active
-            ? Color.alphaBlend(
-                tokens.brand.withValues(alpha: 0.06),
-                tokens.bgElevated,
-              )
-            : tokens.bgElevated,
-        padding: EdgeInsets.all(tokens.space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        radius: 32,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        child: Row(
           children: [
-            Row(
-              children: [
-                SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: Center(
-                    child: runtime.probing
-                        ? SizedBox(
-                            key: ValueKey('host-probing-${host.hostId}'),
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: tokens.brand,
-                            ),
-                          )
-                        : Container(
-                            key: ValueKey('host-online-dot-${host.hostId}'),
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: dotColor,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                  ),
-                ),
-                SizedBox(width: tokens.space2),
-                Expanded(
-                  child: Text(
+            SizedBox(
+              width: 16,
+              height: 16,
+              child: Center(
+                child: runtime.probing
+                    ? SizedBox(
+                        key: ValueKey('host-probing-${host.hostId}'),
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: tokens.brand,
+                        ),
+                      )
+                    : Container(
+                        key: ValueKey('host-online-dot-${host.hostId}'),
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: dotColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
                     host.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: tokens.fontLg,
+                      fontSize: 17,
                       fontWeight: FontWeight.w600,
                       color: tokens.textPrimary,
                     ),
                   ),
-                ),
-                SizedBox(width: tokens.space2),
-                _Tag(
-                  key: ValueKey('host-mode-tag-${host.hostId}'),
-                  label: hostModeLabel(host.mode, l10n),
-                  icon: host.mode == HostMode.gateway
-                      ? Icons.link_rounded
-                      : Icons.bolt_rounded,
-                  color: host.mode == HostMode.gateway
-                      ? tokens.brand
-                      : tokens.thinking,
-                  background: host.mode == HostMode.gateway
-                      ? tokens.brandSoft
-                      : tokens.thinking.withValues(alpha: 0.12),
-                ),
-                if (active) ...[
-                  SizedBox(width: tokens.space1),
-                  _Tag(
-                    key: ValueKey('host-active-tag-${host.hostId}'),
-                    label: l10n.hostTagActive,
-                    color: tokens.brand,
-                    background: tokens.brandSoft,
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          networkLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: tokens.fontSm,
+                            color: tokens.textSecondary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        latencyText,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: tokens.fontSm,
+                          fontWeight: FontWeight.w500,
+                          color: isOnline == true
+                              ? tokens.success
+                              : tokens.textTertiary,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ],
-            ),
-            SizedBox(height: tokens.space2),
-            Row(
-              children: [
-                Icon(KimiIcons.globe, size: 14, color: tokens.textTertiary),
-                SizedBox(width: tokens.space1 + 2),
-                Expanded(
-                  child: Text(
-                    host.preferredBaseUrl ?? l10n.hostAddressNotSet,
-                    key: ValueKey('host-address-${host.hostId}'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: tokens.fontSm,
-                      color: tokens.textSecondary,
-                      fontFamilyFallback: kimiMonoFontFallback,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (host.instanceFingerprint != null) ...[
-              SizedBox(height: tokens.space1),
-              Text(
-                l10n.hostDeviceId(host.instanceFingerprint!),
-                key: ValueKey('host-fingerprint-${host.hostId}'),
-                style: TextStyle(
-                  fontSize: tokens.fontXs,
-                  color: tokens.textTertiary,
-                  fontFamilyFallback: kimiMonoFontFallback,
-                ),
               ),
-            ],
-            SizedBox(height: tokens.space2),
-            Row(
-              children: [
-                if (runtime.online == true && runtime.latencyMs != null)
-                  Expanded(
-                    child: Text(
-                      '${runtime.latencyMs}ms$addressKindLabel',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: tokens.fontXs,
-                        color: tokens.success,
-                      ),
-                    ),
-                  )
-                else if (runtime.online == false)
-                  Expanded(
-                    child: Text(
-                      friendlyHostError(
-                        runtime.errorMessage,
-                        fallback: l10n.hostOffline,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: tokens.fontXs,
-                        color: runtime.mismatch
-                            ? tokens.danger
-                            : tokens.textTertiary,
-                      ),
-                    ),
-                  )
-                else
-                  const Spacer(),
-                SizedBox(width: tokens.space2),
-                IconButton(
-                  key: ValueKey('edit-host-${host.hostId}'),
-                  tooltip: l10n.hostEditComputer,
-                  onPressed: onEdit,
-                  icon: const Icon(KimiIcons.pencil, size: 18),
-                ),
-                IconButton(
-                  key: ValueKey('delete-host-${host.hostId}'),
-                  tooltip: l10n.hostDeleteComputer,
-                  onPressed: onDelete,
-                  icon: Icon(KimiIcons.trash2, size: 18, color: tokens.danger),
-                ),
-                SizedBox(width: tokens.space1),
-                OutlinedButton(
-                  key: ValueKey('connect-host-${host.hostId}'),
-                  onPressed: onConnect,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(72, 40),
-                    padding: EdgeInsets.symmetric(horizontal: tokens.space4),
-                    foregroundColor: active ? tokens.brand : tokens.textPrimary,
-                  ),
-                  child: Text(active ? l10n.hostConnected : l10n.hostConnect),
-                ),
-              ],
             ),
           ],
         ),
@@ -675,9 +467,10 @@ class _HostCard extends StatelessWidget {
 }
 
 class _Pressable extends StatefulWidget {
-  const _Pressable({required this.child});
+  const _Pressable({required this.child, required this.onTap});
 
   final Widget child;
+  final VoidCallback onTap;
 
   @override
   State<_Pressable> createState() => _PressableState();
@@ -695,6 +488,7 @@ class _PressableState extends State<_Pressable> {
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
+      onTap: widget.onTap,
       onTapDown: (_) => _setPressed(true),
       onTapUp: (_) => _setPressed(false),
       onTapCancel: () => _setPressed(false),
@@ -703,50 +497,6 @@ class _PressableState extends State<_Pressable> {
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOut,
         child: widget.child,
-      ),
-    );
-  }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag({
-    super.key,
-    required this.label,
-    required this.color,
-    required this.background,
-    this.icon,
-  });
-
-  final String label;
-  final Color color;
-  final Color background;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: tokens.space2, vertical: 2),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(tokens.radiusPill),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 11, color: color),
-            const SizedBox(width: 3),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: tokens.fontXs,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-        ],
       ),
     );
   }

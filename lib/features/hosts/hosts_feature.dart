@@ -13,5 +13,6 @@ export 'domain/host_models.dart';
 export 'state/hosts_providers.dart';
 export 'ui/add_or_edit_host_page.dart';
 export 'ui/gateway_address_field.dart';
+export 'ui/host_detail_page.dart';
 export 'ui/host_qr_scanner_page.dart';
 export 'ui/hosts_page.dart';

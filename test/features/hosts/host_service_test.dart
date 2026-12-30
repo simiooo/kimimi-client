@@ -184,6 +184,138 @@ void main() {
     });
   });
 
+  group('HostService.saveHost instanceName 默认命名', () {
+    test('blank name adopts instanceName from probe', () async {
+      probe.onProbe = (url, token, timeout) async => const HostProbeResult(
+        reachable: true,
+        isGateway: true,
+        gatewayInstanceId: 'gw-abc',
+        instanceName: '松风书房·A3F9',
+        latencyMs: 12,
+      );
+      final saved = await service.saveHost(
+        name: '',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'http://192.168.31.47:18800',
+      );
+      expect(saved.name, '松风书房·A3F9');
+      expect(saved.gatewayInstanceId, 'gw-abc');
+    });
+
+    test('generic default name is replaced by instanceName', () async {
+      probe.onProbe = (url, token, timeout) async => const HostProbeResult(
+        reachable: true,
+        isGateway: true,
+        gatewayInstanceId: 'gw-abc',
+        instanceName: '松风书房·A3F9',
+        latencyMs: 12,
+      );
+      for (final generic in const ['我的电脑', '未命名电脑', '未命名设备']) {
+        final saved = await service.saveHost(
+          name: generic,
+          mode: HostMode.gateway,
+          lanBaseUrl: 'http://192.168.31.47:18800',
+        );
+        expect(saved.name, '松风书房·A3F9', reason: generic);
+      }
+    });
+
+    test('custom name is never overwritten by instanceName', () async {
+      probe.onProbe = (url, token, timeout) async => const HostProbeResult(
+        reachable: true,
+        isGateway: true,
+        gatewayInstanceId: 'gw-abc',
+        instanceName: '松风书房·A3F9',
+        latencyMs: 12,
+      );
+      final saved = await service.saveHost(
+        name: '我的工作电脑',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'http://192.168.31.47:18800',
+      );
+      expect(saved.name, '我的工作电脑');
+    });
+
+    test('prefers lan instanceName over public', () async {
+      probe.onProbe = (url, token, timeout) async => HostProbeResult(
+        reachable: true,
+        isGateway: true,
+        gatewayInstanceId: 'gw-abc',
+        instanceName: url.contains('192.168') ? '松风书房·A3F9' : '公网实例',
+        latencyMs: 12,
+      );
+      final saved = await service.saveHost(
+        name: '',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'http://192.168.31.47:18800',
+        publicBaseUrl: 'https://home.example.com',
+      );
+      expect(saved.name, '松风书房·A3F9');
+    });
+
+    test('falls back to original inference without instanceName', () async {
+      final saved = await service.saveHost(
+        name: '',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'http://192.168.31.47:18800',
+      );
+      expect(saved.name, '192.168.31.47:18800');
+      final generic = await service.saveHost(
+        name: '我的电脑',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'http://192.168.31.48:18800',
+      );
+      expect(generic.name, '我的电脑');
+    });
+
+    test(
+      'edit keeps custom name and empty falls back to instanceName',
+      () async {
+        final created = await service.saveHost(
+          name: '旧名字',
+          mode: HostMode.gateway,
+          lanBaseUrl: 'http://192.168.31.47:18800',
+        );
+        final kept = await service.saveHost(
+          hostId: created.hostId,
+          name: '新名字',
+          mode: HostMode.gateway,
+          lanBaseUrl: 'http://192.168.31.47:18800',
+        );
+        expect(kept.name, '新名字');
+
+        probe.onProbe = (url, token, timeout) async => const HostProbeResult(
+          reachable: true,
+          isGateway: true,
+          gatewayInstanceId: 'gw-abc',
+          instanceName: '松风书房·A3F9',
+          latencyMs: 12,
+        );
+        final renamed = await service.saveHost(
+          hostId: created.hostId,
+          name: '',
+          mode: HostMode.gateway,
+          lanBaseUrl: 'http://192.168.31.47:18800',
+        );
+        expect(renamed.name, '松风书房·A3F9');
+
+        probe.onProbe = (url, token, timeout) async => const HostProbeResult(
+          reachable: true,
+          isGateway: true,
+          gatewayInstanceId: 'gw-abc',
+          latencyMs: 12,
+        );
+        final fallbackExisting = await service.saveHost(
+          hostId: created.hostId,
+          name: '',
+          mode: HostMode.gateway,
+          lanBaseUrl: 'http://192.168.31.47:18800',
+        );
+        expect(fallbackExisting.name, '松风书房·A3F9');
+      },
+    );
+  });
+
   group('HostService.deleteHost', () {
     test('default keeps local drafts and passes purgeDrafts=false', () async {
       final saved = await service.saveHost(
