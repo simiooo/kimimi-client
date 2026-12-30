@@ -1,63 +1,61 @@
 import 'dart:math' as math;
 
+import '../../../l10n/l10n.dart';
 import 'json_read.dart';
 
 /// 上下文 8 类角色元数据（§7.3(D) 官方 `inspector.role` 精确命名）。
 class ContextRoleDescriptor {
-  const ContextRoleDescriptor({
-    required this.roleKey,
-    required this.label,
-    required this.colorTag,
-  });
+  const ContextRoleDescriptor({required this.roleKey, required this.colorTag});
 
   final String roleKey;
 
-  /// 官方中文名称。
-  final String label;
+  /// 官方角色名称（按当前界面语言动态解析）。
+  String get label => contextRoleLabel(roleKey);
 
   /// 色板 tag（对应 §7.3(D) 8 类颜色 token）。
   final String colorTag;
 }
 
+String contextRoleLabel(String roleKey) {
+  final l10n = L10n.current;
+  switch (roleKey) {
+    case 'system':
+      return l10n.chatContextRoleSystem;
+    case 'definition':
+      return l10n.chatContextRoleDefinition;
+    case 'user':
+      return l10n.chatContextRoleUser;
+    case 'reminder':
+      return l10n.chatContextRoleReminder;
+    case 'skill':
+      return l10n.chatContextRoleSkill;
+    case 'assistant':
+      return l10n.chatContextRoleAssistant;
+    case 'tool':
+      return l10n.chatContextRoleTool;
+    case 'compaction':
+      return l10n.chatContextRoleCompaction;
+    default:
+      return l10n.chatContextRoleOther;
+  }
+}
+
 const Map<String, ContextRoleDescriptor> contextRoleDescriptors = {
-  'system': ContextRoleDescriptor(
-    roleKey: 'system',
-    label: '系统提示词',
-    colorTag: 'system',
-  ),
+  'system': ContextRoleDescriptor(roleKey: 'system', colorTag: 'system'),
   'definition': ContextRoleDescriptor(
     roleKey: 'definition',
-    label: '工具定义',
     colorTag: 'definition',
   ),
-  'user': ContextRoleDescriptor(
-    roleKey: 'user',
-    label: '用户消息',
-    colorTag: 'user',
-  ),
-  'reminder': ContextRoleDescriptor(
-    roleKey: 'reminder',
-    label: '系统提醒',
-    colorTag: 'reminder',
-  ),
-  'skill': ContextRoleDescriptor(
-    roleKey: 'skill',
-    label: '技能',
-    colorTag: 'skill',
-  ),
+  'user': ContextRoleDescriptor(roleKey: 'user', colorTag: 'user'),
+  'reminder': ContextRoleDescriptor(roleKey: 'reminder', colorTag: 'reminder'),
+  'skill': ContextRoleDescriptor(roleKey: 'skill', colorTag: 'skill'),
   'assistant': ContextRoleDescriptor(
     roleKey: 'assistant',
-    label: '模型回复',
     colorTag: 'assistant',
   ),
-  'tool': ContextRoleDescriptor(
-    roleKey: 'tool',
-    label: '工具结果',
-    colorTag: 'tool',
-  ),
+  'tool': ContextRoleDescriptor(roleKey: 'tool', colorTag: 'tool'),
   'compaction': ContextRoleDescriptor(
     roleKey: 'compaction',
-    label: '压缩摘要',
     colorTag: 'compaction',
   ),
 };
@@ -67,7 +65,6 @@ ContextRoleDescriptor contextRoleDescriptorOf(String role) {
   if (known != null) return known;
   return ContextRoleDescriptor(
     roleKey: role.isEmpty ? 'other' : role,
-    label: '其他',
     colorTag: 'unknown',
   );
 }

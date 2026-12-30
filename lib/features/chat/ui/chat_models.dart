@@ -1,6 +1,8 @@
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
+
 /// 在线成员/协同光标信息（AppBar 叠放头像与成员面板数据源）。
 class PresenceMember {
   const PresenceMember({
@@ -260,6 +262,12 @@ class ModelThinkingSelection {
       'ModelThinkingSelection(modelId: $modelId, thinking: $thinking)';
 }
 
+String resolveChatLocale(BuildContext context, String fallback) {
+  final found = Localizations.of<AppLocalizations>(context, AppLocalizations);
+  if (found == null) return fallback;
+  return found.localeName.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+}
+
 /// 格式化 token 数（`12.3k` / `1.2M`）。
 String formatTokenCount(int tokens) {
   if (tokens < 0) return '0';
@@ -272,22 +280,26 @@ String formatTokenCount(int tokens) {
   return '${m.toStringAsFixed(1)}M';
 }
 
-/// 审批决策/问答结果的中文描述。
-String formatInteractionOutcomeLabel(String? outcome) {
+/// 审批决策/问答结果的本地化描述。
+String formatInteractionOutcomeLabel(
+  String? outcome, [
+  AppLocalizations? l10n,
+]) {
+  final strings = l10n ?? L10n.current;
   switch (outcome) {
     case 'approved':
-      return '批准';
+      return strings.chatOutcomeApproved;
     case 'rejected':
-      return '拒绝';
+      return strings.chatOutcomeRejected;
     case 'cancelled':
-      return '取消';
+      return strings.chatOutcomeCancelled;
     case 'answered':
-      return '已回答';
+      return strings.chatOutcomeAnswered;
     case 'dismissed':
-      return '已忽略';
+      return strings.chatOutcomeDismissed;
     case null:
     case '':
-      return '已处理';
+      return strings.chatOutcomeHandled;
     default:
       return outcome;
   }

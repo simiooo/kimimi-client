@@ -381,6 +381,554 @@
     }
   },
   "appTitle": "Kimi",
+  "chatActivityRanCommand": "Ran {count} command",
+  "@chatActivityRanCommand": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatActivityRanCommands": "Ran {count} commands",
+  "@chatActivityRanCommands": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatActivityRunning": "Running {summary}",
+  "@chatActivityRunning": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "chatApprovalAllowOnce": "Allow once",
+  "chatApprovalAllowSession": "Allow for session",
+  "chatApprovalExpandParams": "Show parameters",
+  "chatApprovalExpired": "Expired",
+  "chatApprovalNeedsConfirm": "Needs your approval",
+  "chatApprovalReject": "Deny",
+  "chatApprovalRemaining": "{time} left",
+  "@chatApprovalRemaining": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "chatApprovalRisk": "Risk: {risk}",
+  "@chatApprovalRisk": {
+    "placeholders": {
+      "risk": {
+        "type": "String"
+      }
+    }
+  },
+  "chatApprovalToolFallback": "Tool",
+  "chatAssistantReplying": "Replying…",
+  "chatAttachmentFallback": "Attachment",
+  "chatBackToBottom": "Back to bottom",
+  "chatCodeExpandLines": "Show all ({count} lines)",
+  "@chatCodeExpandLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatCompactConfirm": "Compact",
+  "chatCompactDialogBody": "Chat history is kept; only the model context is shortened",
+  "chatCompactDialogTitle": "Compact context",
+  "chatCompactFailed": "Compaction failed: {error}",
+  "@chatCompactFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCompactInstructionHint": "Optional: compaction instructions (e.g. keep unfinished steps)",
+  "chatCompactQueued": "Queued for compaction",
+  "chatCompactStarted": "Compaction started",
+  "chatCompactionAuto": "Auto compaction",
+  "chatCompactionCount": "Compacted {count} items",
+  "@chatCompactionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatCompactionFailed": "Compaction failed: {error}",
+  "@chatCompactionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCompactionInstruction": "Instructions: {instruction}",
+  "@chatCompactionInstruction": {
+    "placeholders": {
+      "instruction": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCompactionLabel": "Context compacted",
+  "chatCompactionManual": "Manual compaction",
+  "chatConfirm": "Confirm",
+  "chatContextBreakdown": "Context breakdown",
+  "chatContextCompactAction": "Compact context",
+  "chatContextCompacting": "Compacting context",
+  "chatContextCompactingShort": "Compacting…",
+  "chatContextItemsEmpty": "No context items",
+  "chatContextItemsLoadFailed": "Failed to load items: {error}",
+  "@chatContextItemsLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatContextItemsLoading": "Loading context items…",
+  "chatContextItemsTitle": "Context items",
+  "chatContextItemsUnavailable": "Context details unavailable",
+  "chatContextMaxUnknown": "Context limit unknown; showing used tokens only",
+  "chatContextModelOnly": "Only model-visible context",
+  "chatContextModelOnlyHint": "Hide history before the last compaction (view filter only)",
+  "chatContextNoPreview": "(No preview)",
+  "chatContextRefreshUsage": "Refresh usage",
+  "chatContextRemainingTokens": "{tokens} tokens available",
+  "@chatContextRemainingTokens": {
+    "placeholders": {
+      "tokens": {
+        "type": "int"
+      }
+    }
+  },
+  "chatContextRoleAssistant": "Model replies",
+  "chatContextRoleCompaction": "Compaction summary",
+  "chatContextRoleDefinition": "Tool definitions",
+  "chatContextRoleOther": "Other",
+  "chatContextRoleReminder": "System reminders",
+  "chatContextRoleSkill": "Skills",
+  "chatContextRoleSystem": "System prompt",
+  "chatContextRoleTool": "Tool results",
+  "chatContextRoleUser": "User messages",
+  "chatContextSegmentCount": "{label} · {count} items",
+  "@chatContextSegmentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chatContextSubmittingCompact": "Requesting compaction…",
+  "chatContextUsageTitle": "Context",
+  "chatCopied": "Copied",
+  "chatCopy": "Copy",
+  "chatDraftHint": "Describe what you want to get done…",
+  "chatErrorInParens": "({message})",
+  "@chatErrorInParens": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "chatFirstMessageHint": "Your conversation will be saved here after the first message",
+  "chatForkFromHere": "Fork from here",
+  "chatGoalPause": "Pause",
+  "chatGoalResume": "Resume",
+  "chatGoalStatusActive": "Active",
+  "chatGoalStatusCancelled": "Cancelled",
+  "chatGoalStatusCompleted": "Completed",
+  "chatGoalStatusPaused": "Paused",
+  "chatGoalTime": "Took {duration}",
+  "@chatGoalTime": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "chatGoalTitle": "Goal",
+  "chatGoalTokens": "{count} tokens",
+  "@chatGoalTokens": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chatGoalTurns": "{count} turns",
+  "@chatGoalTurns": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatGoalUntitled": "Untitled goal",
+  "chatHistoryLoadFailed": "Failed to load history: {error}",
+  "@chatHistoryLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatInputHint": "Message",
+  "chatInteractionApprovalEnded": "This approval has ended",
+  "chatInteractionDecidedBy": "Handled by {by} as {label}",
+  "@chatInteractionDecidedBy": {
+    "placeholders": {
+      "by": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chatInteractionExpiredApproval": "This approval has expired",
+  "chatInteractionExpiredQuestion": "This question has expired",
+  "chatInteractionOtherMember": "Another member",
+  "chatInteractionQuestionEnded": "This Q&A has ended",
+  "chatInteractionRefreshHint": "It won't be resent automatically. Refresh to confirm the latest status.",
+  "chatInteractionRefreshStatus": "Refresh status",
+  "chatInteractionSubmitted": "Submitted",
+  "chatInteractionSubmitting": "Submitting…",
+  "chatInteractionUnknownWarning": "Submission result unknown. Refresh to check.",
+  "chatLoadingOlderHistory": "Loading earlier history…",
+  "chatMemberCursor": "Cursor: {cursor}",
+  "@chatMemberCursor": {
+    "placeholders": {
+      "cursor": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMemberTyping": "{name} is typing…",
+  "@chatMemberTyping": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatModelPickerTitle": "Model & thinking",
+  "chatModelUpdateFailed": "Failed to update model: {error}",
+  "@chatModelUpdateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatNewSessionTitle": "New chat",
+  "chatNoMessages": "No messages yet",
+  "chatNoModels": "No models available",
+  "chatNoticeFallbackTitle": "Notice",
+  "chatOffline": "You're offline. Check your connection.",
+  "chatOfflineQueued": "Offline — messages are saved on this device and sent when back online",
+  "chatOnlineCount": "{count} online",
+  "@chatOnlineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatOptimisticDispatching": "Delivering…",
+  "chatOptimisticExpired": "Expired, returned to draft",
+  "chatOptimisticFailed": "Failed to send · Tap to retry",
+  "chatOptimisticLateDelivered": "Delivered (late)",
+  "chatOptimisticQueued": "Queued",
+  "chatOptimisticQueuedAt": "Queued (#{position})",
+  "@chatOptimisticQueuedAt": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "chatOptimisticSending": "Sending…",
+  "chatOptimisticSteer": "Steered",
+  "chatOptimisticStopped": "Stopped",
+  "chatOptimisticSubmitted": "Delivered",
+  "chatOptimisticWithdrawn": "Withdrawn",
+  "chatOutboxPendingNotice": "{count} unsent messages remain in the send queue",
+  "@chatOutboxPendingNotice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatOutcomeAnswered": "Answered",
+  "chatOutcomeApproved": "Approved",
+  "chatOutcomeCancelled": "Cancelled",
+  "chatOutcomeDismissed": "Dismissed",
+  "chatOutcomeHandled": "Handled",
+  "chatOutcomeRejected": "Denied",
+  "chatPermissionAutoDesc": "Everything runs automatically; only plans in plan mode wait for your review",
+  "chatPermissionAutoTitle": "Fully automatic",
+  "chatPermissionChangeFailed": "Failed to change permission mode: {error}",
+  "@chatPermissionChangeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPermissionManualDesc": "Auto-reads only; asks before everything else",
+  "chatPermissionManualTitle": "Ask every time",
+  "chatPermissionSheetTitle": "Permissions",
+  "chatPermissionTooltip": "Permission mode",
+  "chatPermissionYoloDesc": "Handles routine edits and commands; still asks for risky actions, questions, and plans",
+  "chatPermissionYoloTitle": "Ask when needed",
+  "chatPhaseAwaitingApproval": "Waiting for your approval",
+  "chatPhaseAwaitingQuestion": "Waiting for your answer",
+  "chatPhaseBackgroundRunning": "Background tasks running",
+  "chatPhaseBackgroundRunningCount": "Background tasks running · {count}",
+  "@chatPhaseBackgroundRunningCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPhaseCompacting": "Compacting context",
+  "chatPhaseFailed": "Reply failed",
+  "chatPhaseFailedRecoverable": "Reply failed — you can retry",
+  "chatPhaseGenerating": "Generating reply",
+  "chatPhaseInterrupted": "Stopped",
+  "chatPhaseRetrying": "Connection lost, retry {attempt}…",
+  "@chatPhaseRetrying": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPhaseScheduledCompaction": "Compaction scheduled after this turn",
+  "chatPhaseStopping": "Stopping…",
+  "chatPhaseThinking": "Thinking…",
+  "chatPhaseToolRunning": "Running tool",
+  "chatPhaseToolRunningWithName": "Running tool · {tool}",
+  "@chatPhaseToolRunningWithName": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPresenceSheetTitle": "Online members and editing",
+  "chatQuestionAwaiting": "Waiting for your answer",
+  "chatQuestionCount": "{count} questions",
+  "@chatQuestionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatQuestionFallback": "Question {number}",
+  "@chatQuestionFallback": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "chatQuestionMultiSelect": "Multi-select",
+  "chatQuestionOtherHint": "Other (custom answer)",
+  "chatQuestionSkip": "Skip",
+  "chatQuestionSubmit": "Submit",
+  "chatQueueAhead": "{count} queued ahead · View queue",
+  "@chatQueueAhead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatQueueWaitingCount": "{count} queued",
+  "@chatQueueWaitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatReconnectNow": "Reconnect",
+  "chatReconnecting": "Connection lost, reconnecting…",
+  "chatRecoveryFeedbackTitle": "Runtime recovery · Attempt {attempt}",
+  "@chatRecoveryFeedbackTitle": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      }
+    }
+  },
+  "chatRecoveryRecord": "Auto-recovery · {summary}",
+  "@chatRecoveryRecord": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRetryCountdown": "Retrying in {seconds}s",
+  "@chatRetryCountdown": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chatRetryNow": "Retry now",
+  "chatSendTooltip": "Send",
+  "chatShowAll": "Show all",
+  "chatShowLess": "Show less",
+  "chatSkillFallback": "Skill",
+  "chatStartNewChat": "Start a new conversation",
+  "chatSteerAction": "Steer",
+  "chatSteerBadge": "Steer",
+  "chatStopActiveSubtitle": "Stop only the reply being generated; queued messages keep running",
+  "chatStopActiveTitle": "Stop current reply",
+  "chatStopAllPendingSubtitle": "Also withdraw all queued messages",
+  "chatStopAllPendingTitle": "Stop and withdraw all queued",
+  "chatStopFailed": "Failed to stop: {error}",
+  "@chatStopFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatStopSheetTitle": "Stop",
+  "chatStopTooltip": "Stop",
+  "chatSyncing": "Connection unstable, syncing…",
+  "chatThinkingDone": "Thought",
+  "chatThinkingDuration": "Thought · {duration}",
+  "@chatThinkingDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "chatThinkingEmpty": "(No thinking content)",
+  "chatThinkingLevel": "Thinking",
+  "chatThinkingStreaming": "Thinking…",
+  "chatTimelineForkedConversation": "Forked conversation",
+  "chatTimelineNotice": "Notice",
+  "chatTimelineNotification": "Notification",
+  "chatTimelineRuntimeFeedback": "Runtime feedback",
+  "chatTimelineSystemEvent": "System event",
+  "chatTodoShowAll": "Show all {count}",
+  "@chatTodoShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTodoTitle": "Tasks",
+  "chatTodoUntitled": "Untitled task",
+  "chatToolAskQuestion": "Ask question",
+  "chatToolAwaitingApproval": "Awaiting approval",
+  "chatToolDispatchMany": "Dispatch {count} sub-agents",
+  "@chatToolDispatchMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatToolDispatchOne": "Dispatch 1 sub-agent",
+  "chatToolError": "Error",
+  "chatToolGoal": "Goal",
+  "chatToolMatches": "{target} · {count} matches",
+  "@chatToolMatches": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "chatToolMediaCount": "{count} media items",
+  "@chatToolMediaCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatToolNoDetails": "No more details",
+  "chatToolOutput": "Output",
+  "chatToolParams": "Parameters",
+  "chatToolPlanReview": "Plan review",
+  "chatToolPlanReviewWithState": "Plan review · {state}",
+  "@chatToolPlanReviewWithState": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "chatToolPreparing": "{tool} · preparing parameters…",
+  "@chatToolPreparing": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
+  "chatToolSkill": "Skill",
+  "chatToolTaskId": "Task {id}",
+  "@chatToolTaskId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "chatToolTodoProgress": "{done}/{total} done",
+  "@chatToolTodoProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "chatToolUpdateTodos": "Update todos",
+  "chatUntitledSession": "Untitled session",
+  "chatWithdraw": "Withdraw",
+  "chatWithdrawAll": "Withdraw all",
+  "chatWithdrawFailed": "Failed to withdraw unsent messages: {error}",
+  "@chatWithdrawFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "commonBack": "Back",
   "commonCancel": "Cancel",
   "commonClose": "Close",

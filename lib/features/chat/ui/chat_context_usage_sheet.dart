@@ -4,6 +4,7 @@ import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/conversation_domain.dart';
 import 'chat_models.dart';
 
@@ -288,15 +289,19 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
           ? await widget.onCompact!(instruction)
           : const CompactAck(acceptedAs: 'compact', promptId: '');
       if (!mounted) return;
+      final l10n = L10n.of(context);
       setState(() {
         _submittingCompact = false;
-        _compactResultMessage = ack.acceptedAs == 'queue' ? '已加入压缩队列' : '已开始压缩';
+        _compactResultMessage = ack.acceptedAs == 'queue'
+            ? l10n.chatCompactQueued
+            : l10n.chatCompactStarted;
       });
     } catch (error) {
       if (!mounted) return;
+      final l10n = L10n.of(context);
       setState(() {
         _submittingCompact = false;
-        _compactError = '压缩失败：$error';
+        _compactError = l10n.chatCompactFailed('$error');
       });
     }
   }
@@ -305,6 +310,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final usage = widget.usage;
     final progressColor = usage.hasMax
         ? contextUsageColorForPercentage(usage.percentage, tokens)
@@ -327,7 +333,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    '上下文占用',
+                    l10n.chatContextUsageTitle,
                     key: const Key('context-sheet-title'),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
@@ -347,7 +353,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
                   ),
                 IconButton(
                   key: const Key('context-usage-close'),
-                  tooltip: '关闭',
+                  tooltip: l10n.commonClose,
                   icon: const Icon(Icons.close, size: 20),
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
@@ -379,8 +385,10 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
                             const SizedBox(height: 2),
                             Text(
                               usage.hasMax
-                                  ? '剩余可用 ${usage.remainingTokens} tokens'
-                                  : '上下文上限未知，仅展示已用 token',
+                                  ? l10n.chatContextRemainingTokens(
+                                      usage.remainingTokens,
+                                    )
+                                  : l10n.chatContextMaxUnknown,
                               key: const Key('context-usage-remaining-text'),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: tokens.textSecondary,
@@ -418,7 +426,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
                   if (usage.segments.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Text(
-                      '上下文构成',
+                      l10n.chatContextBreakdown,
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: tokens.textSecondary,
                         fontWeight: FontWeight.w600,
@@ -443,7 +451,10 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
                               child: Text(
                                 segment.count == null
                                     ? segment.label
-                                    : '${segment.label} · ${segment.count} 项',
+                                    : l10n.chatContextSegmentCount(
+                                        segment.count!,
+                                        segment.label,
+                                      ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall,
@@ -471,13 +482,13 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
                         horizontal: 12,
                       ),
                       title: Text(
-                        '只看模型可见上下文',
+                        l10n.chatContextModelOnly,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: tokens.textPrimary,
                         ),
                       ),
                       subtitle: Text(
-                        '隐藏压缩边界之前的历史对话（纯界面过滤）',
+                        l10n.chatContextModelOnlyHint,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: tokens.textTertiary,
                         ),
@@ -488,7 +499,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    '上下文条目',
+                    l10n.chatContextItemsTitle,
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: tokens.textSecondary,
                       fontWeight: FontWeight.w600,
@@ -527,7 +538,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
                             onPressed: _submittingCompact
                                 ? null
                                 : () => _submitCompact(_lastCompactInstruction),
-                            child: const Text('重试'),
+                            child: Text(l10n.commonRetry),
                           ),
                         ],
                       ),
@@ -536,7 +547,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
-                        '正在提交压缩请求…',
+                        l10n.chatContextSubmittingCompact,
                         key: const Key('compact-submitting-text'),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: tokens.textTertiary,
@@ -560,17 +571,17 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
                     widget.onRefreshUsage?.call();
                     if (widget.loadContextItems != null) _retryLoadItems();
                   },
-                  child: const Text('刷新用量'),
+                  child: Text(l10n.chatContextRefreshUsage),
                 ),
                 FilledButton(
                   key: const Key('compact-button'),
                   onPressed: compactDisabled ? null : _handleCompactTap,
                   child: Text(
                     widget.compacting
-                        ? '正在压缩上下文'
+                        ? l10n.chatContextCompacting
                         : _submittingCompact
-                        ? '压缩中…'
-                        : '压缩上下文（Compact）',
+                        ? l10n.chatContextCompactingShort
+                        : l10n.chatContextCompactAction,
                   ),
                 ),
               ],
@@ -582,6 +593,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
   }
 
   Widget _buildItemsSection(ThemeData theme, KimiTokens tokens) {
+    final l10n = L10n.of(context);
     if (widget.loadContextItems == null) {
       return Container(
         key: const Key('context-items-unavailable'),
@@ -591,7 +603,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
           borderRadius: BorderRadius.circular(tokens.radiusMd),
         ),
         child: Text(
-          '上下文明细暂不可用',
+          l10n.chatContextItemsUnavailable,
           style: theme.textTheme.bodySmall?.copyWith(
             color: tokens.textTertiary,
           ),
@@ -611,7 +623,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
             ),
             const SizedBox(width: 8),
             Text(
-              '正在加载上下文条目…',
+              l10n.chatContextItemsLoading,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: tokens.textSecondary,
               ),
@@ -632,7 +644,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '条目加载失败：$_itemsError',
+              l10n.chatContextItemsLoadFailed('$_itemsError'),
               style: theme.textTheme.bodySmall?.copyWith(color: tokens.danger),
             ),
             const SizedBox(height: 4),
@@ -641,7 +653,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
               child: OutlinedButton(
                 key: const Key('context-items-retry-button'),
                 onPressed: _retryLoadItems,
-                child: const Text('重试'),
+                child: Text(l10n.commonRetry),
               ),
             ),
           ],
@@ -657,7 +669,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
           borderRadius: BorderRadius.circular(tokens.radiusMd),
         ),
         child: Text(
-          '暂无上下文条目',
+          l10n.chatContextItemsEmpty,
           style: theme.textTheme.bodySmall?.copyWith(
             color: tokens.textTertiary,
           ),
@@ -680,6 +692,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
     int index,
     Map<String, dynamic> raw,
   ) {
+    final l10n = L10n.of(context);
     final role =
         _readItemString(raw, const ['role', 'type', 'kind']) ?? 'other';
     final descriptor = contextRoleDescriptorOf(role);
@@ -742,7 +755,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              preview.isEmpty ? '(无摘要)' : preview,
+              preview.isEmpty ? l10n.chatContextNoPreview : preview,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
@@ -819,20 +832,23 @@ class _CompactConfirmDialogState extends State<_CompactConfirmDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     return AlertDialog(
       key: const Key('compact-confirm-dialog'),
-      title: const Text('压缩上下文'),
+      title: Text(l10n.chatCompactDialogTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('压缩后会话历史保留但模型上下文将精简'),
+          Text(l10n.chatCompactDialogBody),
           const SizedBox(height: 10),
           TextField(
             key: const Key('compact-instruction-field'),
             controller: _controller,
             maxLines: 2,
-            decoration: const InputDecoration(hintText: '可选：压缩指令（如重点保留未完成步骤）'),
+            decoration: InputDecoration(
+              hintText: l10n.chatCompactInstructionHint,
+            ),
           ),
         ],
       ),
@@ -840,12 +856,12 @@ class _CompactConfirmDialogState extends State<_CompactConfirmDialog> {
         TextButton(
           key: const Key('compact-cancel-button'),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('compact-confirm-button'),
           onPressed: () => Navigator.of(context).pop(_controller.text),
-          child: const Text('确认压缩'),
+          child: Text(l10n.chatCompactConfirm),
         ),
       ],
     );

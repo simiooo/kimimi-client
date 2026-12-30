@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import 'chat_models.dart';
 
 /// 弹出模型与思考等级选择 BottomSheet，返回选择结果；取消返回 null。
@@ -118,6 +119,7 @@ class _ModelThinkingPickerSheetState extends State<ModelThinkingPickerSheet> {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final selectedModel = _selectedModel;
     final efforts = selectedModel == null
         ? const <String>[]
@@ -136,7 +138,7 @@ class _ModelThinkingPickerSheetState extends State<ModelThinkingPickerSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    '模型与思考',
+                    l10n.chatModelPickerTitle,
                     key: const Key('model-picker-title'),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
@@ -145,7 +147,7 @@ class _ModelThinkingPickerSheetState extends State<ModelThinkingPickerSheet> {
                 ),
                 IconButton(
                   key: const Key('model-picker-close'),
-                  tooltip: '关闭',
+                  tooltip: l10n.commonClose,
                   icon: const Icon(Icons.close, size: 20),
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
@@ -162,7 +164,7 @@ class _ModelThinkingPickerSheetState extends State<ModelThinkingPickerSheet> {
                     Padding(
                       padding: const EdgeInsets.all(12),
                       child: Text(
-                        '暂无可用模型',
+                        l10n.chatNoModels,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: tokens.textTertiary,
                         ),
@@ -234,7 +236,7 @@ class _ModelThinkingPickerSheetState extends State<ModelThinkingPickerSheet> {
                     ),
                   const SizedBox(height: 8),
                   Text(
-                    '思考等级',
+                    l10n.chatThinkingLevel,
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: tokens.textSecondary,
                       fontWeight: FontWeight.w600,
@@ -289,7 +291,7 @@ class _ModelThinkingPickerSheetState extends State<ModelThinkingPickerSheet> {
             child: FilledButton(
               key: const Key('model-picker-confirm'),
               onPressed: selectedModel == null ? null : _confirm,
-              child: const Text('确定'),
+              child: Text(l10n.chatConfirm),
             ),
           ),
         ],

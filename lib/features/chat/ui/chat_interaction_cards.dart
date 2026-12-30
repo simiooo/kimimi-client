@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/json_read.dart';
 import 'chat_models.dart';
 
@@ -34,11 +35,11 @@ mixin _InteractionSubmitMixin<T extends StatefulWidget> on State<T> {
 
   bool get canInteract => !_submitting && !_locked;
 
-  String _endedMessage(int? code) {
-    if (code == 41001) return '该审批已过期';
-    if (code == 41002) return '该问题已过期';
-    if (interactionKind == 'question') return '该问答已结束';
-    return '该审批已结束';
+  String _endedMessage(int? code, AppLocalizations l10n) {
+    if (code == 41001) return l10n.chatInteractionExpiredApproval;
+    if (code == 41002) return l10n.chatInteractionExpiredQuestion;
+    if (interactionKind == 'question') return l10n.chatInteractionQuestionEnded;
+    return l10n.chatInteractionApprovalEnded;
   }
 
   Future<void> submitReply(
@@ -64,27 +65,28 @@ mixin _InteractionSubmitMixin<T extends StatefulWidget> on State<T> {
       );
     }
     if (!mounted) return;
+    final l10n = L10n.of(context);
     setState(() {
       _submitting = false;
       switch (outcome.kind) {
         case InteractionReplyOutcomeKind.success:
         case InteractionReplyOutcomeKind.alreadySame:
           _locked = true;
-          _resultMessage = '已提交';
+          _resultMessage = l10n.chatInteractionSubmitted;
           break;
         case InteractionReplyOutcomeKind.alreadyDecidedDifferent:
           _locked = true;
-          final by = outcome.decidedBy ?? '其他成员';
-          final label = formatInteractionOutcomeLabel(outcome.outcome);
-          _resultMessage = '已由 $by 处理为 $label';
+          final by = outcome.decidedBy ?? l10n.chatInteractionOtherMember;
+          final label = formatInteractionOutcomeLabel(outcome.outcome, l10n);
+          _resultMessage = l10n.chatInteractionDecidedBy(by, label);
           break;
         case InteractionReplyOutcomeKind.conflictEnded:
           _locked = true;
-          _resultMessage = _endedMessage(outcome.code);
+          _resultMessage = _endedMessage(outcome.code, l10n);
           break;
         case InteractionReplyOutcomeKind.networkError:
-          _warningMessage = '提交结果未知，请先刷新状态核对';
-          _refreshHint = '不会自动重发，请刷新状态确认最新结果';
+          _warningMessage = l10n.chatInteractionUnknownWarning;
+          _refreshHint = l10n.chatInteractionRefreshHint;
           break;
       }
     });
@@ -96,6 +98,7 @@ mixin _InteractionSubmitMixin<T extends StatefulWidget> on State<T> {
   Widget buildFeedback(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -114,7 +117,7 @@ mixin _InteractionSubmitMixin<T extends StatefulWidget> on State<T> {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  '正在提交…',
+                  l10n.chatInteractionSubmitting,
                   key: ValueKey('interaction-submitting-$interactionId'),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: tokens.textSecondary,
@@ -169,7 +172,7 @@ mixin _InteractionSubmitMixin<T extends StatefulWidget> on State<T> {
                   child: TextButton(
                     key: ValueKey('interaction-refresh-$interactionId'),
                     onPressed: () => refreshRequested?.call(),
-                    child: const Text('刷新状态'),
+                    child: Text(l10n.chatInteractionRefreshStatus),
                   ),
                 ),
               ],
@@ -266,8 +269,10 @@ class _ApprovalCardState extends State<ApprovalCard>
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final request = widget.request;
-    final toolName = readString(request['tool_name']) ?? '工具';
+    final toolName =
+        readString(request['tool_name']) ?? l10n.chatApprovalToolFallback;
     final action = readString(request['action']) ?? '';
     final detail = readMap(request['approval_detail']);
     final reason = readString(detail?['reason']);
@@ -296,7 +301,7 @@ class _ApprovalCardState extends State<ApprovalCard>
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '需要你的确认',
+                  l10n.chatApprovalNeedsConfirm,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: tokens.warning,
                     fontWeight: FontWeight.w600,
@@ -305,7 +310,11 @@ class _ApprovalCardState extends State<ApprovalCard>
               ),
               if (expiresAt != null)
                 Text(
-                  expired ? '已过期' : '剩余 ${formatRemainingCountdown(remaining)}',
+                  expired
+                      ? l10n.chatApprovalExpired
+                      : l10n.chatApprovalRemaining(
+                          formatRemainingCountdown(remaining),
+                        ),
                   key: ValueKey('approval-countdown-${widget.interactionId}'),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: expired ? tokens.danger : tokens.textTertiary,
@@ -340,7 +349,10 @@ class _ApprovalCardState extends State<ApprovalCard>
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                [if (risk != null) '风险：$risk', ?reason].join(' · '),
+                [
+                  if (risk != null) l10n.chatApprovalRisk(risk),
+                  ?reason,
+                ].join(' · '),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: tokens.warning,
                 ),
@@ -382,7 +394,9 @@ class _ApprovalCardState extends State<ApprovalCard>
                         child: Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
-                            _paramsExpanded ? '收起' : '展开参数',
+                            _paramsExpanded
+                                ? l10n.chatShowLess
+                                : l10n.chatApprovalExpandParams,
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: tokens.brand,
                               fontWeight: FontWeight.w600,
@@ -410,7 +424,7 @@ class _ApprovalCardState extends State<ApprovalCard>
                         expectedOutcome: 'approved',
                       )
                     : null,
-                child: const Text('允许一次'),
+                child: Text(l10n.chatApprovalAllowOnce),
               ),
               OutlinedButton(
                 key: ValueKey('approval-allow-session-${widget.interactionId}'),
@@ -423,7 +437,7 @@ class _ApprovalCardState extends State<ApprovalCard>
                         expectedOutcome: 'approved',
                       )
                     : null,
-                child: const Text('本次会话允许'),
+                child: Text(l10n.chatApprovalAllowSession),
               ),
               OutlinedButton(
                 key: ValueKey('approval-reject-${widget.interactionId}'),
@@ -435,7 +449,7 @@ class _ApprovalCardState extends State<ApprovalCard>
                         expectedOutcome: 'rejected',
                       )
                     : null,
-                child: const Text('拒绝'),
+                child: Text(l10n.chatApprovalReject),
               ),
               TextButton(
                 key: ValueKey('approval-cancel-${widget.interactionId}'),
@@ -447,7 +461,7 @@ class _ApprovalCardState extends State<ApprovalCard>
                         expectedOutcome: 'cancelled',
                       )
                     : null,
-                child: const Text('取消'),
+                child: Text(l10n.commonCancel),
               ),
             ],
           ),
@@ -455,7 +469,7 @@ class _ApprovalCardState extends State<ApprovalCard>
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                '该审批已过期',
+                l10n.chatInteractionExpiredApproval,
                 key: ValueKey('approval-expired-${widget.interactionId}'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: tokens.danger,
@@ -543,6 +557,7 @@ class _QuestionCardState extends State<QuestionCard>
   }
 
   void _parseQuestions() {
+    final l10n = L10n.current;
     final rawQuestions = readMapList(widget.request['questions']);
     for (var i = 0; i < rawQuestions.length; i++) {
       final raw = rawQuestions[i];
@@ -554,7 +569,7 @@ class _QuestionCardState extends State<QuestionCard>
           readString(raw['question']) ??
           readString(raw['header']) ??
           readString(raw['prompt']) ??
-          '问题 ${i + 1}';
+          l10n.chatQuestionFallback(i + 1);
       final options = <_QuestionOption>[];
       for (final optionRaw in readMapList(raw['options'])) {
         final optionId = readString(optionRaw['id']) ?? '';
@@ -670,6 +685,7 @@ class _QuestionCardState extends State<QuestionCard>
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final answers = _buildAnswers();
     final canSubmit = canInteract && answers.isNotEmpty;
     final enabled = canInteract;
@@ -692,7 +708,7 @@ class _QuestionCardState extends State<QuestionCard>
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '等待你的回答',
+                  l10n.chatQuestionAwaiting,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: tokens.brand,
                     fontWeight: FontWeight.w600,
@@ -700,7 +716,7 @@ class _QuestionCardState extends State<QuestionCard>
                 ),
               ),
               Text(
-                '${_questions.length} 个问题',
+                l10n.chatQuestionCount(_questions.length),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: tokens.textTertiary,
                 ),
@@ -735,7 +751,7 @@ class _QuestionCardState extends State<QuestionCard>
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
-                  '可多选',
+                  l10n.chatQuestionMultiSelect,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: tokens.textTertiary,
                   ),
@@ -754,7 +770,7 @@ class _QuestionCardState extends State<QuestionCard>
                 enabled: enabled,
                 style: theme.textTheme.bodySmall,
                 decoration: InputDecoration(
-                  hintText: question.otherLabel ?? '其他（自定义回答）',
+                  hintText: question.otherLabel ?? l10n.chatQuestionOtherHint,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -778,7 +794,7 @@ class _QuestionCardState extends State<QuestionCard>
                         expectedOutcome: 'answered',
                       )
                     : null,
-                child: const Text('提交回答'),
+                child: Text(l10n.chatQuestionSubmit),
               ),
               OutlinedButton(
                 key: ValueKey('question-dismiss-${widget.interactionId}'),
@@ -788,7 +804,7 @@ class _QuestionCardState extends State<QuestionCard>
                         expectedOutcome: 'dismissed',
                       )
                     : null,
-                child: const Text('跳过/忽略'),
+                child: Text(l10n.chatQuestionSkip),
               ),
             ],
           ),

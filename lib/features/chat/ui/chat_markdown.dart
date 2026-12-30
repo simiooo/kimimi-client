@@ -6,6 +6,7 @@ import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 
 /// 助手正文 Markdown 渲染（`gpt_markdown` 1.4.2 封装）。
 ///
@@ -94,6 +95,7 @@ class _ChatCodeBlockState extends State<ChatCodeBlock> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final lines = const LineSplitter().convert(widget.code);
     final tooLong = lines.length > widget.maxCollapsedLines;
     final displayCode = tooLong && !_expanded
@@ -145,7 +147,7 @@ class _ChatCodeBlockState extends State<ChatCodeBlock> {
                     setState(() => _copied = true);
                   },
                   child: Text(
-                    _copied ? '已复制' : '复制',
+                    _copied ? l10n.chatCopied : l10n.chatCopy,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: tokens.brand,
                     ),
@@ -174,7 +176,9 @@ class _ChatCodeBlockState extends State<ChatCodeBlock> {
                 ),
                 onPressed: () => setState(() => _expanded = !_expanded),
                 child: Text(
-                  _expanded ? '收起' : '展开全部（${lines.length} 行）',
+                  _expanded
+                      ? l10n.chatShowLess
+                      : l10n.chatCodeExpandLines(lines.length),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: tokens.brand,
                   ),
