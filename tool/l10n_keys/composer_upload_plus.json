@@ -1,0 +1,8 @@
+{
+  "compAttachLimitTotal": {"zh": "最多同时添加 {max} 个附件，超出部分未添加", "en": "You can add up to {max} attachments at a time. Extra items were not added", "types": {"max": "int"}},
+  "compAttachLimitImages": {"zh": "图片一次最多选择 {max} 张，超出部分未添加", "en": "You can pick up to {max} images at a time. Extra images were not added", "types": {"max": "int"}},
+  "compAttachTooLarge": {"zh": "{name} 超过 {limit} 大小限制，未添加", "en": "{name} exceeds the {limit} size limit and was not added"},
+  "compAttachTooLargeMany": {"zh": "{count} 个文件超过 {limit} 大小限制，未添加", "en": "{count} files exceed the {limit} size limit and were not added", "types": {"count": "int"}},
+  "compAttachEmpty": {"zh": "{name} 文件为空或无法读取，未添加", "en": "{name} is empty or unreadable and was not added"},
+  "compAttachUnreadable": {"zh": "有 {count} 个文件无法读取，已跳过", "en": "{count} files couldn't be read and were skipped", "types": {"count": "int"}}
+}

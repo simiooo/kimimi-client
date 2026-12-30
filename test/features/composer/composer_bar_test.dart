@@ -400,7 +400,7 @@ void main() {
         ),
       );
 
-      expect(find.byKey(const Key('composer-add-button')), findsNothing);
+      expect(find.byKey(const Key('composer-add-button')), findsOneWidget);
       unawaited(barKey.currentState!.openAddSheet());
       await pumpFrames(tester);
       expect(find.byKey(const Key('composer-add-gallery')), findsOneWidget);
@@ -879,7 +879,7 @@ void main() {
       expect(find.byKey(const Key('composer-model-pill')), findsOneWidget);
       expect(find.byKey(const Key('context-usage-ring')), findsOneWidget);
       expect(find.byKey(const Key('composer-send-button')), findsOneWidget);
-      expect(find.byKey(const Key('composer-add-button')), findsNothing);
+      expect(find.byKey(const Key('composer-add-button')), findsOneWidget);
       expect(find.byKey(const Key('composer-mention-button')), findsNothing);
       expect(find.byKey(const Key('composer-command-button')), findsNothing);
       expect(find.byKey(const Key('composer-send-mode-button')), findsNothing);

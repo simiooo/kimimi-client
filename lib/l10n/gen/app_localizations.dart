@@ -3575,6 +3575,12 @@ abstract class AppLocalizations {
   /// **'Camera'**
   String get compAttachCamera;
 
+  /// No description provided for @compAttachEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is empty or unreadable and was not added'**
+  String compAttachEmpty(String name);
+
   /// No description provided for @compAttachFile.
   ///
   /// In en, this message translates to:
@@ -3586,6 +3592,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Photo library'**
   String get compAttachGallery;
+
+  /// No description provided for @compAttachLimitImages.
+  ///
+  /// In en, this message translates to:
+  /// **'You can pick up to {max} images at a time. Extra images were not added'**
+  String compAttachLimitImages(int max);
+
+  /// No description provided for @compAttachLimitTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add up to {max} attachments at a time. Extra items were not added'**
+  String compAttachLimitTotal(int max);
+
+  /// No description provided for @compAttachTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} exceeds the {limit} size limit and was not added'**
+  String compAttachTooLarge(String limit, String name);
+
+  /// No description provided for @compAttachTooLargeMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files exceed the {limit} size limit and were not added'**
+  String compAttachTooLargeMany(int count, String limit);
+
+  /// No description provided for @compAttachUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files couldn\'t be read and were skipped'**
+  String compAttachUnreadable(int count);
 
   /// No description provided for @compAttachmentPendingHint.
   ///

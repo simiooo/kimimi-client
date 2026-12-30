@@ -5,11 +5,19 @@ import '../domain/composer_models.dart';
 
 /// 选入附件前的临时结果（尚未复制到私有目录）。
 class PickedAttachment {
-  const PickedAttachment({required this.path, this.name, this.mimeType});
+  const PickedAttachment({
+    required this.path,
+    this.name,
+    this.mimeType,
+    this.compressed = false,
+  });
 
   final String path;
   final String? name;
   final String? mimeType;
+
+  /// 是否已经过上传前压缩（来自 [ComposerImageCompressor]）。
+  final bool compressed;
 }
 
 /// 相册/拍照选择器抽象（测试注入 fake，避免触发平台插件）。

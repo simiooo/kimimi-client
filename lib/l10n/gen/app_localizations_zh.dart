@@ -1963,10 +1963,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compAttachCamera => '拍照';
 
   @override
+  String compAttachEmpty(String name) {
+    return '$name 文件为空或无法读取，未添加';
+  }
+
+  @override
   String get compAttachFile => '文件';
 
   @override
   String get compAttachGallery => '相册图片';
+
+  @override
+  String compAttachLimitImages(int max) {
+    return '图片一次最多选择 $max 张，超出部分未添加';
+  }
+
+  @override
+  String compAttachLimitTotal(int max) {
+    return '最多同时添加 $max 个附件，超出部分未添加';
+  }
+
+  @override
+  String compAttachTooLarge(String limit, String name) {
+    return '$name 超过 $limit 大小限制，未添加';
+  }
+
+  @override
+  String compAttachTooLargeMany(int count, String limit) {
+    return '$count 个文件超过 $limit 大小限制，未添加';
+  }
+
+  @override
+  String compAttachUnreadable(int count) {
+    return '有 $count 个文件无法读取，已跳过';
+  }
 
   @override
   String get compAttachmentPendingHint => '附件正在上传，请稍候';

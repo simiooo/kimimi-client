@@ -1019,6 +1019,7 @@ class ComposerDraftController extends ChangeNotifier {
     String? sourcePathOnHost,
     int? width,
     int? height,
+    bool compressed = false,
   }) async {
     await load();
     if (_disposed) return null;
@@ -1081,7 +1082,7 @@ class ComposerDraftController extends ChangeNotifier {
       width: width,
       height: height,
       exifOriented: false,
-      compressed: false,
+      compressed: compressed,
       clientFileId: clientFileId,
       uploadState: AttachmentUploadStates.localOnly,
       upstreamFileId: null,
@@ -1108,6 +1109,7 @@ class ComposerDraftController extends ChangeNotifier {
         item.path,
         mimeType: item.mimeType,
         name: item.name,
+        compressed: item.compressed,
       );
       if (attachment != null) added.add(attachment);
     }
