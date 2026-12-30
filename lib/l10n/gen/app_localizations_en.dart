@@ -2456,10 +2456,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navHosts => 'Devices';
 
   @override
+  String get navNotifications => 'Notifications';
+
+  @override
   String get navProjects => 'Projects';
 
   @override
   String get navSettings => 'Settings';
+
+  @override
+  String get notifCompletedBody => 'This reply is finished';
+
+  @override
+  String get notifEmptyBody =>
+      'Things that need your attention will show up here';
+
+  @override
+  String get notifEmptyTitle => 'All quiet for now';
+
+  @override
+  String get notifLoadFailed => 'Couldn\'t load notifications';
+
+  @override
+  String get notifMarkAllRead => 'Mark all as read';
+
+  @override
+  String get notifPendingApprovalBody =>
+      'An action is waiting for your confirmation';
+
+  @override
+  String get notifPendingQuestionBody => 'A question is waiting for your reply';
+
+  @override
+  String get notifRunningBody =>
+      'Working on it, will let you know when it\'s done';
 
   @override
   String get onbAcceptInvite => 'Accept invite';
