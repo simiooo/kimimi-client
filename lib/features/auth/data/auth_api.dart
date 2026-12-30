@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:kimi_protocol/commands.dart';
 import 'package:ulid/ulid.dart';
 
@@ -188,6 +191,10 @@ class HttpAuthApi implements AuthApi {
       );
     } on GatewayApiException {
       rethrow;
+    } on DioException catch (error) {
+      throw GatewayApiException(mapDioExceptionToApiError(error));
+    } on TimeoutException catch (error) {
+      throw GatewayApiException(ApiError.timeout(msg: error.toString()));
     } on CommandException catch (error) {
       throw GatewayApiException(
         ApiError.fromEnvelope(

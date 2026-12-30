@@ -65,6 +65,11 @@ class TokenRefreshCoordinator {
     onAuthFailed?.call();
   }
 
+  /// 仅清除失败通知闩锁，不影响进行中的刷新单飞引用。
+  void clearAuthFailureLatch() {
+    _authFailureNotified = false;
+  }
+
   /// 重新登录成功后调用：清空进行中的刷新引用并重置失败通知闩锁。
   void reset() {
     _inFlight = null;

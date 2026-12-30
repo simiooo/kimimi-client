@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart' show Locale, ThemeMode;
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'package:kimi_client/app/di/host_scoped_providers.dart';
 import 'package:kimi_client/app/services/app_services.dart';
 import 'package:kimi_client/app/services/direct_projects_data_source.dart';
 import 'package:kimi_client/core/api/host_api_client.dart';
@@ -18,6 +19,8 @@ import 'package:kimi_client/features/drafts/drafts_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/sessions/sessions_feature.dart';
+
+export 'host_scoped_providers.dart';
 
 /// 引导完成状态通知器（由 `KimimiApp` 注入，驱动路由重定向与首启流程）。
 final onboardingCompletedNotifierProvider = Provider<ValueNotifier<bool>>((
@@ -388,6 +391,76 @@ List<Override> appProviderOverrides(
         final owner = services.ownerUserKeyFor(host.hostId);
         final rows = await DraftRepository(services.db)
             .listDraftsForUser(hostId: host.hostId, ownerUserKey: owner);
+        final summary = <String, String>{};
+        for (final row in rows) {
+          final preview = row.plainTextPreview.trim();
+          if (preview.isEmpty) continue;
+          final parts = parseDraftScopeKey(row.scopeKey);
+          if (parts.kind == DraftScopeKind.session && parts.sessionId != null) {
+            summary[parts.sessionId!] = preview;
+          }
+        }
+        return summary;
+      };
+    }),
+    hostApiClientForHostProvider.overrideWith((ref, hostId) {
+      final host = ref.watch(hostProfileProvider(hostId));
+      if (host == null) {
+        throw StateError('Host $hostId is not configured');
+      }
+      _configureHost(ref, host);
+      return services.hostHub.apiClientFor(hostId);
+    }),
+    commandPortForHostProvider.overrideWith((ref, hostId) {
+      final host = ref.watch(hostProfileProvider(hostId));
+      if (host == null) {
+        throw StateError('Host $hostId is not configured');
+      }
+      if ((host.preferredBaseUrl ?? '').isEmpty) {
+        return const _UnavailableCommandPort();
+      }
+      _configureHost(ref, host);
+      return services.hostHub.commandPortFor(hostId);
+    }),
+    projectsDataSourceForHostProvider.overrideWith((ref, hostId) {
+      final host = ref.watch(hostProfileProvider(hostId));
+      if (host == null || (host.preferredBaseUrl ?? '').isEmpty) {
+        return HttpProjectsDataSource(
+          _errorSender(L10n.current.commonAddDeviceFirst),
+        );
+      }
+      _configureHost(ref, host);
+      if (host.mode == HostMode.direct) {
+        return DirectProjectsDataSource(services.hostHub.apiClientFor(hostId));
+      }
+      return HttpProjectsDataSource(services.hostHub.bridgeFor(hostId).call);
+    }),
+    sessionsListDataSourceForHostProvider.overrideWith((ref, hostId) {
+      final host = ref.watch(hostProfileProvider(hostId));
+      if (host == null || (host.preferredBaseUrl ?? '').isEmpty) {
+        return HttpSessionsListDataSource(
+          _errorSender(L10n.current.commonAddDeviceFirst),
+        );
+      }
+      _configureHost(ref, host);
+      return HttpSessionsListDataSource(
+        services.hostHub.bridgeFor(hostId).call,
+      );
+    }),
+    authSessionManagerForHostProvider.overrideWith((ref, hostId) {
+      final host = ref.watch(hostProfileProvider(hostId));
+      return services.authManagerFor(
+        hostId: hostId,
+        baseUrl: host?.preferredBaseUrl ?? '',
+      );
+    }),
+    draftSummaryForHostProvider.overrideWith((ref, hostId) {
+      return (String workspaceId) async {
+        final host = ref.read(hostProfileProvider(hostId));
+        if (host == null) return const <String, String>{};
+        final owner = services.ownerUserKeyFor(hostId);
+        final rows = await DraftRepository(services.db)
+            .listDraftsForUser(hostId: hostId, ownerUserKey: owner);
         final summary = <String, String>{};
         for (final row in rows) {
           final preview = row.plainTextPreview.trim();

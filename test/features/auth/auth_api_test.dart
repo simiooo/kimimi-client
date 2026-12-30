@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_client/core/api/exceptions.dart';
 import 'package:kimi_client/core/api/models.dart';
@@ -300,6 +303,46 @@ void main() {
             (e) => e.kind,
             'kind',
             ApiErrorKind.network,
+          ),
+        ),
+      );
+    });
+
+    test('sender 抛 DioException 401 仍保留 httpStatus 与 unauthorized', () async {
+      handler =
+          (method, path, {body, headers, queryParameters, timeout}) async {
+            final options = RequestOptions(path: path);
+            throw DioException.badResponse(
+              statusCode: 401,
+              requestOptions: options,
+              response: Response<dynamic>(
+                requestOptions: options,
+                statusCode: 401,
+              ),
+            );
+          };
+      await expectLater(
+        api.refresh(refreshToken: 'refresh-1'),
+        throwsA(
+          isA<GatewayApiException>()
+              .having((e) => e.httpStatus, 'httpStatus', 401)
+              .having((e) => e.kind, 'kind', ApiErrorKind.unauthorized),
+        ),
+      );
+    });
+
+    test('sender 抛 TimeoutException 映射为 timeout 而非 unauthorized', () async {
+      handler =
+          (method, path, {body, headers, queryParameters, timeout}) async {
+            throw TimeoutException('receive timeout');
+          };
+      await expectLater(
+        api.refresh(refreshToken: 'refresh-1'),
+        throwsA(
+          isA<GatewayApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.timeout,
           ),
         ),
       );

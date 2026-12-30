@@ -15,6 +15,22 @@ import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
+String _hostRuntimeSignature(AppHostProfile host) =>
+    '${host.hostId}\u0001${host.preferredBaseUrl ?? ''}\u0001'
+    '${host.mode.wireValue}\u0001${host.enabled}';
+
+Map<String, String> _parseHostRuntimeSignatures(String raw) {
+  final result = <String, String>{};
+  if (raw.isEmpty) return result;
+  for (final entry in raw.split('\u0000')) {
+    if (entry.isEmpty) continue;
+    final hostId = entry.split('\u0001').first;
+    if (hostId.isEmpty) continue;
+    result[hostId] = entry;
+  }
+  return result;
+}
+
 /// 应用根 Widget：注入 `AppServices`、默认 providers overrides 与路由。
 ///
 /// 生产在 `main()` 里打开全局 `AppDatabase` 后传入 `services`；测试可传入
@@ -193,6 +209,9 @@ class _KimimiRootState extends ConsumerState<_KimimiRoot>
       for (final host in hosts) services.readAccessToken(host.hostId),
     ]);
     if (!mounted) return;
+    if (services.enableNetworkIO) {
+      unawaited(services.ensureAllHostsRuntimes(hosts));
+    }
     unawaited(ref.read(themeModeProvider.notifier).load());
     unawaited(ref.read(appLocaleModeProvider.notifier).load());
     final deepLink = widget.initialDeepLink?.trim() ?? '';
@@ -221,17 +240,38 @@ class _KimimiRootState extends ConsumerState<_KimimiRoot>
   Widget build(BuildContext context) {
     ref.listen<String>(
       hostsNotifierProvider.select(
-        (state) => state.hosts.map((host) => host.hostId).join(','),
+        (state) => state.hosts.map(_hostRuntimeSignature).join('\u0000'),
       ),
       (previous, next) {
         if (previous == null) return;
-        final previousIds = previous
-            .split(',')
-            .where((id) => id.isNotEmpty)
-            .toSet();
-        final nextIds = next.split(',').where((id) => id.isNotEmpty).toSet();
-        for (final removed in previousIds.difference(nextIds)) {
-          unawaited(widget.services.runtimeManager.remove(removed));
+        final previousHosts = _parseHostRuntimeSignatures(previous);
+        final nextHosts = _parseHostRuntimeSignatures(next);
+        final services = widget.services;
+        for (final removed in previousHosts.keys.where(
+          (id) => !nextHosts.containsKey(id),
+        )) {
+          unawaited(services.runtimeManager.remove(removed));
+        }
+        for (final entry in nextHosts.entries) {
+          if (previousHosts[entry.key] == entry.value) continue;
+          AppHostProfile? profile;
+          for (final host in ref.read(hostsNotifierProvider).hosts) {
+            if (host.hostId == entry.key) {
+              profile = host;
+              break;
+            }
+          }
+          if (profile == null) continue;
+          if (!profile.enabled) {
+            unawaited(services.runtimeManager.remove(profile.hostId));
+            continue;
+          }
+          if (!services.enableNetworkIO) continue;
+          unawaited(
+            services
+                .ensureHostRuntimeStarted(profile)
+                .then<void>((_) {}, onError: (Object _, StackTrace _) {}),
+          );
         }
       },
     );

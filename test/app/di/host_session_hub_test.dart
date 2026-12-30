@@ -84,4 +84,115 @@ void main() {
     await db.customSelect('SELECT 1').get();
     await db.close();
   });
+
+  test('同 baseUrl+mode 复用 apiClient 且热更新回调，401 触发新回调 B', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final adapter = FakeHttpClientAdapter();
+    final hub = HostSessionHub(db: db, adapterFactory: () => adapter);
+    var token = 'old-token';
+    final callsA = <String>[];
+    final callsB = <String>[];
+    Future<String> refreshA() async {
+      callsA.add('refresh');
+      token = 'new-a';
+      return 'new-a';
+    }
+
+    Future<String> refreshB() async {
+      callsB.add('refresh');
+      token = 'new-b';
+      return 'new-b';
+    }
+
+    final clientA = hub.configureHost(
+      hostId: 'h1',
+      mode: 'gateway',
+      baseUrl: 'http://127.0.0.1:4444',
+      tokenProvider: () => token,
+      refreshToken: refreshA,
+      onAuthFailed: () => callsA.add('failed'),
+    );
+    final clientB = hub.configureHost(
+      hostId: 'h1',
+      mode: 'gateway',
+      baseUrl: 'http://127.0.0.1:4444',
+      tokenProvider: () => token,
+      refreshToken: refreshB,
+      onAuthFailed: () => callsB.add('failed'),
+    );
+    expect(identical(clientA, clientB), isTrue);
+    expect(adapter.closed, isFalse);
+
+    adapter.fallback = (request) {
+      if (request.authorization == 'Bearer new-b') {
+        return FakeHttpClientAdapter.responseJson(<String, dynamic>{
+          'code': 0,
+          'msg': 'ok',
+          'data': <String, dynamic>{'ok': true},
+        });
+      }
+      return FakeHttpClientAdapter.responseJson(<String, dynamic>{
+        'code': 40101,
+        'msg': 'expired',
+      }, statusCode: 401);
+    };
+    final resp = await clientB.get('/api/v1/meta');
+    expect(resp.code, 0);
+    expect(callsB, <String>['refresh']);
+    expect(callsA, isEmpty);
+    expect(adapter.requestCount, 2);
+    expect(adapter.requests.last.authorization, 'Bearer new-b');
+    hub.dispose();
+    expect(adapter.closed, isTrue);
+    await db.close();
+  });
+
+  test('configureHost 复用 entry 时重置失败通知闩锁并替换 onAuthFailed', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final adapter = FakeHttpClientAdapter()
+      ..fallback = (_) => FakeHttpClientAdapter.responseJson(<String, dynamic>{
+        'code': 40101,
+        'msg': 'expired',
+      }, statusCode: 401);
+    final hub = HostSessionHub(db: db, adapterFactory: () => adapter);
+    var failedA = 0;
+    var failedB = 0;
+    Future<String> failingRefresh() async => throw StateError('refresh failed');
+
+    hub.configureHost(
+      hostId: 'h1',
+      mode: 'gateway',
+      baseUrl: 'http://127.0.0.1:5555',
+      tokenProvider: () => 'tok',
+      refreshToken: failingRefresh,
+      onAuthFailed: () => failedA++,
+    );
+    await expectLater(
+      hub.apiClientFor('h1').get('/api/v1/meta'),
+      throwsA(anything),
+    );
+    expect(failedA, 1);
+    await expectLater(
+      hub.apiClientFor('h1').get('/api/v1/meta'),
+      throwsA(anything),
+    );
+    expect(failedA, 1);
+
+    hub.configureHost(
+      hostId: 'h1',
+      mode: 'gateway',
+      baseUrl: 'http://127.0.0.1:5555',
+      tokenProvider: () => 'tok',
+      refreshToken: failingRefresh,
+      onAuthFailed: () => failedB++,
+    );
+    await expectLater(
+      hub.apiClientFor('h1').get('/api/v1/meta'),
+      throwsA(anything),
+    );
+    expect(failedB, 1);
+    expect(failedA, 1);
+    hub.dispose();
+    await db.close();
+  });
 }

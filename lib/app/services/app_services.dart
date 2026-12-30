@@ -1,7 +1,8 @@
+import 'dart:async';
+
 import 'package:kimi_client/app/di/host_runtime.dart';
 import 'package:kimi_client/app/di/host_session_hub.dart';
 import 'package:kimi_client/core/api/host_api_client.dart';
-import 'package:kimi_client/core/connection/link_quality_monitor.dart';
 import 'package:kimi_client/core/db/database.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
@@ -22,16 +23,21 @@ class AuthTokenBroker {
   AuthTokenBroker({
     required this.hostCredentials,
     required this.authCredentials,
-  });
+    AuthApi Function(String normalizedBaseUrl)? authApiBuilder,
+  }) : _authApiFactory = authApiBuilder;
 
   final SecureCredentialStore hostCredentials;
   final AuthCredentialStore authCredentials;
+  final AuthApi Function(String normalizedBaseUrl)? _authApiFactory;
   final Map<String, String> baseUrlsByHost = <String, String>{};
   final Map<String, String?> tokensByHost = <String, String?>{};
   final Map<String, String> ownerKeysByHost = <String, String>{};
   final Map<String, HostApiClient> _authClients = <String, HostApiClient>{};
   final Map<String, AuthSessionManager> _managers =
       <String, AuthSessionManager>{};
+  final Map<String, String> _managerBaseUrls = <String, String>{};
+  final Map<String, Future<String>> _refreshInFlightByHost =
+      <String, Future<String>>{};
 
   HostApiClient authClientForBaseUrl(String baseUrl) {
     final normalized = _normalizeBaseUrl(baseUrl);
@@ -40,7 +46,9 @@ class AuthTokenBroker {
     });
   }
 
-  HttpAuthApi _httpAuthApiForBaseUrl(String baseUrl) {
+  AuthApi _httpAuthApiForBaseUrl(String baseUrl) {
+    final factory = _authApiFactory;
+    if (factory != null) return factory(baseUrl);
     final client = authClientForBaseUrl(baseUrl);
     return HttpAuthApi(
       sender: hostApiTransportSender(client, apiPrefix: ''),
@@ -53,19 +61,25 @@ class AuthTokenBroker {
     required String baseUrl,
   }) {
     final normalized = _normalizeBaseUrl(baseUrl);
-    final key = '$hostId|$normalized';
-    final existing = _managers[key];
-    if (existing != null) {
-      if (normalized.isNotEmpty) baseUrlsByHost[hostId] = normalized;
-      return existing;
-    }
     if (normalized.isNotEmpty) baseUrlsByHost[hostId] = normalized;
+    final existing = _managers[hostId];
+    if (existing != null) {
+      final existingBaseUrl = _managerBaseUrls[hostId] ?? '';
+      if (normalized.isEmpty || existingBaseUrl == normalized) {
+        return existing;
+      }
+      // 同一 hostId 地址变更：重建 manager 绑定新地址，避免旧地址会话串台。
+      existing.dispose();
+      _managers.remove(hostId);
+      _managerBaseUrls.remove(hostId);
+    }
     final manager = AuthSessionManager(
       api: _httpAuthApiForBaseUrl(normalized),
       credentialStore: authCredentials,
       deviceName: 'kimi-client',
     );
-    _managers[key] = manager;
+    _managers[hostId] = manager;
+    _managerBaseUrls[hostId] = normalized;
     return manager;
   }
 
@@ -106,7 +120,32 @@ class AuthTokenBroker {
     tokensByHost[hostId] = null;
   }
 
-  Future<String> refreshAccessTokenFor(String hostId) async {
+  /// 按 `hostId` 单飞刷新：跨 HTTP 401 / WS `onAuthRequired` / 启动恢复等
+  /// 所有入口共享同一 in-flight Future，manager 重建期间也不会并发 refresh。
+  Future<String> refreshAccessTokenFor(String hostId) {
+    final existing = _refreshInFlightByHost[hostId];
+    if (existing != null) return existing;
+    final completer = Completer<String>();
+    final future = completer.future;
+    _refreshInFlightByHost[hostId] = future;
+    Future<String>.sync(() => _doRefreshAccessTokenFor(hostId)).then(
+      (token) {
+        if (identical(_refreshInFlightByHost[hostId], future)) {
+          _refreshInFlightByHost.remove(hostId);
+        }
+        if (!completer.isCompleted) completer.complete(token);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (identical(_refreshInFlightByHost[hostId], future)) {
+          _refreshInFlightByHost.remove(hostId);
+        }
+        if (!completer.isCompleted) completer.completeError(error, stackTrace);
+      },
+    );
+    return future;
+  }
+
+  Future<String> _doRefreshAccessTokenFor(String hostId) async {
     final baseUrl = baseUrlsByHost[hostId] ?? '';
     if (baseUrl.isEmpty) {
       throw StateError('host base url unknown');
@@ -114,7 +153,14 @@ class AuthTokenBroker {
     final manager = managerFor(hostId: hostId, baseUrl: baseUrl);
     final token = await manager.refreshAccessToken(hostId: hostId);
     if (token == null || token.isEmpty) {
-      tokensByHost[hostId] = null;
+      // 只有服务端明确 401（凭据已被清空）才清内存 token；弱网 / 5xx 保留
+      // 本地 token，避免 UI 误判登出。
+      final storedRefresh = await authCredentials.read(
+        AuthCredentialKeys.refreshToken(hostId),
+      );
+      if (storedRefresh == null || storedRefresh.isEmpty) {
+        tokensByHost[hostId] = null;
+      }
       throw StateError('refresh token failed');
     }
     tokensByHost[hostId] = token;
@@ -128,6 +174,8 @@ class AuthTokenBroker {
       manager.dispose();
     }
     _managers.clear();
+    _managerBaseUrls.clear();
+    _refreshInFlightByHost.clear();
     for (final client in _authClients.values) {
       client.close();
     }
@@ -167,30 +215,7 @@ class AppServices {
       hostCredentials: secure,
       authCredentials: auth,
     );
-    final hub =
-        hostHub ??
-        HostSessionHub(
-          db: db,
-          apiClientFactory:
-              ({
-                required String baseUrl,
-                required String? Function()? accessTokenProvider,
-                required LinkQualityMonitor qualityMonitor,
-                required String hostKey,
-              }) {
-                final hostId = hostKey.startsWith('host_')
-                    ? hostKey.substring('host_'.length)
-                    : hostKey;
-                return HostApiClient(
-                  baseUrl: baseUrl,
-                  accessTokenProvider: accessTokenProvider,
-                  linkQualityProvider: qualityMonitor,
-                  hostKey: hostKey,
-                  refreshToken: () => broker.refreshAccessTokenFor(hostId),
-                  onAuthFailed: () => broker.tokensByHost[hostId] = null,
-                );
-              },
-        );
+    final hub = hostHub ?? HostSessionHub(db: db);
     final manager = runtimeManager ?? HostRuntimeManager(db: db, hub: hub);
     final prefs =
         onboardingPrefs ?? SettingsOnboardingPrefsStore(SettingsRepository(db));
@@ -278,6 +303,84 @@ class AppServices {
     } catch (_) {
       return false;
     }
+  }
+
+  Future<AppHostProfile?> _resolveHostProfile(String hostId) async {
+    try {
+      final row = await HostProfileRepository(db).getHost(hostId);
+      if (row != null) return AppHostProfile.fromRow(row);
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
+  /// 幂等确保指定主机的运行时已创建并启动（Gateway 模式连接 WS 与同步引擎）。
+  ///
+  /// 重复调用安全：`HostRuntimeManager.acquire` 复用同配置 runtime，
+  /// `HostRuntime.start` 由 `_started` 守卫幂等。
+  Future<HostRuntime> ensureHostRuntimeStarted(AppHostProfile host) async {
+    final baseUrl = _normalizeBaseUrl(host.preferredBaseUrl ?? '');
+    if (baseUrl.isEmpty) {
+      throw StateError(L10n.current.routeHostNoAddress);
+    }
+    configureHost(host, baseUrlOverride: baseUrl);
+    final rt = await runtimeManager.acquire(
+      config: HostRuntimeConfig(
+        hostId: host.hostId,
+        mode: host.mode.wireValue,
+        baseUrl: baseUrl,
+        ownerUserKey: ownerUserKeyFor(host.hostId),
+      ),
+      tokenProvider: () => tokenFor(host.hostId) ?? '',
+      onAuthRefresh: host.mode == HostMode.gateway
+          ? () => refreshHostToken(host.hostId)
+          : null,
+      onAuthFailed: () => clearSession(host.hostId),
+    );
+    if (enableNetworkIO) {
+      await rt.start();
+    }
+    return rt;
+  }
+
+  /// 用户手势「立即重连」：runtime 或 socket 尚未创建时也会先创建并启动，
+  /// 再触发 socket 立即重连与一次轻量鉴权探活。
+  Future<void> reconnectHostNow(String hostId, {AppHostProfile? host}) async {
+    final profile = host ?? await _resolveHostProfile(hostId);
+    if (profile == null) {
+      throw StateError(L10n.current.routeAddHostFirst);
+    }
+    if (!enableNetworkIO) return;
+    final runtime = await ensureHostRuntimeStarted(profile);
+    if (profile.mode == HostMode.gateway) {
+      runtime.socket?.reconnectNow();
+    }
+    try {
+      final client = hostHub.apiClientFor(hostId);
+      await client.get(
+        '/api/v1/meta',
+        extra: const <String, dynamic>{HostApiClient.extraSkipAuth: false},
+      );
+    } catch (_) {
+      // 探活失败由连接状态/登录态汇总如实呈现，不向调用方抛错。
+    }
+  }
+
+  /// 启动所有启用中的 Gateway 主机运行时；单台失败不影响其它主机。
+  Future<void> ensureAllHostsRuntimes(List<AppHostProfile> hosts) async {
+    if (!enableNetworkIO) return;
+    await Future.wait<void>([
+      for (final host in hosts)
+        if (host.enabled && host.mode == HostMode.gateway)
+          () async {
+            try {
+              await ensureHostRuntimeStarted(host);
+            } catch (_) {
+              // 单台主机配置不完整或启动失败时不阻塞其它主机。
+            }
+          }(),
+    ]);
   }
 
   void registerDeepLinkHandler(Future<void> Function(String raw) handler) {

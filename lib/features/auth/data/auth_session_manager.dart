@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/api/exceptions.dart';
@@ -29,6 +31,10 @@ class AuthSessionManager extends ChangeNotifier {
   String? _activeHostId;
   bool _busy = false;
   bool _disposed = false;
+  final Map<String, Future<AuthSessionData?>> _refreshInFlight =
+      <String, Future<AuthSessionData?>>{};
+  final Map<String, Future<AuthSessionData?>> _restoreInFlight =
+      <String, Future<AuthSessionData?>>{};
 
   AuthSessionData? get session => _session;
   String? get activeHostId => _activeHostId;
@@ -128,8 +134,38 @@ class AuthSessionManager extends ChangeNotifier {
   }
 
   /// 启动时恢复登录态：先用 access token 调 `me` 校验；401 时用 refresh
-  /// token 静默刷新；刷新失败只清该 host 的 token 存储与内存态。
+  /// token 静默刷新；只有明确 401 才清该 host 的 token 存储与内存态。
+  ///
+  /// 按 `hostId` 单飞：启动时多个入口并发恢复同一台主机只执行一次。
   Future<AuthSessionData?> restoreSession({
+    required String hostId,
+    required String baseUrl,
+  }) {
+    final existing = _restoreInFlight[hostId];
+    if (existing != null) return existing;
+    final completer = Completer<AuthSessionData?>();
+    final future = completer.future;
+    _restoreInFlight[hostId] = future;
+    Future<AuthSessionData?>.sync(
+      () => _doRestoreSession(hostId: hostId, baseUrl: baseUrl),
+    ).then(
+      (session) {
+        if (identical(_restoreInFlight[hostId], future)) {
+          _restoreInFlight.remove(hostId);
+        }
+        if (!completer.isCompleted) completer.complete(session);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (identical(_restoreInFlight[hostId], future)) {
+          _restoreInFlight.remove(hostId);
+        }
+        if (!completer.isCompleted) completer.completeError(error, stackTrace);
+      },
+    );
+    return future;
+  }
+
+  Future<AuthSessionData?> _doRestoreSession({
     required String hostId,
     required String baseUrl,
   }) async {
@@ -170,36 +206,7 @@ class AuthSessionManager extends ChangeNotifier {
           return null;
         }
       }
-
-      final refresh = await credentialStore.read(
-        AuthCredentialKeys.refreshToken(hostId),
-      );
-      if (refresh == null || refresh.isEmpty) {
-        await _clearStoredForHost(hostId);
-        if (_activeHostId == hostId) {
-          _session = null;
-        }
-        _notify();
-        return null;
-      }
-      try {
-        final session = await api.refresh(
-          refreshToken: refresh,
-          deviceName: deviceName,
-        );
-        await _persistSession(
-          hostId: hostId,
-          baseUrl: baseUrl,
-          session: session,
-        );
-        _session = session;
-        _activeHostId = hostId;
-        _notify();
-        return session;
-      } catch (_) {
-        await handleUnauthorized(hostId: hostId);
-        return null;
-      }
+      return await _refreshInFlightFor(hostId);
     } finally {
       _setBusy(false);
     }
@@ -216,8 +223,39 @@ class AuthSessionManager extends ChangeNotifier {
     _notify();
   }
 
-  /// 刷新 access token；失败时按 401 处理（只清内存与 token 存储）。
+  /// 刷新 access token；只有服务端明确返回 401 才按登出处理（只清内存与
+  /// token 存储），弱网超时 / 断网 / 5xx / 解析失败保留本地 token 并返回 null。
   Future<String?> refreshAccessToken({required String hostId}) async {
+    final session = await _refreshInFlightFor(hostId);
+    return session?.accessToken;
+  }
+
+  /// 按 `hostId` 单飞：同一台主机并发刷新只执行一次底层 `api.refresh`，
+  /// 避免 refresh token 轮换互相覆盖触发复用吊销。
+  Future<AuthSessionData?> _refreshInFlightFor(String hostId) {
+    final existing = _refreshInFlight[hostId];
+    if (existing != null) return existing;
+    final completer = Completer<AuthSessionData?>();
+    final future = completer.future;
+    _refreshInFlight[hostId] = future;
+    Future<AuthSessionData?>.sync(() => _doRefresh(hostId)).then(
+      (session) {
+        if (identical(_refreshInFlight[hostId], future)) {
+          _refreshInFlight.remove(hostId);
+        }
+        if (!completer.isCompleted) completer.complete(session);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (identical(_refreshInFlight[hostId], future)) {
+          _refreshInFlight.remove(hostId);
+        }
+        if (!completer.isCompleted) completer.completeError(error, stackTrace);
+      },
+    );
+    return future;
+  }
+
+  Future<AuthSessionData?> _doRefresh(String hostId) async {
     final refresh = await credentialStore.read(
       AuthCredentialKeys.refreshToken(hostId),
     );
@@ -239,9 +277,13 @@ class AuthSessionManager extends ChangeNotifier {
       _session = session;
       _activeHostId = hostId;
       _notify();
-      return session.accessToken;
+      return session;
+    } on GatewayApiException catch (error) {
+      if (_isUnauthorized(error)) {
+        await handleUnauthorized(hostId: hostId);
+      }
+      return null;
     } catch (_) {
-      await handleUnauthorized(hostId: hostId);
       return null;
     }
   }
@@ -281,13 +323,16 @@ class AuthSessionManager extends ChangeNotifier {
     required String baseUrl,
     required AuthSessionData session,
   }) async {
-    await credentialStore.write(
-      AuthCredentialKeys.accessToken(hostId),
-      session.accessToken,
-    );
+    // 先写 refresh token 再写 access token：若进程中途被杀，宁可保留旧的
+    // access + 新的 refresh，也不能出现新 access + 旧 refresh（会触发
+    // refresh token 复用吊销）。
     await credentialStore.write(
       AuthCredentialKeys.refreshToken(hostId),
       session.refreshToken,
+    );
+    await credentialStore.write(
+      AuthCredentialKeys.accessToken(hostId),
+      session.accessToken,
     );
     await credentialStore.write(
       AuthCredentialKeys.activeUserId(hostId),
@@ -307,7 +352,6 @@ class AuthSessionManager extends ChangeNotifier {
         baseUrl.trim(),
       );
     }
-    await credentialStore.write(AuthCredentialKeys.activeHostId, hostId);
   }
 
   Future<void> _clearStoredForHost(String hostId) async {
@@ -323,6 +367,11 @@ class AuthSessionManager extends ChangeNotifier {
   }
 
   static bool _isUnauthorized(GatewayApiException error) {
+    if (error.kind == ApiErrorKind.network ||
+        error.kind == ApiErrorKind.timeout ||
+        error.kind == ApiErrorKind.cancelled) {
+      return false;
+    }
     return error.kind == ApiErrorKind.unauthorized ||
         error.httpStatus == 401 ||
         error.code == 401 ||
