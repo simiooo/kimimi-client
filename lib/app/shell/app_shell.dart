@@ -191,61 +191,66 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     if (!isWide) {
       if (isDetail) return widget.child;
+      final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
       return Scaffold(
         backgroundColor: tokens.bgCanvas,
         extendBody: true,
         body: Stack(
           children: [
             Positioned.fill(child: widget.child),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                    left: 16,
-                    right: 16,
-                    bottom: 12,
-                  ),
-                  child: Center(
-                    child: KeyedSubtree(
-                      key: const ValueKey('shell-bottom-nav'),
-                      child: KeyedSubtree(
-                        key: const ValueKey('shell-bottom-bar-cluster'),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: bottomInset + 12,
+              child: Center(
+                child: KeyedSubtree(
+                  key: const ValueKey('shell-bottom-nav'),
+                  child: KeyedSubtree(
+                    key: const ValueKey('shell-bottom-bar-cluster'),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(40),
+                        boxShadow: kFloatingSoftShadow,
+                      ),
+                      child: Material(
+                        color: tokens.bgElevated,
+                        shape: const StadiumBorder(),
+                        elevation: 0,
+                        clipBehavior: Clip.antiAlias,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(40),
-                                boxShadow: kFloatingSoftShadow,
+                            M3FloatingToolbar(
+                              toolbarKey: const ValueKey(
+                                'app-floating-toolbar',
                               ),
-                              child: M3FloatingToolbar(
-                                toolbarKey: const ValueKey(
-                                  'app-floating-toolbar',
-                                ),
-                                elevation: 0,
-                                color: tokens.bgElevated,
-                                actions: [
-                                  for (final tab in ShellTab.values)
-                                    M3FloatingToolbarAction(
-                                      icon: tab.icon,
-                                      label: tab == mainTab
-                                          ? tab.labelOf(l10n)
-                                          : null,
-                                      semanticLabel: tab.labelOf(l10n),
-                                      tooltip: tab.labelOf(l10n),
-                                      selected: tab == mainTab,
-                                      onPressed: () => _selectTab(tab.index),
-                                    ),
-                                ],
+                              elevation: 0,
+                              color: Colors.transparent,
+                              internalPadding: const EdgeInsets.fromLTRB(
+                                8,
+                                8,
+                                2,
+                                8,
                               ),
+                              actions: [
+                                for (final tab in ShellTab.values)
+                                  M3FloatingToolbarAction(
+                                    icon: tab.icon,
+                                    label: tab == mainTab
+                                        ? tab.labelOf(l10n)
+                                        : null,
+                                    semanticLabel: tab.labelOf(l10n),
+                                    tooltip: tab.labelOf(l10n),
+                                    selected: tab == mainTab,
+                                    onPressed: () => _selectTab(tab.index),
+                                  ),
+                              ],
                             ),
-                            const SizedBox(width: 10),
-                            _BottomNotificationBell(
+                            _InlineNotificationBell(
                               unreadCount: notificationsUnread,
                               onPressed: () => context.push('/notifications'),
                             ),
+                            const SizedBox(width: 6),
                           ],
                         ),
                       ),
@@ -594,8 +599,8 @@ Future<void> _changeOwnPasswordFlow(
   );
 }
 
-class _BottomNotificationBell extends StatelessWidget {
-  const _BottomNotificationBell({
+class _InlineNotificationBell extends StatelessWidget {
+  const _InlineNotificationBell({
     required this.unreadCount,
     required this.onPressed,
   });
@@ -608,37 +613,24 @@ class _BottomNotificationBell extends StatelessWidget {
     final tokens = KimiTokens.of(context);
     final icon = Icon(
       Icons.notifications_none_rounded,
-      size: 25,
+      size: 24,
       color: tokens.textPrimary,
     );
-    return Container(
-      key: const ValueKey('shell-notifications-fab'),
-      width: 54,
-      height: 54,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        boxShadow: kFloatingSoftShadow,
-      ),
-      child: Material(
-        color: tokens.bgElevated,
-        shape: const CircleBorder(),
-        elevation: 0,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          customBorder: const CircleBorder(),
-          child: Center(
-            child: unreadCount > 0
-                ? Badge.count(
-                    count: unreadCount,
-                    maxCount: 99,
-                    backgroundColor: tokens.brand,
-                    textColor: Colors.white,
-                    child: icon,
-                  )
-                : icon,
-          ),
-        ),
+    return Tooltip(
+      message: L10n.of(context).navNotifications,
+      child: IconButton(
+        key: const ValueKey('shell-notifications-fab'),
+        onPressed: onPressed,
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        icon: unreadCount > 0
+            ? Badge.count(
+                count: unreadCount,
+                maxCount: 99,
+                backgroundColor: tokens.brand,
+                textColor: Colors.white,
+                child: icon,
+              )
+            : icon,
       ),
     );
   }

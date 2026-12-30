@@ -237,6 +237,11 @@ void main() {
     expect(rect.width, lessThan(390.0 - 32.0));
     expect(tester.takeException(), isNull);
 
+    final clusterBottom = tester.getRect(
+      find.byKey(const ValueKey('shell-bottom-bar-cluster')),
+    );
+    expect(clusterBottom.bottom, closeTo(844.0 - 12.0, 0.5));
+
     Finder toolbarTab(String label) =>
         find.descendant(of: toolbar, matching: find.byTooltip(label));
     String selectedLabel() {
@@ -263,5 +268,42 @@ void main() {
       );
       expect(tester.takeException(), isNull, reason: '切换到 $label 无溢出');
     }
+  });
+
+  testWidgets('底部悬浮胶囊在非零底部手势条下精确贴底，不浮在屏幕中段', (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.padding = const FakeViewPadding(bottom: 24, top: 36);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 24, top: 36);
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.view.resetPadding();
+      tester.view.resetViewPadding();
+    });
+    final harness = await createTestHarness(onboardingCompleted: true);
+    addTearDown(harness.dispose);
+    await tester.pumpWidget(KimimiApp(services: harness.services));
+    await pumpUntil(
+      tester,
+      () =>
+          find.byKey(const ValueKey('shell-bottom-nav')).evaluate().isNotEmpty,
+      reason: 'Shell 可见',
+    );
+    await tester.tap(find.byTooltip('设置').first);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final cluster = tester.getRect(
+      find.byKey(const ValueKey('shell-bottom-bar-cluster')),
+    );
+    expect(cluster.bottom, closeTo(915.0 - 24.0 - 12.0, 0.5));
+    expect(cluster.height, closeTo(64.0, 1.0));
+    expect(cluster.center.dx, closeTo(412.0 / 2, 0.5));
+    final bellRect = tester.getRect(
+      find.byKey(const ValueKey('shell-notifications-fab')),
+    );
+    expect(bellRect.top, greaterThanOrEqualTo(cluster.top));
+    expect(bellRect.bottom, lessThanOrEqualTo(cluster.bottom));
+    expect(tester.takeException(), isNull);
   });
 }
