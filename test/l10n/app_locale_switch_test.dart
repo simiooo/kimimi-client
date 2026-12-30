@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_client/app/di/app_providers.dart';
 import 'package:kimi_client/features/inbox/inbox_feature.dart';
 import 'package:kimi_client/main.dart';
+import 'package:m3_floating_toolbar/m3_floating_toolbar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/assembly/support/assembly_support.dart';
@@ -42,8 +43,15 @@ void main() {
       if (find.text('Inbox').evaluate().isNotEmpty) break;
     }
     expect(find.text('Inbox'), findsWidgets);
-    expect(find.text('Projects'), findsWidgets);
-    expect(find.text('Settings'), findsWidgets);
+    final toolbar = find.byType(M3FloatingToolbar);
+    expect(
+      find.descendant(of: toolbar, matching: find.byTooltip('Projects')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: toolbar, matching: find.byTooltip('Settings')),
+      findsOneWidget,
+    );
 
     final scope = ProviderScope.containerOf(
       tester.element(find.byType(MaterialApp).first),
@@ -54,7 +62,13 @@ void main() {
       if (find.text('收件箱').evaluate().isNotEmpty) break;
     }
     expect(find.text('收件箱'), findsWidgets);
-    expect(find.text('项目'), findsWidgets);
-    expect(find.text('设置'), findsWidgets);
+    expect(
+      find.descendant(of: toolbar, matching: find.byTooltip('项目')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: toolbar, matching: find.byTooltip('设置')),
+      findsOneWidget,
+    );
   });
 }
