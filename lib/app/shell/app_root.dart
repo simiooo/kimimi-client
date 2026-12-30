@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:kimi_client/app/di/app_providers.dart';
 import 'package:kimi_client/app/router.dart';
 import 'package:kimi_client/app/services/app_services.dart';
+import 'package:kimi_client/app/services/os_deep_link_bridge.dart';
 import 'package:kimi_client/app/shell/app_shell.dart';
 import 'package:kimi_client/app/theme/kimi_theme.dart';
 import 'package:kimi_client/core/db/database.dart';
@@ -123,6 +124,7 @@ class _KimimiRootState extends ConsumerState<_KimimiRoot>
       GlobalKey<ScaffoldMessengerState>();
   late final AppRouter _appRouter;
   late final Future<void> Function(String raw) _deepLinkFn;
+  late final OsDeepLinkBridge _osDeepLinkBridge;
 
   @override
   void initState() {
@@ -139,8 +141,16 @@ class _KimimiRootState extends ConsumerState<_KimimiRoot>
     );
     _deepLinkFn = _appRouter.handleDeepLink;
     widget.services.registerDeepLinkHandler(_deepLinkFn);
+    _osDeepLinkBridge = OsDeepLinkBridge(
+      onLink: (raw) async {
+        if (!mounted) return;
+        await widget.services.handleDeepLink(raw);
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_bootstrap());
+      if (!mounted) return;
+      unawaited(_osDeepLinkBridge.start());
+      unawaited(_bootstrap());
     });
   }
 
@@ -194,6 +204,7 @@ class _KimimiRootState extends ConsumerState<_KimimiRoot>
 
   @override
   void dispose() {
+    _osDeepLinkBridge.dispose();
     WidgetsBinding.instance.removeObserver(this);
     widget.services.unregisterDeepLinkHandler(_deepLinkFn);
     _appRouter.dispose();

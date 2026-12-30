@@ -264,6 +264,27 @@ void main() {
     expect(find.byKey(const ValueKey('host-lan-url-field')), findsOneWidget);
   });
 
+  testWidgets('scan bare address QR normalizes address into form', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(
+        AddOrEditHostPage(
+          service: service,
+          scanQrCode: (context) async => '192.168.9.9',
+        ),
+      ),
+    );
+    await tester.pump();
+    await tapVisible(tester, find.byKey(const ValueKey('host-scan-qr-button')));
+    await settle(tester);
+    expect(
+      editableOf(tester, const ValueKey('host-lan-url-field')).controller.text,
+      'http://192.168.9.9:18800',
+    );
+    expect(find.text('添加电脑'), findsWidgets);
+  });
+
   testWidgets('test connection shows success latency', (tester) async {
     probe.onProbe = (url, token, timeout) async => const HostProbeResult(
       reachable: true,

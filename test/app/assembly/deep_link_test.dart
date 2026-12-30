@@ -1,6 +1,10 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_client/app/di/app_providers.dart';
+import 'package:kimi_client/app/services/os_deep_link_bridge.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/chat/ui/chat_ui.dart';
 import 'package:kimi_client/features/inbox/inbox_feature.dart';
@@ -275,5 +279,172 @@ void main() {
     );
     expect(inviteField.controller.text, 'INV-777');
     expect(find.byType(InviteRegisterPage), findsOneWidget);
+  });
+
+  testWidgets('HTTP /connect#b= 深链打开初始化分段并预填地址与初始化码', (tester) async {
+    await _setPhoneSize(tester);
+    final harness = await createTestHarness(onboardingCompleted: true);
+    addTearDown(harness.dispose);
+    await tester.pumpWidget(
+      KimimiApp(
+        services: harness.services,
+        providerOverrides: <Override>[
+          inboxControllerProvider.overrideWithValue(_emptyInbox()),
+        ],
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () =>
+          find.byKey(const ValueKey('shell-bottom-nav')).evaluate().isNotEmpty,
+      reason: 'Shell 可见',
+    );
+
+    await harness.services.handleDeepLink(
+      'http://127.0.0.1:18800/connect#b=K7M9-2Q4X',
+    );
+    await pumpUntil(
+      tester,
+      () => find
+          .byKey(const ValueKey('bootstrap-token-field'))
+          .evaluate()
+          .isNotEmpty,
+      reason: '/connect#b= 打开初始化分段',
+    );
+    final fields = tester
+        .widgetList<EditableText>(find.byType(EditableText))
+        .map((field) => field.controller.text)
+        .toList();
+    expect(fields.contains('K7M9-2Q4X'), isTrue);
+    expect(fields.contains('http://127.0.0.1:18800'), isTrue);
+  });
+
+  testWidgets('HTTP /connect#i= 深链打开邀请分段并预填邀请码', (tester) async {
+    await _setPhoneSize(tester);
+    final harness = await createTestHarness(onboardingCompleted: true);
+    addTearDown(harness.dispose);
+    await tester.pumpWidget(
+      KimimiApp(
+        services: harness.services,
+        providerOverrides: <Override>[
+          inboxControllerProvider.overrideWithValue(_emptyInbox()),
+        ],
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () =>
+          find.byKey(const ValueKey('shell-bottom-nav')).evaluate().isNotEmpty,
+      reason: 'Shell 可见',
+    );
+
+    await harness.services.handleDeepLink(
+      'http://127.0.0.1:18800/connect#i=ABCD1234efgh',
+    );
+    await pumpUntil(
+      tester,
+      () =>
+          find.byKey(const ValueKey('invite-code-field')).evaluate().isNotEmpty,
+      reason: '/connect#i= 打开邀请分段',
+    );
+    final inviteField = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const ValueKey('invite-code-field')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(inviteField.controller.text, 'ABCD1234efgh');
+    expect(find.byType(InviteRegisterPage), findsOneWidget);
+  });
+
+  testWidgets('原生 onDeepLink 消息经桥接打开 HTTP 初始化链接', (tester) async {
+    await _setPhoneSize(tester);
+    final harness = await createTestHarness(onboardingCompleted: true);
+    addTearDown(harness.dispose);
+    await tester.pumpWidget(
+      KimimiApp(
+        services: harness.services,
+        providerOverrides: <Override>[
+          inboxControllerProvider.overrideWithValue(_emptyInbox()),
+        ],
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () =>
+          find.byKey(const ValueKey('shell-bottom-nav')).evaluate().isNotEmpty,
+      reason: 'Shell 可见',
+    );
+
+    const codec = StandardMethodCodec();
+    unawaited(
+      tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        kDeepLinkChannelName,
+        codec.encodeMethodCall(
+          const MethodCall(
+            'onDeepLink',
+            'http://127.0.0.1:18800/connect#b=K7M9-2Q4X',
+          ),
+        ),
+        (_) {},
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () => find
+          .byKey(const ValueKey('bootstrap-token-field'))
+          .evaluate()
+          .isNotEmpty,
+      reason: '原生回调打开初始化分段',
+    );
+    final fields = tester
+        .widgetList<EditableText>(find.byType(EditableText))
+        .map((field) => field.controller.text)
+        .toList();
+    expect(fields.contains('K7M9-2Q4X'), isTrue);
+  });
+
+  testWidgets('冷启动 getInitialLink 只消费一次并打开初始化分段', (tester) async {
+    await _setPhoneSize(tester);
+    final harness = await createTestHarness(onboardingCompleted: true);
+    addTearDown(harness.dispose);
+    const platformSide = MethodChannel(kDeepLinkChannelName);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var initialCalls = 0;
+    messenger.setMockMethodCallHandler(platformSide, (call) async {
+      if (call.method == 'getInitialLink') {
+        initialCalls++;
+        return initialCalls == 1
+            ? 'http://127.0.0.1:18800/connect#b=K7M9-2Q4X'
+            : null;
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(platformSide, null));
+
+    await tester.pumpWidget(
+      KimimiApp(
+        services: harness.services,
+        onboardingCompleted: true,
+        providerOverrides: <Override>[
+          inboxControllerProvider.overrideWithValue(_emptyInbox()),
+        ],
+      ),
+    );
+    await pumpUntil(
+      tester,
+      () => find
+          .byKey(const ValueKey('bootstrap-token-field'))
+          .evaluate()
+          .isNotEmpty,
+      reason: '冷启动深链打开初始化分段',
+    );
+    expect(initialCalls, 1);
+    final fields = tester
+        .widgetList<EditableText>(find.byType(EditableText))
+        .map((field) => field.controller.text)
+        .toList();
+    expect(fields.contains('K7M9-2Q4X'), isTrue);
   });
 }

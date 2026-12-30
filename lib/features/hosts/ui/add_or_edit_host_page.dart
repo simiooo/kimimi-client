@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import '../data/host_service.dart';
 import '../domain/host_address_selector.dart';
 import '../domain/host_import_parser.dart';
 import '../domain/address_autofill.dart';
+import '../domain/connection_qr_parser.dart';
 import '../domain/host_models.dart';
 import '../state/hosts_providers.dart';
 import 'host_copy.dart';
@@ -283,9 +285,49 @@ class _HostFormState extends ConsumerState<_HostForm> {
         .replaceAll('网关', '电脑');
   }
 
+  bool _dispatchConnectionPayload(ConnectionQrPayload payload) {
+    if (!payload.isBootstrap && !payload.isInvite) return false;
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      final hostId = widget.hostId?.trim() ?? '';
+      final params = <String, String>{
+        'tab': payload.isBootstrap ? 'bootstrap' : 'invite',
+        if (hostId.isNotEmpty) 'hostId': hostId,
+        if (payload.baseUrl.isNotEmpty) 'baseUrl': payload.baseUrl,
+        if (payload.isBootstrap)
+          'token': payload.token ?? ''
+        else
+          'code': payload.inviteCode ?? '',
+      };
+      router.push(Uri(path: '/login', queryParameters: params).toString());
+      return true;
+    }
+    if (payload.isInvite) {
+      final baseUrl = payload.baseUrl;
+      final code = payload.inviteCode ?? '';
+      final callback = widget.onInviteLink;
+      if (callback != null) {
+        setState(() {
+          _errorMessage = null;
+          _importNotice = L10n.of(context).hostImportInviteRedirect;
+        });
+        callback(baseUrl, code);
+      } else {
+        setState(() {
+          _errorMessage = null;
+          _importNotice = L10n.of(context).hostImportInviteCode(code);
+        });
+      }
+      return true;
+    }
+    return false;
+  }
+
   void _applyImportText(String raw) {
     if (!mounted) return;
     final l10n = L10n.of(context);
+    final payload = parseConnectionQrPayload(raw);
+    if (payload != null && _dispatchConnectionPayload(payload)) return;
     try {
       final result = parseHostImportText(raw);
       if (result.isInvite) {
@@ -379,8 +421,11 @@ class _HostFormState extends ConsumerState<_HostForm> {
         });
         return;
       }
-      _importController.text = raw;
-      _applyImportText(raw);
+      final trimmed = raw.trim();
+      final payload = parseConnectionQrPayload(trimmed);
+      final importText = _scanImportText(trimmed, payload);
+      _importController.text = importText;
+      _applyImportText(importText);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -389,6 +434,18 @@ class _HostFormState extends ConsumerState<_HostForm> {
     } finally {
       _scanning = false;
     }
+  }
+
+  String _scanImportText(String trimmed, ConnectionQrPayload? payload) {
+    if (payload == null || !payload.isAddress) return trimmed;
+    if (!trimmed.toLowerCase().contains('://')) return payload.baseUrl;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return trimmed;
+    final path = uri.path.replaceFirst(RegExp(r'/+$'), '');
+    if (path == '/connect' && payload.baseUrl.isNotEmpty) {
+      return payload.baseUrl;
+    }
+    return trimmed;
   }
 
   String _normalizeField(String raw) {

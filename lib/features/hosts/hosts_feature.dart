@@ -6,6 +6,7 @@ export 'data/host_probe_client.dart';
 export 'data/host_service.dart';
 export 'data/secure_credential_store.dart';
 export 'domain/address_autofill.dart';
+export 'domain/connection_qr_parser.dart';
 export 'domain/host_address_selector.dart';
 export 'domain/host_import_parser.dart';
 export 'domain/host_models.dart';

@@ -160,6 +160,41 @@ void main() {
     );
   });
 
+  testWidgets('paste HTTP /connect#b= link fills address and bootstrap code', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(
+        BootstrapAdminPage(
+          sessionManager: manager,
+          readClipboard: () async =>
+              'http://192.168.31.47:18800/connect#b=K7M9-2Q4X',
+          onScanCode: (context) async => null,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('bootstrap-token-paste-button')),
+    );
+    await settle(tester);
+    expect(
+      editableOf(
+        tester,
+        const ValueKey('bootstrap-token-field'),
+      ).controller.text,
+      'K7M9-2Q4X',
+    );
+    expect(
+      editableOf(
+        tester,
+        const ValueKey('bootstrap-gateway-url-field'),
+      ).controller.text,
+      'http://192.168.31.47:18800',
+    );
+  });
+
   testWidgets('successful bootstrap authenticates and never renders token', (
     tester,
   ) async {
