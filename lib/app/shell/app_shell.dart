@@ -18,6 +18,10 @@ import 'package:m3_floating_toolbar/m3_floating_toolbar.dart';
 import 'package:m3_floating_toolbar/m3_floating_toolbar_action.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'session_navigation.dart';
+
+export 'session_navigation.dart';
+
 /// 主导航 3 个 Tab。
 enum ShellTab {
   projects(Icons.folder_outlined, '/projects'),
@@ -75,64 +79,6 @@ Future<void> activateHostForRef(WidgetRef ref, String hostId) async {
   if (hosts.any((host) => host.hostId == hostId)) {
     notifier.setActiveHost(hostId);
   }
-}
-
-Uri sessionUri({
-  required String sessionId,
-  String? workspaceId,
-  String? interactionId,
-  String? title,
-  String? agentId,
-  String? projectName,
-}) {
-  final query = <String, String>{
-    if (workspaceId != null && workspaceId.trim().isNotEmpty)
-      'workspaceId': workspaceId.trim(),
-    if (interactionId != null && interactionId.trim().isNotEmpty)
-      'interactionId': interactionId.trim(),
-    if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
-    if (agentId != null && agentId.trim().isNotEmpty && agentId != 'main')
-      'agentId': agentId.trim(),
-    if (projectName != null && projectName.trim().isNotEmpty)
-      'projectName': projectName.trim(),
-  };
-  return Uri(
-    pathSegments: <String>['session', sessionId],
-    queryParameters: query.isEmpty ? null : query,
-  );
-}
-
-Future<void> openSessionRoute(
-  WidgetRef ref,
-  BuildContext context, {
-  required String sessionId,
-  String? hostId,
-  String? workspaceId,
-  String? interactionId,
-  String? title,
-  String? agentId,
-  String? projectName,
-  ShellTab? tab,
-}) async {
-  if (tab != null) ref.read(shellActiveTabProvider.notifier).select(tab);
-  if (hostId != null && hostId.isNotEmpty) {
-    await activateHostForRef(ref, hostId);
-    if (!context.mounted) return;
-    try {
-      ref
-          .read(notificationsControllerProvider.notifier)
-          .markSessionRead(hostId, sessionId);
-    } catch (_) {}
-  }
-  final uri = sessionUri(
-    sessionId: sessionId,
-    workspaceId: workspaceId,
-    interactionId: interactionId,
-    title: title,
-    agentId: agentId,
-    projectName: projectName,
-  );
-  await context.push(uri.toString());
 }
 
 /// 响应式外壳：
