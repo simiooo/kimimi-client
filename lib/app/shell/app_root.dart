@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:kimi_client/app/di/app_providers.dart';
+import 'package:kimi_client/features/notifications/notifications_feature.dart';
+import 'package:kimi_client/core/deep_link/session_deep_link.dart';
 import 'package:kimi_client/app/router.dart';
 import 'package:kimi_client/app/services/app_services.dart';
 import 'package:kimi_client/app/services/os_deep_link_bridge.dart';
@@ -152,6 +154,10 @@ class _KimimiRootState extends ConsumerState<_KimimiRoot>
       unawaited(_osDeepLinkBridge.start());
       unawaited(_bootstrap());
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(ref.read(notificationsLiveBridgeProvider).start());
+    });
   }
 
   Future<void> _bootstrap() async {
@@ -232,7 +238,7 @@ class _KimimiRootState extends ConsumerState<_KimimiRoot>
     final themeMode = ref.watch(themeModeProvider);
     final localeMode = ref.watch(appLocaleModeProvider);
     return MaterialApp.router(
-      title: 'Kimi',
+      title: 'Kimimi',
       locale: localeMode.overrideLocale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -240,7 +246,24 @@ class _KimimiRootState extends ConsumerState<_KimimiRoot>
           L10n.resolveLocale(deviceLocale),
       builder: (context, child) {
         L10n.current = L10n.forLocale(Localizations.localeOf(context));
-        return child ?? const SizedBox.shrink();
+        return NotificationsAlertHost(
+          onOpenNotification: (item) {
+            final ws = item.workspaceId.trim();
+            unawaited(
+              widget.services.handleDeepLink(
+                buildSessionDeepLink(
+                  hostId: item.hostId,
+                  sessionId: item.sessionId,
+                  workspaceId: ws.isEmpty ? null : ws,
+                  focusInteraction:
+                      item.kind == AppNotificationKinds.approval ||
+                      item.kind == AppNotificationKinds.question,
+                ),
+              ),
+            );
+          },
+          child: child ?? const SizedBox.shrink(),
+        );
       },
       debugShowCheckedModeBanner: false,
       theme: KimiTheme.light(),

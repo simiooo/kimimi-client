@@ -90,7 +90,7 @@ class _NotificationsAlertHostState
     final current = _current;
     return Stack(
       children: [
-        widget.child,
+        Positioned.fill(child: widget.child),
         if (current != null)
           Positioned(
             top: MediaQuery.paddingOf(context).top + 8,
