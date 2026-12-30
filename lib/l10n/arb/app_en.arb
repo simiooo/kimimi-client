@@ -938,6 +938,10 @@
       }
     }
   },
+  "chatImageOriginal": "Original",
+  "chatImageOutOfScope": "Image isn't in an accessible folder",
+  "chatImageUnavailable": "Image unavailable",
+  "chatImageViewOriginal": "View original",
   "chatInputHint": "Message",
   "chatInteractionApprovalEnded": "This approval has ended",
   "chatInteractionDecidedBy": "Handled by {by} as {label}",

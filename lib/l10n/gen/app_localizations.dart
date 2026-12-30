@@ -2609,6 +2609,30 @@ abstract class AppLocalizations {
   /// **'Failed to load history: {error}'**
   String chatHistoryLoadFailed(String error);
 
+  /// No description provided for @chatImageOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get chatImageOriginal;
+
+  /// No description provided for @chatImageOutOfScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Image isn\'t in an accessible folder'**
+  String get chatImageOutOfScope;
+
+  /// No description provided for @chatImageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Image unavailable'**
+  String get chatImageUnavailable;
+
+  /// No description provided for @chatImageViewOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'View original'**
+  String get chatImageViewOriginal;
+
   /// No description provided for @chatInputHint.
   ///
   /// In en, this message translates to:

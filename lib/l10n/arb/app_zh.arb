@@ -938,6 +938,10 @@
       }
     }
   },
+  "chatImageOriginal": "原图",
+  "chatImageOutOfScope": "图片不在可访问目录内",
+  "chatImageUnavailable": "图片暂时无法显示",
+  "chatImageViewOriginal": "查看原图",
   "chatInputHint": "输入消息…",
   "chatInteractionApprovalEnded": "该审批已结束",
   "chatInteractionDecidedBy": "已由 {by} 处理为 {label}",

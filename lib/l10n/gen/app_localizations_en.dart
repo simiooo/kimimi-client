@@ -1463,6 +1463,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get chatImageOriginal => 'Original';
+
+  @override
+  String get chatImageOutOfScope => 'Image isn\'t in an accessible folder';
+
+  @override
+  String get chatImageUnavailable => 'Image unavailable';
+
+  @override
+  String get chatImageViewOriginal => 'View original';
+
+  @override
   String get chatInputHint => 'Message';
 
   @override
