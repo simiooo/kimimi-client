@@ -29,9 +29,6 @@ Future<void> _goToConnectStep(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('onboarding_start')));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 450));
-  await tester.tap(find.byKey(const ValueKey('onboarding_next')));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 450));
 }
 
 void main() {
