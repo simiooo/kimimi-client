@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_client/app/theme/kimi_icons.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/host_address_selector.dart';
 import '../domain/host_models.dart';
@@ -211,44 +212,46 @@ class _HostsPageState extends ConsumerState<HostsPage> {
     final state = ref.watch(hostsNotifierProvider);
     final notifier = ref.read(hostsNotifierProvider.notifier);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.hostMyComputers),
-        actions: [
-          IconButton(
-            key: const ValueKey('hosts-refresh-button'),
-            tooltip: l10n.hostRefreshTooltip,
-            onPressed: () => notifier.refreshAll(),
-            icon: const Icon(KimiIcons.refreshCw, size: 20),
-          ),
-          SizedBox(width: tokens.space1),
-        ],
-      ),
-      body: _buildBody(context, tokens, state),
+    return MuseScaffold(
+      showBackWhenCanPop: false,
+      headerActions: [
+        MusePlainIconButton(
+          key: const ValueKey('hosts-refresh-button'),
+          icon: KimiIcons.refreshCw,
+          tooltip: l10n.hostRefreshTooltip,
+          onPressed: () => notifier.refreshAll(),
+        ),
+        MusePlainIconButton(
+          key: const ValueKey('hosts-add-button'),
+          icon: Icons.add,
+          tooltip: l10n.hostAddComputer,
+          onPressed: () => _openAdd(),
+        ),
+      ],
       bottomNavigationBar: state.hosts.isEmpty
           ? null
           : SafeArea(
               top: false,
-              child: Container(
+              child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   tokens.space4,
                   tokens.space2,
                   tokens.space4,
                   tokens.space4,
                 ),
-                decoration: BoxDecoration(
-                  color: tokens.bgCanvas,
-                  border: Border(
-                    top: BorderSide(color: tokens.borderSubtle, width: 1),
-                  ),
-                ),
                 child: _AddHostButton(onPressed: _openAdd),
               ),
             ),
+      child: _buildBody(context, tokens, state, l10n),
     );
   }
 
-  Widget _buildBody(BuildContext context, KimiTokens tokens, HostsState state) {
+  Widget _buildBody(
+    BuildContext context,
+    KimiTokens tokens,
+    HostsState state,
+    AppLocalizations l10n,
+  ) {
     if (state.loading && state.hosts.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -271,23 +274,38 @@ class _HostsPageState extends ConsumerState<HostsPage> {
           if (state.hosts.isEmpty) {
             return SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              child: SizedBox(
-                height: MediaQuery.of(context).size.height * 0.62,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 380),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: horizontalPadding,
+              padding: EdgeInsets.fromLTRB(
+                horizontalPadding,
+                4,
+                horizontalPadding,
+                tokens.space6,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxContent),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _PageHeading(text: l10n.hostMyComputers),
+                      SizedBox(
+                        height: MediaQuery.of(context).size.height * 0.55,
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 380),
+                            child: MuseGroupCard(
+                              padding: EdgeInsets.all(tokens.space5),
+                              child: _EmptyState(
+                                errorMessage: state.errorMessage == null
+                                    ? null
+                                    : friendlyHostError(state.errorMessage),
+                                onAdd: _openAdd,
+                                tokens: tokens,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                      child: _EmptyState(
-                        errorMessage: state.errorMessage == null
-                            ? null
-                            : friendlyHostError(state.errorMessage),
-                        onAdd: _openAdd,
-                        tokens: tokens,
-                      ),
-                    ),
+                    ],
                   ),
                 ),
               ),
@@ -313,7 +331,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(
               horizontalPadding,
-              tokens.space4,
+              4,
               horizontalPadding,
               tokens.space6,
             ),
@@ -323,6 +341,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _PageHeading(text: l10n.hostMyComputers),
                     if (state.errorMessage != null) ...[
                       _ErrorBanner(
                         message: friendlyHostError(state.errorMessage),
@@ -340,6 +359,30 @@ class _HostsPageState extends ConsumerState<HostsPage> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _PageHeading extends StatelessWidget {
+  const _PageHeading({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 26,
+          fontWeight: FontWeight.w700,
+          color: tokens.textPrimary,
+        ),
       ),
     );
   }
@@ -422,13 +465,10 @@ class _ErrorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
-    return Container(
+    return MuseGroupCard(
+      radius: 24,
+      color: tokens.danger.withValues(alpha: 0.08),
       padding: EdgeInsets.all(tokens.space3),
-      decoration: BoxDecoration(
-        color: tokens.danger.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.danger.withValues(alpha: 0.3)),
-      ),
       child: Row(
         children: [
           Icon(KimiIcons.alertCircle, size: 16, color: tokens.danger),
@@ -481,33 +521,15 @@ class _HostCard extends StatelessWidget {
         : '';
 
     return _Pressable(
-      child: AnimatedContainer(
+      child: MuseGroupCard(
         key: ValueKey('host-card-${host.hostId}'),
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
+        color: active
+            ? Color.alphaBlend(
+                tokens.brand.withValues(alpha: 0.06),
+                tokens.bgElevated,
+              )
+            : tokens.bgElevated,
         padding: EdgeInsets.all(tokens.space4),
-        decoration: BoxDecoration(
-          color: active
-              ? Color.alphaBlend(
-                  tokens.brand.withValues(alpha: 0.06),
-                  tokens.bgElevated,
-                )
-              : tokens.bgElevated,
-          borderRadius: BorderRadius.circular(tokens.radiusLg),
-          border: Border.all(
-            color: active ? tokens.brand : tokens.borderSubtle,
-            width: active ? 1.5 : 1,
-          ),
-          boxShadow: active
-              ? [
-                  BoxShadow(
-                    color: tokens.brand.withValues(alpha: 0.12),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -663,9 +685,6 @@ class _HostCard extends StatelessWidget {
                     minimumSize: const Size(72, 40),
                     padding: EdgeInsets.symmetric(horizontal: tokens.space4),
                     foregroundColor: active ? tokens.brand : tokens.textPrimary,
-                    side: BorderSide(
-                      color: active ? tokens.brand : tokens.borderStrong,
-                    ),
                   ),
                   child: Text(active ? l10n.hostConnected : l10n.hostConnect),
                 ),
