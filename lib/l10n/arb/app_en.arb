@@ -1186,6 +1186,7 @@
       }
     }
   },
+  "commonAddDeviceFirst": "Add a computer first",
   "commonBack": "Back",
   "commonCancel": "Cancel",
   "commonClose": "Close",

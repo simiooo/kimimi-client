@@ -10,6 +10,7 @@ import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:kimi_client/app/services/app_services.dart';
 import 'package:kimi_client/app/services/direct_projects_data_source.dart';
 import 'package:kimi_client/core/api/host_api_client.dart';
+import 'package:kimi_client/l10n/l10n.dart';
 import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/drafts/drafts_feature.dart';
@@ -195,8 +196,9 @@ TransportSender _errorSender(String message) {
 class _UnavailableCommandPort implements SessionCommandPort {
   const _UnavailableCommandPort();
 
-  Future<T> _fail<T>() =>
-      Future<T>.error(const CommandException(code: -1, message: '请先添加电脑'));
+  Future<T> _fail<T>() => Future<T>.error(
+    CommandException(code: -1, message: L10n.current.commonAddDeviceFirst),
+  );
 
   @override
   Future<SendPromptResult> sendPrompt(SendPromptInput input) => _fail();
@@ -358,7 +360,9 @@ List<Override> appProviderOverrides(
     sessionsListDataSourceProvider.overrideWith((ref) {
       final host = ref.watch(activeHostProvider);
       if (host == null || (host.preferredBaseUrl ?? '').isEmpty) {
-        return HttpSessionsListDataSource(_errorSender('请先添加电脑'));
+        return HttpSessionsListDataSource(
+          _errorSender(L10n.current.commonAddDeviceFirst),
+        );
       }
       _configureHost(ref, host);
       return HttpSessionsListDataSource(
@@ -368,7 +372,9 @@ List<Override> appProviderOverrides(
     projectsDataSourceProvider.overrideWith((ref) {
       final host = ref.watch(activeHostProvider);
       if (host == null || (host.preferredBaseUrl ?? '').isEmpty) {
-        return HttpProjectsDataSource(_errorSender('请先添加电脑'));
+        return HttpProjectsDataSource(
+          _errorSender(L10n.current.commonAddDeviceFirst),
+        );
       }
       _configureHost(ref, host);
       if (host.mode == HostMode.direct) {

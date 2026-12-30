@@ -1,31 +1,122 @@
 {
-  "appTitle": {"zh": "Kimi", "en": "Kimi"},
-  "commonOk": {"zh": "好", "en": "OK"},
-  "commonCancel": {"zh": "取消", "en": "Cancel"},
-  "commonConfirm": {"zh": "确认", "en": "Confirm"},
-  "commonSave": {"zh": "保存", "en": "Save"},
-  "commonRetry": {"zh": "重试", "en": "Retry"},
-  "commonClose": {"zh": "关闭", "en": "Close"},
-  "commonBack": {"zh": "返回", "en": "Back"},
-  "commonDelete": {"zh": "删除", "en": "Delete"},
-  "commonDone": {"zh": "完成", "en": "Done"},
-  "commonNext": {"zh": "下一步", "en": "Next"},
-  "commonLoading": {"zh": "加载中…", "en": "Loading…"},
-  "navInbox": {"zh": "收件箱", "en": "Inbox"},
-  "navProjects": {"zh": "项目", "en": "Projects"},
-  "navHosts": {"zh": "电脑", "en": "Devices"},
-  "navSettings": {"zh": "设置", "en": "Settings"},
-  "navDrafts": {"zh": "草稿箱", "en": "Drafts"},
-  "languageTitle": {"zh": "语言", "en": "Language"},
-  "languageSystem": {"zh": "跟随系统", "en": "System default"},
-  "languageChinese": {"zh": "简体中文", "en": "Simplified Chinese"},
-  "languageEnglish": {"zh": "English", "en": "English"},
-  "sessionOptionsPin": {"zh": "置顶", "en": "Pin"},
-  "sessionOptionsRename": {"zh": "重命名", "en": "Rename"},
-  "sessionOptionsFork": {"zh": "分叉会话", "en": "Fork session"},
-  "sessionOptionsSideChat": {"zh": "侧聊", "en": "Side Chat"},
-  "sessionOptionsArchive": {"zh": "归档", "en": "Archive"},
-  "sessionOptionsDelete": {"zh": "删除", "en": "Delete"},
-  "sessionOptionsRestore": {"zh": "取消归档", "en": "Unarchive"},
-  "sessionOptionsTitle": {"zh": "会话选项", "en": "Options"}
+  "appTitle": {
+    "zh": "Kimi",
+    "en": "Kimi"
+  },
+  "commonOk": {
+    "zh": "好",
+    "en": "OK"
+  },
+  "commonCancel": {
+    "zh": "取消",
+    "en": "Cancel"
+  },
+  "commonConfirm": {
+    "zh": "确认",
+    "en": "Confirm"
+  },
+  "commonSave": {
+    "zh": "保存",
+    "en": "Save"
+  },
+  "commonRetry": {
+    "zh": "重试",
+    "en": "Retry"
+  },
+  "commonClose": {
+    "zh": "关闭",
+    "en": "Close"
+  },
+  "commonBack": {
+    "zh": "返回",
+    "en": "Back"
+  },
+  "commonDelete": {
+    "zh": "删除",
+    "en": "Delete"
+  },
+  "commonDone": {
+    "zh": "完成",
+    "en": "Done"
+  },
+  "commonNext": {
+    "zh": "下一步",
+    "en": "Next"
+  },
+  "commonLoading": {
+    "zh": "加载中…",
+    "en": "Loading…"
+  },
+  "navInbox": {
+    "zh": "收件箱",
+    "en": "Inbox"
+  },
+  "navProjects": {
+    "zh": "项目",
+    "en": "Projects"
+  },
+  "navHosts": {
+    "zh": "电脑",
+    "en": "Devices"
+  },
+  "navSettings": {
+    "zh": "设置",
+    "en": "Settings"
+  },
+  "navDrafts": {
+    "zh": "草稿箱",
+    "en": "Drafts"
+  },
+  "languageTitle": {
+    "zh": "语言",
+    "en": "Language"
+  },
+  "languageSystem": {
+    "zh": "跟随系统",
+    "en": "System default"
+  },
+  "languageChinese": {
+    "zh": "简体中文",
+    "en": "Simplified Chinese"
+  },
+  "languageEnglish": {
+    "zh": "English",
+    "en": "English"
+  },
+  "sessionOptionsPin": {
+    "zh": "置顶",
+    "en": "Pin"
+  },
+  "sessionOptionsRename": {
+    "zh": "重命名",
+    "en": "Rename"
+  },
+  "sessionOptionsFork": {
+    "zh": "分叉会话",
+    "en": "Fork session"
+  },
+  "sessionOptionsSideChat": {
+    "zh": "侧聊",
+    "en": "Side Chat"
+  },
+  "sessionOptionsArchive": {
+    "zh": "归档",
+    "en": "Archive"
+  },
+  "sessionOptionsDelete": {
+    "zh": "删除",
+    "en": "Delete"
+  },
+  "sessionOptionsRestore": {
+    "zh": "取消归档",
+    "en": "Unarchive"
+  },
+  "sessionOptionsTitle": {
+    "zh": "会话选项",
+    "en": "Options"
+  },
+  "commonAddDeviceFirst": {
+    "zh": "请先添加电脑",
+    "en": "Add a computer first"
+  }
 }

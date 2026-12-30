@@ -2903,6 +2903,12 @@ abstract class AppLocalizations {
   /// **'{names} typing…'**
   String collabTypingSummary(String names);
 
+  /// No description provided for @commonAddDeviceFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a computer first'**
+  String get commonAddDeviceFirst;
+
   /// No description provided for @commonBack.
   ///
   /// In en, this message translates to:

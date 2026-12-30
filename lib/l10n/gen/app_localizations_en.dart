@@ -1666,6 +1666,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get commonAddDeviceFirst => 'Add a computer first';
+
+  @override
   String get commonBack => 'Back';
 
   @override

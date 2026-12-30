@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/kimi_theme.dart';
+import '../../l10n/l10n.dart';
 
 /// 统一质感底部弹层：24 顶部圆角、把手、紧凑标题行与固定操作区；无内部控制器。
 class GentleSheet extends StatelessWidget {
@@ -67,7 +68,7 @@ class GentleSheet extends StatelessWidget {
                     IconButton(
                       key: const ValueKey('gentle_sheet_close'),
                       icon: const Icon(Icons.close, size: 20),
-                      tooltip: '关闭',
+                      tooltip: L10n.of(context).commonClose,
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
                   ],

@@ -1617,6 +1617,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get commonAddDeviceFirst => '请先添加电脑';
+
+  @override
   String get commonBack => '返回';
 
   @override

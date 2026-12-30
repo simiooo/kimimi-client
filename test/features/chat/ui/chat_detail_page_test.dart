@@ -99,7 +99,7 @@ void main() {
         frames: 20,
         step: const Duration(milliseconds: 20),
       );
-      expect(find.text('Options'), findsOneWidget);
+      expect(find.text('会话选项'), findsOneWidget);
       expect(find.byKey(const Key('options-label-pin')), findsOneWidget);
       expect(find.byKey(const Key('options-label-rename')), findsOneWidget);
       expect(find.byKey(const Key('options-label-fork')), findsOneWidget);
