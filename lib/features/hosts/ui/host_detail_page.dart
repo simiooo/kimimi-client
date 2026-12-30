@@ -5,7 +5,9 @@ import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/host_address_selector.dart';
+import '../domain/host_auth_connection_status.dart';
 import '../domain/host_models.dart';
+import '../state/host_auth_summary_provider.dart';
 import '../state/hosts_providers.dart';
 import 'add_or_edit_host_page.dart';
 
@@ -127,6 +129,13 @@ class HostDetailPage extends ConsumerStatefulWidget {
     required this.hostId,
     this.onOpenEditor,
     this.onDeleted,
+    this.onReconnectNow,
+    this.onLoginRequested,
+    this.onLogoutRequested,
+    this.onOpenAccountAdmin,
+    this.onChangePasswordRequested,
+    this.onOpenPermissionRules,
+    this.authSummaryOverride,
   });
 
   final String hostId;
@@ -137,11 +146,37 @@ class HostDetailPage extends ConsumerStatefulWidget {
   /// 删除成功后的自定义回调（如 go_router 返回列表）；为空时 `maybePop`。
   final VoidCallback? onDeleted;
 
+  /// 立即重连/重新检查连接。
+  final Future<void> Function()? onReconnectNow;
+
+  /// 跳转这台电脑的登录页。
+  final VoidCallback? onLoginRequested;
+
+  /// 退出这台电脑的登录（只影响该电脑实例）。
+  final Future<void> Function()? onLogoutRequested;
+
+  /// 打开账号管理（仅管理员可见）。
+  final VoidCallback? onOpenAccountAdmin;
+
+  /// 修改密码（当前账号）。
+  final Future<void> Function()? onChangePasswordRequested;
+
+  /// 打开权限规则说明；为空时不显示该行。
+  final VoidCallback? onOpenPermissionRules;
+
+  /// 只读展示覆盖（纯 widget 测试注入三态）；为空时读取
+  /// `hostAuthSummaryProvider(hostId)`。
+  final HostAuthSummary? authSummaryOverride;
+
   @override
   ConsumerState<HostDetailPage> createState() => _HostDetailPageState();
 }
 
 class _HostDetailPageState extends ConsumerState<HostDetailPage> {
+  bool _reconnecting = false;
+  bool _loggingOut = false;
+  bool _changingPassword = false;
+
   @override
   void initState() {
     super.initState();
@@ -194,6 +229,161 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
     ref.read(hostsNotifierProvider.notifier).setActiveHost(host.hostId);
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(SnackBar(content: Text(l10n.hostDetailSetActiveDone)));
+  }
+
+  void _showSnack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _showUnavailable() {
+    _showSnack(L10n.of(context).hostDetailActionUnavailable);
+  }
+
+  void _handleLoginRequested() {
+    final callback = widget.onLoginRequested;
+    if (callback == null) {
+      _showUnavailable();
+      return;
+    }
+    callback();
+  }
+
+  Future<void> _handleChangePassword() async {
+    if (_changingPassword) return;
+    final callback = widget.onChangePasswordRequested;
+    if (callback == null) {
+      _showUnavailable();
+      return;
+    }
+    setState(() => _changingPassword = true);
+    try {
+      await callback();
+    } finally {
+      if (mounted) setState(() => _changingPassword = false);
+    }
+  }
+
+  Future<void> _reconnectHost() async {
+    if (_reconnecting) return;
+    setState(() => _reconnecting = true);
+    try {
+      final callback = widget.onReconnectNow;
+      if (callback != null) await callback();
+    } finally {
+      if (mounted) setState(() => _reconnecting = false);
+    }
+    if (!mounted) return;
+    ref.invalidate(hostAuthSummaryProvider(widget.hostId));
+    await ref.read(hostsNotifierProvider.notifier).probeHost(widget.hostId);
+  }
+
+  Future<void> _confirmLogout(
+    AppHostProfile host,
+    HostAuthSummary? summary,
+    AppLocalizations l10n,
+  ) async {
+    if (_loggingOut) return;
+    final account = summary?.userName?.trim();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final tokens = KimiTokens.of(dialogContext);
+        final dialogL10n = L10n.of(dialogContext);
+        return Dialog(
+          key: const ValueKey('host-logout-dialog'),
+          backgroundColor: tokens.bgElevated,
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(28),
+          ),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 24,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    dialogL10n.hostLogoutConfirmTitle(host.name),
+                    style: TextStyle(
+                      fontSize: tokens.fontLg,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    dialogL10n.hostLogoutConfirmBody,
+                    style: TextStyle(
+                      fontSize: tokens.fontSm,
+                      color: tokens.textSecondary,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    account != null && account.isNotEmpty
+                        ? dialogL10n.hostLogoutConfirmAccount(account)
+                        : dialogL10n.hostLogoutConfirmNoAccount,
+                    style: TextStyle(
+                      fontSize: tokens.fontSm,
+                      fontWeight: FontWeight.w500,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        key: const ValueKey('host-detail-logout-cancel'),
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
+                        child: Text(dialogL10n.commonCancel),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        key: const ValueKey('host-detail-logout-confirm'),
+                        onPressed: () => Navigator.of(dialogContext).pop(true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: tokens.danger,
+                          foregroundColor: Colors.white,
+                          shape: const RoundedSuperellipseBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(23)),
+                          ),
+                        ),
+                        child: Text(dialogL10n.hostLogoutConfirmAction),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _loggingOut = true);
+    try {
+      final callback = widget.onLogoutRequested;
+      if (callback == null) {
+        _showUnavailable();
+      } else {
+        await callback();
+      }
+      if (!mounted) return;
+      ref.invalidate(hostAuthSummaryProvider(widget.hostId));
+      _showSnack(L10n.of(context).hostAccountLogoutDone);
+    } finally {
+      if (mounted) setState(() => _loggingOut = false);
+    }
   }
 
   String _networkLabel(HostRuntimeState runtime, AppLocalizations l10n) {
@@ -251,23 +441,21 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
     final latencyText = runtime.online == true && runtime.latencyMs != null
         ? '${runtime.latencyMs} ms'
         : '—';
-    final String? statusText;
-    if (runtime.probing) {
-      statusText = l10n.hostChecking;
-    } else if (runtime.online == true) {
-      statusText = isActive ? l10n.hostConnected : l10n.hostAddressProbeOk;
-    } else if (runtime.online == false) {
-      statusText = l10n.hostOffline;
-    } else {
-      statusText = null;
-    }
-    final statusColor = runtime.probing
-        ? tokens.brand
-        : (runtime.online == true
-              ? tokens.success
-              : (runtime.online == false
-                    ? tokens.textTertiary
-                    : tokens.borderStrong));
+    final summary =
+        widget.authSummaryOverride ??
+        ref.watch(hostAuthSummaryProvider(widget.hostId)).value;
+    final connectionState =
+        summary?.connectionState ??
+        resolveHostAuthConnectionState(
+          connected: runtime.online == true,
+          authenticated: false,
+        );
+    final statusLabel = hostAuthConnectionLabel(connectionState, l10n);
+    final statusColor = switch (connectionState) {
+      HostAuthConnectionState.disconnected => tokens.textTertiary,
+      HostAuthConnectionState.connectedUnauthenticated => tokens.warning,
+      HostAuthConnectionState.connectedAuthenticated => tokens.success,
+    };
 
     return MuseScaffold(
       showBackWhenCanPop: true,
@@ -323,15 +511,6 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                               const SizedBox(height: kMuseItemGap),
                               Row(
                                 children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: statusColor,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
                                   Flexible(
                                     child: Text(
                                       networkLabel,
@@ -357,26 +536,46 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                                   ),
                                 ],
                               ),
-                              if (statusText != null) ...[
-                                const SizedBox(height: kMuseItemGap),
-                                Text(
-                                  statusText,
-                                  key: const ValueKey('host-detail-status'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: tokens.fontSm,
-                                    color: runtime.online == true
-                                        ? tokens.success
-                                        : tokens.textTertiary,
+                              const SizedBox(height: kMuseItemGap),
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: statusColor,
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      statusLabel,
+                                      key: const ValueKey('host-detail-status'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: tokens.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: kMuseSectionGap),
+                  _buildAccountCard(
+                    tokens: tokens,
+                    l10n: l10n,
+                    host: current,
+                    summary: summary,
+                    connectionState: connectionState,
                   ),
                   const SizedBox(height: kMuseSectionGap),
                   MuseGroupCard(
@@ -425,6 +624,309 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                       ),
                     ),
                   ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAccountCard({
+    required KimiTokens tokens,
+    required AppLocalizations l10n,
+    required AppHostProfile host,
+    required HostAuthSummary? summary,
+    required HostAuthConnectionState connectionState,
+  }) {
+    final Widget section;
+    switch (connectionState) {
+      case HostAuthConnectionState.connectedAuthenticated:
+        section = _buildAuthenticatedSection(
+          tokens: tokens,
+          l10n: l10n,
+          host: host,
+          summary: summary,
+        );
+      case HostAuthConnectionState.connectedUnauthenticated:
+        section = _buildUnauthenticatedSection(tokens: tokens, l10n: l10n);
+      case HostAuthConnectionState.disconnected:
+        section = _buildDisconnectedSection(tokens: tokens, l10n: l10n);
+    }
+    return MuseGroupCard(
+      key: const ValueKey('host-detail-account-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.hostAccountCardTitle,
+                  key: const ValueKey('host-detail-account-title'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: tokens.fontLg,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.hostAccountCardSubtitle(host.name),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: tokens.fontSm,
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          section,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAuthenticatedSection({
+    required KimiTokens tokens,
+    required AppLocalizations l10n,
+    required AppHostProfile host,
+    required HostAuthSummary? summary,
+  }) {
+    final userName = summary?.userName?.trim();
+    final systemRole = summary?.systemRole?.trim();
+    final String? roleLabel;
+    if (systemRole == 'admin') {
+      roleLabel = l10n.accountRoleAdmin;
+    } else if (systemRole != null && systemRole.isNotEmpty) {
+      roleLabel = l10n.accountRoleMember;
+    } else {
+      roleLabel = null;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: tokens.bgSurface,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.person_outline_rounded,
+                  size: 20,
+                  color: tokens.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      userName != null && userName.isNotEmpty
+                          ? userName
+                          : l10n.hostAccountLoggedInFallback,
+                      key: const ValueKey('host-detail-account-name'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.textPrimary,
+                      ),
+                    ),
+                    if (roleLabel != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        roleLabel,
+                        key: const ValueKey('host-detail-account-role'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: tokens.fontSm,
+                          color: tokens.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const MuseRowDivider(),
+        MuseMenuRow(
+          key: const ValueKey('host-detail-change-password'),
+          icon: Icons.lock_outline,
+          title: l10n.settingsChangePassword,
+          trailing: _changingPassword
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : null,
+          onTap: _changingPassword ? null : _handleChangePassword,
+        ),
+        if (widget.onOpenPermissionRules != null) ...[
+          const MuseRowDivider(),
+          MuseMenuRow(
+            key: const ValueKey('host-detail-permission-rules'),
+            icon: Icons.verified_user_outlined,
+            title: l10n.permissionRulesTitle,
+            onTap: widget.onOpenPermissionRules,
+          ),
+        ],
+        if (systemRole == 'admin') ...[
+          const MuseRowDivider(),
+          MuseMenuRow(
+            key: const ValueKey('host-detail-account-admin'),
+            icon: Icons.people_outline_rounded,
+            title: l10n.accountManagementTitle,
+            onTap: widget.onOpenAccountAdmin ?? _showUnavailable,
+          ),
+        ],
+        const MuseRowDivider(),
+        MuseMenuRow(
+          key: const ValueKey('host-detail-logout'),
+          icon: Icons.logout,
+          title: l10n.hostAccountLogoutThisComputer,
+          iconColor: tokens.danger,
+          textColor: tokens.danger,
+          onTap: _loggingOut ? null : () => _confirmLogout(host, summary, l10n),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildUnauthenticatedSection({
+    required KimiTokens tokens,
+    required AppLocalizations l10n,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            l10n.hostAccountSignInHint,
+            key: const ValueKey('host-detail-auth-hint'),
+            style: TextStyle(
+              fontSize: tokens.fontSm,
+              color: tokens.textSecondary,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton(
+              key: const ValueKey('host-detail-login-button'),
+              onPressed: _handleLoginRequested,
+              style: FilledButton.styleFrom(
+                backgroundColor: tokens.brand,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 12,
+                ),
+                shape: const RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(23)),
+                ),
+              ),
+              child: Text(l10n.hostAccountLoginButton),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey('host-detail-recheck-button'),
+              onPressed: _reconnecting ? null : _reconnectHost,
+              icon: _reconnecting
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(l10n.hostAccountRecheckButton),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDisconnectedSection({
+    required KimiTokens tokens,
+    required AppLocalizations l10n,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            l10n.hostAccountDisconnectedHint,
+            key: const ValueKey('host-detail-auth-hint'),
+            style: TextStyle(
+              fontSize: tokens.fontSm,
+              color: tokens.textSecondary,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton(
+              key: const ValueKey('host-detail-reconnect-button'),
+              onPressed: _reconnecting ? null : _reconnectHost,
+              style: FilledButton.styleFrom(
+                backgroundColor: tokens.brand,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 12,
+                ),
+                shape: const RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(23)),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_reconnecting) ...[
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(l10n.hostAccountReconnectButton),
                 ],
               ),
             ),

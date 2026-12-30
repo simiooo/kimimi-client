@@ -1510,6 +1510,23 @@
       }
     }
   },
+  "hostAccountCardSubtitle": "Applies only to \"{host}\"",
+  "@hostAccountCardSubtitle": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "hostAccountCardTitle": "Account & sign-in",
+  "hostAccountDisconnectedHint": "Can't reach this computer right now. Make sure it's on and the network is available.",
+  "hostAccountLoggedInFallback": "Signed in on this computer",
+  "hostAccountLoginButton": "Sign in to this computer",
+  "hostAccountLogoutDone": "Signed out on this computer",
+  "hostAccountLogoutThisComputer": "Sign out on this computer",
+  "hostAccountRecheckButton": "Check connection again",
+  "hostAccountReconnectButton": "Reconnect",
+  "hostAccountSignInHint": "Connected. Sign in to use projects and features on this computer.",
   "hostAddComputer": "Add computer",
   "hostAddressHint": "e.g. 192.168.1.8:18800",
   "hostAddressIncompleteIp": "Incomplete IP address (use 4 numbers like 192.168.1.20)",
@@ -1552,6 +1569,7 @@
   "hostDeleteWithDrafts": "Delete computer and drafts",
   "hostDeletedKeptDrafts": "Deleted the computer. Local drafts were kept.",
   "hostDeletedWithDrafts": "Deleted the computer and local drafts",
+  "hostDetailActionUnavailable": "This action isn't available right now. Try again later.",
   "hostDetailNotFound": "This computer is no longer available",
   "hostDetailSetActive": "Use this computer",
   "hostDetailSetActiveDone": "Switched to this computer",
@@ -1605,6 +1623,25 @@
   "hostKeyStorageHint": "The connection key is only stored in the system's secure storage.",
   "hostListLoadFailed": "Couldn't load the device list. Try again later.",
   "hostLoadFailed": "Couldn't load device info. Try again later.",
+  "hostLogoutConfirmAccount": "Current account: {account}",
+  "@hostLogoutConfirmAccount": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "hostLogoutConfirmAction": "Sign out",
+  "hostLogoutConfirmBody": "Signing out only affects this computer. Your other computers and local drafts stay as they are.",
+  "hostLogoutConfirmNoAccount": "Current account",
+  "hostLogoutConfirmTitle": "Sign out on \"{host}\"?",
+  "@hostLogoutConfirmTitle": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
   "hostModeDirectHint": "Quick single-device link",
   "hostModeDirectLabel": "Direct",
   "hostModeGatewayHint": "Multi-user / Remote",
@@ -1679,6 +1716,9 @@
   },
   "hostServiceUnnamed": "Unnamed computer",
   "hostShowKey": "Show key",
+  "hostStatusConnectedAuthenticated": "Connected · Signed in",
+  "hostStatusConnectedUnauthenticated": "Connected · Not signed in",
+  "hostStatusDisconnected": "Disconnected",
   "hostTagActive": "Active",
   "hostTestConnectionFailed": "Connection check failed. Check the network and address.",
   "languageChinese": "Simplified Chinese",
@@ -1787,6 +1827,7 @@
   "onbSubtitle": "Connect to your computer anytime",
   "onbTitle": "Ideas, continued",
   "onbUnrecognizedInput": "Couldn't recognize this input",
+  "permissionRulesTitle": "Permission rules",
   "prevCloseTab": "Close tab",
   "prevCollapseLine": "Collapse line",
   "prevConversionConverting": "Converting preview…",
@@ -2010,6 +2051,8 @@
   },
   "projApprove": "Approve",
   "projArchived": "Archived",
+  "projAuthRequiredBody": "Your sign-in expired or you're not signed in. Sign in to view projects.",
+  "projAuthRequiredTitle": "Sign in to this computer first",
   "projBackToStart": "Back to starting folder",
   "projChooseDefaultDir": "Select a default folder",
   "projChooseFolder": "Choose folder",
@@ -2047,7 +2090,9 @@
   "projFolderNameInvalid": "Invalid folder name",
   "projFolderNameSlash": "Folder name cannot contain / or \\",
   "projFolderNotFound": "Folder not found",
+  "projForbiddenMessage": "This account doesn't have permission to view projects. Ask the computer's admin to invite you.",
   "projGo": "Go",
+  "projGoLogin": "Sign in",
   "projHasDraft": "Project has drafts",
   "projHideArchived": "Hide archived",
   "projInvalidBrowseResponse": "Invalid directory browse response",
@@ -2117,6 +2162,7 @@
       }
     }
   },
+  "projRecheck": "Check again",
   "projRefreshFailed": "Refresh failed: {error}",
   "@projRefreshFailed": {
     "placeholders": {
@@ -2126,6 +2172,7 @@
     }
   },
   "projReject": "Reject",
+  "projReload": "Reload",
   "projRemoveFolder": "Remove folder",
   "projRemoveMember": "Remove member",
   "projRequestApproved": "Join request approved",

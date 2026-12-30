@@ -5,6 +5,8 @@ import 'package:kimi_client/app/theme/kimi_theme.dart';
 import 'package:kimi_client/core/db/database.dart';
 import 'package:kimi_client/features/hosts/data/host_service.dart';
 import 'package:kimi_client/features/hosts/data/secure_credential_store.dart';
+import 'package:kimi_client/features/hosts/domain/host_auth_connection_status.dart';
+import 'package:kimi_client/features/hosts/state/host_auth_summary_provider.dart';
 import 'package:kimi_client/features/hosts/state/hosts_providers.dart';
 import 'package:kimi_client/features/hosts/ui/add_or_edit_host_page.dart';
 import 'package:kimi_client/features/hosts/ui/hosts_page.dart';
@@ -36,6 +38,14 @@ void main() {
         hostRepositoryProvider.overrideWithValue(repo),
         secureCredentialStoreProvider.overrideWithValue(credentials),
         hostProbeClientProvider.overrideWithValue(probe),
+        hostAuthSummaryLoaderProvider.overrideWithValue(
+          (hostId) async => HostAuthSummary(
+            hostId: hostId,
+            connectionState: HostAuthConnectionState.connectedAuthenticated,
+            userName: 'Alice',
+            systemRole: 'admin',
+          ),
+        ),
       ],
       child: MaterialApp(
         theme: KimiTheme.light(),
@@ -75,6 +85,7 @@ void main() {
     expect(find.byKey(const ValueKey('hosts-add-button')), findsOneWidget);
     expect(find.text('Home computer'), findsOneWidget);
     expect(find.text('Local network'), findsOneWidget);
+    expect(find.text('Connected · Signed in'), findsOneWidget);
     expect(find.text('—'), findsOneWidget);
     expect(find.text('Add computer'), findsNothing);
     expect(find.text('Shared'), findsNothing);
@@ -83,8 +94,15 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('host-card-h1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('host-detail-name')), findsOneWidget);
+    expect(find.text('Account & sign-in'), findsOneWidget);
+    expect(find.text('Applies only to "Home computer"'), findsOneWidget);
+    expect(find.text('Sign out on this computer'), findsOneWidget);
+    expect(find.text('Connected · Signed in'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('delete-host-h1')));
+    final deleteFinder = find.byKey(const ValueKey('delete-host-h1'));
+    await tester.ensureVisible(deleteFinder);
+    await tester.pump();
+    await tester.tap(deleteFinder);
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Delete "Home computer"?'), findsOneWidget);
     expect(

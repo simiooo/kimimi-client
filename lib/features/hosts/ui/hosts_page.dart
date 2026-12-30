@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:kimi_client/app/theme/kimi_icons.dart';
 
+import '../../../app/di/app_providers.dart';
 import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/host_address_selector.dart';
+import '../domain/host_auth_connection_status.dart';
 import '../domain/host_models.dart';
+import '../state/host_auth_summary_provider.dart';
 import '../state/hosts_providers.dart';
 import 'add_or_edit_host_page.dart';
 import 'host_copy.dart';
@@ -89,6 +92,31 @@ class _HostsPageState extends ConsumerState<HostsPage> {
     if (saved != null) {
       await ref.read(hostsNotifierProvider.notifier).load();
     }
+  }
+
+  bool _hasLocalCredentials(String hostId) {
+    try {
+      final token = ref.read(appServicesProvider).tokenFor(hostId);
+      return token != null && token.trim().isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  HostAuthConnectionState _connectionStateFor(
+    AppHostProfile host,
+    HostRuntimeState runtime,
+    HostAuthSummary? summary,
+  ) {
+    if (summary != null) return summary.connectionState;
+    if (runtime.online == false) return HostAuthConnectionState.disconnected;
+    if (runtime.online == true) {
+      return resolveHostAuthConnectionState(
+        connected: true,
+        authenticated: _hasLocalCredentials(host.hostId),
+      );
+    }
+    return HostAuthConnectionState.disconnected;
   }
 
   Future<void> _openDetail(AppHostProfile host) async {
@@ -202,17 +230,24 @@ class _HostsPageState extends ConsumerState<HostsPage> {
             );
           }
 
-          final cards = <Widget>[
-            for (final host in state.hosts)
+          final cards = <Widget>[];
+          for (final host in state.hosts) {
+            final runtime = state.runtimeFor(host.hostId);
+            final summary = ref
+                .watch(hostAuthSummaryProvider(host.hostId))
+                .value;
+            cards.add(
               SizedBox(
                 width: cardWidth,
                 child: _HostCard(
                   host: host,
-                  runtime: state.runtimeFor(host.hostId),
+                  runtime: runtime,
+                  connectionState: _connectionStateFor(host, runtime, summary),
                   onTap: () => _openDetail(host),
                 ),
               ),
-          ];
+            );
+          }
 
           return SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -351,11 +386,13 @@ class _HostCard extends StatelessWidget {
   const _HostCard({
     required this.host,
     required this.runtime,
+    required this.connectionState,
     required this.onTap,
   });
 
   final AppHostProfile host;
   final HostRuntimeState runtime;
+  final HostAuthConnectionState connectionState;
   final VoidCallback onTap;
 
   @override
@@ -363,13 +400,13 @@ class _HostCard extends StatelessWidget {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
     final isOnline = runtime.online;
-    final dotColor = runtime.probing
-        ? tokens.brand
-        : (isOnline == true
-              ? tokens.success
-              : (isOnline == false
-                    ? tokens.textTertiary
-                    : tokens.borderStrong));
+    final statusColor = switch (connectionState) {
+      HostAuthConnectionState.disconnected => tokens.textTertiary,
+      HostAuthConnectionState.connectedUnauthenticated => tokens.warning,
+      HostAuthConnectionState.connectedAuthenticated => tokens.success,
+    };
+    final statusLabel = hostAuthConnectionLabel(connectionState, l10n);
+    final dotColor = runtime.probing ? tokens.brand : statusColor;
     final networkLabel = isOnline == false
         ? l10n.hostNetworkOffline
         : runtime.addressKind == HostAddressKind.public
@@ -426,6 +463,18 @@ class _HostCard extends StatelessWidget {
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
                       color: tokens.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    statusLabel,
+                    key: ValueKey('host-card-status-${host.hostId}'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: tokens.fontSm,
+                      fontWeight: FontWeight.w500,
+                      color: statusColor,
                     ),
                   ),
                   const SizedBox(height: 4),

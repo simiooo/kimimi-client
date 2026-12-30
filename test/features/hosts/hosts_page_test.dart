@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_client/app/theme/kimi_theme.dart';
 import 'package:kimi_client/core/db/database.dart';
 import 'package:kimi_client/features/hosts/data/secure_credential_store.dart';
+import 'package:kimi_client/features/hosts/domain/host_auth_connection_status.dart';
 import 'package:kimi_client/features/hosts/domain/host_models.dart';
+import 'package:kimi_client/features/hosts/state/host_auth_summary_provider.dart';
 import 'package:kimi_client/features/hosts/state/hosts_providers.dart';
 import 'package:kimi_client/features/hosts/ui/host_detail_page.dart';
 import 'package:kimi_client/features/hosts/ui/hosts_page.dart';
@@ -21,6 +23,7 @@ void main() {
   late InMemorySecureCredentialStore credentials;
   late FakeHostProbeClient probe;
   late DraftRepository drafts;
+  final summaryStates = <String, HostAuthConnectionState>{};
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
@@ -28,6 +31,7 @@ void main() {
     credentials = InMemorySecureCredentialStore();
     probe = FakeHostProbeClient();
     drafts = DraftRepository(db);
+    summaryStates.clear();
   });
 
   tearDown(() async {
@@ -60,6 +64,13 @@ void main() {
         hostRepositoryProvider.overrideWithValue(repo),
         secureCredentialStoreProvider.overrideWithValue(credentials),
         hostProbeClientProvider.overrideWithValue(probe),
+        hostAuthSummaryLoaderProvider.overrideWithValue(
+          (hostId) async => HostAuthSummary(
+            hostId: hostId,
+            connectionState:
+                summaryStates[hostId] ?? HostAuthConnectionState.disconnected,
+          ),
+        ),
       ],
       child: MaterialApp(theme: KimiTheme.light(), home: child),
     );
@@ -120,37 +131,42 @@ void main() {
     expect(added, 1);
   });
 
-  testWidgets('host card only shows name, network label and latency', (
-    tester,
-  ) async {
-    await seedHost();
-    probe.onProbe = (url, token, timeout) async => const HostProbeResult(
-      reachable: true,
-      isGateway: true,
-      gatewayInstanceId: 'gw-instance-abcdef123456',
-      latencyMs: 22,
-    );
-    await tester.pumpWidget(wrap(const HostsPage(autoLoad: false)));
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(HostsPage)),
-    );
-    await container.read(hostsNotifierProvider.notifier).load();
-    await container.read(hostsNotifierProvider.notifier).probeHost('h1');
-    await tester.pump();
-    expect(find.byKey(const ValueKey('host-card-h1')), findsOneWidget);
-    expect(find.text('家里电脑'), findsOneWidget);
-    expect(find.text('本机网络'), findsOneWidget);
-    expect(find.text('22ms'), findsOneWidget);
-    expect(find.text('http://192.168.31.47:18800'), findsNothing);
-    expect(find.textContaining('gw-insta'), findsNothing);
-    expect(find.text('协同'), findsNothing);
-    expect(find.byKey(const ValueKey('edit-host-h1')), findsNothing);
-    expect(find.byKey(const ValueKey('delete-host-h1')), findsNothing);
-    expect(find.byKey(const ValueKey('connect-host-h1')), findsNothing);
-  });
+  testWidgets(
+    'host card shows name, merged status, network label and latency',
+    (tester) async {
+      await seedHost();
+      summaryStates['h1'] = HostAuthConnectionState.connectedAuthenticated;
+      probe.onProbe = (url, token, timeout) async => const HostProbeResult(
+        reachable: true,
+        isGateway: true,
+        gatewayInstanceId: 'gw-instance-abcdef123456',
+        latencyMs: 22,
+      );
+      await tester.pumpWidget(wrap(const HostsPage(autoLoad: false)));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HostsPage)),
+      );
+      await container.read(hostsNotifierProvider.notifier).load();
+      await container.read(hostsNotifierProvider.notifier).probeHost('h1');
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('host-card-h1')), findsOneWidget);
+      expect(find.text('家里电脑'), findsOneWidget);
+      expect(find.text('本机网络'), findsOneWidget);
+      expect(find.text('已连接 · 已认证'), findsOneWidget);
+      expect(find.text('22ms'), findsOneWidget);
+      expect(find.text('http://192.168.31.47:18800'), findsNothing);
+      expect(find.textContaining('gw-insta'), findsNothing);
+      expect(find.text('协同'), findsNothing);
+      expect(find.byKey(const ValueKey('edit-host-h1')), findsNothing);
+      expect(find.byKey(const ValueKey('delete-host-h1')), findsNothing);
+      expect(find.byKey(const ValueKey('connect-host-h1')), findsNothing);
+    },
+  );
 
   testWidgets('public network shows 外网 label and latency', (tester) async {
     await seedHost(lan: null, pub: 'https://home.example.com');
+    summaryStates['h1'] = HostAuthConnectionState.connectedUnauthenticated;
     probe.onProbe = (url, token, timeout) async => const HostProbeResult(
       reachable: true,
       isGateway: true,
@@ -165,6 +181,7 @@ void main() {
     await container.read(hostsNotifierProvider.notifier).probeHost('h1');
     await tester.pump();
     expect(find.text('外网'), findsOneWidget);
+    expect(find.text('已连接 · 未认证'), findsOneWidget);
     expect(find.text('40ms'), findsOneWidget);
     expect(find.text('https://home.example.com'), findsNothing);
   });
@@ -181,6 +198,7 @@ void main() {
     await container.read(hostsNotifierProvider.notifier).probeHost('h1');
     await tester.pump();
     expect(find.text('离线'), findsOneWidget);
+    expect(find.text('未连接'), findsOneWidget);
     expect(find.text('—'), findsOneWidget);
   });
 
@@ -203,6 +221,7 @@ void main() {
     expect(find.text('http://192.168.1.20:58627'), findsNothing);
     expect(find.textContaining('TOKEN-SHOULD-NOT-APPEAR'), findsNothing);
     expect(find.text('直连'), findsNothing);
+    expect(find.text('未连接'), findsOneWidget);
   });
 
   testWidgets(
@@ -230,7 +249,10 @@ void main() {
       );
       expect(container.read(hostsNotifierProvider).activeHostId, 'h1');
 
-      await tester.tap(find.byKey(const ValueKey('set-active-host-h2')));
+      final setActive = find.byKey(const ValueKey('set-active-host-h2'));
+      await tester.ensureVisible(setActive);
+      await tester.pump();
+      await tester.tap(setActive);
       await tester.pump();
       expect(container.read(hostsNotifierProvider).activeHostId, 'h2');
       expect(find.text('已设为当前电脑'), findsOneWidget);
@@ -263,6 +285,8 @@ void main() {
   ) async {
     await seedHost(hostId: 'h1', name: 'A');
     await seedHost(hostId: 'h2', name: 'B', lan: 'http://192.168.31.48:18800');
+    summaryStates['h1'] = HostAuthConnectionState.connectedAuthenticated;
+    summaryStates['h2'] = HostAuthConnectionState.disconnected;
     probe.onProbe = (url, token, timeout) async {
       if (url.contains('31.47')) {
         return const HostProbeResult(
@@ -332,7 +356,10 @@ void main() {
     await container.read(hostsNotifierProvider.notifier).load();
     await tester.pump();
     await openDetail(tester, 'h1');
-    await tester.tap(find.byKey(const ValueKey('delete-host-h1')));
+    final deleteFinder = find.byKey(const ValueKey('delete-host-h1'));
+    await tester.ensureVisible(deleteFinder);
+    await tester.pump();
+    await tester.tap(deleteFinder);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('delete-host-dialog')), findsOneWidget);
     expect(find.textContaining('本机未发送的草稿会默认保留'), findsOneWidget);
@@ -371,7 +398,10 @@ void main() {
     await container.read(hostsNotifierProvider.notifier).load();
     await tester.pump();
     await openDetail(tester, 'h1');
-    await tester.tap(find.byKey(const ValueKey('delete-host-h1')));
+    final deleteFinder = find.byKey(const ValueKey('delete-host-h1'));
+    await tester.ensureVisible(deleteFinder);
+    await tester.pump();
+    await tester.tap(deleteFinder);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('purge-drafts-checkbox')));
     await tester.pump();
@@ -395,7 +425,10 @@ void main() {
     await container.read(hostsNotifierProvider.notifier).load();
     await tester.pump();
     await openDetail(tester, 'h1');
-    await tester.tap(find.byKey(const ValueKey('delete-host-h1')));
+    final deleteFinder = find.byKey(const ValueKey('delete-host-h1'));
+    await tester.ensureVisible(deleteFinder);
+    await tester.pump();
+    await tester.tap(deleteFinder);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('cancel-delete-host-button')));
     await tester.pumpAndSettle();
@@ -423,6 +456,35 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('卡片状态文案统一为合并三态', (tester) async {
+    await seedHost(hostId: 'h1', name: '已认证电脑');
+    await seedHost(
+      hostId: 'h2',
+      name: '未认证电脑',
+      lan: 'http://192.168.31.48:18800',
+    );
+    await seedHost(
+      hostId: 'h3',
+      name: '离线电脑',
+      lan: 'http://192.168.31.49:18800',
+    );
+    summaryStates['h1'] = HostAuthConnectionState.connectedAuthenticated;
+    summaryStates['h2'] = HostAuthConnectionState.connectedUnauthenticated;
+    summaryStates['h3'] = HostAuthConnectionState.disconnected;
+    await tester.pumpWidget(wrap(const HostsPage(autoLoad: false)));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HostsPage)),
+    );
+    await container.read(hostsNotifierProvider.notifier).load();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.text('已连接 · 已认证'), findsOneWidget);
+    expect(find.text('已连接 · 未认证'), findsOneWidget);
+    expect(find.text('未连接'), findsOneWidget);
+    expect(find.text('已连接'), findsNothing);
+    expect(find.byKey(const ValueKey('host-card-status-h1')), findsOneWidget);
+  });
 
   testWidgets('手机 390x844 与平板 1400x1000 设备页无 overflow 且 dispose 干净', (
     tester,

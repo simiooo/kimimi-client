@@ -4037,6 +4037,66 @@ abstract class AppLocalizations {
   /// **'Session draft · {id}'**
   String draftTitleSession(String id);
 
+  /// No description provided for @hostAccountCardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies only to \"{host}\"'**
+  String hostAccountCardSubtitle(String host);
+
+  /// No description provided for @hostAccountCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & sign-in'**
+  String get hostAccountCardTitle;
+
+  /// No description provided for @hostAccountDisconnectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach this computer right now. Make sure it\'s on and the network is available.'**
+  String get hostAccountDisconnectedHint;
+
+  /// No description provided for @hostAccountLoggedInFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in on this computer'**
+  String get hostAccountLoggedInFallback;
+
+  /// No description provided for @hostAccountLoginButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to this computer'**
+  String get hostAccountLoginButton;
+
+  /// No description provided for @hostAccountLogoutDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out on this computer'**
+  String get hostAccountLogoutDone;
+
+  /// No description provided for @hostAccountLogoutThisComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out on this computer'**
+  String get hostAccountLogoutThisComputer;
+
+  /// No description provided for @hostAccountRecheckButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Check connection again'**
+  String get hostAccountRecheckButton;
+
+  /// No description provided for @hostAccountReconnectButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get hostAccountReconnectButton;
+
+  /// No description provided for @hostAccountSignInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected. Sign in to use projects and features on this computer.'**
+  String get hostAccountSignInHint;
+
   /// No description provided for @hostAddComputer.
   ///
   /// In en, this message translates to:
@@ -4204,6 +4264,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deleted the computer and local drafts'**
   String get hostDeletedWithDrafts;
+
+  /// No description provided for @hostDetailActionUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This action isn\'t available right now. Try again later.'**
+  String get hostDetailActionUnavailable;
 
   /// No description provided for @hostDetailNotFound.
   ///
@@ -4438,6 +4504,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load device info. Try again later.'**
   String get hostLoadFailed;
+
+  /// No description provided for @hostLogoutConfirmAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Current account: {account}'**
+  String hostLogoutConfirmAccount(String account);
+
+  /// No description provided for @hostLogoutConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get hostLogoutConfirmAction;
+
+  /// No description provided for @hostLogoutConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing out only affects this computer. Your other computers and local drafts stay as they are.'**
+  String get hostLogoutConfirmBody;
+
+  /// No description provided for @hostLogoutConfirmNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Current account'**
+  String get hostLogoutConfirmNoAccount;
+
+  /// No description provided for @hostLogoutConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out on \"{host}\"?'**
+  String hostLogoutConfirmTitle(String host);
 
   /// No description provided for @hostModeDirectHint.
   ///
@@ -4714,6 +4810,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show key'**
   String get hostShowKey;
+
+  /// No description provided for @hostStatusConnectedAuthenticated.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · Signed in'**
+  String get hostStatusConnectedAuthenticated;
+
+  /// No description provided for @hostStatusConnectedUnauthenticated.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · Not signed in'**
+  String get hostStatusConnectedUnauthenticated;
+
+  /// No description provided for @hostStatusDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get hostStatusDisconnected;
 
   /// No description provided for @hostTagActive.
   ///
@@ -5176,6 +5290,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t recognize this input'**
   String get onbUnrecognizedInput;
+
+  /// No description provided for @permissionRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission rules'**
+  String get permissionRulesTitle;
 
   /// No description provided for @prevCloseTab.
   ///
@@ -5699,6 +5819,18 @@ abstract class AppLocalizations {
   /// **'Archived'**
   String get projArchived;
 
+  /// No description provided for @projAuthRequiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in expired or you\'re not signed in. Sign in to view projects.'**
+  String get projAuthRequiredBody;
+
+  /// No description provided for @projAuthRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to this computer first'**
+  String get projAuthRequiredTitle;
+
   /// No description provided for @projBackToStart.
   ///
   /// In en, this message translates to:
@@ -5837,11 +5969,23 @@ abstract class AppLocalizations {
   /// **'Folder not found'**
   String get projFolderNotFound;
 
+  /// No description provided for @projForbiddenMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This account doesn\'t have permission to view projects. Ask the computer\'s admin to invite you.'**
+  String get projForbiddenMessage;
+
   /// No description provided for @projGo.
   ///
   /// In en, this message translates to:
   /// **'Go'**
   String get projGo;
+
+  /// No description provided for @projGoLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get projGoLogin;
 
   /// No description provided for @projHasDraft.
   ///
@@ -6089,6 +6233,12 @@ abstract class AppLocalizations {
   /// **'{name} · Members'**
   String projProjectMembersTitle(String name);
 
+  /// No description provided for @projRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get projRecheck;
+
   /// No description provided for @projRefreshFailed.
   ///
   /// In en, this message translates to:
@@ -6100,6 +6250,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reject'**
   String get projReject;
+
+  /// No description provided for @projReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get projReload;
 
   /// No description provided for @projRemoveFolder.
   ///

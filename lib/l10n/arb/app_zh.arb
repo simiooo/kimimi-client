@@ -1510,6 +1510,23 @@
       }
     }
   },
+  "hostAccountCardSubtitle": "仅作用于「{host}」",
+  "@hostAccountCardSubtitle": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "hostAccountCardTitle": "账号与认证",
+  "hostAccountDisconnectedHint": "暂时连不上这台电脑，请确认电脑已开机且网络可达",
+  "hostAccountLoggedInFallback": "已登录此电脑",
+  "hostAccountLoginButton": "登录这台电脑",
+  "hostAccountLogoutDone": "已退出这台电脑的登录",
+  "hostAccountLogoutThisComputer": "退出这台电脑的登录",
+  "hostAccountRecheckButton": "重新检查连接",
+  "hostAccountReconnectButton": "重新连接",
+  "hostAccountSignInHint": "网络已连通，登录后才能使用这台电脑上的项目与功能",
   "hostAddComputer": "添加电脑",
   "hostAddressHint": "例如 192.168.1.8:18800",
   "hostAddressIncompleteIp": "IP 地址没输完整，需 4 段数字（如 192.168.1.20）",
@@ -1552,6 +1569,7 @@
   "hostDeleteWithDrafts": "删除电脑与草稿",
   "hostDeletedKeptDrafts": "已删除电脑，本机草稿已保留",
   "hostDeletedWithDrafts": "已删除电脑与本地草稿",
+  "hostDetailActionUnavailable": "暂时无法执行此操作，请稍后再试",
   "hostDetailNotFound": "这台电脑已不存在",
   "hostDetailSetActive": "设为当前电脑",
   "hostDetailSetActiveDone": "已设为当前电脑",
@@ -1605,6 +1623,25 @@
   "hostKeyStorageHint": "连接密钥只保存在系统安全存储中",
   "hostListLoadFailed": "加载主机列表失败，请稍后重试",
   "hostLoadFailed": "加载设备信息失败，请稍后重试",
+  "hostLogoutConfirmAccount": "当前账号：{account}",
+  "@hostLogoutConfirmAccount": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "hostLogoutConfirmAction": "退出",
+  "hostLogoutConfirmBody": "退出后仅影响这台电脑，其他电脑连接和本机草稿都会保留。",
+  "hostLogoutConfirmNoAccount": "当前登录账号",
+  "hostLogoutConfirmTitle": "退出在「{host}」上的登录？",
+  "@hostLogoutConfirmTitle": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
   "hostModeDirectHint": "单机快速连接",
   "hostModeDirectLabel": "直连",
   "hostModeGatewayHint": "多人 / 远程",
@@ -1679,6 +1716,9 @@
   },
   "hostServiceUnnamed": "未命名主机",
   "hostShowKey": "显示密钥",
+  "hostStatusConnectedAuthenticated": "已连接 · 已认证",
+  "hostStatusConnectedUnauthenticated": "已连接 · 未认证",
+  "hostStatusDisconnected": "未连接",
   "hostTagActive": "当前",
   "hostTestConnectionFailed": "检查连接失败，请检查网络与地址",
   "languageChinese": "简体中文",
@@ -1787,6 +1827,7 @@
   "onbSubtitle": "随时连上你的电脑",
   "onbTitle": "灵感，接着聊",
   "onbUnrecognizedInput": "没认出这段内容",
+  "permissionRulesTitle": "权限规则说明",
   "prevCloseTab": "关闭标签",
   "prevCollapseLine": "收起该行",
   "prevConversionConverting": "正在转换预览…",
@@ -2010,6 +2051,8 @@
   },
   "projApprove": "同意",
   "projArchived": "已归档",
+  "projAuthRequiredBody": "当前登录已失效或未登录，登录后即可查看项目",
+  "projAuthRequiredTitle": "需要先登录这台电脑",
   "projBackToStart": "回到起始位置",
   "projChooseDefaultDir": "请选择默认文件夹",
   "projChooseFolder": "选择文件夹",
@@ -2047,7 +2090,9 @@
   "projFolderNameInvalid": "文件夹名称不合法",
   "projFolderNameSlash": "文件夹名称不能包含 / 或 \\",
   "projFolderNotFound": "文件夹不存在",
+  "projForbiddenMessage": "当前账号没有查看项目的权限，可联系电脑管理员邀请你加入",
   "projGo": "前往",
+  "projGoLogin": "去登录",
   "projHasDraft": "项目有草稿",
   "projHideArchived": "隐藏已归档",
   "projInvalidBrowseResponse": "目录浏览响应格式错误",
@@ -2117,6 +2162,7 @@
       }
     }
   },
+  "projRecheck": "重新检查",
   "projRefreshFailed": "刷新失败：{error}",
   "@projRefreshFailed": {
     "placeholders": {
@@ -2126,6 +2172,7 @@
     }
   },
   "projReject": "拒绝",
+  "projReload": "重新加载",
   "projRemoveFolder": "移除文件夹",
   "projRemoveMember": "移除成员",
   "projRequestApproved": "已同意加入申请",

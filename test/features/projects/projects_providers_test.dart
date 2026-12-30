@@ -214,6 +214,59 @@ void main() {
       );
     });
 
+    test('401 错误标记 isAuthRequiredError 并保留 errorCode，刷新成功清空', () async {
+      dataSource.projects = [_project('ws1', name: 'Alpha')];
+      dataSource.listError = const ProjectsApiException(
+        code: 40101,
+        msg: 'unauthorized',
+        httpStatus: 401,
+      );
+      dataSource.failListTimes = 1;
+      container = createContainer();
+      final notifier = container.read(projectsListProvider.notifier);
+      await notifier.ensureLoaded();
+      var state = container.read(projectsListProvider);
+      expect(state.errorObject, isA<ProjectsApiException>());
+      expect(state.errorCode, 40101);
+      expect(state.isAuthRequiredError, isTrue);
+      expect(state.isForbiddenError, isFalse);
+
+      await notifier.refresh();
+      state = container.read(projectsListProvider);
+      expect(state.errorMessage, isNull);
+      expect(state.errorObject, isNull);
+      expect(state.errorCode, isNull);
+      expect(state.isAuthRequiredError, isFalse);
+      expect(state.items, hasLength(1));
+    });
+
+    test('403 错误标记 isForbiddenError', () async {
+      dataSource.listError = const ProjectsApiException(
+        code: 42010,
+        msg: 'forbidden',
+        httpStatus: 403,
+      );
+      dataSource.failListTimes = 1;
+      container = createContainer();
+      await container.read(projectsListProvider.notifier).ensureLoaded();
+      final state = container.read(projectsListProvider);
+      expect(state.errorCode, 42010);
+      expect(state.isForbiddenError, isTrue);
+      expect(state.isAuthRequiredError, isFalse);
+    });
+
+    test('普通异常不视为未认证或权限错误', () async {
+      dataSource.listError = Exception('network down');
+      dataSource.failListTimes = 1;
+      container = createContainer();
+      await container.read(projectsListProvider.notifier).ensureLoaded();
+      final state = container.read(projectsListProvider);
+      expect(state.errorObject, isNotNull);
+      expect(state.errorCode, isNull);
+      expect(state.isAuthRequiredError, isFalse);
+      expect(state.isForbiddenError, isFalse);
+    });
+
     test('upsertProject 插入或更新本地条目', () async {
       dataSource.projects = [_project('ws1', name: 'Alpha')];
       container = createContainer();
