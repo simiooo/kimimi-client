@@ -21,7 +21,7 @@ Kimi CLI 远程协同客户端（Flutter 手机 / 平板端）。它连接宿主
 2. **下载并安装 APK**：
    - 现代安卓手机 / 平板（推荐）：下载 `kimimi-client_<版本>_android-arm64-v8a.apk`
    - 模拟器或 x86 平板：下载 `..._android-x86_64.apk`
-   - 可用 Release 里的 `SHA256SUMS.txt` 校验安装包完整性。当前内测包使用 debug 密钥直接签名，安卓系统提示「未知来源应用」时允许本次安装即可；若覆盖安装提示签名冲突，请确认本机没有未发送草稿后先卸载旧版再安装。
+   - 可用 Release 里的 `SHA256SUMS.txt` 校验安装包完整性。安卓系统提示「未知来源应用」时允许本次安装即可。**自 `0.2.0-alpha.5` 起所有 Release 包统一使用固定发布密钥签名**（证书 SHA-256 指纹 `b339c9bf24aaa5f92310d2177daf37e370e16aced5c74cbf91b3e684059a97d0`），后续版本可直接覆盖安装。`0.2.0-alpha.4` 及更早内测包是每次 CI 临时生成的 debug 密钥签名，不同版本签名不同：从 `≤0.2.0-alpha.4` 升级到新版**需先卸载一次再安装**（卸载会删除本机未同步草稿，请先确认草稿已发出或已备份），升级过一次后就不会再遇到。
 
 3. **首次打开 App 按引导连接（可左右滑动的两幕引导，不重复选方式）**：
    - 第 1 幕欢迎页（只有一个干净主按钮，可点右上角「跳过」或左右滑动）→ 第 2 幕连接页：顶部三张紧凑**连接方式卡**（扫一扫 / 粘贴链接 / 手动输入，扫终端初始化码或 `pair` 配对码可免输密钥），选中方式直接在**同一屏下方**显示输入区和设备预览卡，填好后直接点底部「连接」一步完成（不再有「下一步」与重复方式分段器）。全程支持左右手势滑动，两个圆点也可点击跳页。
@@ -43,7 +43,7 @@ Kimi CLI 远程协同客户端（Flutter 手机 / 平板端）。它连接宿主
 adb devices                      # 确认手机已开启 USB 调试并被识别
 adb install -r kimimi-client_<版本>_android-arm64-v8a.apk
 ```
-注意：如果之前装的是其他签名密钥签的包，`adb install -r` 会报 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`。请先确认该手机上**没有未同步的本地草稿**（本地草稿存在 App 私有 SQLite 中，卸载 App 会一并删除），确认后再 `adb uninstall io.github.simiooo.kimi_client` 然后重新 `adb install`。
+注意：如果之前装的是 `0.2.0-alpha.4` 或更早的临时 debug 签名包，`adb install -r` 会报 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`（MIUI 安装器显示「安装失败(-7)：与已安装应用签名不同」）。请先确认该手机上**没有未同步的本地草稿**（本地草稿存在 App 私有 SQLite 中，卸载 App 会一并删除），确认后再 `adb uninstall io.github.simiooo.kimi_client` 然后重新 `adb install`。
 
 ### 2.2 连接模式说明
 - **协同网关模式（推荐，多用户协作默认）**：App 连接 `kimimi-gateway` 地址。支持多账号三级权限（用户/项目/会话 ACL）、多人共享草稿光标、实时在线成员、成员锁可见性、River 后台可靠投递（手机进电梯断网网关也继续帮你投递已受理消息）、Hook 自愈恢复、服务诊断与管理。
