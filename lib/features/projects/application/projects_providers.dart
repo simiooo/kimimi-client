@@ -7,7 +7,6 @@ import '../../../app/di/host_scoped_providers.dart';
 import '../../../core/api/exceptions.dart';
 import '../../../core/api/models.dart';
 import '../../hosts/hosts_feature.dart';
-import '../../hosts/state/host_auth_summary_provider.dart';
 import '../../sessions/application/sessions_providers.dart';
 import '../data/projects_data_source.dart';
 import '../data/projects_repository.dart';
@@ -201,8 +200,6 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
   List<ProjectItem> _allItems = const <ProjectItem>[];
   bool _started = false;
   int _loadSeq = 0;
-  String? _observedHostsSig;
-  final Map<String, String> _observedAuthSig = <String, String>{};
 
   bool get _isMounted => ref.mounted;
 
@@ -212,45 +209,6 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
       _searchDebounce?.cancel();
       _searchDebounce = null;
     });
-
-    var gatewayHosts = const <AppHostProfile>[];
-    String hostsSig = '';
-    try {
-      gatewayHosts = ref
-          .watch(hostsNotifierProvider)
-          .hosts
-          .where((h) => h.enabled && h.mode == HostMode.gateway)
-          .toList(growable: false);
-      hostsSig = gatewayHosts
-          .map((h) => '${h.hostId}|${h.preferredBaseUrl}|${h.enabled}')
-          .join(',');
-    } catch (_) {}
-
-    var authChanged = false;
-    for (final host in gatewayHosts) {
-      try {
-        final summary = ref.watch(hostAuthSummaryProvider(host.hostId)).value;
-        if (summary == null) continue;
-        final next = '${summary.connectionState.name}|${summary.userId ?? ''}';
-        final previous = _observedAuthSig[host.hostId];
-        if (previous != null && previous != next) {
-          authChanged = true;
-        }
-        _observedAuthSig[host.hostId] = next;
-      } catch (_) {}
-    }
-
-    final firstObservation = _observedHostsSig == null;
-    final hostsChanged = _observedHostsSig != hostsSig;
-    _observedHostsSig = hostsSig;
-
-    if (_started && (authChanged || (!firstObservation && hostsChanged))) {
-      ++_loadSeq;
-      Future<void>.microtask(() {
-        if (_isMounted) unawaited(load());
-      });
-      return state;
-    }
     return const ProjectsListState();
   }
 
@@ -261,10 +219,12 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
     return load();
   }
 
-  Future<void> refresh() {
+  Future<void> refresh({bool background = false}) {
     _started = true;
-    return load();
+    return load(background: background);
   }
+
+  Future<void>? _inFlightLoad;
 
   Future<List<AppHostProfile>> _readGatewayHosts() async {
     HostsState hostState;
@@ -288,28 +248,51 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
         .toList(growable: false);
   }
 
-  Future<void> load() async {
-    if (!_isMounted) return;
-    final seq = ++_loadSeq;
-    final hasCached = state.items.isNotEmpty;
-    state = state.copyWith(
-      isLoading: !hasCached,
-      isRefreshing: hasCached,
-      errorMessage: null,
-      errorObject: null,
-      errorCode: null,
-      isOfflineLikeStale: false,
-    );
-    final hosts = await _readGatewayHosts();
-    if (!_isMounted || seq != _loadSeq) return;
-    if (hosts.isEmpty) {
-      await _loadSingleSource(seq);
-      return;
-    }
-    await _loadMultiHost(seq, hosts);
+  Future<void> load({bool background = false}) {
+    final inFlight = _inFlightLoad;
+    if (inFlight != null) return inFlight;
+    _started = true;
+    late Future<void> tracked;
+    tracked = _runLoad(background: background).whenComplete(() {
+      if (identical(_inFlightLoad, tracked)) _inFlightLoad = null;
+    });
+    _inFlightLoad = tracked;
+    return tracked;
   }
 
-  Future<void> _loadSingleSource(int seq) async {
+  Future<void> _runLoad({required bool background}) async {
+    if (!_isMounted) return;
+    final seq = ++_loadSeq;
+    final isBackground =
+        background && state.hasLoadedOnce && state.items.isNotEmpty;
+    final hasCached = state.items.isNotEmpty;
+    if (!isBackground) {
+      state = state.copyWith(
+        isLoading: !hasCached,
+        isRefreshing: hasCached,
+        errorMessage: null,
+        errorObject: null,
+        errorCode: null,
+        isOfflineLikeStale: false,
+      );
+    }
+    final hosts = await _readGatewayHosts();
+    if (!_isMounted || seq != _loadSeq) return;
+    try {
+      if (hosts.isEmpty) {
+        await _loadSingleSource(seq, background: isBackground);
+        return;
+      }
+      await _loadMultiHost(seq, hosts, background: isBackground);
+    } catch (_) {
+      if (!_isMounted || seq != _loadSeq) return;
+      if (!isBackground) {
+        state = state.copyWith(isLoading: false, isRefreshing: false);
+      }
+    }
+  }
+
+  Future<void> _loadSingleSource(int seq, {required bool background}) async {
     final repo = ref.read(projectsRepositoryProvider);
     try {
       final fetched = await repo.listProjects(
@@ -348,6 +331,10 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
     } catch (error) {
       if (!_isMounted || seq != _loadSeq) return;
       final authFailed = _isAuthRequiredErrorObject(error);
+      if (background && !authFailed && state.items.isNotEmpty) {
+        state = state.copyWith(isLoading: false, isRefreshing: false);
+        return;
+      }
       if (authFailed) _allItems = const <ProjectItem>[];
       final cached = !authFailed && state.items.isNotEmpty;
       state = state.copyWith(
@@ -367,7 +354,11 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
     }
   }
 
-  Future<void> _loadMultiHost(int seq, List<AppHostProfile> hosts) async {
+  Future<void> _loadMultiHost(
+    int seq,
+    List<AppHostProfile> hosts, {
+    required bool background,
+  }) async {
     final includeArchived = state.showArchived;
     final results = await Future.wait<_HostFetchResult>([
       for (final host in hosts)
@@ -378,19 +369,35 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
     final previous = _allItems;
     final merged = <ProjectItem>[];
     final errors = <String, Object>{};
+    var silentBackgroundFailure = false;
     for (final result in results) {
       final failedError = result.error;
       if (failedError == null) {
         merged.addAll(result.items ?? const <ProjectItem>[]);
         continue;
       }
-      errors[result.hostId] = failedError;
-      if (_isAuthRequiredErrorObject(failedError)) {
+      final authFailed = _isAuthRequiredErrorObject(failedError);
+      final hasPrevious = previous.any((p) => p.hostId == result.hostId);
+      if (background && !authFailed && hasPrevious) {
+        silentBackgroundFailure = true;
+      } else {
+        errors[result.hostId] = failedError;
+      }
+      if (authFailed) {
         continue;
       }
       for (final cached in previous) {
         if (cached.hostId == result.hostId) merged.add(cached);
       }
+    }
+    if (silentBackgroundFailure && errors.isEmpty) {
+      _allItems = merged;
+      state = state.copyWith(
+        items: _applyFilter(merged, state.query),
+        isLoading: false,
+        isRefreshing: false,
+      );
+      return;
     }
     final allFailed = hosts.isNotEmpty && errors.length == hosts.length;
     if (allFailed && merged.isEmpty) {

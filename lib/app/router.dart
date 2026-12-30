@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
+import 'package:kimi_client/app/di/route_observers.dart';
 import 'package:kimi_client/app/pages/route_pages.dart';
 import 'package:kimi_client/app/services/app_services.dart';
 import 'package:kimi_client/app/shell/app_shell.dart';
@@ -22,6 +23,7 @@ class AppRouter {
     router = GoRouter(
       initialLocation: onboardingCompleted.value ? '/projects' : '/onboarding',
       refreshListenable: onboardingCompleted,
+      observers: <NavigatorObserver>[appRouteObserver],
       redirect: (context, state) {
         final location = state.uri.path;
         final completed = onboardingCompleted.value;

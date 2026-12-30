@@ -5,16 +5,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/di/host_scoped_providers.dart';
+import '../../../app/di/app_providers.dart';
+import '../../../app/di/route_observers.dart';
 import '../../../app/shell/shell_drafts_button.dart';
 import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../l10n/l10n.dart';
+import '../../notifications/application/notifications_controller.dart';
 import '../../sessions/application/sessions_providers.dart';
 import '../../sessions/domain/session_ids.dart';
 import '../../sessions/domain/session_models.dart';
 import '../../sessions/presentation/kimi_lucide_icons.dart';
 import '../../hosts/domain/host_auth_connection_status.dart';
+import '../../hosts/hosts_feature.dart';
 import '../../hosts/state/host_auth_summary_provider.dart';
 import '../../sessions/presentation/session_options_sheet.dart';
 import '../application/projects_providers.dart';
@@ -97,21 +100,176 @@ class ProjectsListPage extends ConsumerStatefulWidget {
   ConsumerState<ProjectsListPage> createState() => _ProjectsListPageState();
 }
 
-class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
+class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
+    with WidgetsBindingObserver, RouteAware {
+  static const Duration _pollInterval = Duration(seconds: 15);
+  static const Duration _eventDebounce = Duration(milliseconds: 900);
+
   final TextEditingController _searchController = TextEditingController();
   final Set<String> _expanded = <String>{};
+  final List<StreamSubscription<dynamic>> _rtSubs =
+      <StreamSubscription<dynamic>>[];
+  String _rtSubKey = '';
+  ModalRoute<dynamic>? _subscribedRoute;
+  Timer? _periodicTimer;
+  Timer? _eventDebounceTimer;
+  bool _appForeground = true;
+  bool _routeCurrent = true;
+  bool _wasVisibleInBuild = true;
+  int _tickCount = 0;
+  int _inlineRefreshTick = 0;
+  final Map<String, String> _lastAuthSigByHost = <String, String>{};
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _periodicTimer = Timer.periodic(_pollInterval, (_) => _onPeriodicTick());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(projectsListProvider.notifier).ensureLoaded();
+      _reconcileRealtimeStreams();
     });
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    _routeCurrent = route?.isCurrent ?? true;
+    if (route != _subscribedRoute) {
+      if (_subscribedRoute != null) {
+        appRouteObserver.unsubscribe(this);
+      }
+      _subscribedRoute = route;
+      if (route != null) appRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPopNext() {
+    if (!mounted) return;
+    unawaited(_refreshEverything(background: true));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _appForeground = true;
+      if (mounted) unawaited(_refreshEverything(background: true));
+    } else if (state != AppLifecycleState.resumed) {
+      _appForeground = false;
+      _eventDebounceTimer?.cancel();
+    }
+  }
+
+  bool get _isPageVisible => mounted && _appForeground && _routeCurrent;
+
+  void _onPeriodicTick() {
+    if (!_isPageVisible) return;
+    _reconcileRealtimeStreams();
+    _tickCount++;
+    unawaited(
+      _refreshEverything(background: true, includeSummaries: _tickCount.isEven),
+    );
+  }
+
+  void _scheduleRealtimeRefresh() {
+    if (!mounted) return;
+    if (!_isPageVisible) return;
+    _eventDebounceTimer?.cancel();
+    _eventDebounceTimer = Timer(_eventDebounce, () {
+      if (!_isPageVisible) return;
+      unawaited(_refreshEverything(background: true, includeSummaries: false));
+    });
+  }
+
+  Future<void> _refreshEverything({
+    required bool background,
+    bool includeSummaries = true,
+  }) async {
+    if (!mounted) return;
+    try {
+      await ref
+          .read(projectsListProvider.notifier)
+          .refresh(background: background);
+    } catch (_) {}
+    if (!mounted) return;
+    if (_expanded.isNotEmpty) {
+      setState(() {
+        _inlineRefreshTick++;
+      });
+    } else {
+      _inlineRefreshTick++;
+    }
+    if (includeSummaries) {
+      _invalidateHostSummaries();
+    }
+  }
+
+  void _invalidateHostSummaries() {
+    if (!mounted) return;
+    try {
+      final hosts = ref.read(hostsNotifierProvider).hosts;
+      for (final host in hosts) {
+        if (host.mode == HostMode.gateway) {
+          ref.invalidate(hostAuthSummaryProvider(host.hostId));
+        }
+      }
+    } catch (_) {}
+  }
+
+  void _reconcileRealtimeStreams() {
+    if (!mounted) return;
+    try {
+      final services = ref.read(appServicesProvider);
+      final hosts = ref.read(hostsNotifierProvider).hosts;
+      final runtimes = <dynamic>[];
+      for (final host in hosts) {
+        if (!host.enabled || host.mode != HostMode.gateway) continue;
+        final rt = services.runtimeManager.runtimeFor(host.hostId);
+        if (rt != null && rt.syncEngine != null) runtimes.add(rt);
+      }
+      final key = runtimes
+          .map((rt) => identityHashCode(rt).toString())
+          .join(',');
+      if (key == _rtSubKey) return;
+      _rtSubKey = key;
+      for (final sub in _rtSubs) {
+        unawaited(sub.cancel());
+      }
+      _rtSubs.clear();
+      for (final rt in runtimes) {
+        final syncEngine = rt.syncEngine;
+        if (syncEngine != null) {
+          _rtSubs.add(
+            syncEngine.summaryUpdates.listen(
+              (_) => _scheduleRealtimeRefresh(),
+              onError: (_) {},
+            ),
+          );
+        }
+        final stream = rt.onConnected;
+        _rtSubs.add(
+          stream.listen((_) => _scheduleRealtimeRefresh(), onError: (_) {}),
+        );
+      }
+    } catch (_) {}
+  }
+
+  @override
   void dispose() {
+    _periodicTimer?.cancel();
+    _eventDebounceTimer?.cancel();
+    for (final sub in _rtSubs) {
+      unawaited(sub.cancel());
+    }
+    _rtSubs.clear();
+    if (_subscribedRoute != null) {
+      appRouteObserver.unsubscribe(this);
+      _subscribedRoute = null;
+    }
+    WidgetsBinding.instance.removeObserver(this);
     _searchController.dispose();
     super.dispose();
   }
@@ -436,6 +594,50 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
 
   @override
   Widget build(BuildContext context) {
+    _routeCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    final visibleNow = _routeCurrent;
+    if (!_wasVisibleInBuild && visibleNow) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_refreshEverything(background: true));
+      });
+    }
+    _wasVisibleInBuild = visibleNow;
+    ref.listen(notificationsControllerProvider.select((s) => s.unreadCount), (
+      previous,
+      next,
+    ) {
+      if (previous != next) _scheduleRealtimeRefresh();
+    });
+    ref.listen(
+      hostsNotifierProvider.select(
+        (s) => s.hosts
+            .map((h) => '${h.hostId}|${h.preferredBaseUrl}|${h.enabled}')
+            .join(','),
+      ),
+      (previous, next) {
+        if (previous == next) return;
+        _reconcileRealtimeStreams();
+      },
+    );
+    try {
+      final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
+      for (final host in hosts) {
+        if (!host.enabled || host.mode != HostMode.gateway) continue;
+        final hid = host.hostId;
+        ref.listen(hostAuthSummaryProvider(hid), (previous, next) {
+          final summary = next.value;
+          if (summary == null) return;
+          final sig = '${summary.connectionState.name}|${summary.userId ?? ''}';
+          final prevSig = _lastAuthSigByHost[hid];
+          _lastAuthSigByHost[hid] = sig;
+          if (prevSig != null && prevSig != sig) {
+            unawaited(
+              _refreshEverything(background: true, includeSummaries: false),
+            );
+          }
+        });
+      }
+    } catch (_) {}
     final state = ref.watch(projectsListProvider);
     final notifier = ref.read(projectsListProvider.notifier);
     final l10n = L10n.of(context);
@@ -680,7 +882,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
         child: Text(l10n.projReload),
       );
     }
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.fromLTRB(
         kMusePagePaddingH,
         48,
@@ -738,12 +940,27 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
     );
   }
 
+  Widget _pullRefreshable(Widget child) {
+    return RefreshIndicator(
+      onRefresh: () => ref.read(projectsListProvider.notifier).refresh(),
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBody(ProjectsListState state, ProjectsListNotifier notifier) {
     if (!state.hasLoadedOnce || (state.isLoading && state.items.isEmpty)) {
       return const _ProjectsSkeleton();
     }
     if (state.errorMessage != null && state.items.isEmpty) {
-      return _buildLoadError(state, notifier);
+      return _pullRefreshable(_buildLoadError(state, notifier));
     }
     if (state.isMultiHost) {
       if (state.items.isEmpty && state.query.trim().isNotEmpty) {
@@ -981,7 +1198,10 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
     );
   }
 
-  Widget _buildEmpty(ProjectsListState state) {
+  Widget _buildEmpty(ProjectsListState state) =>
+      _pullRefreshable(_buildEmptyBody(state));
+
+  Widget _buildEmptyBody(ProjectsListState state) {
     final l10n = L10n.of(context);
     final tokens = KimiTokens.of(context);
     if (state.query.trim().isNotEmpty) {
@@ -1136,6 +1356,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                     children: [
                       const MuseRowDivider(indent: 20),
                       _ProjectInlineSessions(
+                        refreshTick: _inlineRefreshTick,
                         workspaceId: wsId,
                         project: project,
                         onOpenSession: widget.onOpenSession,
@@ -1193,6 +1414,7 @@ class _ActivityBadge extends StatelessWidget {
 /// 展开面板内的内联会话列表（最多 20 条、过滤已归档、容错未注入数据源）。
 class _ProjectInlineSessions extends ConsumerStatefulWidget {
   const _ProjectInlineSessions({
+    this.refreshTick = 0,
     required this.workspaceId,
     required this.project,
     required this.onOpenSession,
@@ -1201,6 +1423,7 @@ class _ProjectInlineSessions extends ConsumerStatefulWidget {
     this.onCreateDraftSessionForHost,
   });
 
+  final int refreshTick;
   final String workspaceId;
   final ProjectItem project;
   final void Function(String sessionId, ProjectItem project, String? title)?
@@ -1269,6 +1492,20 @@ class _ProjectInlineSessionsState
       _started = true;
       unawaited(_ensureLoaded());
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant _ProjectInlineSessions oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.refreshTick != oldWidget.refreshTick && _started) {
+      unawaited(_refreshInlineSessions());
+    }
+  }
+
+  Future<void> _refreshInlineSessions() async {
+    try {
+      await _controller().refresh(silent: true);
+    } catch (_) {}
   }
 
   Future<void> _ensureLoaded() async {
