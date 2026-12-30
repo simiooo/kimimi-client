@@ -1558,6 +1558,7 @@
   "languageEnglish": "English",
   "languageSystem": "System default",
   "languageTitle": "Language",
+  "museProjectsSessionsLoadFailed": "Couldn't load sessions",
   "museTimeDaysAgo": "{count}d ago",
   "@museTimeDaysAgo": {
     "placeholders": {
