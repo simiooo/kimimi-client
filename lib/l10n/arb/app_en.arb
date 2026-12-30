@@ -2146,6 +2146,7 @@
   "projBackToStart": "Back to starting folder",
   "projChooseDefaultDir": "Select a default folder",
   "projChooseFolder": "Choose folder",
+  "projComposeHostPickerTitle": "Choose computer",
   "projCreateFolderFailed": "Failed to create folder: {error}",
   "@projCreateFolderFailed": {
     "placeholders": {
@@ -2183,6 +2184,9 @@
   "projForbiddenMessage": "This account doesn't have permission to view projects. Ask the computer's admin to invite you.",
   "projGo": "Go",
   "projGoLogin": "Sign in",
+  "projGroupForbidden": "No access",
+  "projGroupLoadFailed": "Couldn't load",
+  "projGroupNeedsLogin": "Sign-in required",
   "projHasDraft": "Project has drafts",
   "projHideArchived": "Hide archived",
   "projInvalidBrowseResponse": "Invalid directory browse response",

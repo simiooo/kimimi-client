@@ -3499,6 +3499,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projChooseFolder => 'Choose folder';
 
   @override
+  String get projComposeHostPickerTitle => 'Choose computer';
+
+  @override
   String projCreateFolderFailed(String error) {
     return 'Failed to create folder: $error';
   }
@@ -3573,6 +3576,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projGoLogin => 'Sign in';
+
+  @override
+  String get projGroupForbidden => 'No access';
+
+  @override
+  String get projGroupLoadFailed => 'Couldn\'t load';
+
+  @override
+  String get projGroupNeedsLogin => 'Sign-in required';
 
   @override
   String get projHasDraft => 'Project has drafts';

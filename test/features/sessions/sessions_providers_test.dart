@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kimi_client/app/di/app_providers.dart';
 import 'package:kimi_client/features/sessions/sessions_feature.dart';
 
 import 'fakes.dart';
@@ -248,6 +249,69 @@ void main() {
         container.read(sessionListProvider('ws1')).items.map((e) => e.id),
         ['s2', 's1'],
       );
+    });
+
+    test('sessionListForHostProvider 按 hostId+workspaceId 隔离并走宿主数据源', () async {
+      final fakeH1 = FakeSessionsListDataSource()
+        ..items = [_item('s1', title: 'On H1')];
+      final fakeH2 = FakeSessionsListDataSource()
+        ..items = [_item('s2', title: 'On H2')];
+      final global = FakeSessionsListDataSource()
+        ..items = [_item('s-global', title: 'Global')];
+      final container = ProviderContainer(
+        overrides: [
+          sessionsListDataSourceForHostProvider.overrideWith(
+            (ref, hostId) => hostId == 'h1' ? fakeH1 : fakeH2,
+          ),
+          draftSummaryForHostProvider.overrideWith(
+            (ref, hostId) =>
+                (ws) async => hostId == 'h1'
+                ? <String, String>{'s1': 'draft h1'}
+                : const <String, String>{},
+          ),
+          sessionsListDataSourceProvider.overrideWithValue(global),
+          draftSummaryProvider.overrideWithValue(
+            (_) async => const <String, String>{},
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      const key1 = (hostId: 'h1', workspaceId: 'ws1');
+      const key2 = (hostId: 'h2', workspaceId: 'ws1');
+      container.listen(
+        sessionListForHostProvider(key1),
+        (_, _) {},
+        fireImmediately: true,
+      );
+      container.listen(
+        sessionListForHostProvider(key2),
+        (_, _) {},
+        fireImmediately: true,
+      );
+      await container
+          .read(sessionListForHostProvider(key1).notifier)
+          .ensureLoaded();
+      final state1 = container.read(sessionListForHostProvider(key1));
+      expect(state1.items.map((e) => e.id), ['s1']);
+      expect(state1.items.single.hasDraft, isTrue);
+      expect(state1.items.single.draftPreview, 'draft h1');
+      expect(container.read(sessionListForHostProvider(key2)).items, isEmpty);
+      expect(fakeH1.fetchArgs.single.workspaceId, 'ws1');
+      expect(fakeH2.fetchCalls, 0);
+      expect(global.fetchCalls, 0);
+
+      await container
+          .read(sessionListForHostProvider(key2).notifier)
+          .ensureLoaded();
+      expect(
+        container.read(sessionListForHostProvider(key2)).items.map((e) => e.id),
+        ['s2'],
+      );
+      container.read(sessionListForHostProvider(key1).notifier).markRead('s1');
+      await Future<void>.delayed(Duration.zero);
+      expect(fakeH1.markReadSessionIds, ['s1']);
+      expect(fakeH2.markReadSessionIds, isEmpty);
+      expect(global.markReadSessionIds, isEmpty);
     });
 
     test('不同 workspaceId 的 family 状态相互隔离', () async {

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 
+import '../../../app/di/host_scoped_providers.dart';
 import '../../../l10n/l10n.dart';
 import '../data/sessions_data_source.dart';
 import '../domain/session_models.dart';
@@ -149,16 +150,85 @@ String sessionErrorText(Object error) {
   return text;
 }
 
+/// 会话列表控制器共同接口（按 workspaceId 与按 hostId+workspaceId 共用）。
+abstract class SessionListController {
+  Future<void> ensureLoaded();
+
+  Future<void> refresh({bool silent = true});
+
+  Future<void> loadMore();
+
+  void setSearchQuery(String raw);
+
+  void applySearchImmediately(String raw);
+
+  void setFilter(SessionFilter filter);
+
+  void markRead(String sessionId);
+
+  void replaceItem(SessionListItem item);
+
+  void removeItem(String sessionId);
+
+  void insertOrReplaceItem(SessionListItem item, {int? index});
+}
+
 /// 按 workspaceId 隔离的会话列表 provider（离开页面自动销毁并取消防抖 Timer）。
 final sessionListProvider = NotifierProvider.autoDispose
     .family<SessionListNotifier, SessionListState, String>(
       SessionListNotifier.new,
     );
 
-class SessionListNotifier extends Notifier<SessionListState> {
+/// 按 `(hostId, workspaceId)` 联合隔离的会话列表 provider。
+final sessionListForHostProvider = NotifierProvider.autoDispose
+    .family<
+      SessionListForHostNotifier,
+      SessionListState,
+      ({String hostId, String workspaceId})
+    >(SessionListForHostNotifier.new);
+
+class SessionListNotifier extends Notifier<SessionListState>
+    with _SessionListControllerMixin {
   SessionListNotifier(this.workspaceId);
 
   final String workspaceId;
+
+  @override
+  String get controllerWorkspaceId => workspaceId;
+
+  @override
+  SessionsListDataSource readDataSource() =>
+      ref.read(sessionsListDataSourceProvider);
+
+  @override
+  DraftSummaryLoader readDraftLoader() => ref.read(draftSummaryProvider);
+}
+
+class SessionListForHostNotifier extends Notifier<SessionListState>
+    with _SessionListControllerMixin {
+  SessionListForHostNotifier(this.scope);
+
+  final ({String hostId, String workspaceId}) scope;
+
+  @override
+  String get controllerWorkspaceId => scope.workspaceId;
+
+  @override
+  SessionsListDataSource readDataSource() =>
+      ref.read(sessionsListDataSourceForHostProvider(scope.hostId));
+
+  @override
+  DraftSummaryLoader readDraftLoader() =>
+      ref.read(draftSummaryForHostProvider(scope.hostId));
+}
+
+mixin _SessionListControllerMixin on Notifier<SessionListState>
+    implements SessionListController {
+  String get controllerWorkspaceId;
+
+  SessionsListDataSource readDataSource();
+
+  DraftSummaryLoader readDraftLoader();
 
   Timer? _searchDebounce;
   bool _started = false;
@@ -178,6 +248,7 @@ class SessionListNotifier extends Notifier<SessionListState> {
   }
 
   /// 页面首次进入时调用；只触发一次加载（不在 build 中做副作用）。
+  @override
   Future<void> ensureLoaded() {
     if (_started || _disposed) return Future<void>.value();
     _started = true;
@@ -185,6 +256,7 @@ class SessionListNotifier extends Notifier<SessionListState> {
   }
 
   /// 刷新（silent 默认 true：不闪全屏骨架，只显示顶部细进度条）。
+  @override
   Future<void> refresh({bool silent = true}) {
     _started = true;
     return _load(initial: false, silent: silent);
@@ -217,17 +289,16 @@ class SessionListNotifier extends Notifier<SessionListState> {
       );
     }
 
-    final dataSource = ref.read(sessionsListDataSourceProvider);
     try {
-      final result = await dataSource.fetchSessions(
-        workspaceId: workspaceId,
+      final result = await readDataSource().fetchSessions(
+        workspaceId: controllerWorkspaceId,
         includeArchived: false,
       );
       if (!_isMounted || seq != _loadSeq) return;
 
       Map<String, String> drafts = const <String, String>{};
       try {
-        drafts = await ref.read(draftSummaryProvider)(workspaceId);
+        drafts = await readDraftLoader()(controllerWorkspaceId);
       } catch (_) {
         drafts = const <String, String>{};
       }
@@ -269,18 +340,17 @@ class SessionListNotifier extends Notifier<SessionListState> {
   }
 
   /// 上拉加载下一页（上游 `has_more` + `next_page_token`）。
+  @override
   Future<void> loadMore() async {
     if (!_isMounted || state.isLoadingMore || !state.hasMore) return;
     final seq = _loadSeq;
     state = state.copyWith(isLoadingMore: true);
     try {
-      final result = await ref
-          .read(sessionsListDataSourceProvider)
-          .fetchSessions(
-            workspaceId: workspaceId,
-            includeArchived: false,
-            pageToken: state.nextPageToken,
-          );
+      final result = await readDataSource().fetchSessions(
+        workspaceId: controllerWorkspaceId,
+        includeArchived: false,
+        pageToken: state.nextPageToken,
+      );
       if (!_isMounted || seq != _loadSeq) return;
       final existingIds = {for (final item in state.items) item.id};
       final appended = <SessionListItem>[
@@ -307,6 +377,7 @@ class SessionListNotifier extends Notifier<SessionListState> {
   }
 
   /// 搜索输入 150ms 防抖；Timer 在 dispose 时于 `ref.onDispose` 取消。
+  @override
   void setSearchQuery(String raw) {
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 150), () {
@@ -316,6 +387,7 @@ class SessionListNotifier extends Notifier<SessionListState> {
   }
 
   /// 立即应用搜索词（供外部事件/测试使用）。
+  @override
   void applySearchImmediately(String raw) {
     _searchDebounce?.cancel();
     _searchDebounce = null;
@@ -323,12 +395,14 @@ class SessionListNotifier extends Notifier<SessionListState> {
     state = state.copyWith(searchQuery: raw);
   }
 
+  @override
   void setFilter(SessionFilter filter) {
     if (!_isMounted) return;
     state = state.copyWith(filter: filter);
   }
 
   /// 本地立即清未读蓝点并后台发送已读请求；失败只记日志不回滚蓝点。
+  @override
   void markRead(String sessionId) {
     if (!_isMounted) return;
     final index = state.items.indexWhere((item) => item.id == sessionId);
@@ -339,11 +413,10 @@ class SessionListNotifier extends Notifier<SessionListState> {
       updated[index] = current.copyWith(unreadCount: 0);
       state = state.copyWith(items: updated);
     }
-    final dataSource = ref.read(sessionsListDataSourceProvider);
     unawaited(
       Future<void>.microtask(() async {
         try {
-          await dataSource.markRead(sessionId);
+          await readDataSource().markRead(sessionId);
         } catch (error) {
           debugPrint('session markRead failed ($sessionId): $error');
         }
@@ -352,6 +425,7 @@ class SessionListNotifier extends Notifier<SessionListState> {
   }
 
   /// 乐观更新/回滚单个会话项。
+  @override
   void replaceItem(SessionListItem item) {
     if (!_isMounted) return;
     final index = state.items.indexWhere((entry) => entry.id == item.id);
@@ -362,6 +436,7 @@ class SessionListNotifier extends Notifier<SessionListState> {
   }
 
   /// 从列表移除单个会话（删除成功/失败回滚用）。
+  @override
   void removeItem(String sessionId) {
     if (!_isMounted) return;
     final updated = state.items
@@ -372,6 +447,7 @@ class SessionListNotifier extends Notifier<SessionListState> {
   }
 
   /// 插入或更新单个会话（失败回滚恢复时使用）。
+  @override
   void insertOrReplaceItem(SessionListItem item, {int? index}) {
     if (!_isMounted) return;
     final updated = List<SessionListItem>.of(state.items);

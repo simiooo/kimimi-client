@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:kimi_client/app/di/app_providers.dart';
 import 'package:kimi_client/features/sessions/sessions_feature.dart';
 
 import 'fakes.dart';
@@ -502,6 +503,104 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Keep Me'), findsOneWidget);
       expect(find.textContaining('删除失败'), findsOneWidget);
+    });
+
+    testWidgets('hostId 指定时列表与删除/置顶/重命名/fork 走对应电脑 commandPort', (
+      tester,
+    ) async {
+      final hostData = FakeSessionsListDataSource(
+        items: [
+          _session('s1', title: 'Host Session'),
+          _session('s2', title: 'Host Session Two'),
+        ],
+      );
+      final hostPort = FakeSessionCommandPort();
+      final globalData = FakeSessionsListDataSource(
+        items: [_session('g1', title: 'Global Session')],
+      );
+      final globalPort = FakeSessionCommandPort();
+      final otherData = FakeSessionsListDataSource();
+      final otherPort = FakeSessionCommandPort();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sessionsListDataSourceForHostProvider.overrideWith(
+              (ref, hostId) => hostId == 'h1' ? hostData : otherData,
+            ),
+            commandPortForHostProvider.overrideWith(
+              (ref, hostId) => hostId == 'h1' ? hostPort : otherPort,
+            ),
+            draftSummaryForHostProvider.overrideWith(
+              (ref, hostId) =>
+                  (ws) async => const <String, String>{},
+            ),
+            sessionsListDataSourceProvider.overrideWithValue(globalData),
+            sessionCommandPortProvider.overrideWithValue(globalPort),
+            draftSummaryProvider.overrideWithValue(
+              (_) async => const <String, String>{},
+            ),
+          ],
+          child: MaterialApp(
+            home: ProjectSessionsPage(
+              workspaceId: 'ws1',
+              hostId: 'h1',
+              projectName: 'Alpha Project',
+              onOpenSession: (_) {},
+              onCreateDraftSession: (_, _) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Host Session'), findsOneWidget);
+      expect(find.text('Global Session'), findsNothing);
+      expect(hostData.fetchArgs.single.workspaceId, 'ws1');
+      expect(globalData.fetchCalls, 0);
+      expect(otherData.fetchCalls, 0);
+
+      // Pin
+      await tester.tap(find.byKey(const Key('session-options-s1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('options-item-pin')));
+      await tester.pumpAndSettle();
+      expect(hostPort.setPinCalls.single.sessionId, 's1');
+      expect(globalPort.setPinCalls, isEmpty);
+      expect(otherPort.setPinCalls, isEmpty);
+
+      // Rename
+      await tester.tap(find.byKey(const Key('session-options-s1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('options-item-rename')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('rename-title-field')),
+        'Renamed On Host',
+      );
+      await tester.tap(find.byKey(const Key('rename-save-button')));
+      await tester.pumpAndSettle();
+      expect(hostPort.renameCalls, ['Renamed On Host']);
+      expect(globalPort.renameCalls, isEmpty);
+
+      // Fork
+      await tester.tap(find.byKey(const Key('session-options-s1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('options-item-fork')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('fork-confirm-button')));
+      await tester.pumpAndSettle();
+      expect(hostPort.forkInputs.single.sessionId, 's1');
+      expect(globalPort.forkInputs, isEmpty);
+
+      // Delete
+      await tester.tap(find.byKey(const Key('session-options-s1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('options-item-delete')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('delete-confirm-button')));
+      await tester.pumpAndSettle();
+      expect(hostPort.deleteCalls, ['s1']);
+      expect(globalPort.deleteCalls, isEmpty);
+      expect(find.text('Renamed On Host'), findsNothing);
     });
 
     testWidgets('手机宽度 390x844 多种行状态无 overflow', (tester) async {

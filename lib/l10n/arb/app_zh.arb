@@ -2146,6 +2146,7 @@
   "projBackToStart": "回到起始位置",
   "projChooseDefaultDir": "请选择默认文件夹",
   "projChooseFolder": "选择文件夹",
+  "projComposeHostPickerTitle": "选择电脑",
   "projCreateFolderFailed": "新建文件夹失败：{error}",
   "@projCreateFolderFailed": {
     "placeholders": {
@@ -2183,6 +2184,9 @@
   "projForbiddenMessage": "当前账号没有查看项目的权限，可联系电脑管理员邀请你加入",
   "projGo": "前往",
   "projGoLogin": "去登录",
+  "projGroupForbidden": "没有查看权限",
+  "projGroupLoadFailed": "加载失败",
+  "projGroupNeedsLogin": "需要登录",
   "projHasDraft": "项目有草稿",
   "projHideArchived": "隐藏已归档",
   "projInvalidBrowseResponse": "目录浏览响应格式错误",

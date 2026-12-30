@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 
+import '../../../app/di/host_scoped_providers.dart';
 import '../../../core/api/exceptions.dart';
 import '../../../core/api/models.dart';
+import '../../hosts/hosts_feature.dart';
 import '../../sessions/application/sessions_providers.dart';
 import '../data/projects_data_source.dart';
 import '../data/projects_repository.dart';
@@ -84,6 +86,10 @@ class ProjectsListState {
     this.showArchived = false,
     this.query = '',
     this.hasLoadedOnce = false,
+    this.hostIds = const <String>[],
+    this.hostErrors = const <String, Object>{},
+    this.hostNames = const <String, String>{},
+    this.hostBaseUrls = const <String, String>{},
   });
 
   final List<ProjectItem> items;
@@ -101,12 +107,39 @@ class ProjectsListState {
   final String query;
   final bool hasLoadedOnce;
 
+  /// 多电脑聚合模式参与拉取的电脑（按添加顺序）；为空表示旧单数据源回退模式。
+  final List<String> hostIds;
+
+  /// 每台电脑拉取失败的错误对象（key 为 hostId）。
+  final Map<String, Object> hostErrors;
+
+  /// 电脑展示名与首选地址（key 为 hostId）。
+  final Map<String, String> hostNames;
+  final Map<String, String> hostBaseUrls;
+
   bool get hasCachedData => items.isNotEmpty;
 
   bool get isAuthRequiredError => _isAuthRequiredErrorObject(errorObject);
 
   bool get isForbiddenError =>
       !isAuthRequiredError && _isForbiddenErrorObject(errorObject);
+
+  bool get isMultiHost => hostIds.isNotEmpty;
+
+  Object? hostErrorOf(String hostId) => hostErrors[hostId];
+
+  bool hostHasError(String hostId) => hostErrors.containsKey(hostId);
+
+  bool hostAuthRequired(String hostId) =>
+      _isAuthRequiredErrorObject(hostErrors[hostId]);
+
+  bool hostForbidden(String hostId) =>
+      !hostAuthRequired(hostId) && _isForbiddenErrorObject(hostErrors[hostId]);
+
+  String hostNameOf(String hostId) {
+    final name = hostNames[hostId]?.trim() ?? '';
+    return name.isEmpty ? hostId : name;
+  }
 
   ProjectsListState copyWith({
     List<ProjectItem>? items,
@@ -119,6 +152,10 @@ class ProjectsListState {
     bool? showArchived,
     String? query,
     bool? hasLoadedOnce,
+    List<String>? hostIds,
+    Map<String, Object>? hostErrors,
+    Map<String, String>? hostNames,
+    Map<String, String>? hostBaseUrls,
   }) {
     return ProjectsListState(
       items: items ?? this.items,
@@ -137,6 +174,10 @@ class ProjectsListState {
       showArchived: showArchived ?? this.showArchived,
       query: query ?? this.query,
       hasLoadedOnce: hasLoadedOnce ?? this.hasLoadedOnce,
+      hostIds: hostIds ?? this.hostIds,
+      hostErrors: hostErrors ?? this.hostErrors,
+      hostNames: hostNames ?? this.hostNames,
+      hostBaseUrls: hostBaseUrls ?? this.hostBaseUrls,
     );
   }
 }
@@ -145,6 +186,14 @@ final projectsListProvider =
     NotifierProvider.autoDispose<ProjectsListNotifier, ProjectsListState>(
       ProjectsListNotifier.new,
     );
+
+class _HostFetchResult {
+  const _HostFetchResult({required this.hostId, this.items, this.error});
+
+  final String hostId;
+  final List<ProjectItem>? items;
+  final Object? error;
+}
 
 class ProjectsListNotifier extends Notifier<ProjectsListState> {
   Timer? _searchDebounce;
@@ -177,6 +226,28 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
     return load();
   }
 
+  Future<List<AppHostProfile>> _readGatewayHosts() async {
+    HostsState hostState;
+    try {
+      hostState = ref.read(hostsNotifierProvider);
+    } catch (_) {
+      // 主机依赖未配置（旧单测环境）时回退单数据源。
+      return const <AppHostProfile>[];
+    }
+    if (hostState.hosts.isEmpty) {
+      try {
+        await ref.read(hostsNotifierProvider.notifier).load();
+        if (!_isMounted) return const <AppHostProfile>[];
+        hostState = ref.read(hostsNotifierProvider);
+      } catch (_) {
+        return const <AppHostProfile>[];
+      }
+    }
+    return hostState.hosts
+        .where((host) => host.enabled && host.mode == HostMode.gateway)
+        .toList(growable: false);
+  }
+
   Future<void> load() async {
     if (!_isMounted) return;
     final seq = ++_loadSeq;
@@ -189,6 +260,16 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
       errorCode: null,
       isOfflineLikeStale: false,
     );
+    final hosts = await _readGatewayHosts();
+    if (!_isMounted || seq != _loadSeq) return;
+    if (hosts.isEmpty) {
+      await _loadSingleSource(seq);
+      return;
+    }
+    await _loadMultiHost(seq, hosts);
+  }
+
+  Future<void> _loadSingleSource(int seq) async {
     final repo = ref.read(projectsRepositoryProvider);
     try {
       final fetched = await repo.listProjects(
@@ -219,6 +300,10 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
         errorCode: null,
         isOfflineLikeStale: false,
         hasLoadedOnce: true,
+        hostIds: const <String>[],
+        hostErrors: const <String, Object>{},
+        hostNames: const <String, String>{},
+        hostBaseUrls: const <String, String>{},
       );
     } catch (error) {
       if (!_isMounted || seq != _loadSeq) return;
@@ -231,7 +316,144 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
         errorCode: _extractErrorCode(error),
         isOfflineLikeStale: cached,
         hasLoadedOnce: true,
+        hostIds: const <String>[],
+        hostErrors: const <String, Object>{},
+        hostNames: const <String, String>{},
+        hostBaseUrls: const <String, String>{},
       );
+    }
+  }
+
+  Future<void> _loadMultiHost(int seq, List<AppHostProfile> hosts) async {
+    final includeArchived = state.showArchived;
+    final results = await Future.wait<_HostFetchResult>([
+      for (final host in hosts)
+        _fetchHost(host, includeArchived: includeArchived),
+    ]);
+    if (!_isMounted || seq != _loadSeq) return;
+
+    final previous = _allItems;
+    final merged = <ProjectItem>[];
+    final errors = <String, Object>{};
+    for (final result in results) {
+      final failedError = result.error;
+      if (failedError == null) {
+        merged.addAll(result.items ?? const <ProjectItem>[]);
+        continue;
+      }
+      errors[result.hostId] = failedError;
+      for (final cached in previous) {
+        if (cached.hostId == result.hostId) merged.add(cached);
+      }
+    }
+    final allFailed = hosts.isNotEmpty && errors.length == hosts.length;
+    if (allFailed && merged.isEmpty) {
+      // 兼容只覆盖旧全局 projectsDataSourceProvider 的测试/装配环境。
+      final legacyItems = await _loadLegacyFallback(includeArchived);
+      if (!_isMounted || seq != _loadSeq) return;
+      if (legacyItems != null && legacyItems.isNotEmpty) {
+        _allItems = legacyItems;
+        state = state.copyWith(
+          items: _applyFilter(legacyItems, state.query),
+          isLoading: false,
+          isRefreshing: false,
+          errorMessage: null,
+          errorObject: null,
+          errorCode: null,
+          isOfflineLikeStale: false,
+          hasLoadedOnce: true,
+          hostIds: const <String>[],
+          hostErrors: const <String, Object>{},
+          hostNames: const <String, String>{},
+          hostBaseUrls: const <String, String>{},
+        );
+        return;
+      }
+    }
+    final hostIds = <String>[for (final host in hosts) host.hostId];
+    final hostNames = <String, String>{
+      for (final host in hosts) host.hostId: host.name,
+    };
+    final hostBaseUrls = <String, String>{
+      for (final host in hosts) host.hostId: host.preferredBaseUrl ?? '',
+    };
+    final globalError = allFailed ? errors.values.first : null;
+    _allItems = merged;
+    state = state.copyWith(
+      items: _applyFilter(merged, state.query),
+      isLoading: false,
+      isRefreshing: false,
+      errorMessage: globalError == null ? null : projectsErrorText(globalError),
+      errorObject: globalError,
+      errorCode: _extractErrorCode(globalError),
+      isOfflineLikeStale: globalError != null && merged.isNotEmpty,
+      hasLoadedOnce: true,
+      hostIds: hostIds,
+      hostErrors: errors,
+      hostNames: hostNames,
+      hostBaseUrls: hostBaseUrls,
+    );
+  }
+
+  Future<_HostFetchResult> _fetchHost(
+    AppHostProfile host, {
+    required bool includeArchived,
+  }) async {
+    try {
+      final repo = ref.read(projectsRepositoryForHostProvider(host.hostId));
+      DraftSummaryLoader? draftLoader;
+      try {
+        draftLoader = ref.read(draftSummaryForHostProvider(host.hostId));
+      } catch (_) {
+        draftLoader = null;
+      }
+      final fetched = await repo.listProjects(includeArchived: includeArchived);
+      final merged = <ProjectItem>[];
+      for (final project in fetched) {
+        var hasDraft = project.hasDraft;
+        if (draftLoader != null) {
+          try {
+            final drafts = await draftLoader(project.workspaceId);
+            if (drafts.isNotEmpty) hasDraft = true;
+          } catch (_) {
+            // 草稿查询失败不影响该电脑的项目列表。
+          }
+        }
+        merged.add(project.copyWith(hostId: host.hostId, hasDraft: hasDraft));
+      }
+      return _HostFetchResult(hostId: host.hostId, items: merged);
+    } catch (error) {
+      return _HostFetchResult(hostId: host.hostId, error: error);
+    }
+  }
+
+  Future<List<ProjectItem>?> _loadLegacyFallback(bool includeArchived) async {
+    try {
+      final repo = ref.read(projectsRepositoryProvider);
+      final fetched = await repo.listProjects(includeArchived: includeArchived);
+      if (fetched.isEmpty) return null;
+      DraftSummaryLoader? draftLoader;
+      try {
+        draftLoader = ref.read(draftSummaryProvider);
+      } catch (_) {
+        draftLoader = null;
+      }
+      final merged = <ProjectItem>[];
+      for (final project in fetched) {
+        var hasDraft = project.hasDraft;
+        if (draftLoader != null) {
+          try {
+            final drafts = await draftLoader(project.workspaceId);
+            if (drafts.isNotEmpty) hasDraft = true;
+          } catch (_) {
+            // 草稿查询失败不影响主列表。
+          }
+        }
+        merged.add(project.copyWith(hasDraft: hasDraft));
+      }
+      return merged;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -272,12 +494,28 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
     await load();
   }
 
+  int _matchIndex(List<ProjectItem> items, String workspaceId, String? hostId) {
+    if (hostId == null) {
+      return items.indexWhere((p) => p.workspaceId == workspaceId);
+    }
+    return items.indexWhere(
+      (p) => p.hostId == hostId && p.workspaceId == workspaceId,
+    );
+  }
+
+  ProjectsRepository _repoFor(String? hostId) {
+    final id = hostId?.trim() ?? '';
+    if (id.isEmpty) return ref.read(projectsRepositoryProvider);
+    return ref.read(projectsRepositoryForHostProvider(id));
+  }
+
   /// 乐观归档项目；失败回滚旧列表并记录错误。
-  Future<bool> archiveProject(String workspaceId) async {
+  Future<bool> archiveProject(String workspaceId, {String? hostId}) async {
     if (!_isMounted) return false;
     final snapshot = _allItems;
-    final index = snapshot.indexWhere((p) => p.workspaceId == workspaceId);
+    final index = _matchIndex(snapshot, workspaceId, hostId);
     if (index < 0) return false;
+    final targetHostId = hostId ?? snapshot[index].hostId;
     final updated = List<ProjectItem>.of(snapshot);
     if (state.showArchived) {
       updated[index] = updated[index].copyWith(archived: true);
@@ -287,7 +525,7 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
     _allItems = updated;
     state = state.copyWith(items: _applyFilter(updated, state.query));
     try {
-      await ref.read(projectsRepositoryProvider).archiveProject(workspaceId);
+      await _repoFor(targetHostId).archiveProject(workspaceId);
       return true;
     } catch (error) {
       if (!_isMounted) return false;
@@ -302,17 +540,18 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
   }
 
   /// 恢复归档项目（乐观更新，失败回滚）。
-  Future<bool> restoreProject(String workspaceId) async {
+  Future<bool> restoreProject(String workspaceId, {String? hostId}) async {
     if (!_isMounted) return false;
     final snapshot = _allItems;
-    final index = snapshot.indexWhere((p) => p.workspaceId == workspaceId);
+    final index = _matchIndex(snapshot, workspaceId, hostId);
     if (index < 0) return false;
+    final targetHostId = hostId ?? snapshot[index].hostId;
     final updated = List<ProjectItem>.of(snapshot);
     updated[index] = updated[index].copyWith(archived: false);
     _allItems = updated;
     state = state.copyWith(items: _applyFilter(updated, state.query));
     try {
-      await ref.read(projectsRepositoryProvider).restoreProject(workspaceId);
+      await _repoFor(targetHostId).restoreProject(workspaceId);
       return true;
     } catch (error) {
       if (!_isMounted) return false;
@@ -327,11 +566,12 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
   }
 
   /// 认领未认领项目（仅 admin 可见入口），乐观更新角色与 claimed。
-  Future<bool> claimProject(String workspaceId) async {
+  Future<bool> claimProject(String workspaceId, {String? hostId}) async {
     if (!_isMounted) return false;
     final snapshot = _allItems;
-    final index = snapshot.indexWhere((p) => p.workspaceId == workspaceId);
+    final index = _matchIndex(snapshot, workspaceId, hostId);
     if (index < 0) return false;
+    final targetHostId = hostId ?? snapshot[index].hostId;
     final updated = List<ProjectItem>.of(snapshot);
     updated[index] = updated[index].copyWith(
       claimed: true,
@@ -342,7 +582,7 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
     _allItems = updated;
     state = state.copyWith(items: _applyFilter(updated, state.query));
     try {
-      await ref.read(projectsRepositoryProvider).claimProject(workspaceId);
+      await _repoFor(targetHostId).claimProject(workspaceId);
       return true;
     } catch (error) {
       if (!_isMounted) return false;
@@ -360,11 +600,32 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
   void upsertProject(ProjectItem saved) {
     if (!_isMounted) return;
     final updated = List<ProjectItem>.of(_allItems);
-    final index = updated.indexWhere((p) => p.workspaceId == saved.workspaceId);
+    final savedHostId = saved.hostId;
+    final index = savedHostId.isEmpty
+        ? updated.indexWhere((p) => p.workspaceId == saved.workspaceId)
+        : updated.indexWhere(
+            (p) =>
+                p.hostId == savedHostId && p.workspaceId == saved.workspaceId,
+          );
     if (index >= 0) {
       updated[index] = saved;
-    } else {
+    } else if (savedHostId.isEmpty || state.hostIds.isEmpty) {
       updated.insert(0, saved);
+    } else {
+      final savedRank = state.hostIds.indexOf(savedHostId);
+      var insertAt = updated.length;
+      if (savedRank >= 0) {
+        for (var i = 0; i < updated.length; i++) {
+          final rank = state.hostIds.indexOf(updated[i].hostId);
+          if (rank > savedRank) {
+            insertAt = i;
+            break;
+          }
+        }
+      } else {
+        insertAt = 0;
+      }
+      updated.insert(insertAt, saved);
     }
     _allItems = updated;
     state = state.copyWith(items: _applyFilter(updated, state.query));

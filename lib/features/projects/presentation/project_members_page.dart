@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/di/host_scoped_providers.dart';
+
 import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/muse_ui.dart';
 import '../../../app/ui/spring_segmented.dart';
@@ -131,11 +133,15 @@ class ProjectMembersPage extends ConsumerStatefulWidget {
     this.initialTab = ProjectMembersTab.members,
     this.currentUserId,
     this.canManage,
+    this.hostId,
   });
 
   final ProjectItem project;
   final ProjectMembersTab initialTab;
   final String? currentUserId;
+
+  /// 目标电脑 hostId；为空时回退项目自身 hostId 或全局单数据源。
+  final String? hostId;
 
   /// 是否可管理成员；默认仅项目 owner / admin 可管理。
   final bool? canManage;
@@ -164,6 +170,18 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage>
   bool get _canManage => widget.canManage ?? widget.project.isOwnerOrAdmin;
 
   String get _workspaceId => widget.project.workspaceId;
+
+  String get _hostId {
+    final explicit = widget.hostId?.trim() ?? '';
+    if (explicit.isNotEmpty) return explicit;
+    return widget.project.hostId.trim();
+  }
+
+  ProjectsDataSource _dataSource() {
+    final hostId = _hostId;
+    if (hostId.isEmpty) return ref.read(projectsDataSourceProvider);
+    return ref.read(projectsDataSourceForHostProvider(hostId));
+  }
 
   List<ProjectMemberItem> get _effectiveMembers {
     final result = <ProjectMemberItem>[];
@@ -248,9 +266,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage>
       });
     }
     try {
-      final members = await ref
-          .read(projectsDataSourceProvider)
-          .listMembers(_workspaceId);
+      final members = await _dataSource().listMembers(_workspaceId);
       if (!mounted) return;
       setState(() {
         _serverMembers = members;
@@ -275,9 +291,10 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage>
       _requestsError = null;
     });
     try {
-      final requests = await ref
-          .read(projectsDataSourceProvider)
-          .listJoinRequests(_workspaceId, status: 'pending');
+      final requests = await _dataSource().listJoinRequests(
+        _workspaceId,
+        status: 'pending',
+      );
       if (!mounted) return;
       setState(() {
         _requests = requests.where((r) => r.isPending).toList();
@@ -335,7 +352,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage>
   Future<void> _saveChanges() async {
     if (_saving || !_hasPending || _ownerMissing) return;
     setState(() => _saving = true);
-    final dataSource = ref.read(projectsDataSourceProvider);
+    final dataSource = _dataSource();
     final roleChanges = _changedRoles;
     final removals = _effectiveRemovals;
     final failures = <String>[];
@@ -433,9 +450,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage>
     if (!mounted || result == null) return;
     final l10n = L10n.of(context);
     try {
-      await ref
-          .read(projectsDataSourceProvider)
-          .putMember(_workspaceId, result.userId, result.role);
+      await _dataSource().putMember(_workspaceId, result.userId, result.role);
       if (!mounted) return;
       await _loadMembers(showLoading: false);
       _showSnack(l10n.projMemberAdded);
@@ -450,7 +465,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage>
     final l10n = L10n.of(context);
     setState(() => _decidingRequestIds.add(request.id));
     try {
-      await ref.read(projectsDataSourceProvider).approveJoinRequest(request.id);
+      await _dataSource().approveJoinRequest(request.id);
       if (!mounted) return;
       setState(() {
         _decidingRequestIds.remove(request.id);
@@ -472,7 +487,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage>
     final l10n = L10n.of(context);
     setState(() => _decidingRequestIds.add(request.id));
     try {
-      await ref.read(projectsDataSourceProvider).rejectJoinRequest(request.id);
+      await _dataSource().rejectJoinRequest(request.id);
       if (!mounted) return;
       setState(() {
         _decidingRequestIds.remove(request.id);

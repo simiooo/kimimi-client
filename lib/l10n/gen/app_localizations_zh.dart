@@ -3364,6 +3364,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get projChooseFolder => '选择文件夹';
 
   @override
+  String get projComposeHostPickerTitle => '选择电脑';
+
+  @override
   String projCreateFolderFailed(String error) {
     return '新建文件夹失败：$error';
   }
@@ -3435,6 +3438,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get projGoLogin => '去登录';
+
+  @override
+  String get projGroupForbidden => '没有查看权限';
+
+  @override
+  String get projGroupLoadFailed => '加载失败';
+
+  @override
+  String get projGroupNeedsLogin => '需要登录';
 
   @override
   String get projHasDraft => '项目有草稿';
