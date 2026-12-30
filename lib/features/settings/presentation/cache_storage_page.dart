@@ -251,7 +251,6 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
       decoration: BoxDecoration(
         color: tokens.bgElevated,
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -326,7 +325,6 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
       decoration: BoxDecoration(
         color: tokens.bgElevated,
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -416,7 +414,6 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
       decoration: BoxDecoration(
         color: tokens.danger.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        border: Border.all(color: tokens.danger.withValues(alpha: 0.35)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

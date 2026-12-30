@@ -53,7 +53,7 @@ class SessionActivityIcon extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
         decoration: BoxDecoration(
           color: kSessionAmber.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -81,7 +81,7 @@ class SessionActivityIcon extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
         decoration: BoxDecoration(
           color: scheme.primary.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -202,7 +202,7 @@ class SessionRow extends StatelessWidget {
               label: session.isArchived
                   ? L10n.of(context).sessRowRestore
                   : L10n.of(context).sessionOptionsArchive,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(20),
             ),
           if (onDelete != null)
             SlidableAction(
@@ -212,7 +212,7 @@ class SessionRow extends StatelessWidget {
               foregroundColor: scheme.onError,
               icon: KimiLucideIcons.trash2,
               label: L10n.of(context).commonDelete,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(20),
             ),
         ],
       ),
@@ -267,7 +267,7 @@ class SessionRow extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(
                   color: scheme.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   l10n.sessSideChatTag,
@@ -365,7 +365,7 @@ class SessionRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
       decoration: BoxDecoration(
         color: kSessionUnreadBlue,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         '${session.unreadCount}',

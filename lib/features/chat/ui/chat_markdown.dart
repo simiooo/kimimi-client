@@ -117,7 +117,6 @@ class _ChatCodeBlockState extends State<ChatCodeBlock> {
       decoration: BoxDecoration(
         color: tokens.codeBg,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

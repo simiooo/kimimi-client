@@ -39,7 +39,7 @@ Future<void> showSessionOptionsSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
-    shape: const RoundedRectangleBorder(
+    shape: const RoundedSuperellipseBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (sheetContext) {
@@ -79,7 +79,7 @@ class SessionOptionsSheet extends StatelessWidget {
             height: 4,
             decoration: BoxDecoration(
               color: scheme.onSurface.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(20),
             ),
           ),
         ),
@@ -177,7 +177,7 @@ class SessionOptionsSheet extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           key: key,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(20),
           onTap: () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -298,7 +298,10 @@ class _RenameSessionDialogState extends State<RenameSessionDialog> {
         textInputAction: TextInputAction.done,
         decoration: InputDecoration(
           hintText: l10n.sessRenameHint,
-          border: const OutlineInputBorder(),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(24),
+            borderSide: BorderSide.none,
+          ),
         ),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) {
@@ -507,7 +510,10 @@ class _ForkSessionDialogState extends State<ForkSessionDialog> {
               controller: _titleController,
               decoration: InputDecoration(
                 labelText: l10n.sessForkTitleField,
-                border: const OutlineInputBorder(),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
           ],
@@ -540,17 +546,15 @@ class _ForkSessionDialogState extends State<ForkSessionDialog> {
     final cardColor = selected
         ? scheme.primaryContainer.withValues(alpha: 0.45)
         : scheme.surfaceContainerHighest.withValues(alpha: 0.45);
-    final borderColor = selected ? scheme.primary : scheme.outlineVariant;
     return InkWell(
       key: ValueKey('fork-mode-${mode.wireValue}'),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(20),
       onTap: () => _selectMode(mode),
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: cardColor,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: borderColor),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -346,7 +346,7 @@ class _QueueBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -408,8 +408,7 @@ class _QueueItemRow extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: tokens.bgElevated,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: tokens.borderSubtle),
+          borderRadius: BorderRadius.circular(20),
         ),
         padding: const EdgeInsets.fromLTRB(10, 10, 6, 8),
         child: Column(
@@ -603,7 +602,7 @@ class _IndexBadge extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: tokens.brandSoft,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         '$position',

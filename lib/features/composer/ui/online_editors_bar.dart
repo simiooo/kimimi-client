@@ -105,7 +105,6 @@ class _AvatarDot extends StatelessWidget {
       decoration: BoxDecoration(
         color: Color(presence.colorValue),
         shape: BoxShape.circle,
-        border: Border.all(color: tokens.bgCanvas, width: 1.5),
       ),
       alignment: Alignment.center,
       child: Text(
@@ -128,7 +127,7 @@ Future<void> showOnlineEditorsSheet(
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: Theme.of(context).colorScheme.surface,
-    shape: const RoundedRectangleBorder(
+    shape: const RoundedSuperellipseBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (sheetContext) {
@@ -161,7 +160,7 @@ class _OnlineEditorsSheet extends StatelessWidget {
               height: 4,
               decoration: BoxDecoration(
                 color: tokens.borderStrong,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: BorderRadius.circular(20),
               ),
             ),
           ),

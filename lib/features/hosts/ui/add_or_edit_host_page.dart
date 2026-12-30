@@ -812,11 +812,6 @@ class _HostFormState extends ConsumerState<_HostForm> {
                               borderRadius: BorderRadius.circular(
                                 tokens.radiusMd,
                               ),
-                              border: Border.all(
-                                color: _probeResult!.ok
-                                    ? tokens.success.withValues(alpha: 0.3)
-                                    : tokens.danger.withValues(alpha: 0.3),
-                              ),
                             ),
                             child: Row(
                               children: [
@@ -1029,9 +1024,8 @@ class _ImportPill extends StatelessWidget {
     final tokens = KimiTokens.of(context);
     return Material(
       color: tokens.bgSurface,
-      shape: RoundedRectangleBorder(
+      shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(tokens.radiusPill),
-        side: BorderSide(color: tokens.borderSubtle),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1190,9 +1184,6 @@ class _ModeChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? tokens.bgElevated : Colors.transparent,
             borderRadius: BorderRadius.circular(tokens.radiusMd),
-            border: Border.all(
-              color: selected ? tokens.brand : Colors.transparent,
-            ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

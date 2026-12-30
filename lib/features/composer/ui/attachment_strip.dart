@@ -90,7 +90,6 @@ class _AttachmentCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: tokens.bgSurface,
           borderRadius: BorderRadius.circular(tokens.radiusLg),
-          border: Border.all(color: tokens.borderSubtle),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(

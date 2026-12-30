@@ -17,7 +17,7 @@ Future<MentionCandidate?> showMentionPanel(
     context: context,
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
-    shape: const RoundedRectangleBorder(
+    shape: const RoundedSuperellipseBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (sheetContext) {
@@ -146,7 +146,7 @@ class _MentionPanelState extends State<MentionPanel> {
             height: 4,
             decoration: BoxDecoration(
               color: tokens.borderStrong,
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(20),
             ),
           ),
         ),
@@ -162,6 +162,7 @@ class _MentionPanelState extends State<MentionPanel> {
               isDense: true,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(tokens.radiusMd),
+                borderSide: BorderSide.none,
               ),
             ),
           ),

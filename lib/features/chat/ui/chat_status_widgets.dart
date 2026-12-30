@@ -206,10 +206,7 @@ class ConversationStatusBar extends StatelessWidget {
     return Container(
       key: const Key('conversation-status-bar'),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: tokens.bgCanvas,
-        border: Border(top: BorderSide(color: tokens.borderSubtle)),
-      ),
+      decoration: BoxDecoration(color: tokens.bgCanvas),
       child: Row(
         children: [
           if (isAnimated)
@@ -385,7 +382,6 @@ class GoalCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -531,7 +527,6 @@ class _TodoCardState extends State<TodoCard> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

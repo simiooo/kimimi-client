@@ -811,7 +811,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   roleLabel(member.role, L10n.of(context)),
@@ -910,7 +910,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage> {
                     ),
                     decoration: BoxDecoration(
                       color: scheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       roleLabel(request.requestedRole, L10n.of(context)),

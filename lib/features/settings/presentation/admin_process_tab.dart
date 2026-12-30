@@ -687,7 +687,6 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
               decoration: BoxDecoration(
                 color: tokens.danger.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(tokens.radiusMd),
-                border: Border.all(color: tokens.danger.withValues(alpha: 0.3)),
               ),
               child: Row(
                 children: [
@@ -739,7 +738,10 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                   decoration: InputDecoration(
                     labelText: l10n.adminLogsTailLabel,
                     isDense: true,
-                    border: const OutlineInputBorder(),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                 ),
               ),
@@ -819,7 +821,6 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
               decoration: BoxDecoration(
                 color: tokens.bgSurface,
                 borderRadius: BorderRadius.circular(tokens.radiusMd),
-                border: Border.all(color: tokens.borderSubtle),
               ),
               child: ListView.builder(
                 key: const ValueKey('process-log-list'),
@@ -851,7 +852,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                           ),
                           decoration: BoxDecoration(
                             color: levelColor.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             level,
@@ -938,7 +939,10 @@ class _StopProcessDialogState extends State<_StopProcessDialog> {
               decoration: InputDecoration(
                 labelText: l10n.adminStopGraceLabel,
                 errorText: parsed == null ? l10n.adminStopGraceError : null,
-                border: const OutlineInputBorder(),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: BorderSide.none,
+                ),
                 isDense: true,
               ),
             ),

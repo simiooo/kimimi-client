@@ -382,9 +382,7 @@ class _EventRow extends StatelessWidget {
     final userId = event['user_id']?.toString();
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: tokens.borderSubtle)),
-      ),
+      decoration: BoxDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -464,7 +462,6 @@ class _QueueRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -539,11 +536,6 @@ class _CountChip extends StatelessWidget {
             ? tokens.danger.withValues(alpha: 0.1)
             : tokens.bgElevated,
         borderRadius: BorderRadius.circular(tokens.radiusPill),
-        border: Border.all(
-          color: danger
-              ? tokens.danger.withValues(alpha: 0.35)
-              : tokens.borderSubtle,
-        ),
       ),
       child: Text(
         '$label ${value ?? '--'}',
@@ -588,7 +580,6 @@ class _FailedJobCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

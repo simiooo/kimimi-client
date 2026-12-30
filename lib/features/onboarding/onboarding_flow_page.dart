@@ -513,7 +513,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                   height: 6,
                   decoration: BoxDecoration(
                     color: i == _step ? scheme.primary : tokens.borderStrong,
-                    borderRadius: BorderRadius.circular(3),
+                    borderRadius: BorderRadius.circular(20),
                   ),
                 ),
               ),
@@ -822,7 +822,6 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusXl + 4),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Column(
         children: [
@@ -833,7 +832,6 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
             decoration: BoxDecoration(
               color: tokens.bgElevated,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: tokens.borderStrong, width: 1.5),
             ),
             child: Icon(
               Icons.qr_code_2_rounded,
@@ -901,7 +899,6 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
             tokens.bgSurface,
           ),
           borderRadius: BorderRadius.circular(tokens.radiusXl + 4),
-          border: Border.all(color: scheme.primary.withValues(alpha: 0.3)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1022,7 +1019,6 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
           tokens.bgSurface,
         ),
         borderRadius: BorderRadius.circular(tokens.radiusXl + 4),
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.25)),
       ),
       child: child,
     );
@@ -1041,7 +1037,6 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
       decoration: BoxDecoration(
         color: tokens.bgElevated,
         borderRadius: BorderRadius.circular(tokens.radiusXl),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Row(
         children: [
@@ -1051,7 +1046,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: tokens.brandSoft,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(20),
             ),
             child: Icon(
               Icons.computer_outlined,
@@ -1088,7 +1083,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                       ),
                       decoration: BoxDecoration(
                         color: tokens.brandSoft.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         l10n.onbPreviewBadge,
@@ -1277,10 +1272,6 @@ class _MethodCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? tokens.brandSoft : tokens.bgElevated,
           borderRadius: radius,
-          border: Border.all(
-            color: selected ? scheme.primary : tokens.borderSubtle,
-            width: selected ? 1.5 : 1,
-          ),
         ),
         child: Stack(
           alignment: Alignment.topCenter,

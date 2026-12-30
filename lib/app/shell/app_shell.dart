@@ -4,9 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kimi_client/app/di/app_providers.dart';
 import 'package:kimi_client/app/theme/kimi_theme.dart';
-import 'package:kimi_client/app/ui/kimimi_ui_kit.dart';
 import 'package:kimi_client/core/connection/connection_state.dart';
-import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
@@ -142,60 +140,10 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  int _draftCount = 0;
-  int _draftRequestSeq = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_reloadDraftCount());
-    });
-  }
-
-  @override
-  void didUpdateWidget(covariant AppShell oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.location != widget.location) {
-      unawaited(_reloadDraftCount());
-    }
-  }
-
-  Future<void> _reloadDraftCount() async {
-    final seq = ++_draftRequestSeq;
-    try {
-      final services = ref.read(appServicesProvider);
-      final host = ref.read(activeHostProvider);
-      if (host != null) {
-        await services.readAccessToken(host.hostId);
-      }
-      if (host == null) {
-        if (mounted && seq == _draftRequestSeq) {
-          setState(() => _draftCount = 0);
-        }
-        return;
-      }
-      final owner = services.ownerUserKeyFor(host.hostId);
-      final rows = await DraftRepository(services.db)
-          .listDraftsForUser(hostId: host.hostId, ownerUserKey: owner);
-      if (!mounted || seq != _draftRequestSeq) return;
-      setState(() => _draftCount = rows.length);
-    } catch (_) {
-      if (!mounted || seq != _draftRequestSeq) return;
-      setState(() => _draftCount = 0);
-    }
-  }
-
   void _selectTab(int index) {
     final tab = ShellTab.values[index];
     ref.read(shellActiveTabProvider.notifier).select(tab);
     context.go(tab.location);
-  }
-
-  void _openDrafts() {
-    context.push('/drafts').whenComplete(() {
-      if (mounted) unawaited(_reloadDraftCount());
-    });
   }
 
   Widget _buildTabContent(ShellTab tab) {
@@ -209,37 +157,6 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
   }
 
-  double _draftPillRightInset(ShellTab tab) {
-    switch (tab) {
-      case ShellTab.projects:
-        return 152.0;
-      case ShellTab.hosts:
-        return 56.0;
-      case ShellTab.settings:
-        return 8.0;
-    }
-  }
-
-  Widget _withDraftPill(Widget content, ShellTab tab) {
-    final topInset = MediaQuery.paddingOf(context).top + 6;
-    return Stack(
-      children: [
-        Positioned.fill(child: content),
-        Positioned(
-          top: topInset,
-          right: _draftPillRightInset(tab),
-          child: IconPillAction(
-            key: const ValueKey('shell-drafts-action'),
-            icon: Icons.drafts_outlined,
-            tooltip: L10n.of(context).navDrafts,
-            badgeCount: _draftCount,
-            onTap: _openDrafts,
-          ),
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
@@ -250,12 +167,6 @@ class _AppShellState extends ConsumerState<AppShell> {
     final storedTab = ref.watch(shellActiveTabProvider);
     final activeTab = mainTab ?? storedTab;
     final isDetail = mainTab == null;
-
-    ref.listen(activeHostProvider, (previous, next) {
-      if (previous?.hostId != next?.hostId) {
-        unawaited(_reloadDraftCount());
-      }
-    });
 
     if (!isWide) {
       if (isDetail) return widget.child;
@@ -269,7 +180,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             Positioned.fill(
               child: Padding(
                 padding: EdgeInsets.only(bottom: floatingBarReserve),
-                child: _withDraftPill(widget.child, mainTab),
+                child: widget.child,
               ),
             ),
             Align(
@@ -343,7 +254,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           VerticalDivider(width: 1, color: tokens.borderSubtle),
           SizedBox(
             width: (width * 0.32).clamp(340.0, 380.0).toDouble(),
-            child: _withDraftPill(leftContent, activeTab),
+            child: leftContent,
           ),
           VerticalDivider(width: 1, color: tokens.borderSubtle),
           Expanded(child: isDetail ? widget.child : const _DetailEmptyState()),
@@ -467,6 +378,31 @@ class ProjectsTabPage extends ConsumerWidget {
           );
           context.push(uri.toString());
         },
+        onOpenSession: (sessionId, project, title) {
+          unawaited(
+            openSessionRoute(
+              ref,
+              context,
+              sessionId: sessionId,
+              workspaceId: project.workspaceId,
+              title: title,
+              projectName: project.displayName,
+              tab: ShellTab.projects,
+            ),
+          );
+        },
+        onCreateDraftSession: (draftUlid, workspaceId) {
+          ref.read(shellActiveTabProvider.notifier).select(ShellTab.projects);
+          context.push(
+            Uri(
+              path: '/session/new',
+              queryParameters: <String, String>{
+                'workspaceId': workspaceId,
+                'draftUlid': draftUlid,
+              },
+            ).toString(),
+          );
+        },
       ),
     );
   }
@@ -547,6 +483,13 @@ class SettingsTabPage extends ConsumerWidget {
               ).toString(),
             ),
       onOpenCacheStorage: () => context.push('/settings/cache'),
+      onOpenArchived: () async {
+        await context.push('/projects/archived');
+        if (!context.mounted) return;
+        try {
+          await ref.read(projectsListProvider.notifier).refresh();
+        } catch (_) {}
+      },
       onOpenGatewayAdmin: host == null || host.mode == HostMode.direct
           ? null
           : () => context.push('/settings/admin'),

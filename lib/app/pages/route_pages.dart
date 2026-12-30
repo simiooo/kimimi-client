@@ -12,6 +12,7 @@ import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/drafts/drafts_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/onboarding/onboarding_feature.dart';
+import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/settings/settings_feature.dart';
 import 'package:kimi_client/features/sessions/sessions_feature.dart';
 import 'package:kimi_client/l10n/l10n.dart';
@@ -550,6 +551,28 @@ class ProjectSessionsRoutePage extends ConsumerWidget {
             tab: ShellTab.projects,
           ),
         );
+      },
+    );
+  }
+}
+
+/// 已归档项目查看列表路由页（由设置页「已归档」进入）。
+class ArchivedProjectsRoutePage extends StatelessWidget {
+  const ArchivedProjectsRoutePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ArchivedProjectsPage(
+      onOpenProject: (project) {
+        final uri = Uri(
+          pathSegments: <String>['projects', project.workspaceId, 'sessions'],
+          queryParameters: <String, String>{
+            if (project.displayName.trim().isNotEmpty)
+              'name': project.displayName.trim(),
+            if (project.root.trim().isNotEmpty) 'root': project.root.trim(),
+          },
+        );
+        context.push(uri.toString());
       },
     );
   }

@@ -53,7 +53,7 @@ Future<String?> showHostDirectoryPickerSheet(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
-    shape: const RoundedRectangleBorder(
+    shape: const RoundedSuperellipseBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (sheetContext) {
@@ -214,7 +214,7 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
             height: 4,
             decoration: BoxDecoration(
               color: scheme.onSurface.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(20),
             ),
           ),
         ),
@@ -420,7 +420,10 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
               controller: _manualController,
               decoration: InputDecoration(
                 hintText: L10n.of(context).projManualPathHint,
-                border: const OutlineInputBorder(),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: BorderSide.none,
+                ),
                 suffixIcon: IconButton(
                   key: const Key('picker-manual-go'),
                   tooltip: L10n.of(context).projGo,
@@ -478,7 +481,10 @@ class _CreateFolderDialogState extends State<_CreateFolderDialog> {
             autofocus: true,
             decoration: InputDecoration(
               hintText: l10n.projFolderNameHint,
-              border: const OutlineInputBorder(),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(24),
+                borderSide: BorderSide.none,
+              ),
             ),
             onSubmitted: (_) => _confirm(),
           ),

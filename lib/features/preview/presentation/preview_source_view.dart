@@ -332,10 +332,7 @@ class _PreviewSourceViewState extends State<PreviewSourceView> {
     );
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: tokens.bgSurface,
-        border: Border(bottom: BorderSide(color: tokens.borderSubtle)),
-      ),
+      decoration: BoxDecoration(color: tokens.bgSurface),
       padding: EdgeInsets.symmetric(
         horizontal: tokens.space2,
         vertical: tokens.space1,
@@ -420,7 +417,7 @@ class _PreviewSourceViewState extends State<PreviewSourceView> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(tokens.radiusSm),
-                      borderSide: BorderSide(color: tokens.borderSubtle),
+                      borderSide: BorderSide.none,
                     ),
                   ),
                 ),

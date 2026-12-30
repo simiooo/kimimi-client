@@ -72,7 +72,6 @@ class AuthErrorBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.danger.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.danger.withValues(alpha: 0.3)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -251,7 +251,10 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
             decoration: InputDecoration(
               labelText: l10n.adminSessionIdLabel,
               hintText: l10n.adminSessionIdHint,
-              border: const OutlineInputBorder(),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(24),
+                borderSide: BorderSide.none,
+              ),
               isDense: true,
             ),
           ),
@@ -351,7 +354,6 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
               decoration: BoxDecoration(
                 color: tokens.bgSurface,
                 borderRadius: BorderRadius.circular(tokens.radiusMd),
-                border: Border.all(color: tokens.borderSubtle),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -433,9 +435,8 @@ class _AdminDiagnosticsTabState extends State<AdminDiagnosticsTab> {
     return Material(
       color: tokens.bgElevated,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
+      shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        side: BorderSide(color: tokens.borderSubtle),
       ),
       child: SwitchListTile(
         key: const ValueKey('live-diag-switch'),

@@ -144,8 +144,7 @@ class SwarmCard extends StatelessWidget {
       key: Key('swarm-card-${task.taskId}'),
       decoration: BoxDecoration(
         color: tokens.bgElevated,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: tokens.borderSubtle),
+        borderRadius: BorderRadius.circular(20),
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -167,7 +166,7 @@ class SwarmCard extends StatelessWidget {
                       height: 34,
                       decoration: BoxDecoration(
                         color: accent.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       alignment: Alignment.center,
                       child: Icon(
@@ -265,7 +264,7 @@ class SwarmCard extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: tokens.bgMuted,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       preview,

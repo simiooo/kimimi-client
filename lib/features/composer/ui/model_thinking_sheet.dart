@@ -15,7 +15,7 @@ Future<ModelThinkingSelection?> showModelThinkingSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
-    shape: const RoundedRectangleBorder(
+    shape: const RoundedSuperellipseBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (sheetContext) {
@@ -93,7 +93,7 @@ class _ModelThinkingSheetState extends State<ModelThinkingSheet> {
               height: 4,
               decoration: BoxDecoration(
                 color: tokens.borderStrong,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: BorderRadius.circular(20),
               ),
             ),
           ),

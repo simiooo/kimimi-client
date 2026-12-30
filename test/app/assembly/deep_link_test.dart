@@ -39,7 +39,7 @@ void main() {
       () => find.byType(ChatDetailPage).evaluate().isNotEmpty,
       reason: '已知电脑深链进入会话详情',
     );
-    expect(find.byKey(const Key('chat-title')), findsOneWidget);
+    expect(find.byKey(const Key('chat-back-button')), findsOneWidget);
 
     await harness.services.handleDeepLink(
       'kimiapp://session/s_unknown?host_id=ghost_host',

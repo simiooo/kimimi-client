@@ -309,6 +309,14 @@ abstract final class KimiTheme {
         behavior: SnackBarBehavior.floating,
         shape: pillShape,
       ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: t.brand,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(26),
+        ),
+      ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: t.brand,
         linearTrackColor: t.bgSurface,

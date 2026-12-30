@@ -221,7 +221,6 @@ class PreviewTruncationFooter extends StatelessWidget {
       decoration: BoxDecoration(
         color: warningColor.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: warningColor.withValues(alpha: 0.35)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

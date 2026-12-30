@@ -443,7 +443,7 @@ class _DetailHeader extends StatelessWidget {
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: tokens.danger.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
                 task.error!,
@@ -462,7 +462,7 @@ class _DetailHeader extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: tokens.bgMuted,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(20),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -543,7 +543,7 @@ class _DetailBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         text,
@@ -660,8 +660,7 @@ class _OutputTabState extends State<_OutputTab> {
                       margin: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: tokens.codeBg,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: tokens.borderSubtle),
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: SingleChildScrollView(
                         key: const Key('swarm-output-scroll'),
@@ -789,8 +788,7 @@ class _TurnsTab extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: tokens.bgElevated,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: tokens.borderSubtle),
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -890,7 +888,7 @@ class _TaskInfoTab extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: tokens.bgMuted,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,

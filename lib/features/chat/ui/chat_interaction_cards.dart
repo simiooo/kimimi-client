@@ -289,7 +289,6 @@ class _ApprovalCardState extends State<ApprovalCard>
       decoration: BoxDecoration(
         color: tokens.bgElevated,
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        border: Border.all(color: tokens.warning.withValues(alpha: 0.45)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -696,7 +695,6 @@ class _QuestionCardState extends State<QuestionCard>
       decoration: BoxDecoration(
         color: tokens.bgElevated,
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        border: Border.all(color: tokens.brand.withValues(alpha: 0.4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

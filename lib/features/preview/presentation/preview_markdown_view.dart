@@ -256,10 +256,7 @@ class _PreviewMarkdownViewState extends State<PreviewMarkdownView> {
 
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: tokens.bgSurface,
-        border: Border(bottom: BorderSide(color: tokens.borderSubtle)),
-      ),
+      decoration: BoxDecoration(color: tokens.bgSurface),
       padding: EdgeInsets.symmetric(
         horizontal: tokens.space2,
         vertical: tokens.space1,
@@ -416,7 +413,6 @@ class _MarkdownImageBlock extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Row(
         children: <Widget>[
@@ -503,7 +499,6 @@ class _RelativeMarkdownImageState extends State<_RelativeMarkdownImage> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: FutureBuilder<Uint8List>(
         future: _future,

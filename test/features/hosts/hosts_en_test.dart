@@ -71,7 +71,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('My computers'), findsOneWidget);
+    expect(find.byKey(const ValueKey('hosts-refresh-button')), findsOneWidget);
     expect(find.text('Add computer'), findsOneWidget);
     expect(find.text('Home computer'), findsOneWidget);
     expect(find.text('Shared'), findsOneWidget);

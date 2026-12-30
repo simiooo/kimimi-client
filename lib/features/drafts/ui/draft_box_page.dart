@@ -183,7 +183,6 @@ class _DraftBoxPageState extends State<DraftBoxPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    final tokens = KimiTokens.of(context);
     return AnimatedBuilder(
       animation: widget.controller,
       builder: (context, _) => MuseScaffold(
@@ -197,39 +196,11 @@ class _DraftBoxPageState extends State<DraftBoxPage> {
                 : () => unawaited(widget.controller.refresh()),
           ),
         ],
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 900),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      l10n.navDrafts,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                        color: tokens.textPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: _DraftBoxContent(
-                controller: widget.controller,
-                onOpenDraft: widget.onOpenDraft,
-                onNewDraft: widget.onNewDraft,
-                sessionTitleResolver: widget.sessionTitleResolver,
-              ),
-            ),
-          ],
+        child: _DraftBoxContent(
+          controller: widget.controller,
+          onOpenDraft: widget.onOpenDraft,
+          onNewDraft: widget.onNewDraft,
+          sessionTitleResolver: widget.sessionTitleResolver,
         ),
       ),
     );
@@ -334,7 +305,7 @@ class _DraftBoxSheetState extends State<DraftBoxSheet> {
               height: 4,
               decoration: BoxDecoration(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: BorderRadius.circular(20),
               ),
             ),
           ),

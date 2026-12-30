@@ -127,7 +127,7 @@ void main() {
     );
     await pumpFrames(tester);
 
-    expect(find.text('草稿箱'), findsOneWidget);
+    expect(find.byKey(const Key('draft-box-refresh')), findsOneWidget);
     expect(find.text('帮我重构登录流程'), findsOneWidget);
     expect(find.text('登录修复'), findsOneWidget);
     expect(find.text('共享草稿'), findsOneWidget);

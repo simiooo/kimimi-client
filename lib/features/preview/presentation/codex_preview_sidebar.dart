@@ -148,7 +148,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
                             height: 48,
                             decoration: BoxDecoration(
                               color: tokens.borderStrong,
-                              borderRadius: BorderRadius.circular(2),
+                              borderRadius: BorderRadius.circular(20),
                             ),
                           ),
                         ),
@@ -181,9 +181,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
     return Material(
       color: tokens.bgCanvas,
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: tokens.borderSubtle)),
-        ),
+        decoration: BoxDecoration(),
         child: Column(
           children: <Widget>[
             _buildHeader(context, tokens, active, isPhone: isPhone),
@@ -208,10 +206,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
     final showClose = widget.onClose != null || isPhone;
     return Container(
       height: 44,
-      decoration: BoxDecoration(
-        color: tokens.bgCanvas,
-        border: Border(bottom: BorderSide(color: tokens.borderSubtle)),
-      ),
+      decoration: BoxDecoration(color: tokens.bgCanvas),
       padding: EdgeInsets.symmetric(horizontal: tokens.space1),
       child: Row(
         children: <Widget>[
@@ -280,9 +275,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
         height: 34,
         alignment: Alignment.centerLeft,
         padding: EdgeInsets.symmetric(horizontal: tokens.space3),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: tokens.borderSubtle)),
-        ),
+        decoration: BoxDecoration(),
         child: Text(
           l10n.prevNoFileOpen,
           style: TextStyle(color: tokens.textTertiary, fontSize: tokens.fontXs),
@@ -291,10 +284,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
     }
     return Container(
       height: 38,
-      decoration: BoxDecoration(
-        color: tokens.bgSurface,
-        border: Border(bottom: BorderSide(color: tokens.borderSubtle)),
-      ),
+      decoration: BoxDecoration(color: tokens.bgSurface),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.symmetric(horizontal: tokens.space1),
@@ -306,11 +296,8 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
             child: Material(
               color: selected ? tokens.bgElevated : Colors.transparent,
-              shape: RoundedRectangleBorder(
+              shape: RoundedSuperellipseBorder(
                 borderRadius: BorderRadius.circular(tokens.radiusSm),
-                side: BorderSide(
-                  color: selected ? tokens.borderStrong : Colors.transparent,
-                ),
               ),
               child: InkWell(
                 key: ValueKey('preview-tab-$index'),
@@ -524,10 +511,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
 
     return Container(
       key: const ValueKey('preview-image-gallery'),
-      decoration: BoxDecoration(
-        color: tokens.bgSurface,
-        border: Border(top: BorderSide(color: tokens.borderSubtle)),
-      ),
+      decoration: BoxDecoration(color: tokens.bgSurface),
       padding: EdgeInsets.symmetric(
         horizontal: tokens.space2,
         vertical: tokens.space1,
@@ -583,12 +567,8 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: tokens.bgMuted,
+                      color: selected ? tokens.brandSoft : tokens.bgMuted,
                       borderRadius: BorderRadius.circular(tokens.radiusSm),
-                      border: Border.all(
-                        color: selected ? tokens.brand : tokens.borderSubtle,
-                        width: selected ? 2 : 1,
-                      ),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: bytes != null && bytes.isNotEmpty

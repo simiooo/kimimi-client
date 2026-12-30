@@ -25,9 +25,8 @@ class AdminSectionCard extends StatelessWidget {
     return Material(
       color: tokens.bgElevated,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
+      shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        side: BorderSide(color: tokens.borderSubtle),
       ),
       child: Padding(
         padding: EdgeInsets.all(tokens.space4),
@@ -89,7 +88,6 @@ class AdminErrorCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: tokens.bgElevated,
           borderRadius: BorderRadius.circular(tokens.radiusLg),
-          border: Border.all(color: tokens.borderSubtle),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -187,11 +185,6 @@ class _AdminStatCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(
-          color: entry.danger
-              ? tokens.danger.withValues(alpha: 0.4)
-              : tokens.borderSubtle,
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -246,7 +239,6 @@ class AdminProbeBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusPill),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

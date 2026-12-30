@@ -229,7 +229,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
                         color: theme.colorScheme.onSurface.withValues(
                           alpha: 0.2,
                         ),
-                        borderRadius: BorderRadius.circular(2),
+                        borderRadius: BorderRadius.circular(20),
                       ),
                     ),
                   ),
@@ -373,7 +373,6 @@ class _SessionAclPageState extends State<SessionAclPage> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.danger.withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -400,7 +399,6 @@ class _SessionAclPageState extends State<SessionAclPage> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Row(
         children: [
@@ -430,9 +428,8 @@ class _SessionAclPageState extends State<SessionAclPage> {
       margin: EdgeInsets.zero,
       elevation: 0,
       color: tokens.bgElevated,
-      shape: RoundedRectangleBorder(
+      shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        side: BorderSide(color: tokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -486,7 +483,6 @@ class _SessionAclPageState extends State<SessionAclPage> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Row(
         children: [
@@ -517,9 +513,8 @@ class _SessionAclPageState extends State<SessionAclPage> {
       margin: EdgeInsets.zero,
       elevation: 0,
       color: tokens.bgElevated,
-      shape: RoundedRectangleBorder(
+      shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        side: BorderSide(color: tokens.borderSubtle),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
@@ -741,7 +736,10 @@ class _SessionAclPageState extends State<SessionAclPage> {
           onSubmitted: (_) => _handleAddMember(),
           decoration: InputDecoration(
             isDense: true,
-            border: const OutlineInputBorder(),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(24),
+              borderSide: BorderSide.none,
+            ),
             hintText: hasLoader
                 ? l10n.sessAclSearchHint
                 : l10n.sessAclUserIdHint,
@@ -766,9 +764,8 @@ class _SessionAclPageState extends State<SessionAclPage> {
               key: const Key('acl-suggestions'),
               color: tokens.bgSurface,
               clipBehavior: Clip.antiAlias,
-              shape: RoundedRectangleBorder(
+              shape: RoundedSuperellipseBorder(
                 borderRadius: BorderRadius.circular(tokens.radiusMd),
-                side: BorderSide(color: tokens.borderSubtle),
               ),
               child: Column(
                 children: [
@@ -841,10 +838,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
     final l10n = L10n.of(context);
     return Container(
       key: const Key('acl-bottom-bar'),
-      decoration: BoxDecoration(
-        color: tokens.bgElevated,
-        border: Border(top: BorderSide(color: tokens.borderSubtle)),
-      ),
+      decoration: BoxDecoration(color: tokens.bgElevated),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -957,7 +951,7 @@ Future<void> showSessionAclSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
-    shape: const RoundedRectangleBorder(
+    shape: const RoundedSuperellipseBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (sheetContext) => SizedBox(

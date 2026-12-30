@@ -390,7 +390,7 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     final source = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
+      shape: const RoundedSuperellipseBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) {
@@ -469,7 +469,7 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     final selected = await showModalBottomSheet<RunningSendMode>(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
+      shape: const RoundedSuperellipseBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) {
@@ -685,10 +685,7 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
 
     return Container(
       key: const Key('composer-bar-container'),
-      decoration: BoxDecoration(
-        color: tokens.bgCanvas,
-        border: Border(top: BorderSide(color: tokens.borderSubtle)),
-      ),
+      decoration: BoxDecoration(color: tokens.bgCanvas),
       child: SafeArea(
         top: false,
         child: Column(
@@ -799,7 +796,6 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                                 borderRadius: BorderRadius.circular(
                                   tokens.radiusPill,
                                 ),
-                                border: Border.all(color: tokens.borderSubtle),
                               ),
                               child: Text(
                                 _modelPillLabel(l10n),
@@ -830,7 +826,6 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                                 borderRadius: BorderRadius.circular(
                                   tokens.radiusPill,
                                 ),
-                                border: Border.all(color: tokens.borderSubtle),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -909,7 +904,6 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       decoration: BoxDecoration(
         color: tokens.danger.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.danger.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: <Widget>[
@@ -1007,6 +1001,7 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(tokens.radiusSm),
+                    borderSide: BorderSide.none,
                   ),
                 ),
               ),

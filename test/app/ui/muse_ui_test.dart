@@ -78,10 +78,6 @@ void main() {
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => MuseScaffold(
-                    child: ListView(
-                      key: const ValueKey('muse-list'),
-                      children: const [Text('内容项')],
-                    ),
                     headerActions: [
                       MusePlainIconButton(
                         key: const ValueKey('act'),
@@ -89,6 +85,10 @@ void main() {
                         onPressed: () {},
                       ),
                     ],
+                    child: ListView(
+                      key: const ValueKey('muse-list'),
+                      children: const [Text('内容项')],
+                    ),
                   ),
                 ),
               ),

@@ -52,7 +52,6 @@ class _FallbackComposerState extends State<FallbackComposer> {
       decoration: BoxDecoration(
         color: tokens.bgElevated,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,

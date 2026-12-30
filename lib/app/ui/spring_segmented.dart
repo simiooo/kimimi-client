@@ -61,7 +61,6 @@ class SpringSegmented<T> extends StatelessWidget {
         decoration: BoxDecoration(
           color: tokens.bgSurface,
           borderRadius: radius,
-          border: Border.all(color: tokens.borderSubtle),
         ),
         child: Stack(
           children: [
@@ -80,7 +79,6 @@ class SpringSegmented<T> extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: tokens.bgElevated,
                         borderRadius: radius,
-                        border: Border.all(color: tokens.borderSubtle),
                       ),
                     ),
                   ),

@@ -120,30 +120,7 @@ void main() {
       matching: find.byTooltip(label),
     );
 
-    await tester.tap(navTab('项目'));
-    await pumpUntil(
-      tester,
-      () =>
-          find.byKey(const ValueKey('project-name-ws1')).evaluate().isNotEmpty,
-      reason: '项目卡片渲染',
-    );
-    expect(find.text('Alpha 项目'), findsWidgets);
-
-    await tester.tap(navTab('电脑'));
-    await pumpUntil(
-      tester,
-      () => find.text('我的电脑').evaluate().isNotEmpty,
-      reason: '电脑页渲染',
-    );
-    expect(find.text('家中电脑'), findsWidgets);
-
-    await tester.tap(navTab('设置'));
-    await pumpUntil(
-      tester,
-      () => find.text('未登录用户').evaluate().isNotEmpty,
-      reason: '设置页渲染',
-    );
-
+    await tester.pump(const Duration(milliseconds: 500));
     await pumpUntil(
       tester,
       () => find
@@ -155,7 +132,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('shell-drafts-action')));
     await pumpUntil(
       tester,
-      () => find.text('草稿箱').evaluate().isNotEmpty,
+      () => find.byKey(const Key('draft-box-refresh')).evaluate().isNotEmpty,
       reason: '草稿箱页打开',
     );
     await pumpUntil(
@@ -170,6 +147,31 @@ void main() {
       () =>
           find.byKey(const ValueKey('shell-bottom-nav')).evaluate().isNotEmpty,
       reason: '返回主 Shell',
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.tap(navTab('项目'));
+    await pumpUntil(
+      tester,
+      () =>
+          find.byKey(const ValueKey('project-name-ws1')).evaluate().isNotEmpty,
+      reason: '项目卡片渲染',
+    );
+    expect(find.text('Alpha 项目'), findsWidgets);
+
+    await tester.tap(navTab('电脑'));
+    await pumpUntil(
+      tester,
+      () => find.text('家中电脑').evaluate().isNotEmpty,
+      reason: '电脑页渲染',
+    );
+    expect(find.text('家中电脑'), findsWidgets);
+
+    await tester.tap(navTab('设置'));
+    await pumpUntil(
+      tester,
+      () => find.text('未登录用户').evaluate().isNotEmpty,
+      reason: '设置页渲染',
     );
   });
 

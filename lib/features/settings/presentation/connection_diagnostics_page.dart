@@ -208,9 +208,6 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
                     decoration: BoxDecoration(
                       color: tokens.warning.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(tokens.radiusMd),
-                      border: Border.all(
-                        color: tokens.warning.withValues(alpha: 0.45),
-                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,7 +333,6 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Row(
         children: [
@@ -416,7 +412,6 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
       decoration: BoxDecoration(
         color: tokens.bgElevated,
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -500,7 +495,6 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
       decoration: BoxDecoration(
         color: tokens.bgElevated,
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

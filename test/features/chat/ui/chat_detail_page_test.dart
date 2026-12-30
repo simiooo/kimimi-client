@@ -9,8 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'ui_test_support.dart';
 
 void main() {
-  group('ChatDetailPage 页面骨架与 AppBar', () {
-    testWidgets('AppBar 标题单行省略、项目副标题与返回按钮回调', (tester) async {
+  group('ChatDetailPage 悬浮顶栏骨架', () {
+    testWidgets('悬浮顶栏无会话标题、项目上下文胶囊与返回按钮回调', (tester) async {
       await setTestSurface(tester, const Size(390, 844));
       var backCalls = 0;
       await tester.pumpWidget(
@@ -26,9 +26,9 @@ void main() {
       );
       await pumpFrames(tester);
 
-      final title = tester.widget<Text>(find.byKey(const Key('chat-title')));
-      expect(title.maxLines, 1);
-      expect(title.overflow, TextOverflow.ellipsis);
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.byKey(const Key('chat-title')), findsNothing);
+      expect(find.byKey(const Key('chat-subtitle')), findsOneWidget);
       expect(find.text('kimimi'), findsOneWidget);
       expect(find.byKey(const Key('chat-back-button')), findsOneWidget);
 

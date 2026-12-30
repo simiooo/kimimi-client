@@ -12,6 +12,8 @@ import '../state/hosts_providers.dart';
 import 'add_or_edit_host_page.dart';
 import 'host_copy.dart';
 
+import 'package:kimi_client/app/shell/shell_drafts_button.dart';
+
 /// 电脑 / 设备管理列表页。
 ///
 /// 展示名称、模式短标签（协同 / 直连）、当前地址（永不含密钥）、在线状态、
@@ -215,6 +217,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
     return MuseScaffold(
       showBackWhenCanPop: false,
       headerActions: [
+        const ShellDraftsEntryButton(),
         MusePlainIconButton(
           key: const ValueKey('hosts-refresh-button'),
           icon: KimiIcons.refreshCw,
@@ -286,7 +289,6 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _PageHeading(text: l10n.hostMyComputers),
                       SizedBox(
                         height: MediaQuery.of(context).size.height * 0.55,
                         child: Center(
@@ -341,7 +343,6 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _PageHeading(text: l10n.hostMyComputers),
                     if (state.errorMessage != null) ...[
                       _ErrorBanner(
                         message: friendlyHostError(state.errorMessage),
@@ -359,30 +360,6 @@ class _HostsPageState extends ConsumerState<HostsPage> {
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-class _PageHeading extends StatelessWidget {
-  const _PageHeading({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 26,
-          fontWeight: FontWeight.w700,
-          color: tokens.textPrimary,
-        ),
       ),
     );
   }

@@ -70,9 +70,6 @@ class _ResetAllDataDialogState extends State<ResetAllDataDialog> {
               decoration: BoxDecoration(
                 color: tokens.danger.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(tokens.radiusMd),
-                border: Border.all(
-                  color: tokens.danger.withValues(alpha: 0.35),
-                ),
               ),
               child: Text(
                 warningText,
@@ -100,7 +97,10 @@ class _ResetAllDataDialogState extends State<ResetAllDataDialog> {
               onSubmitted: (_) => _confirm(),
               decoration: InputDecoration(
                 hintText: confirmPhrase,
-                border: const OutlineInputBorder(),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: BorderSide.none,
+                ),
                 isDense: true,
               ),
             ),

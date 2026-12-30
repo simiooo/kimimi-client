@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'kimi_lucide_icons.dart';
 
 import '../../../l10n/l10n.dart';
+import '../../../app/ui/muse_ui.dart';
 import '../application/sessions_providers.dart';
 import '../domain/session_ids.dart';
 import '../domain/session_models.dart';
@@ -293,63 +294,72 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
     final provider = sessionListProvider(widget.workspaceId);
     final state = ref.watch(provider);
     final notifier = ref.read(provider.notifier);
-    final scheme = Theme.of(context).colorScheme;
     final l10n = L10n.of(context);
-    final title = (widget.projectName ?? '').trim().isNotEmpty
-        ? widget.projectName!.trim()
-        : l10n.sessPageTitle;
-    final root = (widget.projectRoot ?? '').trim();
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              title,
-              key: const Key('project-sessions-title'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-            ),
-            if (root.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: Text(
-                  root,
-                  key: const Key('project-sessions-root'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w400,
-                    color: scheme.onSurfaceVariant,
+    return MuseScaffold(
+      headerActions: [
+        MusePlainIconButton(
+          key: const Key('toggle-search-button'),
+          tooltip: _searchOpen ? l10n.sessCloseSearch : l10n.sessSearchSessions,
+          icon: _searchOpen ? KimiLucideIcons.x : KimiLucideIcons.search,
+          onPressed: () {
+            setState(() => _searchOpen = !_searchOpen);
+            if (!_searchOpen) {
+              _searchController.clear();
+              notifier.applySearchImmediately('');
+            }
+          },
+        ),
+      ],
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('new-session-draft-button'),
+        onPressed: _startNewDraft,
+        icon: const Icon(KimiLucideIcons.plus, size: 20),
+        label: Text(l10n.sessNewSession),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Material(
+                color: Theme.of(context).colorScheme.surface,
+                shape: const StadiumBorder(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        widget.projectName?.trim().isNotEmpty == true
+                            ? widget.projectName!.trim()
+                            : l10n.sessPageTitle,
+                        key: const Key('project-sessions-title'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
+                      if ((widget.projectRoot ?? '').trim().isNotEmpty)
+                        Text(
+                          widget.projectRoot!.trim(),
+                          key: const Key('project-sessions-root'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                    ],
                   ),
                 ),
               ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            key: const Key('toggle-search-button'),
-            tooltip: _searchOpen
-                ? l10n.sessCloseSearch
-                : l10n.sessSearchSessions,
-            icon: Icon(
-              _searchOpen ? KimiLucideIcons.x : KimiLucideIcons.search,
             ),
-            onPressed: () {
-              setState(() => _searchOpen = !_searchOpen);
-              if (!_searchOpen) {
-                _searchController.clear();
-                notifier.applySearchImmediately('');
-              }
-            },
           ),
-        ],
-      ),
-      body: Column(
-        children: [
           if (_searchOpen)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
@@ -362,9 +372,6 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
                   hintText: l10n.sessSearchHint,
                   prefixIcon: const Icon(KimiLucideIcons.search, size: 18),
                   isDense: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
                 ),
               ),
             ),
@@ -400,12 +407,6 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
             ),
           Expanded(child: _buildContent(state, notifier)),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('new-session-draft-button'),
-        onPressed: _startNewDraft,
-        icon: const Icon(KimiLucideIcons.plus, size: 20),
-        label: Text(l10n.sessNewSession),
       ),
     );
   }
@@ -538,7 +539,7 @@ class _SessionsSkeleton extends StatelessWidget {
                           height: 14,
                           decoration: BoxDecoration(
                             color: base,
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(20),
                           ),
                         ),
                       ),
@@ -549,7 +550,7 @@ class _SessionsSkeleton extends StatelessWidget {
                           height: 10,
                           decoration: BoxDecoration(
                             color: base,
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(20),
                           ),
                         ),
                       ),

@@ -76,7 +76,7 @@ class CollabStatusChip extends StatelessWidget {
       key: const Key('collab-status-chip'),
       decoration: BoxDecoration(
         color: statusColor.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: content,
     );
@@ -84,7 +84,7 @@ class CollabStatusChip extends StatelessWidget {
     if (onTap == null) return child;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(20),
       child: child,
     );
   }

@@ -133,7 +133,6 @@ class _PreviewUnsupportedCardState extends State<PreviewUnsupportedCard> {
                 decoration: BoxDecoration(
                   color: tokens.bgSurface,
                   borderRadius: BorderRadius.circular(tokens.radiusXl),
-                  border: Border.all(color: tokens.borderSubtle),
                 ),
                 child: Icon(icon, size: 32, color: tokens.textSecondary),
               ),

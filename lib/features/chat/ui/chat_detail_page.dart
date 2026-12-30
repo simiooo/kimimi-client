@@ -4,6 +4,7 @@ import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/muse_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../../sessions/domain/session_ids.dart';
 import '../../sessions/domain/session_models.dart';
@@ -508,78 +509,151 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
     if (items.isEmpty) {
       items.add(_buildEmptyState(context));
     }
-
-    return Scaffold(
-      backgroundColor: tokens.bgCanvas,
-      appBar: _buildAppBar(context, state, status),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            if (widget.connectionBanner != null &&
-                widget.connectionBanner!.kind != ConnectionBannerKind.online)
-              ConnectionBannerWidget(
-                data: widget.connectionBanner!,
-                onReconnect: widget.onReconnect,
-              ),
-            Expanded(
-              child: Stack(
-                children: [
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 860),
-                      child: ListView.builder(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                        itemCount: items.length,
-                        itemBuilder: (context, index) => items[index],
-                      ),
-                    ),
-                  ),
-                  if (_showJumpToBottom)
-                    Positioned(
-                      right: 16,
-                      bottom: 12,
-                      child: _JumpToBottomPill(onTap: _jumpToBottom),
-                    ),
-                ],
-              ),
-            ),
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 860),
-                child: Column(
+    final projectName = widget.projectName?.trim() ?? '';
+    if (projectName.isNotEmpty) {
+      items.insert(
+        0,
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Material(
+              color: tokens.bgElevated,
+              shape: const StadiumBorder(),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    ConversationStatusBar(
-                      status: status,
-                      state: state,
-                      nowMs: nowMs,
-                      showStopButton: busy,
-                      onStop: _showStopScopeSheet,
-                      onRetryNow: widget.onRetryNow,
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: _statusDotColor(tokens, state, status),
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                    ChatMetaBar(
-                      usage: usage,
-                      modelPillLabel: _modelPillLabel(state),
-                      onTapModel: _handleModelPillTap,
-                      onTapContext: () => _openContextSheet(usage, state),
+                    const SizedBox(width: 7),
+                    Flexible(
+                      child: Text(
+                        projectName,
+                        key: const Key('chat-subtitle'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: tokens.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
                     ),
-                    widget.composer ??
-                        FallbackComposer(
-                          isRunning: busy || _controller.userHalting,
-                          onSend: widget.onSendMessage,
-                          onStop: _showStopScopeSheet,
-                          hintText: widget.isDraftNew
-                              ? l10n.chatDraftHint
-                              : l10n.chatInputHint,
-                        ),
                   ],
                 ),
               ),
             ),
-          ],
+          ),
         ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: tokens.bgCanvas,
+      body: Stack(
+        children: [
+          Padding(
+            padding: EdgeInsets.only(
+              top:
+                  MediaQuery.paddingOf(context).top +
+                  kMuseHeaderTopOffset +
+                  kMuseHeaderButtonExtent +
+                  6,
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                children: [
+                  if (widget.connectionBanner != null &&
+                      widget.connectionBanner!.kind !=
+                          ConnectionBannerKind.online)
+                    ConnectionBannerWidget(
+                      data: widget.connectionBanner!,
+                      onReconnect: widget.onReconnect,
+                    ),
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 860),
+                            child: ListView.builder(
+                              controller: _scrollController,
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                12,
+                                16,
+                                16,
+                              ),
+                              itemCount: items.length,
+                              itemBuilder: (context, index) => items[index],
+                            ),
+                          ),
+                        ),
+                        if (_showJumpToBottom)
+                          Positioned(
+                            right: 16,
+                            bottom: 12,
+                            child: _JumpToBottomPill(onTap: _jumpToBottom),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 860),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ConversationStatusBar(
+                            status: status,
+                            state: state,
+                            nowMs: nowMs,
+                            showStopButton: busy,
+                            onStop: _showStopScopeSheet,
+                            onRetryNow: widget.onRetryNow,
+                          ),
+                          ChatMetaBar(
+                            usage: usage,
+                            modelPillLabel: _modelPillLabel(state),
+                            onTapModel: _handleModelPillTap,
+                            onTapContext: () => _openContextSheet(usage, state),
+                          ),
+                          widget.composer ??
+                              FallbackComposer(
+                                isRunning: busy || _controller.userHalting,
+                                onSend: widget.onSendMessage,
+                                onStop: _showStopScopeSheet,
+                                hintText: widget.isDraftNew
+                                    ? l10n.chatDraftHint
+                                    : l10n.chatInputHint,
+                              ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + kMuseHeaderTopOffset,
+            left: 16,
+            right: 16,
+            child: _buildFloatingHeader(context, state, status),
+          ),
+        ],
       ),
     );
   }
@@ -643,104 +717,51 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
     return tokens.success.withValues(alpha: 0.8);
   }
 
-  PreferredSizeWidget _buildAppBar(
+  Widget _buildFloatingHeader(
     BuildContext context,
     ConversationState state,
     ConversationStatus status,
   ) {
     final tokens = KimiTokens.of(context);
-    final theme = Theme.of(context);
     final l10n = L10n.of(context);
-    final displayTitle = widget.title.trim().isNotEmpty
-        ? widget.title.trim()
-        : (widget.isDraftNew
-              ? l10n.chatNewSessionTitle
-              : l10n.chatUntitledSession);
-    final projectName = widget.projectName?.trim() ?? '';
     final members = widget.onlineMembers ?? const <PresenceMember>[];
     final permission = _effectivePermissionMode(state);
     final (permIcon, permColor) = _permissionIcon(permission, tokens);
-    return AppBar(
-      toolbarHeight: 56,
-      leadingWidth: 44,
-      leading: IconButton(
-        key: const Key('chat-back-button'),
-        tooltip: l10n.commonBack,
-        padding: EdgeInsets.zero,
-        icon: const Icon(Icons.chevron_left, size: 28),
-        onPressed: widget.onBack ?? () => Navigator.of(context).maybePop(),
-      ),
-      titleSpacing: 0,
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            displayTitle,
-            key: const Key('chat-title'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: tokens.textPrimary,
-            ),
-          ),
-          if (projectName.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: Row(
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: _statusDotColor(tokens, state, status),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      projectName,
-                      key: const Key('chat-subtitle'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 11,
-                        color: tokens.textTertiary,
-                      ),
-                    ),
-                  ),
-                ],
+    return Row(
+      children: [
+        MuseCircleButton(
+          key: const Key('chat-back-button'),
+          icon: Icons.chevron_left,
+          tooltip: l10n.commonBack,
+          onPressed: widget.onBack ?? () => Navigator.of(context).maybePop(),
+        ),
+        const Spacer(),
+        MuseActionCapsule(
+          children: [
+            if (members.isNotEmpty)
+              _PresenceAvatars(
+                members: members,
+                onTap: () => _showPresenceSheet(members),
               ),
+            IconButton(
+              key: const Key('chat-permission-button'),
+              tooltip: l10n.chatPermissionTooltip,
+              icon: Icon(
+                permIcon,
+                key: const Key('chat-permission-icon'),
+                color: permColor,
+                size: 22,
+              ),
+              onPressed: () => _showPermissionSheet(permission),
             ),
-        ],
-      ),
-      actions: [
-        if (members.isNotEmpty)
-          _PresenceAvatars(
-            members: members,
-            onTap: () => _showPresenceSheet(members),
-          ),
-        IconButton(
-          key: const Key('chat-permission-button'),
-          tooltip: l10n.chatPermissionTooltip,
-          icon: Icon(
-            permIcon,
-            key: const Key('chat-permission-icon'),
-            color: permColor,
-            size: 22,
-          ),
-          onPressed: () => _showPermissionSheet(permission),
+            IconButton(
+              key: const Key('chat-options-button'),
+              tooltip: 'Options',
+              icon: const Icon(KimiLucideIcons.moreHorizontal, size: 22),
+              onPressed: () => _openOptions(),
+            ),
+          ],
         ),
-        IconButton(
-          key: const Key('chat-options-button'),
-          tooltip: 'Options',
-          icon: const Icon(KimiLucideIcons.moreHorizontal, size: 24),
-          onPressed: () => _openOptions(),
-        ),
-        const SizedBox(width: 4),
       ],
     );
   }
@@ -1144,10 +1165,7 @@ class _JumpToBottomPill extends StatelessWidget {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: tokens.borderSubtle),
-          ),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(999)),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1220,7 +1238,6 @@ class _PresenceAvatars extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: tokens.bgSurface,
                       shape: BoxShape.circle,
-                      border: Border.all(color: tokens.bgCanvas, width: 1.5),
                     ),
                     child: Text(
                       '+$extra',
@@ -1261,11 +1278,7 @@ class _MemberAvatar extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(color: ringColor, width: 1.5),
-      ),
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       child: Text(
         initial.toUpperCase(),
         style: TextStyle(
@@ -1357,10 +1370,6 @@ class _PresenceSheet extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   color: tokens.success,
                                   shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: tokens.bgSurface,
-                                    width: 1.5,
-                                  ),
                                 ),
                               ),
                             ),
@@ -1493,11 +1502,6 @@ class _PermissionSheet extends StatelessWidget {
                           ? tokens.brandSoft
                           : tokens.bgSurface,
                       borderRadius: BorderRadius.circular(tokens.radiusLg),
-                      border: Border.all(
-                        color: option.mode == currentMode
-                            ? tokens.brand
-                            : tokens.borderSubtle,
-                      ),
                     ),
                     child: Row(
                       children: [

@@ -119,9 +119,6 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
                         decoration: BoxDecoration(
                           color: tokens.danger.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(tokens.radiusSm),
-                          border: Border.all(
-                            color: tokens.danger.withValues(alpha: 0.3),
-                          ),
                         ),
                         child: Text(
                           l10n.adminDisconnectLocalWarning,
@@ -250,7 +247,6 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
               decoration: BoxDecoration(
                 color: tokens.bgElevated,
                 borderRadius: BorderRadius.circular(tokens.radiusLg),
-                border: Border.all(color: tokens.borderSubtle),
               ),
               child: Text(
                 l10n.adminNoConnections,
@@ -310,7 +306,6 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
       decoration: BoxDecoration(
         color: tokens.bgElevated,
         borderRadius: BorderRadius.circular(tokens.radiusLg),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -499,7 +494,6 @@ class _Tag extends StatelessWidget {
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Text(
         label,

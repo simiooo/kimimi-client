@@ -211,7 +211,7 @@ class MuseFloatingHeader extends StatelessWidget {
       }
     }
     final children = <Widget>[
-      if (effectiveLeading != null) effectiveLeading,
+      ?effectiveLeading,
       const Spacer(),
       if (actions.isNotEmpty)
         if (groupActionsInCapsule)

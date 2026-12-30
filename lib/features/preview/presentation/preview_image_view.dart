@@ -58,7 +58,6 @@ class _PreviewImageViewState extends State<PreviewImageView> {
           decoration: BoxDecoration(
             color: tokens.bgSurface,
             borderRadius: BorderRadius.circular(tokens.radiusMd),
-            border: Border.all(color: tokens.borderSubtle),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -134,10 +133,7 @@ class _PreviewImageViewState extends State<PreviewImageView> {
         Container(
           key: const ValueKey('preview-image-info'),
           width: double.infinity,
-          decoration: BoxDecoration(
-            color: tokens.bgSurface,
-            border: Border(bottom: BorderSide(color: tokens.borderSubtle)),
-          ),
+          decoration: BoxDecoration(color: tokens.bgSurface),
           padding: EdgeInsets.symmetric(
             horizontal: tokens.space3,
             vertical: tokens.space2,

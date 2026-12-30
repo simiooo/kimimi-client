@@ -521,12 +521,6 @@ class ThinkingFoldWidget extends StatelessWidget {
             decoration: BoxDecoration(
               color: tokens.bgSurface,
               borderRadius: BorderRadius.circular(tokens.radiusMd),
-              border: Border(
-                left: BorderSide(
-                  color: tokens.thinking.withValues(alpha: 0.4),
-                  width: 2,
-                ),
-              ),
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 260),
@@ -648,7 +642,6 @@ class ToolFoldWidget extends StatelessWidget {
             decoration: BoxDecoration(
               color: tokens.toolCardBg,
               borderRadius: BorderRadius.circular(tokens.radiusMd),
-              border: Border.all(color: tokens.borderSubtle),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1037,11 +1030,7 @@ class ActivityRunGroupWidget extends StatelessWidget {
             key: ValueKey('activity-body-${entry.key}'),
             margin: const EdgeInsets.only(bottom: 6, left: 4),
             padding: const EdgeInsets.only(left: 10),
-            decoration: BoxDecoration(
-              border: Border(
-                left: BorderSide(color: tokens.borderSubtle, width: 2),
-              ),
-            ),
+            decoration: BoxDecoration(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1308,7 +1297,6 @@ class SystemNoticeWidget extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.borderSubtle),
       ),
       child: InkWell(
         key: ValueKey('notice-toggle-${entry.key}'),
@@ -1627,7 +1615,6 @@ class QueueInlineWidget extends StatelessWidget {
           decoration: BoxDecoration(
             color: tokens.bgSurface,
             borderRadius: BorderRadius.circular(tokens.radiusLg),
-            border: Border.all(color: tokens.borderSubtle),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,

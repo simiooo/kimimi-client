@@ -15,7 +15,7 @@ Future<ModelThinkingSelection?> showModelThinkingPickerSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
-    shape: const RoundedRectangleBorder(
+    shape: const RoundedSuperellipseBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (sheetContext) {
@@ -186,11 +186,6 @@ class _ModelThinkingPickerSheetState extends State<ModelThinkingPickerSheet> {
                               ? tokens.brandSoft
                               : tokens.bgSurface,
                           borderRadius: BorderRadius.circular(tokens.radiusMd),
-                          border: Border.all(
-                            color: model.id == _selectedModelId
-                                ? tokens.brand
-                                : tokens.borderSubtle,
-                          ),
                         ),
                         child: Row(
                           children: [
@@ -263,11 +258,6 @@ class _ModelThinkingPickerSheetState extends State<ModelThinkingPickerSheet> {
                                   ? tokens.brandSoft
                                   : tokens.bgSurface,
                               borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: effort == _selectedThinking
-                                    ? tokens.brand
-                                    : tokens.borderSubtle,
-                              ),
                             ),
                             child: Text(
                               effort,
