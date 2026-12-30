@@ -492,7 +492,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     final tokens = KimiTokens.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -650,7 +650,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: kMuseSectionGap),
                 StaggerIn(
                   index: 1,
                   child: Text(
@@ -658,15 +658,15 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                     key: const ValueKey('onboarding_title'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: 0.5,
                       color: tokens.textPrimary,
                       fontFamilyFallback: kimiFontFallback,
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: kMuseItemGap),
                 StaggerIn(
                   index: 2,
                   child: Text(
@@ -722,13 +722,13 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: 4, top: 4, bottom: 14),
+            padding: const EdgeInsets.only(left: 4, top: 4, bottom: 12),
             child: Text(
               l10n.onbMethodsTitle,
               key: const ValueKey('onboarding_methods_title'),
               style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
+                fontSize: 24,
+                fontWeight: FontWeight.w600,
                 color: tokens.textPrimary,
                 fontFamilyFallback: kimiFontFallback,
               ),
@@ -753,7 +753,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
               ],
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: kMuseGroupGap),
           AnimatedSwitcher(
             duration: _reduceMotion
                 ? Duration.zero
@@ -768,7 +768,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           AnimatedSwitcher(
             duration: _reduceMotion
                 ? Duration.zero
@@ -818,10 +818,10 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     final l10n = L10n.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
-      decoration: BoxDecoration(
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+      decoration: ShapeDecoration(
         color: tokens.bgSurface,
-        borderRadius: BorderRadius.circular(tokens.radiusXl + 4),
+        shape: museSquircle(tokens.radiusLg),
       ),
       child: Column(
         children: [
@@ -829,9 +829,9 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
             width: 112,
             height: 112,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: tokens.bgElevated,
-              borderRadius: BorderRadius.circular(20),
+              shape: museSquircle(tokens.radiusMd),
             ),
             child: Icon(
               Icons.qr_code_2_rounded,
@@ -890,15 +890,15 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     return PressableScale(
       key: const ValueKey('onboarding_paste_box'),
       onTap: _connecting ? null : _pasteFromClipboard,
-      borderRadius: BorderRadius.circular(tokens.radiusXl + 4),
+      borderRadius: BorderRadius.circular(tokens.radiusLg),
       child: Container(
         height: 132,
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: Color.alphaBlend(
             scheme.primary.withValues(alpha: 0.06),
             tokens.bgSurface,
           ),
-          borderRadius: BorderRadius.circular(tokens.radiusXl + 4),
+          shape: museSquircle(tokens.radiusLg),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -971,7 +971,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                     hintText: l10n.onbNicknameHint,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 TextField(
                   key: const ValueKey('onboarding_key_field'),
                   controller: _keyController,
@@ -982,7 +982,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                     hintText: l10n.onbKeyHint,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 SpringSegmented<String>(
                   selected: _mode,
                   compact: true,
@@ -1013,12 +1013,12 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     return Container(
       key: key,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: Color.alphaBlend(
           scheme.primary.withValues(alpha: 0.08),
           tokens.bgSurface,
         ),
-        borderRadius: BorderRadius.circular(tokens.radiusXl + 4),
+        shape: museSquircle(tokens.radiusLg),
       ),
       child: child,
     );
@@ -1033,10 +1033,10 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     final displayAddress = baseUrl.replaceFirst(RegExp(r'^https?://'), '');
     return Container(
       key: const ValueKey('onboarding_device_preview'),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: ShapeDecoration(
         color: tokens.bgElevated,
-        borderRadius: BorderRadius.circular(tokens.radiusXl),
+        shape: museSquircle(tokens.radiusLg),
       ),
       child: Row(
         children: [
@@ -1044,9 +1044,9 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
             width: 40,
             height: 40,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: tokens.brandSoft,
-              borderRadius: BorderRadius.circular(20),
+              shape: museSquircle(tokens.radiusMd),
             ),
             child: Icon(
               Icons.computer_outlined,
@@ -1075,27 +1075,17 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Container(
+                    Text(
+                      l10n.onbPreviewBadge,
                       key: const ValueKey('onboarding_preview_badge'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: tokens.brandSoft.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        l10n.onbPreviewBadge,
-                        style: TextStyle(
-                          fontSize: tokens.fontXs,
-                          color: tokens.textSecondary,
-                        ),
+                      style: TextStyle(
+                        fontSize: tokens.fontXs,
+                        color: tokens.textTertiary,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 4),
                 Text(
                   displayAddress,
                   key: const ValueKey('onboarding_preview_address'),
@@ -1212,7 +1202,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                       l10n.onbInviteReceived,
                       style: TextStyle(
                         fontSize: tokens.fontLg,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: tokens.textPrimary,
                         fontFamilyFallback: kimiFontFallback,
                       ),
@@ -1260,7 +1250,7 @@ class _MethodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(tokens.radiusXl + 2);
+    final radius = BorderRadius.circular(24);
     return PressableScale(
       onTap: onTap,
       borderRadius: radius,
@@ -1268,10 +1258,10 @@ class _MethodCard extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
         height: 92,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-        decoration: BoxDecoration(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        decoration: ShapeDecoration(
           color: selected ? tokens.brandSoft : tokens.bgElevated,
-          borderRadius: radius,
+          shape: museSquircle(24),
         ),
         child: Stack(
           alignment: Alignment.topCenter,
@@ -1292,9 +1282,9 @@ class _MethodCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 13.5,
                     height: 1.2,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     color: selected ? scheme.primary : tokens.textPrimary,
                     fontFamilyFallback: kimiFontFallback,
                   ),

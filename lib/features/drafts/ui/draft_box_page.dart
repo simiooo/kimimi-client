@@ -460,7 +460,12 @@ class _DraftBoxContent extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 900),
         child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+          padding: const EdgeInsets.fromLTRB(
+            kMusePagePaddingH,
+            4,
+            kMusePagePaddingH,
+            24,
+          ),
           itemCount: items.length,
           itemBuilder: (context, index) {
             final item = items[index];
@@ -485,7 +490,7 @@ class _DraftBoxContent extends StatelessWidget {
       key: ValueKey('draft-dismissible-${item.scopeKey}'),
       direction: DismissDirection.endToStart,
       background: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
+        margin: const EdgeInsets.symmetric(vertical: 6),
         padding: const EdgeInsets.only(right: 24),
         alignment: Alignment.centerRight,
         decoration: BoxDecoration(
@@ -633,49 +638,42 @@ class _DraftCard extends StatelessWidget {
         _DraftTag(
           label: l10n.draftTagUnsent,
           foreground: tokens.brand,
-          background: tokens.brandSoft,
           key: ValueKey('draft-tag-unsent-${item.scopeKey}'),
         ),
       if (parts.isSideChat)
         _DraftTag(
           label: l10n.draftTagSideChat,
           foreground: tokens.textSecondary,
-          background: tokens.bgSurface,
           key: ValueKey('draft-tag-sidechat-${item.scopeKey}'),
         ),
       if (item.isShared)
         _DraftTag(
           label: l10n.draftTagShared,
           foreground: tokens.thinking,
-          background: tokens.mentionSkillBg,
           key: ValueKey('draft-tag-shared-${item.scopeKey}'),
         ),
       if (item.isCloudOnly)
         _DraftTag(
           label: l10n.draftTagCloud,
           foreground: tokens.brand,
-          background: tokens.brandSoft,
           key: ValueKey('draft-tag-cloud-${item.scopeKey}'),
         ),
       if (item.isArchivedBound)
         _DraftTag(
           label: l10n.draftTagBound,
           foreground: tokens.textSecondary,
-          background: tokens.bgSurface,
           key: ValueKey('draft-tag-archived-${item.scopeKey}'),
         ),
       if (item.configLabel != null && item.configLabel!.isNotEmpty)
         _DraftTag(
           label: item.configLabel!,
           foreground: tokens.textSecondary,
-          background: tokens.bgSurface,
           key: ValueKey('draft-tag-config-${item.scopeKey}'),
         ),
       if (item.attachmentCount > 0)
         _DraftTag(
           key: ValueKey('draft-attachment-count-${item.scopeKey}'),
           foreground: tokens.textSecondary,
-          background: tokens.bgSurface,
           leading: Icon(
             Icons.attach_file,
             size: 13,
@@ -687,7 +685,7 @@ class _DraftCard extends StatelessWidget {
 
     return Card(
       key: ValueKey('draft-card-${item.scopeKey}'),
-      margin: const EdgeInsets.symmetric(vertical: 4),
+      margin: const EdgeInsets.symmetric(vertical: 6),
       elevation: 0,
       color: tokens.bgElevated,
       clipBehavior: Clip.antiAlias,
@@ -695,21 +693,16 @@ class _DraftCard extends StatelessWidget {
         key: ValueKey('draft-open-${item.scopeKey}'),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+          padding: const EdgeInsets.fromLTRB(16, 14, 4, 14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: parts.kind == DraftScopeKind.newSession
-                      ? tokens.brandSoft
-                      : tokens.bgSurface,
-                  borderRadius: BorderRadius.circular(tokens.radiusMd),
-                ),
+              SizedBox(
+                width: 40,
+                height: 40,
                 child: Icon(
                   leadingIcon,
+                  size: 24,
                   color: parts.kind == DraftScopeKind.newSession
                       ? tokens.brand
                       : tokens.textSecondary,
@@ -725,10 +718,11 @@ class _DraftCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     if (item.hasPreview)
                       Text(
                         item.preview,
@@ -749,8 +743,8 @@ class _DraftCard extends StatelessWidget {
                         ),
                       ),
                     if (chips.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Wrap(spacing: 6, runSpacing: 4, children: chips),
+                      const SizedBox(height: kMuseItemGap),
+                      Wrap(spacing: 10, runSpacing: 4, children: chips),
                     ],
                     if (updatedLabel.isNotEmpty) ...[
                       const SizedBox(height: 6),
@@ -785,35 +779,26 @@ class _DraftTag extends StatelessWidget {
     super.key,
     required this.label,
     required this.foreground,
-    required this.background,
     this.leading,
   });
 
   final String label;
   final Color foreground;
-  final Color background;
   final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ?leading,
-          if (leading != null) const SizedBox(width: 2),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: foreground),
-          ),
-        ],
-      ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ?leading,
+        if (leading != null) const SizedBox(width: 2),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: foreground, fontWeight: FontWeight.w500),
+        ),
+      ],
     );
   }
 }

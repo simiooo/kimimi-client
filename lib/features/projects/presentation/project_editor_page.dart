@@ -256,7 +256,12 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.fromLTRB(
+              kMusePagePaddingH,
+              4,
+              kMusePagePaddingH,
+              24,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -286,12 +291,12 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
+                    horizontal: 16,
                     vertical: 10,
                   ),
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: tokens.bgElevated,
-                    borderRadius: BorderRadius.circular(28),
+                    shape: museSquircle(28),
                   ),
                   child: Row(
                     children: [
@@ -351,14 +356,14 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                       for (var i = 0; i < _additionalDirs.length; i++)
                         Container(
                           key: ValueKey('additional-dir-$i'),
-                          margin: const EdgeInsets.only(bottom: 8),
+                          margin: const EdgeInsets.only(bottom: kMuseItemGap),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
+                            horizontal: 16,
+                            vertical: 6,
                           ),
-                          decoration: BoxDecoration(
+                          decoration: ShapeDecoration(
                             color: tokens.bgElevated,
-                            borderRadius: BorderRadius.circular(24),
+                            shape: museSquircle(24),
                           ),
                           child: Row(
                             children: [
@@ -414,10 +419,10 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                   const SizedBox(height: 16),
                   Container(
                     key: const Key('project-form-error'),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
+                    padding: const EdgeInsets.all(12),
+                    decoration: ShapeDecoration(
                       color: scheme.errorContainer,
-                      borderRadius: BorderRadius.circular(20),
+                      shape: museSquircle(20),
                     ),
                     child: Text(
                       _formError!,
