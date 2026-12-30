@@ -46,6 +46,7 @@ class SettingsPage extends StatefulWidget {
     this.onToggleLiveDiag,
     this.sessionCandidates = const <String>[],
     this.onChangePassword,
+    this.onOpenAccountManagement,
     this.onLogout,
   });
 
@@ -88,6 +89,7 @@ class SettingsPage extends StatefulWidget {
   final List<String> sessionCandidates;
 
   final VoidCallback? onChangePassword;
+  final VoidCallback? onOpenAccountManagement;
   final VoidCallback? onLogout;
 
   @override
@@ -368,6 +370,15 @@ class _SettingsPageState extends State<SettingsPage> {
             MuseGroupCard(
               child: Column(
                 children: [
+                  if (widget.isAdmin) ...[
+                    MuseMenuRow(
+                      key: const ValueKey('account-management-tile'),
+                      icon: Icons.manage_accounts_outlined,
+                      title: l10n.accountManagementTitle,
+                      onTap: widget.onOpenAccountManagement ?? () {},
+                    ),
+                    const MuseRowDivider(),
+                  ],
                   MuseMenuRow(
                     key: const ValueKey('change-password-tile'),
                     icon: Icons.lock_outline,

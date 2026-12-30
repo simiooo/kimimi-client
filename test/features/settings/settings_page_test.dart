@@ -239,4 +239,53 @@ void main() {
     expect(openAdminCalls, 1);
     await disposeTree(tester);
   });
+
+  testWidgets('admin sees account management tile and triggers callback', (
+    tester,
+  ) async {
+    setTestSurface(tester, const Size(390, 844));
+    var openAccountCalls = 0;
+    await tester.pumpWidget(
+      buildTestApp(
+        SettingsPage(
+          userName: 'alice',
+          systemRole: 'admin',
+          isAdmin: true,
+          onOpenAccountManagement: () => openAccountCalls++,
+        ),
+      ),
+    );
+    await pumpFrames(tester);
+
+    final tile = find.byKey(const ValueKey('account-management-tile'));
+    await scrollToAndTap(tester, tile);
+    expect(openAccountCalls, 1);
+    expect(find.text('账号管理'), findsOneWidget);
+    expect(find.byKey(const ValueKey('change-password-tile')), findsOneWidget);
+    await disposeTree(tester);
+  });
+
+  testWidgets('non-admin hides account management tile', (tester) async {
+    setTestSurface(tester, const Size(390, 844));
+    await tester.pumpWidget(
+      buildTestApp(
+        SettingsPage(
+          userName: 'bob',
+          systemRole: 'member',
+          showAdminEntry: true,
+        ),
+      ),
+    );
+    await pumpFrames(tester);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('change-password-tile')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await pumpFrames(tester);
+    expect(find.byKey(const ValueKey('account-management-tile')), findsNothing);
+    expect(find.text('账号管理'), findsNothing);
+    expect(find.byKey(const ValueKey('change-password-tile')), findsOneWidget);
+    await disposeTree(tester);
+  });
 }

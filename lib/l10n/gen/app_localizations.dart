@@ -95,6 +95,456 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @accountActionDemote.
+  ///
+  /// In en, this message translates to:
+  /// **'Make member'**
+  String get accountActionDemote;
+
+  /// No description provided for @accountActionDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable account'**
+  String get accountActionDisable;
+
+  /// No description provided for @accountActionEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable account'**
+  String get accountActionEnable;
+
+  /// No description provided for @accountActionPromote.
+  ///
+  /// In en, this message translates to:
+  /// **'Make admin'**
+  String get accountActionPromote;
+
+  /// No description provided for @accountActionResetPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get accountActionResetPassword;
+
+  /// No description provided for @accountCopiedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get accountCopiedSnack;
+
+  /// No description provided for @accountCreateSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get accountCreateSubmit;
+
+  /// No description provided for @accountCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New account'**
+  String get accountCreateTitle;
+
+  /// No description provided for @accountCreateTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get accountCreateTooltip;
+
+  /// No description provided for @accountCreatedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Account created'**
+  String get accountCreatedSnack;
+
+  /// No description provided for @accountCreating.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating…'**
+  String get accountCreating;
+
+  /// No description provided for @accountDemotedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Now a member'**
+  String get accountDemotedSnack;
+
+  /// No description provided for @accountDisableConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable'**
+  String get accountDisableConfirmAction;
+
+  /// No description provided for @accountDisableConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The member won\'t be able to sign in until you enable the account again.'**
+  String get accountDisableConfirmBody;
+
+  /// No description provided for @accountDisableConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable this account?'**
+  String get accountDisableConfirmTitle;
+
+  /// No description provided for @accountDisabledSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Account disabled'**
+  String get accountDisabledSnack;
+
+  /// No description provided for @accountDisabledTag.
+  ///
+  /// In en, this message translates to:
+  /// **' · Disabled'**
+  String get accountDisabledTag;
+
+  /// No description provided for @accountEnabledSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Account enabled'**
+  String get accountEnabledSnack;
+
+  /// No description provided for @accountErrorCannotDisableSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t disable your own account'**
+  String get accountErrorCannotDisableSelf;
+
+  /// No description provided for @accountErrorInvalidInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check what you entered'**
+  String get accountErrorInvalidInput;
+
+  /// No description provided for @accountErrorLastAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one admin must remain'**
+  String get accountErrorLastAdmin;
+
+  /// No description provided for @accountErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network connection failed. Please try again.'**
+  String get accountErrorNetwork;
+
+  /// No description provided for @accountErrorOldPasswordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password is incorrect'**
+  String get accountErrorOldPasswordMismatch;
+
+  /// No description provided for @accountErrorUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has expired. Please sign in again.'**
+  String get accountErrorUnauthorized;
+
+  /// No description provided for @accountErrorUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get accountErrorUnknown;
+
+  /// No description provided for @accountErrorUserNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'That member no longer exists'**
+  String get accountErrorUserNotFound;
+
+  /// No description provided for @accountErrorUsernameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'That username is already taken'**
+  String get accountErrorUsernameTaken;
+
+  /// No description provided for @accountErrorWeakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'That password is too weak. Use at least 8 characters.'**
+  String get accountErrorWeakPassword;
+
+  /// No description provided for @accountInviteCopyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy invite code'**
+  String get accountInviteCopyCode;
+
+  /// No description provided for @accountInviteCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy invite link'**
+  String get accountInviteCopyLink;
+
+  /// No description provided for @accountInviteCreateOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'New invite'**
+  String get accountInviteCreateOpen;
+
+  /// No description provided for @accountInviteCreateSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Create invite code'**
+  String get accountInviteCreateSubmit;
+
+  /// No description provided for @accountInviteCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New invite'**
+  String get accountInviteCreateTitle;
+
+  /// No description provided for @accountInviteCreatedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is shown only once. Copy it now.'**
+  String get accountInviteCreatedHint;
+
+  /// No description provided for @accountInviteCreatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code created'**
+  String get accountInviteCreatedTitle;
+
+  /// No description provided for @accountInviteCreating.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating…'**
+  String get accountInviteCreating;
+
+  /// No description provided for @accountInviteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No invite codes yet'**
+  String get accountInviteEmpty;
+
+  /// No description provided for @accountInviteExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get accountInviteExpired;
+
+  /// No description provided for @accountInviteExpiresAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {month}/{day}'**
+  String accountInviteExpiresAt(int day, int month);
+
+  /// No description provided for @accountInviteExpiry24h.
+  ///
+  /// In en, this message translates to:
+  /// **'24 hours'**
+  String get accountInviteExpiry24h;
+
+  /// No description provided for @accountInviteExpiry72h.
+  ///
+  /// In en, this message translates to:
+  /// **'72 hours'**
+  String get accountInviteExpiry72h;
+
+  /// No description provided for @accountInviteExpiry7d.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get accountInviteExpiry7d;
+
+  /// No description provided for @accountInviteExpiryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid for'**
+  String get accountInviteExpiryLabel;
+
+  /// No description provided for @accountInviteMaxUsesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Default is 1'**
+  String get accountInviteMaxUsesHint;
+
+  /// No description provided for @accountInviteMaxUsesInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from 1 to 999'**
+  String get accountInviteMaxUsesInvalid;
+
+  /// No description provided for @accountInviteMaxUsesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of uses'**
+  String get accountInviteMaxUsesLabel;
+
+  /// No description provided for @accountInviteRevokeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get accountInviteRevokeAction;
+
+  /// No description provided for @accountInviteRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get accountInviteRevoked;
+
+  /// No description provided for @accountInviteRevokedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite revoked'**
+  String get accountInviteRevokedSnack;
+
+  /// No description provided for @accountInviteRoleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin invite'**
+  String get accountInviteRoleAdmin;
+
+  /// No description provided for @accountInviteRoleMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member invite'**
+  String get accountInviteRoleMember;
+
+  /// No description provided for @accountInviteSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite codes'**
+  String get accountInviteSectionTitle;
+
+  /// No description provided for @accountInviteUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {max} used'**
+  String accountInviteUsage(int max, int used);
+
+  /// No description provided for @accountListEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No members yet'**
+  String get accountListEmpty;
+
+  /// No description provided for @accountListForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Only admins can manage members'**
+  String get accountListForbidden;
+
+  /// No description provided for @accountListLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load · Tap to retry'**
+  String get accountListLoadFailed;
+
+  /// No description provided for @accountManagementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account management'**
+  String get accountManagementTitle;
+
+  /// No description provided for @accountMeSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **' (you)'**
+  String get accountMeSuffix;
+
+  /// No description provided for @accountMemberCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} members'**
+  String accountMemberCount(int count);
+
+  /// No description provided for @accountNewPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get accountNewPasswordLabel;
+
+  /// No description provided for @accountPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters'**
+  String get accountPasswordHint;
+
+  /// No description provided for @accountPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial password'**
+  String get accountPasswordLabel;
+
+  /// No description provided for @accountPasswordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 8 characters'**
+  String get accountPasswordTooShort;
+
+  /// No description provided for @accountPromotedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Now an admin'**
+  String get accountPromotedSnack;
+
+  /// No description provided for @accountResetPasswordDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Password reset. The member needs to sign in again.'**
+  String get accountResetPasswordDone;
+
+  /// No description provided for @accountResetPasswordSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get accountResetPasswordSubmit;
+
+  /// No description provided for @accountResetPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get accountResetPasswordTitle;
+
+  /// No description provided for @accountRoleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get accountRoleAdmin;
+
+  /// No description provided for @accountRoleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get accountRoleLabel;
+
+  /// No description provided for @accountRoleMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get accountRoleMember;
+
+  /// No description provided for @accountSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get accountSectionTitle;
+
+  /// No description provided for @accountUserMenuTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage member'**
+  String get accountUserMenuTooltip;
+
+  /// No description provided for @accountUsernameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a username'**
+  String get accountUsernameHint;
+
+  /// No description provided for @accountUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get accountUsernameLabel;
+
+  /// No description provided for @accountUsernameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a username'**
+  String get accountUsernameRequired;
+
   /// No description provided for @adminAllowInterruptLabel.
   ///
   /// In en, this message translates to:
@@ -1618,6 +2068,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter your username'**
   String get authUsernameRequired;
+
+  /// No description provided for @changePasswordConfirmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new password'**
+  String get changePasswordConfirmLabel;
+
+  /// No description provided for @changePasswordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The new passwords don\'t match'**
+  String get changePasswordMismatch;
+
+  /// No description provided for @changePasswordNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters'**
+  String get changePasswordNewHint;
+
+  /// No description provided for @changePasswordNewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get changePasswordNewLabel;
+
+  /// No description provided for @changePasswordOldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get changePasswordOldLabel;
+
+  /// No description provided for @changePasswordOldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your current password'**
+  String get changePasswordOldRequired;
+
+  /// No description provided for @changePasswordSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePasswordSubmit;
+
+  /// No description provided for @changePasswordSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get changePasswordSubmitting;
+
+  /// No description provided for @changePasswordSuccessSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed'**
+  String get changePasswordSuccessSnack;
+
+  /// No description provided for @changePasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePasswordTitle;
 
   /// No description provided for @chatActivityRanCommand.
   ///
