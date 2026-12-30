@@ -539,7 +539,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('project-card-ws1')));
       await _pumpFrames(tester);
-      expect(find.text('还没有会话，点击右下角开始新对话'), findsOneWidget);
+      expect(find.text('还没有会话，点击右上角新建对话'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('project-new-session-ws1')));
       await _pumpFrames(tester, frames: 4);
       expect(draftWorkspaceId, 'ws1');
