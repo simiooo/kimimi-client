@@ -49,7 +49,7 @@ class OnboardingFlowPage extends StatefulWidget {
   /// 地址输入防抖连通校验（为空时不发起网络探测）。
   final Future<bool> Function(String normalizedBaseUrl)? addressProbe;
 
-  /// 连接成功后带草稿回调（存在时替代 [onDone]，由路由决定进收件箱或认证页）。
+  /// 连接成功后带草稿回调（存在时替代 [onDone]，由路由决定进项目页或认证页）。
   final void Function(OnboardingConnectDraft draft)? onConnectFinished;
   final OnboardingPrefsStore? prefsStore;
   final Duration pageTransitionDuration;

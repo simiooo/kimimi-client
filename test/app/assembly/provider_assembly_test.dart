@@ -5,7 +5,6 @@ import 'package:kimi_client/app/services/direct_projects_data_source.dart';
 import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
-import 'package:kimi_client/features/inbox/inbox_feature.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/sessions/sessions_feature.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
@@ -70,7 +69,6 @@ void main() {
     final port1 = container.read(sessionCommandPortProvider);
     expect(port1, isA<GatewayCommandAdapter>());
     expect(container.read(draftSummaryProvider), isNotNull);
-    expect(container.read(inboxControllerProvider), isA<InboxController>());
 
     final hub = harness.services.hostHub;
     expect(hub.apiClientFor('h1').baseUrl, 'http://127.0.0.1:18800');
@@ -107,7 +105,6 @@ void main() {
     expect(container.read(projectsDataSourceProvider), isNotNull);
     expect(container.read(sessionsListDataSourceProvider), isNotNull);
     expect(container.read(sessionCommandPortProvider), isNotNull);
-    expect(container.read(inboxControllerProvider), isA<InboxController>());
     expect(
       container.read(authSessionManagerProvider),
       isA<AuthSessionManager>(),

@@ -1,9 +1,6 @@
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kimi_client/app/di/app_providers.dart';
 import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
-import 'package:kimi_client/features/inbox/inbox_feature.dart';
 import 'package:kimi_client/features/onboarding/onboarding_feature.dart';
 import 'package:kimi_client/main.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,14 +12,6 @@ Future<void> _setPhoneSize(WidgetTester tester) async {
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-}
-
-InboxController _emptyInbox() {
-  return InboxController(
-    hosts: const <InboxHostDescriptor>[],
-    fetcher: (host) async => const <Map<String, dynamic>>[],
-    autoRefreshInterval: null,
-  );
 }
 
 Future<void> _goToConnectStep(WidgetTester tester) async {
@@ -39,14 +28,7 @@ void main() {
       hosts: const [],
     );
     addTearDown(harness.dispose);
-    await tester.pumpWidget(
-      KimimiApp(
-        services: harness.services,
-        providerOverrides: <Override>[
-          inboxControllerProvider.overrideWithValue(_emptyInbox()),
-        ],
-      ),
-    );
+    await tester.pumpWidget(KimimiApp(services: harness.services));
     await pumpUntil(
       tester,
       () => find.text('灵感，接着聊').evaluate().isNotEmpty,
@@ -84,21 +66,14 @@ void main() {
     expect(await prefs.isCompleted(), isTrue);
   });
 
-  testWidgets('直连模式携带密钥连接成功后直接进入收件箱', (tester) async {
+  testWidgets('直连模式携带密钥连接成功后直接进入项目页', (tester) async {
     await _setPhoneSize(tester);
     final harness = await createTestHarness(
       onboardingCompleted: false,
       hosts: const [],
     );
     addTearDown(harness.dispose);
-    await tester.pumpWidget(
-      KimimiApp(
-        services: harness.services,
-        providerOverrides: <Override>[
-          inboxControllerProvider.overrideWithValue(_emptyInbox()),
-        ],
-      ),
-    );
+    await tester.pumpWidget(KimimiApp(services: harness.services));
     await pumpUntil(
       tester,
       () => find.text('灵感，接着聊').evaluate().isNotEmpty,
@@ -124,7 +99,7 @@ void main() {
       tester,
       () =>
           find.byKey(const ValueKey('shell-bottom-nav')).evaluate().isNotEmpty,
-      reason: '已有会话凭据直接进入收件箱',
+      reason: '已有会话凭据直接进入项目页',
     );
     expect(find.byType(AuthFlowPage), findsNothing);
     final hosts = await HostProfileRepository(harness.db).listHosts();
@@ -143,14 +118,7 @@ void main() {
       hosts: const [],
     );
     addTearDown(harness.dispose);
-    await tester.pumpWidget(
-      KimimiApp(
-        services: harness.services,
-        providerOverrides: <Override>[
-          inboxControllerProvider.overrideWithValue(_emptyInbox()),
-        ],
-      ),
-    );
+    await tester.pumpWidget(KimimiApp(services: harness.services));
     await pumpUntil(
       tester,
       () => find.text('灵感，接着聊').evaluate().isNotEmpty,

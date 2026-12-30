@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_client/app/di/app_providers.dart';
-import 'package:kimi_client/features/inbox/inbox_feature.dart';
 import 'package:kimi_client/main.dart';
 import 'package:m3_floating_toolbar/m3_floating_toolbar.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,26 +21,13 @@ void main() {
       localeMode: 'en',
     );
     addTearDown(harness.dispose);
-    final inbox = InboxController(
-      hosts: const <InboxHostDescriptor>[],
-      fetcher: (host) async => const <Map<String, dynamic>>[],
-      autoRefreshInterval: null,
-    );
-    addTearDown(inbox.dispose);
 
-    await tester.pumpWidget(
-      KimimiApp(
-        services: harness.services,
-        providerOverrides: <Override>[
-          inboxControllerProvider.overrideWithValue(inbox),
-        ],
-      ),
-    );
+    await tester.pumpWidget(KimimiApp(services: harness.services));
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 50));
-      if (find.text('Inbox').evaluate().isNotEmpty) break;
+      if (find.text('Projects').evaluate().isNotEmpty) break;
     }
-    expect(find.text('Inbox'), findsWidgets);
+    expect(find.text('Projects'), findsWidgets);
     final toolbar = find.byType(M3FloatingToolbar);
     expect(
       find.descendant(of: toolbar, matching: find.byTooltip('Projects')),
@@ -59,9 +44,9 @@ void main() {
     await scope.read(appLocaleModeProvider.notifier).setMode(AppLocaleMode.zh);
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 50));
-      if (find.text('收件箱').evaluate().isNotEmpty) break;
+      if (find.text('项目').evaluate().isNotEmpty) break;
     }
-    expect(find.text('收件箱'), findsWidgets);
+    expect(find.text('项目'), findsWidgets);
     expect(
       find.descendant(of: toolbar, matching: find.byTooltip('项目')),
       findsOneWidget,

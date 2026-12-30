@@ -1,17 +1,15 @@
-/// 会话深链构造 / 安全解析与跳转意图（严格 scheme 白名单 + 本地已知 Host 校验）。
+/// 会话深链构造 / 安全解析与跳转意图（严格 scheme 白名单 + 本地已知电脑校验）。
 library;
 
 import 'package:flutter/foundation.dart';
 
-import 'inbox_models.dart';
-
-const String inboxDeepLinkScheme = 'kimiapp';
+const String sessionDeepLinkScheme = 'kimiapp';
 const int _maxIdLength = 256;
 
-/// 跳转到指定主机会话的意图（由总装层切换 activeHost 并导航到会话详情）。
+/// 跳转到指定电脑会话的意图（由总装层切换 activeHost 并导航到会话详情）。
 @immutable
-class InboxOpenSessionIntent {
-  const InboxOpenSessionIntent({
+class SessionOpenIntent {
+  const SessionOpenIntent({
     required this.hostId,
     required this.sessionId,
     this.workspaceId,
@@ -35,7 +33,7 @@ class InboxOpenSessionIntent {
 
   @override
   bool operator ==(Object other) {
-    return other is InboxOpenSessionIntent &&
+    return other is SessionOpenIntent &&
         other.hostId == hostId &&
         other.sessionId == sessionId &&
         other.workspaceId == workspaceId &&
@@ -54,14 +52,14 @@ class InboxOpenSessionIntent {
 
   @override
   String toString() =>
-      'InboxOpenSessionIntent(hostId: $hostId, sessionId: $sessionId, '
+      'SessionOpenIntent(hostId: $hostId, sessionId: $sessionId, '
       'focusInteraction: $focusInteraction)';
 }
 
-/// 解析成功的深链内容。
+/// 解析成功的会话深链内容。
 @immutable
-class InboxDeepLink {
-  const InboxDeepLink({
+class SessionDeepLink {
+  const SessionDeepLink({
     required this.hostId,
     required this.sessionId,
     this.workspaceId,
@@ -75,8 +73,8 @@ class InboxDeepLink {
   final String? interactionId;
   final bool focusInteraction;
 
-  InboxOpenSessionIntent toIntent() {
-    return InboxOpenSessionIntent(
+  SessionOpenIntent toIntent() {
+    return SessionOpenIntent(
       hostId: hostId,
       sessionId: sessionId,
       workspaceId: workspaceId,
@@ -87,7 +85,7 @@ class InboxDeepLink {
 
   @override
   bool operator ==(Object other) {
-    return other is InboxDeepLink &&
+    return other is SessionDeepLink &&
         other.hostId == hostId &&
         other.sessionId == sessionId &&
         other.workspaceId == workspaceId &&
@@ -105,7 +103,7 @@ class InboxDeepLink {
   );
 }
 
-/// 深链解析三态结果：有效 / 未知主机 / 非法。
+/// 深链解析三态结果：有效 / 未知电脑 / 非法。
 enum DeepLinkParseStatus { ok, unknownHost, invalid }
 
 @immutable
@@ -118,7 +116,7 @@ class DeepLinkParseResult {
     this.raw,
   });
 
-  factory DeepLinkParseResult.ok(InboxDeepLink deepLink, {String? raw}) {
+  factory DeepLinkParseResult.ok(SessionDeepLink deepLink, {String? raw}) {
     return DeepLinkParseResult._(
       status: DeepLinkParseStatus.ok,
       deepLink: deepLink,
@@ -143,7 +141,7 @@ class DeepLinkParseResult {
   }
 
   final DeepLinkParseStatus status;
-  final InboxDeepLink? deepLink;
+  final SessionDeepLink? deepLink;
   final String? unknownHostId;
   final String? reason;
   final String? raw;
@@ -152,7 +150,7 @@ class DeepLinkParseResult {
   bool get isUnknownHost => status == DeepLinkParseStatus.unknownHost;
   bool get isInvalid => status == DeepLinkParseStatus.invalid;
 
-  InboxOpenSessionIntent? get intent => isOk ? deepLink?.toIntent() : null;
+  SessionOpenIntent? get intent => isOk ? deepLink?.toIntent() : null;
 
   @override
   String toString() =>
@@ -177,7 +175,7 @@ String buildSessionDeepLink({
     if (focusInteraction) 'focus': 'interaction',
   };
   return Uri(
-    scheme: inboxDeepLinkScheme,
+    scheme: sessionDeepLinkScheme,
     host: 'session',
     pathSegments: <String>[sessionId],
     queryParameters: query,
@@ -191,7 +189,6 @@ bool _hasControlChar(String value) {
   return false;
 }
 
-/// 安全 ID 校验：非空、长度 ≤ 256、无控制字符、无路径穿越片段。
 bool _isSafeId(String value) {
   if (value.isEmpty || value.length > _maxIdLength) return false;
   if (value.trim().isEmpty) return false;
@@ -218,12 +215,12 @@ bool _hasDuplicateQueryKey(Map<String, List<String>> all, String key) {
 ///
 /// 兼容两种路径形式：
 /// - `kimiapp://session/<sessionId>?host_id=<hostId>&...`
-/// - `kimiapp://host/<hostId>/session/<sessionId>`（以及 PLAN 里的
+/// - `kimiapp://host/<hostId>/session/<sessionId>`（以及
 ///   `kimiapp://h/<hostId>/s/<sessionId>` 简写）
 DeepLinkParseResult parseSessionDeepLinkDetailed(
   String raw, {
   required Iterable<String> knownHostIds,
-  Iterable<String> allowedSchemes = const <String>[inboxDeepLinkScheme],
+  Iterable<String> allowedSchemes = const <String>[sessionDeepLinkScheme],
 }) {
   final trimmed = raw.trim();
   if (trimmed.isEmpty) return DeepLinkParseResult.invalid('empty', raw: raw);
@@ -338,7 +335,7 @@ DeepLinkParseResult parseSessionDeepLinkDetailed(
   }
 
   return DeepLinkParseResult.ok(
-    InboxDeepLink(
+    SessionDeepLink(
       hostId: hostId,
       sessionId: sessionId,
       workspaceId: workspaceId,
@@ -349,13 +346,11 @@ DeepLinkParseResult parseSessionDeepLinkDetailed(
   );
 }
 
-/// 安全解析深链；仅返回已知 Host 且格式合法的结果，其余返回 null。
-///
-/// 需要区分「未知主机」与「非法链接」时使用 [parseSessionDeepLinkDetailed]。
-InboxDeepLink? parseSessionDeepLink(
+/// 安全解析深链；仅返回已知电脑且格式合法的结果，其余返回 null。
+SessionDeepLink? parseSessionDeepLink(
   String raw, {
   required Iterable<String> knownHostIds,
-  Iterable<String> allowedSchemes = const <String>[inboxDeepLinkScheme],
+  Iterable<String> allowedSchemes = const <String>[sessionDeepLinkScheme],
 }) {
   final result = parseSessionDeepLinkDetailed(
     raw,
@@ -363,17 +358,4 @@ InboxDeepLink? parseSessionDeepLink(
     allowedSchemes: allowedSchemes,
   );
   return result.isOk ? result.deepLink : null;
-}
-
-/// 供通知 payload 使用：从 [InboxItem] 构造深链（默认聚焦待处理交互卡）。
-extension InboxItemDeepLink on InboxItem {
-  String buildDeepLink({bool focusInteraction = true}) {
-    return buildSessionDeepLink(
-      hostId: hostId,
-      sessionId: sessionId,
-      workspaceId: workspaceId.isEmpty ? null : workspaceId,
-      interactionId: interactionId,
-      focusInteraction: focusInteraction,
-    );
-  }
 }

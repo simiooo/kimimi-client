@@ -15,14 +15,8 @@ import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/drafts/drafts_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
-import 'package:kimi_client/features/inbox/inbox_feature.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/sessions/sessions_feature.dart';
-
-/// 聚合收件箱控制器（默认由 `appProviderOverrides` 注入，测试可覆盖为 fake）。
-final inboxControllerProvider = Provider<InboxController>((ref) {
-  throw UnimplementedError('inboxControllerProvider 未配置');
-});
 
 /// 引导完成状态通知器（由 `KimimiApp` 注入，驱动路由重定向与首启流程）。
 final onboardingCompletedNotifierProvider = Provider<ValueNotifier<bool>>((
@@ -404,40 +398,6 @@ List<Override> appProviderOverrides(
         }
         return summary;
       };
-    }),
-    inboxControllerProvider.overrideWith((ref) {
-      final state = ref.watch(
-        hostsNotifierProvider.select((value) => value.hosts),
-      );
-      final profilesById = <String, AppHostProfile>{
-        for (final host in state) host.hostId: host,
-      };
-      final descriptors = <InboxHostDescriptor>[
-        for (final host in state)
-          if ((host.preferredBaseUrl ?? '').isNotEmpty)
-            InboxHostDescriptor(
-              hostId: host.hostId,
-              name: host.name,
-              baseUrl: host.preferredBaseUrl!,
-            ),
-      ];
-      final fetcher = HttpInboxSessionFetcher(
-        clientResolver: (descriptor) {
-          final profile = profilesById[descriptor.hostId];
-          if (profile != null) {
-            _configureHost(ref, profile);
-            return services.hostHub.apiClientFor(profile.hostId);
-          }
-          return services.hostHub.apiClientFor(descriptor.hostId);
-        },
-      );
-      final controller = InboxController(
-        hosts: descriptors,
-        fetcher: fetcher.fetch,
-        autoRefreshInterval: const Duration(seconds: 15),
-      );
-      ref.onDispose(controller.dispose);
-      return controller;
     }),
   ];
   final filtered = <Override>[

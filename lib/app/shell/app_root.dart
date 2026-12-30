@@ -136,7 +136,7 @@ class _KimimiRootState extends ConsumerState<_KimimiRoot>
       messengerKey: _messengerKey,
       activateHost: (hostId) => activateHostForRef(ref, hostId),
       onBeforeOpenSession: () {
-        ref.read(shellActiveTabProvider.notifier).select(ShellTab.inbox);
+        ref.read(shellActiveTabProvider.notifier).select(ShellTab.projects);
       },
     );
     _deepLinkFn = _appRouter.handleDeepLink;
@@ -171,7 +171,7 @@ class _KimimiRootState extends ConsumerState<_KimimiRoot>
         final location =
             _appRouter.router.routerDelegate.currentConfiguration.uri.path;
         if (location == '/onboarding' || location == '/' || location.isEmpty) {
-          _appRouter.router.go('/inbox');
+          _appRouter.router.go('/projects');
         }
       }
     } else {

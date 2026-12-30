@@ -9,7 +9,6 @@ import 'package:kimi_client/core/connection/connection_state.dart';
 import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
-import 'package:kimi_client/features/inbox/inbox_feature.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/settings/settings_feature.dart';
 import 'package:kimi_client/l10n/l10n.dart';
@@ -17,9 +16,8 @@ import 'package:m3_floating_toolbar/m3_floating_toolbar.dart';
 import 'package:m3_floating_toolbar/m3_floating_toolbar_action.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// 主导航 4 个 Tab。
+/// 主导航 3 个 Tab。
 enum ShellTab {
-  inbox(Icons.inbox_outlined, '/inbox'),
   projects(Icons.folder_outlined, '/projects'),
   hosts(Icons.computer_outlined, '/hosts'),
   settings(Icons.settings_outlined, '/settings');
@@ -31,8 +29,6 @@ enum ShellTab {
 
   String labelOf(AppLocalizations l10n) {
     switch (this) {
-      case ShellTab.inbox:
-        return l10n.navInbox;
       case ShellTab.projects:
         return l10n.navProjects;
       case ShellTab.hosts:
@@ -58,7 +54,7 @@ final shellActiveTabProvider =
 
 class ShellActiveTabNotifier extends Notifier<ShellTab> {
   @override
-  ShellTab build() => ShellTab.inbox;
+  ShellTab build() => ShellTab.projects;
 
   void select(ShellTab tab) {
     if (state != tab) state = tab;
@@ -130,35 +126,6 @@ Future<void> openSessionRoute(
     projectName: projectName,
   );
   await context.push(uri.toString());
-}
-
-Future<void> openInboxIntent(
-  WidgetRef ref,
-  BuildContext context,
-  InboxOpenSessionIntent intent,
-) async {
-  String? title;
-  try {
-    final controller = ref.read(inboxControllerProvider);
-    for (final item in controller.items) {
-      if (item.hostId == intent.hostId && item.sessionId == intent.sessionId) {
-        title = item.title;
-        break;
-      }
-    }
-  } catch (_) {
-    title = null;
-  }
-  await openSessionRoute(
-    ref,
-    context,
-    sessionId: intent.sessionId,
-    hostId: intent.hostId,
-    workspaceId: intent.workspaceId,
-    interactionId: intent.interactionId,
-    title: title,
-    tab: ShellTab.inbox,
-  );
 }
 
 /// 响应式外壳：
@@ -233,8 +200,6 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   Widget _buildTabContent(ShellTab tab) {
     switch (tab) {
-      case ShellTab.inbox:
-        return const InboxTabPage();
       case ShellTab.projects:
         return const ProjectsTabPage();
       case ShellTab.hosts:
@@ -246,8 +211,6 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   double _draftPillRightInset(ShellTab tab) {
     switch (tab) {
-      case ShellTab.inbox:
-        return 56.0;
       case ShellTab.projects:
         return 152.0;
       case ShellTab.hosts:
@@ -463,26 +426,7 @@ class _SimpleHintScaffold extends StatelessWidget {
   }
 }
 
-/// 第 1 Tab「收件箱」：多电脑聚合收件箱。
-class InboxTabPage extends ConsumerWidget {
-  const InboxTabPage({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.watch(inboxControllerProvider);
-    final services = ref.watch(appServicesProvider);
-    return InboxPage(
-      controller: controller,
-      embedded: true,
-      autoRefresh: services.enableNetworkIO,
-      onOpenSession: (intent) {
-        unawaited(openInboxIntent(ref, context, intent));
-      },
-    );
-  }
-}
-
-/// 第 2 Tab「项目」：当前激活电脑的项目列表。
+/// 第 1 Tab「项目」：当前激活电脑的项目列表。
 class ProjectsTabPage extends ConsumerWidget {
   const ProjectsTabPage({super.key});
 
@@ -528,7 +472,7 @@ class ProjectsTabPage extends ConsumerWidget {
   }
 }
 
-/// 第 3 Tab「电脑」：主机管理页。
+/// 第 2 Tab「电脑」：主机管理页。
 class HostsTabPage extends ConsumerWidget {
   const HostsTabPage({super.key});
 
@@ -539,12 +483,12 @@ class HostsTabPage extends ConsumerWidget {
       onEditHost: (host) => context.push(
         Uri(pathSegments: <String>['hosts', 'edit', host.hostId]).toString(),
       ),
-      onHostSelected: (host) => context.go('/inbox'),
+      onHostSelected: (host) => context.go('/projects'),
     );
   }
 }
 
-/// 第 4 Tab「设置」。
+/// 第 3 Tab「设置」。
 class SettingsTabPage extends ConsumerWidget {
   const SettingsTabPage({super.key});
 

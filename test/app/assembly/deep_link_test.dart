@@ -1,13 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kimi_client/app/di/app_providers.dart';
 import 'package:kimi_client/app/services/os_deep_link_bridge.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/chat/ui/chat_ui.dart';
-import 'package:kimi_client/features/inbox/inbox_feature.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kimi_client/main.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,27 +18,12 @@ Future<void> _setPhoneSize(WidgetTester tester) async {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-InboxController _emptyInbox() {
-  return InboxController(
-    hosts: const <InboxHostDescriptor>[],
-    fetcher: (host) async => const <Map<String, dynamic>>[],
-    autoRefreshInterval: null,
-  );
-}
-
 void main() {
   testWidgets('已知电脑会话深链进入会话详情，未知电脑与非法链接被拒并提示', (tester) async {
     await _setPhoneSize(tester);
     final harness = await createTestHarness(onboardingCompleted: true);
     addTearDown(harness.dispose);
-    await tester.pumpWidget(
-      KimimiApp(
-        services: harness.services,
-        providerOverrides: <Override>[
-          inboxControllerProvider.overrideWithValue(_emptyInbox()),
-        ],
-      ),
-    );
+    await tester.pumpWidget(KimimiApp(services: harness.services));
     await pumpUntil(
       tester,
       () =>
@@ -77,14 +59,7 @@ void main() {
     await _setPhoneSize(tester);
     final harness = await createTestHarness(onboardingCompleted: true);
     addTearDown(harness.dispose);
-    await tester.pumpWidget(
-      KimimiApp(
-        services: harness.services,
-        providerOverrides: <Override>[
-          inboxControllerProvider.overrideWithValue(_emptyInbox()),
-        ],
-      ),
-    );
+    await tester.pumpWidget(KimimiApp(services: harness.services));
     await pumpUntil(
       tester,
       () =>
@@ -107,21 +82,14 @@ void main() {
     expect(fields.any((text) => text.contains('C123')), isTrue);
   });
 
-  testWidgets('平板 1200x900 深链打开会话：左列保持收件箱、右侧双栏显示会话', (tester) async {
+  testWidgets('平板 1200x900 深链打开会话：左列保持项目列表、右侧双栏显示会话', (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final harness = await createTestHarness(onboardingCompleted: true);
     addTearDown(harness.dispose);
-    await tester.pumpWidget(
-      KimimiApp(
-        services: harness.services,
-        providerOverrides: <Override>[
-          inboxControllerProvider.overrideWithValue(_emptyInbox()),
-        ],
-      ),
-    );
+    await tester.pumpWidget(KimimiApp(services: harness.services));
     await pumpUntil(
       tester,
       () => find
@@ -141,7 +109,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byKey(const ValueKey('shell-navigation-rail')), findsOneWidget);
     expect(find.byType(ChatDetailPage), findsOneWidget);
-    expect(find.byType(InboxPage), findsOneWidget);
+    expect(find.byKey(const ValueKey('shell-left-projects')), findsOneWidget);
+    expect(find.text('收件箱'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -153,9 +122,6 @@ void main() {
       KimimiApp(
         services: harness.services,
         initialDeepLink: 'kimiapp://session/s_cold?host_id=h1',
-        providerOverrides: <Override>[
-          inboxControllerProvider.overrideWithValue(_emptyInbox()),
-        ],
       ),
     );
     await pumpUntil(
@@ -169,14 +135,7 @@ void main() {
     await _setPhoneSize(tester);
     final harness = await createTestHarness(onboardingCompleted: true);
     addTearDown(harness.dispose);
-    await tester.pumpWidget(
-      KimimiApp(
-        services: harness.services,
-        providerOverrides: <Override>[
-          inboxControllerProvider.overrideWithValue(_emptyInbox()),
-        ],
-      ),
-    );
+    await tester.pumpWidget(KimimiApp(services: harness.services));
     await pumpUntil(
       tester,
       () =>
@@ -208,14 +167,7 @@ void main() {
     await _setPhoneSize(tester);
     final harness = await createTestHarness(onboardingCompleted: true);
     addTearDown(harness.dispose);
-    await tester.pumpWidget(
-      KimimiApp(
-        services: harness.services,
-        providerOverrides: <Override>[
-          inboxControllerProvider.overrideWithValue(_emptyInbox()),
-        ],
-      ),
-    );
+    await tester.pumpWidget(KimimiApp(services: harness.services));
     await pumpUntil(
       tester,
       () =>
@@ -285,14 +237,7 @@ void main() {
     await _setPhoneSize(tester);
     final harness = await createTestHarness(onboardingCompleted: true);
     addTearDown(harness.dispose);
-    await tester.pumpWidget(
-      KimimiApp(
-        services: harness.services,
-        providerOverrides: <Override>[
-          inboxControllerProvider.overrideWithValue(_emptyInbox()),
-        ],
-      ),
-    );
+    await tester.pumpWidget(KimimiApp(services: harness.services));
     await pumpUntil(
       tester,
       () =>
@@ -323,14 +268,7 @@ void main() {
     await _setPhoneSize(tester);
     final harness = await createTestHarness(onboardingCompleted: true);
     addTearDown(harness.dispose);
-    await tester.pumpWidget(
-      KimimiApp(
-        services: harness.services,
-        providerOverrides: <Override>[
-          inboxControllerProvider.overrideWithValue(_emptyInbox()),
-        ],
-      ),
-    );
+    await tester.pumpWidget(KimimiApp(services: harness.services));
     await pumpUntil(
       tester,
       () =>
@@ -361,14 +299,7 @@ void main() {
     await _setPhoneSize(tester);
     final harness = await createTestHarness(onboardingCompleted: true);
     addTearDown(harness.dispose);
-    await tester.pumpWidget(
-      KimimiApp(
-        services: harness.services,
-        providerOverrides: <Override>[
-          inboxControllerProvider.overrideWithValue(_emptyInbox()),
-        ],
-      ),
-    );
+    await tester.pumpWidget(KimimiApp(services: harness.services));
     await pumpUntil(
       tester,
       () =>
@@ -424,13 +355,7 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(platformSide, null));
 
     await tester.pumpWidget(
-      KimimiApp(
-        services: harness.services,
-        onboardingCompleted: true,
-        providerOverrides: <Override>[
-          inboxControllerProvider.overrideWithValue(_emptyInbox()),
-        ],
-      ),
+      KimimiApp(services: harness.services, onboardingCompleted: true),
     );
     await pumpUntil(
       tester,

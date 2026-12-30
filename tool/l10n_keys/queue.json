@@ -1,0 +1,195 @@
+{
+  "queueWithdrawAllTitle": {
+    "zh": "撤回全部排队消息？",
+    "en": "Withdraw all queued messages?"
+  },
+  "queueWithdrawAllBody": {
+    "zh": "将依次撤回队列中的 {count} 条消息，当前正在执行的轮次不会停止。",
+    "en": "This withdraws all {count} queued messages one by one. The running turn won't stop.",
+    "types": {
+      "count": "int"
+    }
+  },
+  "queueWithdrawAllConfirm": {
+    "zh": "确认撤回",
+    "en": "Withdraw all"
+  },
+  "queueRefresh": {
+    "zh": "刷新队列",
+    "en": "Refresh queue"
+  },
+  "queueDismissTooltip": {
+    "zh": "关闭提示",
+    "en": "Dismiss"
+  },
+  "queueEmptyTitle": {
+    "zh": "队列为空",
+    "en": "Queue is empty"
+  },
+  "queueEmptySubtitle": {
+    "zh": "当前没有排队中的消息",
+    "en": "No messages are queued"
+  },
+  "queueTitle": {
+    "zh": "消息队列（{count}）",
+    "en": "Message queue ({count})",
+    "types": {
+      "count": "int"
+    }
+  },
+  "queueWithdrawAll": {
+    "zh": "撤回全部",
+    "en": "Withdraw all"
+  },
+  "queueEmptyText": {
+    "zh": "（无文本内容）",
+    "en": "(No text content)"
+  },
+  "queueWaiting": {
+    "zh": "等待 {duration}",
+    "en": "Waiting {duration}"
+  },
+  "queueStaleTooltip": {
+    "zh": "已排队超过 {minutes} 分钟",
+    "en": "Queued for over {minutes} min",
+    "types": {
+      "minutes": "int"
+    }
+  },
+  "queueSteerChecking": {
+    "zh": "插队评估中…",
+    "en": "Checking steer…"
+  },
+  "queueSteerRefused": {
+    "zh": "插队未通过 · 已回退排队",
+    "en": "Steer declined · Back in queue"
+  },
+  "queueMoveToTop": {
+    "zh": "移到队首",
+    "en": "Move to top"
+  },
+  "queueMoveUp": {
+    "zh": "上移",
+    "en": "Move up"
+  },
+  "queueMoveDown": {
+    "zh": "下移",
+    "en": "Move down"
+  },
+  "queueMoveToBottom": {
+    "zh": "移到队尾",
+    "en": "Move to bottom"
+  },
+  "queueSteering": {
+    "zh": "插队中…",
+    "en": "Steering…"
+  },
+  "queueSteer": {
+    "zh": "插队",
+    "en": "Steer"
+  },
+  "queueWithdraw": {
+    "zh": "撤回",
+    "en": "Withdraw"
+  },
+  "queueWaitUnderMinute": {
+    "zh": "不到 1 分钟",
+    "en": "under 1 min"
+  },
+  "queueWaitMinutes": {
+    "zh": "{count} 分钟",
+    "en": "{count} min",
+    "types": {
+      "count": "int"
+    }
+  },
+  "queueWaitHours": {
+    "zh": "{hours} 小时",
+    "en": "{hours} h",
+    "types": {
+      "hours": "int"
+    }
+  },
+  "queueWaitHoursMinutes": {
+    "zh": "{hours} 小时 {minutes} 分钟",
+    "en": "{hours} h {minutes} min",
+    "types": {
+      "hours": "int",
+      "minutes": "int"
+    }
+  },
+  "queueErrorNoCommandPort": {
+    "zh": "未配置命令端口，无法调整队列顺序",
+    "en": "Queue controls aren't configured, so the order can't change"
+  },
+  "queueNoticeReorderMerged": {
+    "zh": "已合并队列中的新消息并调整顺序",
+    "en": "Merged new messages and updated the order"
+  },
+  "queueNoticeReorderPromptGone": {
+    "zh": "部分消息已开始执行或已不在队列中，已为你刷新顺序",
+    "en": "Some messages started or left the queue; order refreshed"
+  },
+  "queueErrorReorderNotApplied": {
+    "zh": "队列顺序调整未生效",
+    "en": "Queue order change didn't take effect"
+  },
+  "queueErrorReorderNotAppliedWithReason": {
+    "zh": "队列顺序调整未生效（{reason}）",
+    "en": "Queue order change didn't take effect ({reason})"
+  },
+  "queueNoticeReorderStaleRev": {
+    "zh": "队列已被其他成员更新，已为你刷新最新顺序",
+    "en": "Someone else updated the queue; latest order loaded"
+  },
+  "queueErrorReorderFailedWithReason": {
+    "zh": "队列排序失败：{message}",
+    "en": "Couldn't reorder queue: {message}"
+  },
+  "queueErrorReorderFailed": {
+    "zh": "队列排序失败，请检查网络后重试",
+    "en": "Couldn't reorder queue. Check your connection and try again."
+  },
+  "queueErrorSteerUnavailable": {
+    "zh": "当前无法插队",
+    "en": "Can't steer right now"
+  },
+  "queueErrorSteerFailed": {
+    "zh": "插队失败，请稍后重试",
+    "en": "Couldn't steer. Try again later."
+  },
+  "queueNoticeWithdrawn": {
+    "zh": "已撤回该排队消息",
+    "en": "Queued message withdrawn"
+  },
+  "queueNoticeAlreadyStartedOrEnded": {
+    "zh": "该消息已开始或已结束",
+    "en": "That message already started or ended"
+  },
+  "queueErrorWithdrawFailed": {
+    "zh": "撤回失败，请重试",
+    "en": "Couldn't withdraw. Try again."
+  },
+  "queueErrorWithdrawSomeFailed": {
+    "zh": "有 {count} 条消息撤回失败，请重试",
+    "en": "{count} messages couldn't be withdrawn. Try again.",
+    "types": {
+      "count": "int"
+    }
+  },
+  "queueErrorWithdrawSomeFailedOne": {
+    "zh": "有 {count} 条消息撤回失败，请重试",
+    "en": "{count} message couldn't be withdrawn. Try again.",
+    "types": {
+      "count": "int"
+    }
+  },
+  "queueNoticeWithdrawnAll": {
+    "zh": "已撤回全部排队消息",
+    "en": "All queued messages withdrawn"
+  },
+  "queueErrorReloadFailed": {
+    "zh": "刷新队列失败，请稍后重试",
+    "en": "Couldn't refresh the queue. Try again later."
+  }
+}

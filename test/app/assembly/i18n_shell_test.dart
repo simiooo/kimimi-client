@@ -1,8 +1,5 @@
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kimi_client/app/di/app_providers.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
-import 'package:kimi_client/features/inbox/inbox_feature.dart';
 import 'package:kimi_client/main.dart';
 import 'package:m3_floating_toolbar/m3_floating_toolbar.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,14 +11,6 @@ Future<void> _setPhoneSize(WidgetTester tester) async {
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-}
-
-InboxController _emptyInbox() {
-  return InboxController(
-    hosts: const <InboxHostDescriptor>[],
-    fetcher: (host) async => const <Map<String, dynamic>>[],
-    autoRefreshInterval: null,
-  );
 }
 
 M3FloatingToolbar _toolbar(WidgetTester tester) =>
@@ -48,14 +37,7 @@ Future<void> _pumpShell(
   );
   addTearDown(harness.dispose);
 
-  await tester.pumpWidget(
-    KimimiApp(
-      services: harness.services,
-      providerOverrides: <Override>[
-        inboxControllerProvider.overrideWithValue(_emptyInbox()),
-      ],
-    ),
-  );
+  await tester.pumpWidget(KimimiApp(services: harness.services));
   await pumpUntil(
     tester,
     () => find.byKey(const ValueKey('shell-bottom-nav')).evaluate().isNotEmpty,
@@ -100,19 +82,16 @@ Future<void> _expectToolbarNavigation(
 }
 
 void main() {
-  testWidgets('英文 locale 下 Shell 底部 4 个 Tab 使用英文文案并可切换', (tester) async {
+  testWidgets('英文 locale 下 Shell 底部 3 个 Tab 使用英文文案并可切换', (tester) async {
     await _pumpShell(tester, localeMode: 'en');
     await _expectToolbarNavigation(
       tester,
-      labels: const ['Inbox', 'Projects', 'Devices', 'Settings'],
+      labels: const ['Projects', 'Devices', 'Settings'],
     );
   });
 
-  testWidgets('中文 locale 下 Shell 底部 4 个 Tab 保持中文文案并可切换', (tester) async {
+  testWidgets('中文 locale 下 Shell 底部 3 个 Tab 保持中文文案并可切换', (tester) async {
     await _pumpShell(tester, localeMode: 'zh');
-    await _expectToolbarNavigation(
-      tester,
-      labels: const ['收件箱', '项目', '电脑', '设置'],
-    );
+    await _expectToolbarNavigation(tester, labels: const ['项目', '电脑', '设置']);
   });
 }

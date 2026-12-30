@@ -36,7 +36,7 @@
 - **去技术黑话**：普通用户可见文案与 hint 中禁止出现 `Host`、`Gateway`、`Token`、`baseUrl`、`URL`、`ACL`、`CRDT`、`上游` 等技术词；用「电脑/设备」「连接地址」「连接密钥」「本机网络」等人话与图标表达。
 - **少文案、图标化与 UI 节奏**：用图标、图形、空间和动效引导而非成段解释；列表遵循「重复模式 + 偶尔的差异」（Bento 强调卡与常规卡交替）。优先复用 `lib/app/ui/kimimi_ui_kit.dart`（`PressableScale`、`SpringSegmented`、`IconPillAction`、`RhythmBentoGrid`、`FluidExpand`、`StatusBreathDot`、`StaggerIn`、`GentleSheet`）。
 - **减少真实写入**：每屏探索/筛选/排序/预览先在本地完成，只在流程末尾一次确认写入；把手动连接的长链路表单收敛为「扫码/粘贴/手动极简输入 → 本地预览设备卡 → 一次连接」。
-- **首启流程**：首次启动进入 `lib/features/onboarding/` 的 `OnboardingFlowPage`（完成状态持久化在本地设置表），完成后默认落在聚合收件箱（用户最该处理的待审批与运行中会话）。
+- **首启流程**：首次启动进入 `lib/features/onboarding/` 的 `OnboardingFlowPage`（完成状态持久化在本地设置表），完成后默认落在「项目」列表页（`/projects`）；不设聚合收件箱页，底部主导航为「项目 / 电脑 / 设置」3 个 Tab。
 
 ## 测试与汇报
 - 提交前跑 `dart format` 覆盖改动文件、`flutter analyze`（相关范围或全仓）与 `flutter test`（或纯 Dart 包 `dart test`）。

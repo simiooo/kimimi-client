@@ -102,7 +102,7 @@ class _OnboardingRoutePageState extends ConsumerState<OnboardingRoutePage> {
 
     Future<void> finish() async {
       await _markCompleted(prefsStore, completedNotifier);
-      if (context.mounted) context.go('/inbox');
+      if (context.mounted) context.go('/projects');
     }
 
     Future<void> handleConnectFinished(OnboardingConnectDraft draft) async {
@@ -119,7 +119,7 @@ class _OnboardingRoutePageState extends ConsumerState<OnboardingRoutePage> {
       }
       if (!mounted || !context.mounted) return;
       if (savedHostId != null && token != null && token.isNotEmpty) {
-        context.go('/inbox');
+        context.go('/projects');
         return;
       }
       final params = <String, String>{
@@ -244,7 +244,7 @@ class DraftsRoutePage extends ConsumerWidget {
       cloudDraftsLoader: cloudLoader,
       onOpenDraft: (item, scope) {
         final parts = item.parts;
-        ref.read(shellActiveTabProvider.notifier).select(ShellTab.inbox);
+        ref.read(shellActiveTabProvider.notifier).select(ShellTab.projects);
         if (parts.kind == DraftScopeKind.newSession) {
           final draftUlid = scope.draftUlid ?? parts.draftUlid ?? '';
           final uri = Uri(
@@ -271,7 +271,7 @@ class DraftsRoutePage extends ConsumerWidget {
   }
 }
 
-Future<void> _completeAuthAndOpenInbox(
+Future<void> _completeAuthAndEnterProjects(
   BuildContext context,
   WidgetRef ref,
   AppServices services, {
@@ -316,7 +316,7 @@ Future<void> _completeAuthAndOpenInbox(
     } catch (_) {}
     ref.read(onboardingCompletedNotifierProvider).value = true;
   }
-  if (context.mounted) context.go('/inbox');
+  if (context.mounted) context.go('/projects');
 }
 
 /// 统一认证路由页：解析 `/login` 的 query 并渲染 [AuthFlowPage]。
@@ -443,7 +443,7 @@ class _LoginRoutePageState extends ConsumerState<LoginRoutePage> {
       ),
       onAuthenticated: (session) {
         unawaited(
-          _completeAuthAndOpenInbox(
+          _completeAuthAndEnterProjects(
             context,
             ref,
             services,
@@ -711,7 +711,7 @@ class SessionRoutePage extends ConsumerWidget {
       if (context.canPop()) {
         context.pop();
       } else {
-        context.go('/inbox');
+        context.go('/projects');
       }
     }
 
@@ -768,7 +768,7 @@ class NewSessionRoutePage extends ConsumerWidget {
       if (context.canPop()) {
         context.pop();
       } else {
-        context.go('/inbox');
+        context.go('/projects');
       }
     }
 

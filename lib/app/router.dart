@@ -7,7 +7,7 @@ import 'package:kimi_client/app/shell/app_shell.dart';
 import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
-import 'package:kimi_client/features/inbox/domain/inbox_deep_link.dart';
+import 'package:kimi_client/core/deep_link/session_deep_link.dart';
 import 'package:kimi_client/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,7 +21,7 @@ class AppRouter {
     required this.onBeforeOpenSession,
   }) {
     router = GoRouter(
-      initialLocation: onboardingCompleted.value ? '/inbox' : '/onboarding',
+      initialLocation: onboardingCompleted.value ? '/projects' : '/onboarding',
       refreshListenable: onboardingCompleted,
       redirect: (context, state) {
         final location = state.uri.path;
@@ -33,15 +33,18 @@ class AppRouter {
           };
           return Uri(path: '/login', queryParameters: params).toString();
         }
+        if (location == '/inbox') {
+          return completed ? '/projects' : '/onboarding';
+        }
         if (location == '/') {
-          return completed ? '/inbox' : '/onboarding';
+          return completed ? '/projects' : '/onboarding';
         }
         if (!completed) {
           const allowed = <String>{'/onboarding', '/login'};
           if (allowed.contains(location)) return null;
           return '/onboarding';
         }
-        if (location == '/onboarding') return '/inbox';
+        if (location == '/onboarding') return '/projects';
         return null;
       },
       routes: <RouteBase>[
@@ -68,10 +71,6 @@ class AppRouter {
           builder: (context, state, child) =>
               AppShell(location: state.uri.path, child: child),
           routes: <RouteBase>[
-            GoRoute(
-              path: '/inbox',
-              builder: (context, state) => const InboxTabPage(),
-            ),
             GoRoute(
               path: '/projects',
               builder: (context, state) => const ProjectsTabPage(),
@@ -141,7 +140,7 @@ class AppRouter {
   /// 切换/激活电脑（由根 Widget 注入 Riverpod 动作）。
   final Future<void> Function(String hostId) activateHost;
 
-  /// 打开会话前的导航状态钩子（切回收件箱 Tab）。
+  /// 打开会话前的导航状态钩子（切回项目 Tab）。
   final VoidCallback onBeforeOpenSession;
 
   late final GoRouter router;

@@ -1553,103 +1553,12 @@
   "hostShowKey": "显示密钥",
   "hostTagActive": "当前",
   "hostTestConnectionFailed": "检查连接失败，请检查网络与地址",
-  "inboxActionReview": "去处理",
-  "inboxActivityBackground": "后台任务运行中",
-  "inboxActivityRunning": "运行中",
-  "inboxActivityTurn": "对话执行中",
-  "inboxAllHostsUnreachable": "所有主机暂时不可达",
-  "inboxAllQuiet": "全部安静，没有待处理或运行中的会话",
-  "inboxConnectionFailed": "连接失败",
-  "inboxConnectionTimeout": "连接超时",
-  "inboxDeepLinkInvalid": "链接无效或已损坏",
-  "inboxDeepLinkUnknownHost": "该链接指向的主机尚未在本机添加",
-  "inboxFilterAll": "全部",
-  "inboxFilterAllHosts": "全部主机",
-  "inboxFilterEmpty": "当前筛选条件下没有会话",
-  "inboxFilterPending": "待处理 ({count})",
-  "@inboxFilterPending": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "inboxFilterRunning": "运行中 ({count})",
-  "@inboxFilterRunning": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "inboxHostConnectFailed": "{name} 连接失败，其余主机已更新",
-  "@inboxHostConnectFailed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "inboxLoadingSummary": "正在汇总各主机状态…",
-  "inboxNoHosts": "请先在「主机」页面添加 Kimi CLI 主机",
-  "inboxRefresh": "刷新",
-  "inboxRelativeDate": "{month}月{day}日",
-  "@inboxRelativeDate": {
-    "placeholders": {
-      "day": {
-        "type": "int"
-      },
-      "month": {
-        "type": "int"
-      }
-    }
-  },
-  "inboxRelativeDaysAgo": "{count} 天前",
-  "@inboxRelativeDaysAgo": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "inboxRelativeHoursAgo": "{count} 小时前",
-  "@inboxRelativeHoursAgo": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "inboxRelativeJustNow": "刚刚",
-  "inboxRelativeMinutesAgo": "{count} 分钟前",
-  "@inboxRelativeMinutesAgo": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "inboxRetryAll": "全部重试",
-  "inboxSectionPending": "待你处理",
-  "inboxSectionRunning": "正在运行",
-  "inboxSubtaskCount": "{count} 个子任务",
-  "@inboxSubtaskCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "inboxTagPendingApproval": "待审批",
-  "inboxTagPendingQuestion": "待回答",
-  "inboxUntitledSession": "未命名会话",
   "languageChinese": "简体中文",
   "languageEnglish": "English",
   "languageSystem": "跟随系统",
   "languageTitle": "语言",
   "navDrafts": "草稿箱",
   "navHosts": "电脑",
-  "navInbox": "收件箱",
   "navProjects": "项目",
   "navSettings": "设置",
   "onbAcceptInvite": "接受邀请",

@@ -1,0 +1,235 @@
+{
+  "swarmKindSubagent": {
+    "zh": "子 Agent",
+    "en": "Subagent"
+  },
+  "swarmOutcomeCompleted": {
+    "zh": "已完成",
+    "en": "Completed"
+  },
+  "swarmOutcomeFailed": {
+    "zh": "失败",
+    "en": "Failed"
+  },
+  "swarmOutcomeTimedOut": {
+    "zh": "已超时",
+    "en": "Timed out"
+  },
+  "swarmOutcomeKilled": {
+    "zh": "已终止",
+    "en": "Terminated"
+  },
+  "swarmOutcomeLost": {
+    "zh": "已丢失",
+    "en": "Lost"
+  },
+  "swarmOutcomeEnded": {
+    "zh": "已结束",
+    "en": "Ended"
+  },
+  "swarmPhaseWorking": {
+    "zh": "工作中",
+    "en": "Working"
+  },
+  "swarmPhaseSuspended": {
+    "zh": "已挂起",
+    "en": "Suspended"
+  },
+  "swarmStatusSuspended": {
+    "zh": "挂起中",
+    "en": "Suspended"
+  },
+  "swarmStatusRunning": {
+    "zh": "运行中",
+    "en": "Running"
+  },
+  "swarmStoppingShort": {
+    "zh": "停止中…",
+    "en": "Stopping…"
+  },
+  "swarmStopping": {
+    "zh": "正在停止…",
+    "en": "Stopping…"
+  },
+  "swarmStop": {
+    "zh": "停止",
+    "en": "Stop"
+  },
+  "swarmDetails": {
+    "zh": "详情",
+    "en": "Details"
+  },
+  "swarmStopDialogTitleWithName": {
+    "zh": "停止子 agent「{title}」？",
+    "en": "Stop subagent \"{title}\"?"
+  },
+  "swarmStopDialogTitle": {
+    "zh": "停止子 agent？",
+    "en": "Stop subagent?"
+  },
+  "swarmStopDialogBody": {
+    "zh": "确认停止该子 agent？将尝试优雅停止，若 3 秒内未响应将取消该子 agent 的后续任务。",
+    "en": "Stop this subagent? We'll try a graceful stop, and cancel its remaining tasks if it doesn't respond within 3 seconds."
+  },
+  "swarmStopDialogConfirm": {
+    "zh": "确认停止",
+    "en": "Confirm stop"
+  },
+  "swarmSummary": {
+    "zh": "共 {total} 个子 agent · 运行中 {running}",
+    "en": "Subagents: {total} · Running: {running}",
+    "types": {
+      "total": "int",
+      "running": "int"
+    }
+  },
+  "swarmEmptyTitle": {
+    "zh": "当前暂无子 agent 任务",
+    "en": "No subagent tasks yet"
+  },
+  "swarmEmptySubtitle": {
+    "zh": "开启 Swarm 模式后，子任务将在这里显示",
+    "en": "Subtasks will show up here once Swarm mode is on"
+  },
+  "swarmMainChat": {
+    "zh": "主对话",
+    "en": "Main chat"
+  },
+  "swarmSideChat": {
+    "zh": "侧聊",
+    "en": "Side chat"
+  },
+  "swarmCloseSideChatTitle": {
+    "zh": "关闭侧聊？",
+    "en": "Close side chat?"
+  },
+  "swarmCloseSideChatBody": {
+    "zh": "关闭侧聊将结束该侧聊会话（历史记录保留在会话记录中）",
+    "en": "Closing the side chat ends that session (history stays in the session log)"
+  },
+  "swarmDetailTitle": {
+    "zh": "子 agent 详情",
+    "en": "Subagent details"
+  },
+  "swarmTaskMissing": {
+    "zh": "任务不存在或尚未加载",
+    "en": "Task not found or not loaded yet"
+  },
+  "swarmTabOutput": {
+    "zh": "输出日志",
+    "en": "Output log"
+  },
+  "swarmTabTurns": {
+    "zh": "对话轮次",
+    "en": "Turns"
+  },
+  "swarmTabInfo": {
+    "zh": "任务信息",
+    "en": "Task info"
+  },
+  "swarmPhaseChip": {
+    "zh": "阶段：{phase}",
+    "en": "Phase: {phase}"
+  },
+  "swarmDurationChip": {
+    "zh": "耗时 {duration}",
+    "en": "Duration {duration}"
+  },
+  "swarmStartedChip": {
+    "zh": "开始 {time}",
+    "en": "Started {time}"
+  },
+  "swarmEndedChip": {
+    "zh": "结束 {time}",
+    "en": "Ended {time}"
+  },
+  "swarmSubagentIdChip": {
+    "zh": "子 agent {id}",
+    "en": "Subagent {id}"
+  },
+  "swarmResultSummaryTitle": {
+    "zh": "结果摘要（{outcome}）",
+    "en": "Result summary ({outcome})"
+  },
+  "swarmStopSubagent": {
+    "zh": "停止子 agent",
+    "en": "Stop subagent"
+  },
+  "swarmRunInBackground": {
+    "zh": "后台运行",
+    "en": "Run in background"
+  },
+  "swarmNoOutput": {
+    "zh": "暂无输出",
+    "en": "No output yet"
+  },
+  "swarmReadOffset": {
+    "zh": "已读偏移 {offset} 字节",
+    "en": "Read offset: {offset} bytes",
+    "types": {
+      "offset": "int"
+    }
+  },
+  "swarmTurnsLoading": {
+    "zh": "加载对话记录…",
+    "en": "Loading conversation…"
+  },
+  "swarmTurnsEmpty": {
+    "zh": "暂无对话记录",
+    "en": "No conversation yet"
+  },
+  "swarmTurnHeader": {
+    "zh": "第 {turn} 轮{status}",
+    "en": "Turn {turn}{status}",
+    "types": {
+      "turn": "int"
+    }
+  },
+  "swarmRoleUser": {
+    "zh": "用户",
+    "en": "User"
+  },
+  "swarmRoleAssistant": {
+    "zh": "助手",
+    "en": "Assistant"
+  },
+  "swarmTurnEmpty": {
+    "zh": "（空轮次）",
+    "en": "(Empty turn)"
+  },
+  "swarmNoticeStopUnconfirmed": {
+    "zh": "停止请求未确认，正在尝试兜底取消…",
+    "en": "Stop not confirmed; trying to cancel directly…"
+  },
+  "swarmNoticeStopFailedFallback": {
+    "zh": "停止请求失败，正在尝试兜底取消…",
+    "en": "Stop request failed; trying to cancel directly…"
+  },
+  "swarmErrorStopFailed": {
+    "zh": "停止子 agent 失败，请稍后重试",
+    "en": "Couldn't stop the subagent. Try again later."
+  },
+  "swarmErrorBackgroundCode": {
+    "zh": "后台运行请求失败（code {code}）",
+    "en": "Couldn't move to background (code {code})",
+    "types": {
+      "code": "int"
+    }
+  },
+  "swarmErrorBackgroundMessage": {
+    "zh": "后台运行请求失败：{message}",
+    "en": "Couldn't move to background: {message}"
+  },
+  "swarmErrorBackgroundFailed": {
+    "zh": "后台运行请求失败，请稍后重试",
+    "en": "Couldn't move to background. Try again later."
+  },
+  "swarmWatchTaskMissing": {
+    "zh": "任务不存在或已结束",
+    "en": "Task not found or already ended"
+  },
+  "swarmWatchFailed": {
+    "zh": "订阅任务输出失败",
+    "en": "Couldn't subscribe to task output"
+  }
+}

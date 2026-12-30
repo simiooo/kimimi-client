@@ -1553,103 +1553,12 @@
   "hostShowKey": "Show key",
   "hostTagActive": "Active",
   "hostTestConnectionFailed": "Connection check failed. Check the network and address.",
-  "inboxActionReview": "Review",
-  "inboxActivityBackground": "Background task running",
-  "inboxActivityRunning": "Running",
-  "inboxActivityTurn": "Turn running",
-  "inboxAllHostsUnreachable": "Devices are unreachable right now",
-  "inboxAllQuiet": "All quiet — no sessions need you or are running",
-  "inboxConnectionFailed": "Connection failed",
-  "inboxConnectionTimeout": "Connection timed out",
-  "inboxDeepLinkInvalid": "Invalid or broken link",
-  "inboxDeepLinkUnknownHost": "That link points to a device that hasn't been added yet",
-  "inboxFilterAll": "All",
-  "inboxFilterAllHosts": "All devices",
-  "inboxFilterEmpty": "No sessions match this filter",
-  "inboxFilterPending": "Pending ({count})",
-  "@inboxFilterPending": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "inboxFilterRunning": "Running ({count})",
-  "@inboxFilterRunning": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "inboxHostConnectFailed": "{name} failed to connect; other devices were updated",
-  "@inboxHostConnectFailed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "inboxLoadingSummary": "Checking device status…",
-  "inboxNoHosts": "Add a Kimi CLI device on the Devices page first",
-  "inboxRefresh": "Refresh",
-  "inboxRelativeDate": "{month}/{day}",
-  "@inboxRelativeDate": {
-    "placeholders": {
-      "day": {
-        "type": "int"
-      },
-      "month": {
-        "type": "int"
-      }
-    }
-  },
-  "inboxRelativeDaysAgo": "{count} d ago",
-  "@inboxRelativeDaysAgo": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "inboxRelativeHoursAgo": "{count} h ago",
-  "@inboxRelativeHoursAgo": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "inboxRelativeJustNow": "Just now",
-  "inboxRelativeMinutesAgo": "{count} min ago",
-  "@inboxRelativeMinutesAgo": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "inboxRetryAll": "Retry all",
-  "inboxSectionPending": "Needs your review",
-  "inboxSectionRunning": "Running",
-  "inboxSubtaskCount": "Subtasks: {count}",
-  "@inboxSubtaskCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "inboxTagPendingApproval": "Pending approval",
-  "inboxTagPendingQuestion": "Awaiting reply",
-  "inboxUntitledSession": "Untitled session",
   "languageChinese": "Simplified Chinese",
   "languageEnglish": "English",
   "languageSystem": "System default",
   "languageTitle": "Language",
   "navDrafts": "Drafts",
   "navHosts": "Devices",
-  "navInbox": "Inbox",
   "navProjects": "Projects",
   "navSettings": "Settings",
   "onbAcceptInvite": "Accept invite",

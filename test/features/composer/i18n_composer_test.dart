@@ -37,7 +37,7 @@ void main() {
 
   test('AppLocalizationsEn 关键文案非空且为英文', () {
     final en = L10n.forCode('en');
-    expect(en.navInbox, 'Inbox');
+    expect(en.navProjects, 'Projects');
     expect(en.compInputHint, isNotEmpty);
     expect(en.compUploadFailed, isNotEmpty);
     expect(en.attNetworkTimeout('timeout'), contains('timeout'));

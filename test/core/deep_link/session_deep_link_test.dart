@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kimi_client/features/inbox/domain/inbox_deep_link.dart';
-import 'package:kimi_client/features/inbox/domain/inbox_models.dart';
+import 'package:kimi_client/core/deep_link/session_deep_link.dart';
 
 const List<String> _known = <String>['h1', 'h2'];
 
@@ -193,9 +192,9 @@ void main() {
     });
   });
 
-  group('InboxOpenSessionIntent 与通知 payload', () {
+  group('SessionOpenIntent 与深链往返', () {
     test('intent 生成深链并可重新解析', () {
-      const intent = InboxOpenSessionIntent(
+      const intent = SessionOpenIntent(
         hostId: 'h1',
         sessionId: 's1',
         workspaceId: 'w1',
@@ -208,27 +207,6 @@ void main() {
       );
       expect(parsed, isNotNull);
       expect(parsed!.toIntent(), intent);
-    });
-
-    test('InboxItem 生成的深链包含对应 hostId 与 sessionId', () {
-      final item = InboxItem(
-        hostId: 'h2',
-        hostName: '公司工作站',
-        sessionId: 'session_1',
-        workspaceId: 'ws2',
-        interactionId: 'int-2',
-        isPendingApproval: true,
-        pendingApprovalCount: 1,
-        updatedAtMs: 1000,
-      );
-      final link = item.buildDeepLink();
-      expect(link, contains('host_id=h2'));
-      expect(link, contains('session_1'));
-      final parsed = parseSessionDeepLink(link, knownHostIds: _known)!;
-      expect(parsed.hostId, 'h2');
-      expect(parsed.sessionId, 'session_1');
-      expect(parsed.interactionId, 'int-2');
-      expect(parsed.focusInteraction, isTrue);
     });
   });
 }

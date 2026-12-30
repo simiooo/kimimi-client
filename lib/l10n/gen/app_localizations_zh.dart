@@ -2292,115 +2292,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hostTestConnectionFailed => '检查连接失败，请检查网络与地址';
 
   @override
-  String get inboxActionReview => '去处理';
-
-  @override
-  String get inboxActivityBackground => '后台任务运行中';
-
-  @override
-  String get inboxActivityRunning => '运行中';
-
-  @override
-  String get inboxActivityTurn => '对话执行中';
-
-  @override
-  String get inboxAllHostsUnreachable => '所有主机暂时不可达';
-
-  @override
-  String get inboxAllQuiet => '全部安静，没有待处理或运行中的会话';
-
-  @override
-  String get inboxConnectionFailed => '连接失败';
-
-  @override
-  String get inboxConnectionTimeout => '连接超时';
-
-  @override
-  String get inboxDeepLinkInvalid => '链接无效或已损坏';
-
-  @override
-  String get inboxDeepLinkUnknownHost => '该链接指向的主机尚未在本机添加';
-
-  @override
-  String get inboxFilterAll => '全部';
-
-  @override
-  String get inboxFilterAllHosts => '全部主机';
-
-  @override
-  String get inboxFilterEmpty => '当前筛选条件下没有会话';
-
-  @override
-  String inboxFilterPending(int count) {
-    return '待处理 ($count)';
-  }
-
-  @override
-  String inboxFilterRunning(int count) {
-    return '运行中 ($count)';
-  }
-
-  @override
-  String inboxHostConnectFailed(String name) {
-    return '$name 连接失败，其余主机已更新';
-  }
-
-  @override
-  String get inboxLoadingSummary => '正在汇总各主机状态…';
-
-  @override
-  String get inboxNoHosts => '请先在「主机」页面添加 Kimi CLI 主机';
-
-  @override
-  String get inboxRefresh => '刷新';
-
-  @override
-  String inboxRelativeDate(int day, int month) {
-    return '$month月$day日';
-  }
-
-  @override
-  String inboxRelativeDaysAgo(int count) {
-    return '$count 天前';
-  }
-
-  @override
-  String inboxRelativeHoursAgo(int count) {
-    return '$count 小时前';
-  }
-
-  @override
-  String get inboxRelativeJustNow => '刚刚';
-
-  @override
-  String inboxRelativeMinutesAgo(int count) {
-    return '$count 分钟前';
-  }
-
-  @override
-  String get inboxRetryAll => '全部重试';
-
-  @override
-  String get inboxSectionPending => '待你处理';
-
-  @override
-  String get inboxSectionRunning => '正在运行';
-
-  @override
-  String inboxSubtaskCount(int count) {
-    return '$count 个子任务';
-  }
-
-  @override
-  String get inboxTagPendingApproval => '待审批';
-
-  @override
-  String get inboxTagPendingQuestion => '待回答';
-
-  @override
-  String get inboxUntitledSession => '未命名会话';
-
-  @override
   String get languageChinese => '简体中文';
 
   @override
@@ -2417,9 +2308,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get navHosts => '电脑';
-
-  @override
-  String get navInbox => '收件箱';
 
   @override
   String get navProjects => '项目';

@@ -2388,116 +2388,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Connection check failed. Check the network and address.';
 
   @override
-  String get inboxActionReview => 'Review';
-
-  @override
-  String get inboxActivityBackground => 'Background task running';
-
-  @override
-  String get inboxActivityRunning => 'Running';
-
-  @override
-  String get inboxActivityTurn => 'Turn running';
-
-  @override
-  String get inboxAllHostsUnreachable => 'Devices are unreachable right now';
-
-  @override
-  String get inboxAllQuiet => 'All quiet — no sessions need you or are running';
-
-  @override
-  String get inboxConnectionFailed => 'Connection failed';
-
-  @override
-  String get inboxConnectionTimeout => 'Connection timed out';
-
-  @override
-  String get inboxDeepLinkInvalid => 'Invalid or broken link';
-
-  @override
-  String get inboxDeepLinkUnknownHost =>
-      'That link points to a device that hasn\'t been added yet';
-
-  @override
-  String get inboxFilterAll => 'All';
-
-  @override
-  String get inboxFilterAllHosts => 'All devices';
-
-  @override
-  String get inboxFilterEmpty => 'No sessions match this filter';
-
-  @override
-  String inboxFilterPending(int count) {
-    return 'Pending ($count)';
-  }
-
-  @override
-  String inboxFilterRunning(int count) {
-    return 'Running ($count)';
-  }
-
-  @override
-  String inboxHostConnectFailed(String name) {
-    return '$name failed to connect; other devices were updated';
-  }
-
-  @override
-  String get inboxLoadingSummary => 'Checking device status…';
-
-  @override
-  String get inboxNoHosts => 'Add a Kimi CLI device on the Devices page first';
-
-  @override
-  String get inboxRefresh => 'Refresh';
-
-  @override
-  String inboxRelativeDate(int day, int month) {
-    return '$month/$day';
-  }
-
-  @override
-  String inboxRelativeDaysAgo(int count) {
-    return '$count d ago';
-  }
-
-  @override
-  String inboxRelativeHoursAgo(int count) {
-    return '$count h ago';
-  }
-
-  @override
-  String get inboxRelativeJustNow => 'Just now';
-
-  @override
-  String inboxRelativeMinutesAgo(int count) {
-    return '$count min ago';
-  }
-
-  @override
-  String get inboxRetryAll => 'Retry all';
-
-  @override
-  String get inboxSectionPending => 'Needs your review';
-
-  @override
-  String get inboxSectionRunning => 'Running';
-
-  @override
-  String inboxSubtaskCount(int count) {
-    return 'Subtasks: $count';
-  }
-
-  @override
-  String get inboxTagPendingApproval => 'Pending approval';
-
-  @override
-  String get inboxTagPendingQuestion => 'Awaiting reply';
-
-  @override
-  String get inboxUntitledSession => 'Untitled session';
-
-  @override
   String get languageChinese => 'Simplified Chinese';
 
   @override
@@ -2514,9 +2404,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navHosts => 'Devices';
-
-  @override
-  String get navInbox => 'Inbox';
 
   @override
   String get navProjects => 'Projects';
