@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_client/app/theme/kimi_icons.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../../hosts/domain/address_autofill.dart';
 import '../../hosts/ui/gateway_address_field.dart';
 import '../data/auth_providers.dart';
@@ -116,7 +117,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       widget.onAuthenticated?.call(session);
     } catch (error) {
       if (!mounted) return;
-      final message = friendlyAuthError(error);
+      final l10n = L10n.of(context);
+      final message = friendlyAuthError(
+        error,
+        unauthorizedMessage: l10n.authErrorInvalidCredentials,
+        networkMessage: l10n.authErrorNetwork,
+        fallbackMessage: l10n.authErrorFallback,
+      );
       setState(() => _errorMessage = message);
       if (isRateLimitedError(error)) {
         _startCooldown(authRetryAfterSeconds(error) ?? 5);
@@ -189,6 +196,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final disabled = _submitting || _cooldownSeconds > 0;
     final content = Form(
       key: _formKey,
@@ -196,13 +204,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!widget.embedded) ...[
-            const AuthBrandHeader(
-              title: 'Kimi 远程协同',
-              subtitle: '登录你的账号，继续未完成的协作。',
+            AuthBrandHeader(
+              title: l10n.authFlowTitleLogin,
+              subtitle: l10n.authFlowSubtitleLogin,
             ),
             SizedBox(height: tokens.space6),
           ],
-          const AuthFieldLabel('连接地址'),
+          AuthFieldLabel(l10n.authAddressLabel),
           GatewayAddressField(
             asFormField: true,
             fieldKey: const ValueKey('login-gateway-url-field'),
@@ -229,23 +237,25 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             },
           ),
           SizedBox(height: tokens.space4),
-          const AuthFieldLabel('用户名'),
+          AuthFieldLabel(l10n.authUsernameLabel),
           TextFormField(
             key: const ValueKey('login-username-field'),
             controller: _usernameController,
             textInputAction: TextInputAction.next,
             autocorrect: false,
-            decoration: const InputDecoration(
-              hintText: '输入用户名',
+            decoration: InputDecoration(
+              hintText: l10n.authUsernameHint,
               prefixIcon: Icon(KimiIcons.user, size: 18),
             ),
             validator: (value) {
-              if ((value ?? '').trim().isEmpty) return '请输入用户名';
+              if ((value ?? '').trim().isEmpty) {
+                return l10n.authUsernameRequired;
+              }
               return null;
             },
           ),
           SizedBox(height: tokens.space4),
-          const AuthFieldLabel('密码'),
+          AuthFieldLabel(l10n.authPasswordLabel),
           TextFormField(
             key: const ValueKey('login-password-field'),
             controller: _passwordController,
@@ -255,11 +265,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             textInputAction: TextInputAction.done,
             onFieldSubmitted: (_) => _submit(),
             decoration: InputDecoration(
-              hintText: '输入密码',
+              hintText: l10n.authPasswordHint,
               prefixIcon: const Icon(KimiIcons.lock, size: 18),
               suffixIcon: IconButton(
                 key: const ValueKey('login-password-visibility-toggle'),
-                tooltip: _obscurePassword ? '显示密码' : '隐藏密码',
+                tooltip: _obscurePassword
+                    ? l10n.authShowPassword
+                    : l10n.authHidePassword,
                 onPressed: () =>
                     setState(() => _obscurePassword = !_obscurePassword),
                 icon: Icon(
@@ -269,7 +281,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               ),
             ),
             validator: (value) {
-              if (value == null || value.isEmpty) return '请输入密码';
+              if (value == null || value.isEmpty) {
+                return l10n.authPasswordRequired;
+              }
               return null;
             },
           ),
@@ -283,8 +297,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           ],
           AuthSubmitButton(
             buttonKey: const ValueKey('login-submit-button'),
-            label: _cooldownSeconds > 0 ? '请 $_cooldownSeconds 秒后重试' : '登录',
-            loadingLabel: '登录中…',
+            label: _cooldownSeconds > 0
+                ? l10n.authRetryCountdown(_cooldownSeconds)
+                : l10n.authLoginSubmit,
+            loadingLabel: l10n.authLoginSubmitting,
             loading: _submitting,
             onPressed: disabled ? null : _submit,
           ),
@@ -296,7 +312,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   child: TextButton(
                     key: const ValueKey('login-open-bootstrap-button'),
                     onPressed: _submitting ? null : _openBootstrap,
-                    child: const Text('首次使用初始化管理员'),
+                    child: Text(l10n.authLoginOpenBootstrap),
                   ),
                 ),
                 Container(width: 1, height: 16, color: tokens.borderSubtle),
@@ -304,7 +320,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   child: TextButton(
                     key: const ValueKey('login-open-invite-button'),
                     onPressed: _submitting ? null : _openInvite,
-                    child: const Text('使用邀请码注册'),
+                    child: Text(l10n.authLoginOpenInvite),
                   ),
                 ),
               ],

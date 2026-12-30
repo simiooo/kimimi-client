@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kimi_client/app/theme/kimi_icons.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 
 /// 认证页品牌头部。
 class AuthBrandHeader extends StatelessWidget {
@@ -172,7 +173,7 @@ class AuthPageShell extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: IconButton(
                         key: const ValueKey('auth-back-button'),
-                        tooltip: '返回',
+                        tooltip: L10n.of(context).commonBack,
                         onPressed: onBack,
                         icon: const Icon(KimiIcons.arrowLeft, size: 20),
                         padding: EdgeInsets.zero,

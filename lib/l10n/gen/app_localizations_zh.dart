@@ -490,6 +490,266 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTitle => 'Kimi';
 
   @override
+  String get authAddressLabel => '连接地址';
+
+  @override
+  String get authAdminUsernameHint => '例如：admin';
+
+  @override
+  String get authAdminUsernameLabel => '管理员用户名';
+
+  @override
+  String get authAdminUsernameRequired => '请输入管理员用户名';
+
+  @override
+  String get authApiLoginFormatError => '登录响应格式异常';
+
+  @override
+  String get authApiLoginMissingFields => '登录响应缺少必要字段';
+
+  @override
+  String get authApiMeFormatError => '获取用户信息响应格式异常';
+
+  @override
+  String get authApiRequestFailed => '请求失败';
+
+  @override
+  String get authApiUserMissingFields => '用户信息缺少必要字段';
+
+  @override
+  String get authBootstrapCodeHelp => '也可直接扫码或粘贴，不区分大小写';
+
+  @override
+  String get authBootstrapCodeHint => '电脑屏幕上显示的 8 位码，如 K7M9-2Q4X';
+
+  @override
+  String get authBootstrapCodeInvalid => '初始化码不对或已失效';
+
+  @override
+  String get authBootstrapCodeLabel => '初始化码';
+
+  @override
+  String get authBootstrapCodeRequired => '请输入初始化码';
+
+  @override
+  String get authBootstrapCodeTooShort => '初始化码应为 6 位以上';
+
+  @override
+  String get authBootstrapHideCode => '隐藏初始化码';
+
+  @override
+  String get authBootstrapLinkInvalidFormat => '初始化链接格式不正确';
+
+  @override
+  String get authBootstrapLinkMissingCode => '初始化链接缺少初始化码';
+
+  @override
+  String get authBootstrapLinkUnsupported =>
+      '不支持的链接，请使用 kimiapp://bootstrap 链接';
+
+  @override
+  String get authBootstrapLinkUnsupportedScheme =>
+      '仅支持 kimiapp://bootstrap 初始化链接';
+
+  @override
+  String get authBootstrapPasteTooltip => '从剪贴板粘贴';
+
+  @override
+  String get authBootstrapScanTooltip => '扫码填入初始化码';
+
+  @override
+  String get authBootstrapShowCode => '显示初始化码';
+
+  @override
+  String get authBootstrapSubmit => '完成初始化';
+
+  @override
+  String get authBootstrapSubmitting => '初始化中…';
+
+  @override
+  String get authClipboardEmpty => '剪贴板中没有可粘贴的内容';
+
+  @override
+  String get authConfirmPasswordHint => '再次输入密码';
+
+  @override
+  String get authConfirmPasswordLabel => '确认密码';
+
+  @override
+  String get authConfirmPasswordRequired => '请再次输入密码';
+
+  @override
+  String get authErrorCancelled => '请求已取消';
+
+  @override
+  String get authErrorFallback => '操作失败，请稍后重试';
+
+  @override
+  String get authErrorForbidden => '没有权限执行此操作';
+
+  @override
+  String get authErrorInvalidCredentials => '用户名或密码错误';
+
+  @override
+  String get authErrorNetwork => '无法连接服务器，请检查连接地址与网络';
+
+  @override
+  String get authErrorNotFound => '服务器未找到该接口，请检查连接地址是否正确';
+
+  @override
+  String authErrorRateLimited(int seconds) {
+    return '尝试过于频繁，请 $seconds 秒后重试';
+  }
+
+  @override
+  String get authErrorValidation => '输入信息有误，请检查后重试';
+
+  @override
+  String get authFlowProbing => '正在确认这台电脑的状态…';
+
+  @override
+  String get authFlowSubtitleBootstrap => '首次使用需要设置一个管理员账号。';
+
+  @override
+  String get authFlowSubtitleInvite => '用邀请码加入，设置你的账号。';
+
+  @override
+  String get authFlowSubtitleLogin => '登录你的账号，继续未完成的协作。';
+
+  @override
+  String get authFlowTabBootstrap => '初始化';
+
+  @override
+  String get authFlowTabInvite => '邀请';
+
+  @override
+  String get authFlowTabLogin => '登录';
+
+  @override
+  String get authFlowTitleBootstrap => '初始化这台电脑';
+
+  @override
+  String get authFlowTitleInvite => '使用邀请码注册';
+
+  @override
+  String get authFlowTitleLogin => 'Kimi 远程协同';
+
+  @override
+  String get authHidePassword => '隐藏密码';
+
+  @override
+  String get authInviteCodeEmpty => '邀请码不能为空';
+
+  @override
+  String get authInviteCodeHint => '邀请码或粘贴邀请链接';
+
+  @override
+  String get authInviteCodeLabel => '邀请码';
+
+  @override
+  String get authInviteCodeOrLinkInvalid => '请输入有效的邀请码或邀请链接';
+
+  @override
+  String get authInviteCodeRequired => '请输入邀请码';
+
+  @override
+  String get authInviteInvalid => '邀请码无效或已过期';
+
+  @override
+  String get authInviteLinkEmptyInput => '请输入邀请码或粘贴邀请链接';
+
+  @override
+  String get authInviteLinkInvalidFormat => '邀请链接格式不正确';
+
+  @override
+  String get authInviteLinkMissingCode => '邀请链接缺少邀请码';
+
+  @override
+  String authInviteLinkParseFailed(String message) {
+    return '无法解析邀请链接：$message';
+  }
+
+  @override
+  String get authInviteLinkQrMissingCode => '二维码内容缺少邀请码';
+
+  @override
+  String get authInviteLinkUnsupported => '不支持的邀请链接，请使用 kimiapp://invite 链接';
+
+  @override
+  String get authInviteLinkUnsupportedScheme => '仅支持 kimiapp://invite 邀请链接';
+
+  @override
+  String get authInvitePrefillCode => '已填入邀请码';
+
+  @override
+  String get authInvitePrefillLink => '已从邀请链接识别连接地址与邀请码';
+
+  @override
+  String get authInviteRegisterFailed => '注册失败，请检查邀请码是否有效';
+
+  @override
+  String get authInviteSubmit => '注册并登录';
+
+  @override
+  String get authInviteSubmitting => '注册中…';
+
+  @override
+  String get authInviteSubtitle => '向管理员索取邀请码，或直接粘贴邀请链接自动填入连接地址与邀请码。';
+
+  @override
+  String get authInviteUsernameHint => '设置你的用户名';
+
+  @override
+  String get authLoginOpenBootstrap => '首次使用初始化管理员';
+
+  @override
+  String get authLoginOpenInvite => '使用邀请码注册';
+
+  @override
+  String get authLoginSubmit => '登录';
+
+  @override
+  String get authLoginSubmitting => '登录中…';
+
+  @override
+  String get authPasswordAtLeast8Hint => '至少 8 位';
+
+  @override
+  String get authPasswordAtLeast8Label => '密码（至少 8 位）';
+
+  @override
+  String get authPasswordHint => '输入密码';
+
+  @override
+  String get authPasswordLabel => '密码';
+
+  @override
+  String get authPasswordMismatch => '两次输入的密码不一致';
+
+  @override
+  String get authPasswordRequired => '请输入密码';
+
+  @override
+  String get authPasswordTooShort => '密码至少需要 8 位';
+
+  @override
+  String authRetryCountdown(int seconds) {
+    return '请 $seconds 秒后重试';
+  }
+
+  @override
+  String get authShowPassword => '显示密码';
+
+  @override
+  String get authUsernameHint => '输入用户名';
+
+  @override
+  String get authUsernameLabel => '用户名';
+
+  @override
+  String get authUsernameRequired => '请输入用户名';
+
+  @override
   String get commonBack => '返回';
 
   @override
@@ -523,6 +783,347 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonSave => '保存';
 
   @override
+  String get hostAddComputer => '添加电脑';
+
+  @override
+  String get hostAddressHint => '例如 192.168.1.8:18800';
+
+  @override
+  String get hostAddressInvalidFormat => '地址格式不正确，请检查后重试';
+
+  @override
+  String get hostAddressKindLan => ' · 本机网络';
+
+  @override
+  String get hostAddressKindPublic => ' · 外网';
+
+  @override
+  String get hostAddressLabel => '连接地址';
+
+  @override
+  String get hostAddressMissingHost => '地址缺少主机名或 IP';
+
+  @override
+  String get hostAddressNotSet => '未填写连接地址';
+
+  @override
+  String hostAddressPreview(String address) {
+    return '将连接到 $address';
+  }
+
+  @override
+  String get hostAddressProbeFailRetry => '暂时连不上，点图标重试';
+
+  @override
+  String get hostAddressProbeOk => '连接正常';
+
+  @override
+  String get hostAllAddressesUnreachable => '所有地址均不可达';
+
+  @override
+  String get hostCameraUnavailable => '无法打开相机，请改用「粘贴导入」或手动输入';
+
+  @override
+  String get hostCheckConnection => '检查连接';
+
+  @override
+  String get hostChecking => '检查中…';
+
+  @override
+  String get hostClipboardNoImport => '剪贴板里没有可导入的内容';
+
+  @override
+  String get hostConnect => '连接';
+
+  @override
+  String get hostConnected => '已连接';
+
+  @override
+  String get hostConnectionKeyLabel => '连接密钥（可选）';
+
+  @override
+  String get hostConnectionModeLabel => '连接方式';
+
+  @override
+  String get hostDeleteComputer => '删除电脑';
+
+  @override
+  String get hostDeleteDialogBody => '本机未发送的草稿会默认保留，之后可以随时重新添加这台电脑。';
+
+  @override
+  String hostDeleteDialogTitle(String name) {
+    return '删除「$name」？';
+  }
+
+  @override
+  String get hostDeletePurgeDrafts => '同时删除这台电脑上的本地草稿';
+
+  @override
+  String get hostDeleteWithDrafts => '删除电脑与草稿';
+
+  @override
+  String get hostDeletedKeptDrafts => '已删除电脑，本机草稿已保留';
+
+  @override
+  String get hostDeletedWithDrafts => '已删除电脑与本地草稿';
+
+  @override
+  String hostDeviceId(String id) {
+    return '设备标识 $id';
+  }
+
+  @override
+  String get hostDualAddressMismatch => '两个地址指向不同的网关实例，不能设为同一主机的双线路';
+
+  @override
+  String get hostEditComputer => '编辑电脑';
+
+  @override
+  String get hostEmptyTitle => '还没有电脑';
+
+  @override
+  String get hostErrorAddressUnreachable => '地址无法访问，请检查是否填写正确';
+
+  @override
+  String get hostErrorCannotConnect => '无法连接这台电脑，请检查地址与网络';
+
+  @override
+  String get hostErrorDifferentDevices => '这两个地址属于不同的电脑，不能保存为同一台设备';
+
+  @override
+  String get hostErrorFallback => '请检查地址与网络后重试';
+
+  @override
+  String get hostErrorForbidden => '电脑端拒绝了这次连接';
+
+  @override
+  String get hostErrorInvalidKey => '密钥不正确，请检查后重试';
+
+  @override
+  String get hostErrorMissingAddress => '请填写连接地址';
+
+  @override
+  String get hostErrorMissingKey => '请输入连接密钥';
+
+  @override
+  String get hostErrorTimeout => '连接超时，请检查地址或网络';
+
+  @override
+  String get hostHideKey => '隐藏密钥';
+
+  @override
+  String get hostImportEmpty => '请粘贴主机地址、邀请链接或配对内容';
+
+  @override
+  String get hostImportEmptyInput => '请先粘贴连接文本';
+
+  @override
+  String get hostImportFilled => '已填入连接信息';
+
+  @override
+  String get hostImportHint => '粘贴链接或配对文本';
+
+  @override
+  String hostImportInviteCode(String code) {
+    return '已识别邀请链接（邀请码：$code）';
+  }
+
+  @override
+  String get hostImportInviteLinkLabel => '邀请链接';
+
+  @override
+  String get hostImportInviteMissingCode => '邀请链接缺少邀请码';
+
+  @override
+  String get hostImportInviteRedirect => '已识别邀请链接，正在前往邀请码注册';
+
+  @override
+  String get hostImportInviteUnsupported => '不支持的邀请链接，请使用 kimiapp://invite 链接';
+
+  @override
+  String get hostImportQrInvalidJson => '无法解析二维码内容，请检查 JSON 格式';
+
+  @override
+  String get hostImportQrMissingUrl => '二维码内容缺少 url 字段';
+
+  @override
+  String get hostImportQrNotObject => '二维码内容需为 JSON 对象';
+
+  @override
+  String get hostImportSchemeRequired => '地址需以 http:// 或 https:// 开头';
+
+  @override
+  String get hostImportServerAddressRequired => '请输入服务器地址';
+
+  @override
+  String get hostImportUnrecognized => '无法识别的内容，请检查链接格式';
+
+  @override
+  String get hostImportUnsupportedScheme => '仅支持 http:// 或 https:// 地址';
+
+  @override
+  String get hostImportUnsupportedSchemeOrInvite =>
+      '仅支持 http:// 或 https:// 地址或邀请链接';
+
+  @override
+  String get hostKeyHint => '粘贴或填写连接密钥';
+
+  @override
+  String get hostKeySavedHint => '已保存密钥，留空表示保留';
+
+  @override
+  String get hostKeyStorageHint => '连接密钥只保存在系统安全存储中';
+
+  @override
+  String get hostListLoadFailed => '加载主机列表失败，请稍后重试';
+
+  @override
+  String get hostLoadFailed => '加载设备信息失败，请稍后重试';
+
+  @override
+  String get hostModeDirectHint => '单机快速连接';
+
+  @override
+  String get hostModeDirectLabel => '直连';
+
+  @override
+  String get hostModeGatewayHint => '多人 / 远程';
+
+  @override
+  String get hostModeGatewayLabel => '协同';
+
+  @override
+  String get hostMoreOptions => '更多选项';
+
+  @override
+  String get hostMyComputers => '我的电脑';
+
+  @override
+  String get hostNameHint => '例如：我的电脑';
+
+  @override
+  String get hostNameLabel => '设备名称（可选）';
+
+  @override
+  String get hostOffline => '离线';
+
+  @override
+  String get hostOtherAddressHint => '例如 home.example.com';
+
+  @override
+  String get hostOtherAddressLabel => '其他网络地址（可选）';
+
+  @override
+  String get hostParseAction => '解析';
+
+  @override
+  String get hostProbeCancelled => '已取消';
+
+  @override
+  String get hostProbeFailed => '连接失败';
+
+  @override
+  String get hostProbeFailedFallback => '无法连接，请检查地址与网络';
+
+  @override
+  String get hostProbeFailedState => '探测失败，请检查网络与地址';
+
+  @override
+  String get hostProbeForbidden => '服务器拒绝访问（403）';
+
+  @override
+  String get hostProbeNotFound => '该地址不是有效的 Kimi 服务（404）';
+
+  @override
+  String hostProbeOkLatency(int latency) {
+    return '连接正常 · 延迟 $latency ms';
+  }
+
+  @override
+  String hostProbeTimeout(String detail) {
+    return '连接超时（$detail）';
+  }
+
+  @override
+  String get hostProbeUnauthorized => '鉴权失败（401），请检查访问令牌';
+
+  @override
+  String hostProbeUnavailable(String status) {
+    return '服务器暂不可用（$status）';
+  }
+
+  @override
+  String get hostProbeUnreachable => '无法连接该地址，请检查网络与地址';
+
+  @override
+  String get hostQrHint => '对准电脑屏幕上的配对或邀请二维码';
+
+  @override
+  String get hostQrManualButton => '改用手动粘贴或输入';
+
+  @override
+  String get hostQrPermissionDenied => '未获得相机权限，请改用「从粘贴链接导入」或手动输入地址';
+
+  @override
+  String get hostQrStartFailed => '无法启动相机，请改用「从粘贴链接导入」或手动输入地址';
+
+  @override
+  String get hostQrTitle => '扫码添加电脑';
+
+  @override
+  String get hostQrUnsupported => '当前设备不支持摄像头，请改用手动输入';
+
+  @override
+  String get hostQuickPasteImport => '粘贴导入';
+
+  @override
+  String get hostQuickScan => '扫码';
+
+  @override
+  String get hostQuickTextImport => '文本导入';
+
+  @override
+  String get hostRefreshTooltip => '刷新设备状态';
+
+  @override
+  String get hostSaveFailed => '保存失败，请检查地址与网络后重试';
+
+  @override
+  String get hostSaving => '保存中…';
+
+  @override
+  String get hostScanCancelledManual => '未能扫码，已切换为手动输入';
+
+  @override
+  String get hostServiceCannotConnect => '无法连接服务器';
+
+  @override
+  String get hostServiceNoAddress => '请至少填写一个服务器地址';
+
+  @override
+  String get hostServiceNoAddressConfigured => '未配置服务器地址';
+
+  @override
+  String get hostServiceNoAddressFirst => '请先填写至少一个服务器地址';
+
+  @override
+  String hostServiceTestOk(int latency) {
+    return '连接成功 · 延迟 ${latency}ms';
+  }
+
+  @override
+  String get hostServiceUnnamed => '未命名主机';
+
+  @override
+  String get hostShowKey => '显示密钥';
+
+  @override
+  String get hostTagActive => '当前';
+
+  @override
+  String get hostTestConnectionFailed => '检查连接失败，请检查网络与地址';
+
+  @override
   String get languageChinese => '简体中文';
 
   @override
@@ -548,6 +1149,102 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get navSettings => '设置';
+
+  @override
+  String get onbAcceptInvite => '接受邀请';
+
+  @override
+  String get onbAddressHint => '电脑地址，例如 192.168.1.8:18800';
+
+  @override
+  String get onbConnect => '连接';
+
+  @override
+  String get onbConnectFailed => '暂时连不上，检查一下网络后再试';
+
+  @override
+  String get onbConnectTitle => '连上电脑';
+
+  @override
+  String get onbConnecting => '连接中…';
+
+  @override
+  String get onbDefaultComputerName => '我的电脑';
+
+  @override
+  String get onbInviteReceived => '收到一份邀请';
+
+  @override
+  String get onbKeyHint => '连接密钥（可选）';
+
+  @override
+  String get onbMethodHintManual => '输入地址，自动识别并补全';
+
+  @override
+  String get onbMethodHintPaste => '复制链接后点一下粘贴';
+
+  @override
+  String get onbMethodHintScan => '对准电脑屏幕上的二维码';
+
+  @override
+  String get onbMethodManualSubtitle => '输入地址，自动补全';
+
+  @override
+  String get onbMethodManualTitle => '手动输入';
+
+  @override
+  String get onbMethodPasteSubtitle => '粘贴邀请或连接链接';
+
+  @override
+  String get onbMethodPasteTitle => '粘贴链接';
+
+  @override
+  String get onbMethodScanSubtitle => '扫电脑屏幕二维码';
+
+  @override
+  String get onbMethodScanTitle => '扫码连接';
+
+  @override
+  String get onbMethodsTitle => '怎么连这台电脑？';
+
+  @override
+  String get onbMoreLabel => '更多';
+
+  @override
+  String get onbMoreTooltip => '更多选项';
+
+  @override
+  String get onbNicknameHint => '昵称（可选）';
+
+  @override
+  String get onbPasteBoxLabel => '粘贴链接或邀请码';
+
+  @override
+  String get onbPasteInviteTooltip => '粘贴邀请链接';
+
+  @override
+  String get onbScanButton => '扫一扫';
+
+  @override
+  String get onbSegmentPaste => '粘贴邀请';
+
+  @override
+  String get onbSegmentScan => '扫码';
+
+  @override
+  String get onbSkip => '跳过';
+
+  @override
+  String get onbStart => '开始';
+
+  @override
+  String get onbSubtitle => '随时连上你的电脑';
+
+  @override
+  String get onbTitle => '灵感，接着聊';
+
+  @override
+  String get onbUnrecognizedInput => '没认出这段内容';
 
   @override
   String get sessionOptionsArchive => '归档';

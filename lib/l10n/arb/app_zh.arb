@@ -381,6 +381,111 @@
     }
   },
   "appTitle": "Kimi",
+  "authAddressLabel": "连接地址",
+  "authAdminUsernameHint": "例如：admin",
+  "authAdminUsernameLabel": "管理员用户名",
+  "authAdminUsernameRequired": "请输入管理员用户名",
+  "authApiLoginFormatError": "登录响应格式异常",
+  "authApiLoginMissingFields": "登录响应缺少必要字段",
+  "authApiMeFormatError": "获取用户信息响应格式异常",
+  "authApiRequestFailed": "请求失败",
+  "authApiUserMissingFields": "用户信息缺少必要字段",
+  "authBootstrapCodeHelp": "也可直接扫码或粘贴，不区分大小写",
+  "authBootstrapCodeHint": "电脑屏幕上显示的 8 位码，如 K7M9-2Q4X",
+  "authBootstrapCodeInvalid": "初始化码不对或已失效",
+  "authBootstrapCodeLabel": "初始化码",
+  "authBootstrapCodeRequired": "请输入初始化码",
+  "authBootstrapCodeTooShort": "初始化码应为 6 位以上",
+  "authBootstrapHideCode": "隐藏初始化码",
+  "authBootstrapLinkInvalidFormat": "初始化链接格式不正确",
+  "authBootstrapLinkMissingCode": "初始化链接缺少初始化码",
+  "authBootstrapLinkUnsupported": "不支持的链接，请使用 kimiapp://bootstrap 链接",
+  "authBootstrapLinkUnsupportedScheme": "仅支持 kimiapp://bootstrap 初始化链接",
+  "authBootstrapPasteTooltip": "从剪贴板粘贴",
+  "authBootstrapScanTooltip": "扫码填入初始化码",
+  "authBootstrapShowCode": "显示初始化码",
+  "authBootstrapSubmit": "完成初始化",
+  "authBootstrapSubmitting": "初始化中…",
+  "authClipboardEmpty": "剪贴板中没有可粘贴的内容",
+  "authConfirmPasswordHint": "再次输入密码",
+  "authConfirmPasswordLabel": "确认密码",
+  "authConfirmPasswordRequired": "请再次输入密码",
+  "authErrorCancelled": "请求已取消",
+  "authErrorFallback": "操作失败，请稍后重试",
+  "authErrorForbidden": "没有权限执行此操作",
+  "authErrorInvalidCredentials": "用户名或密码错误",
+  "authErrorNetwork": "无法连接服务器，请检查连接地址与网络",
+  "authErrorNotFound": "服务器未找到该接口，请检查连接地址是否正确",
+  "authErrorRateLimited": "尝试过于频繁，请 {seconds} 秒后重试",
+  "@authErrorRateLimited": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authErrorValidation": "输入信息有误，请检查后重试",
+  "authFlowProbing": "正在确认这台电脑的状态…",
+  "authFlowSubtitleBootstrap": "首次使用需要设置一个管理员账号。",
+  "authFlowSubtitleInvite": "用邀请码加入，设置你的账号。",
+  "authFlowSubtitleLogin": "登录你的账号，继续未完成的协作。",
+  "authFlowTabBootstrap": "初始化",
+  "authFlowTabInvite": "邀请",
+  "authFlowTabLogin": "登录",
+  "authFlowTitleBootstrap": "初始化这台电脑",
+  "authFlowTitleInvite": "使用邀请码注册",
+  "authFlowTitleLogin": "Kimi 远程协同",
+  "authHidePassword": "隐藏密码",
+  "authInviteCodeEmpty": "邀请码不能为空",
+  "authInviteCodeHint": "邀请码或粘贴邀请链接",
+  "authInviteCodeLabel": "邀请码",
+  "authInviteCodeOrLinkInvalid": "请输入有效的邀请码或邀请链接",
+  "authInviteCodeRequired": "请输入邀请码",
+  "authInviteInvalid": "邀请码无效或已过期",
+  "authInviteLinkEmptyInput": "请输入邀请码或粘贴邀请链接",
+  "authInviteLinkInvalidFormat": "邀请链接格式不正确",
+  "authInviteLinkMissingCode": "邀请链接缺少邀请码",
+  "authInviteLinkParseFailed": "无法解析邀请链接：{message}",
+  "@authInviteLinkParseFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "authInviteLinkQrMissingCode": "二维码内容缺少邀请码",
+  "authInviteLinkUnsupported": "不支持的邀请链接，请使用 kimiapp://invite 链接",
+  "authInviteLinkUnsupportedScheme": "仅支持 kimiapp://invite 邀请链接",
+  "authInvitePrefillCode": "已填入邀请码",
+  "authInvitePrefillLink": "已从邀请链接识别连接地址与邀请码",
+  "authInviteRegisterFailed": "注册失败，请检查邀请码是否有效",
+  "authInviteSubmit": "注册并登录",
+  "authInviteSubmitting": "注册中…",
+  "authInviteSubtitle": "向管理员索取邀请码，或直接粘贴邀请链接自动填入连接地址与邀请码。",
+  "authInviteUsernameHint": "设置你的用户名",
+  "authLoginOpenBootstrap": "首次使用初始化管理员",
+  "authLoginOpenInvite": "使用邀请码注册",
+  "authLoginSubmit": "登录",
+  "authLoginSubmitting": "登录中…",
+  "authPasswordAtLeast8Hint": "至少 8 位",
+  "authPasswordAtLeast8Label": "密码（至少 8 位）",
+  "authPasswordHint": "输入密码",
+  "authPasswordLabel": "密码",
+  "authPasswordMismatch": "两次输入的密码不一致",
+  "authPasswordRequired": "请输入密码",
+  "authPasswordTooShort": "密码至少需要 8 位",
+  "authRetryCountdown": "请 {seconds} 秒后重试",
+  "@authRetryCountdown": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authShowPassword": "显示密码",
+  "authUsernameHint": "输入用户名",
+  "authUsernameLabel": "用户名",
+  "authUsernameRequired": "请输入用户名",
   "commonBack": "返回",
   "commonCancel": "取消",
   "commonClose": "关闭",
@@ -392,6 +497,170 @@
   "commonOk": "好",
   "commonRetry": "重试",
   "commonSave": "保存",
+  "hostAddComputer": "添加电脑",
+  "hostAddressHint": "例如 192.168.1.8:18800",
+  "hostAddressInvalidFormat": "地址格式不正确，请检查后重试",
+  "hostAddressKindLan": " · 本机网络",
+  "hostAddressKindPublic": " · 外网",
+  "hostAddressLabel": "连接地址",
+  "hostAddressMissingHost": "地址缺少主机名或 IP",
+  "hostAddressNotSet": "未填写连接地址",
+  "hostAddressPreview": "将连接到 {address}",
+  "@hostAddressPreview": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "hostAddressProbeFailRetry": "暂时连不上，点图标重试",
+  "hostAddressProbeOk": "连接正常",
+  "hostAllAddressesUnreachable": "所有地址均不可达",
+  "hostCameraUnavailable": "无法打开相机，请改用「粘贴导入」或手动输入",
+  "hostCheckConnection": "检查连接",
+  "hostChecking": "检查中…",
+  "hostClipboardNoImport": "剪贴板里没有可导入的内容",
+  "hostConnect": "连接",
+  "hostConnected": "已连接",
+  "hostConnectionKeyLabel": "连接密钥（可选）",
+  "hostConnectionModeLabel": "连接方式",
+  "hostDeleteComputer": "删除电脑",
+  "hostDeleteDialogBody": "本机未发送的草稿会默认保留，之后可以随时重新添加这台电脑。",
+  "hostDeleteDialogTitle": "删除「{name}」？",
+  "@hostDeleteDialogTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hostDeletePurgeDrafts": "同时删除这台电脑上的本地草稿",
+  "hostDeleteWithDrafts": "删除电脑与草稿",
+  "hostDeletedKeptDrafts": "已删除电脑，本机草稿已保留",
+  "hostDeletedWithDrafts": "已删除电脑与本地草稿",
+  "hostDeviceId": "设备标识 {id}",
+  "@hostDeviceId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "hostDualAddressMismatch": "两个地址指向不同的网关实例，不能设为同一主机的双线路",
+  "hostEditComputer": "编辑电脑",
+  "hostEmptyTitle": "还没有电脑",
+  "hostErrorAddressUnreachable": "地址无法访问，请检查是否填写正确",
+  "hostErrorCannotConnect": "无法连接这台电脑，请检查地址与网络",
+  "hostErrorDifferentDevices": "这两个地址属于不同的电脑，不能保存为同一台设备",
+  "hostErrorFallback": "请检查地址与网络后重试",
+  "hostErrorForbidden": "电脑端拒绝了这次连接",
+  "hostErrorInvalidKey": "密钥不正确，请检查后重试",
+  "hostErrorMissingAddress": "请填写连接地址",
+  "hostErrorMissingKey": "请输入连接密钥",
+  "hostErrorTimeout": "连接超时，请检查地址或网络",
+  "hostHideKey": "隐藏密钥",
+  "hostImportEmpty": "请粘贴主机地址、邀请链接或配对内容",
+  "hostImportEmptyInput": "请先粘贴连接文本",
+  "hostImportFilled": "已填入连接信息",
+  "hostImportHint": "粘贴链接或配对文本",
+  "hostImportInviteCode": "已识别邀请链接（邀请码：{code}）",
+  "@hostImportInviteCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "hostImportInviteLinkLabel": "邀请链接",
+  "hostImportInviteMissingCode": "邀请链接缺少邀请码",
+  "hostImportInviteRedirect": "已识别邀请链接，正在前往邀请码注册",
+  "hostImportInviteUnsupported": "不支持的邀请链接，请使用 kimiapp://invite 链接",
+  "hostImportQrInvalidJson": "无法解析二维码内容，请检查 JSON 格式",
+  "hostImportQrMissingUrl": "二维码内容缺少 url 字段",
+  "hostImportQrNotObject": "二维码内容需为 JSON 对象",
+  "hostImportSchemeRequired": "地址需以 http:// 或 https:// 开头",
+  "hostImportServerAddressRequired": "请输入服务器地址",
+  "hostImportUnrecognized": "无法识别的内容，请检查链接格式",
+  "hostImportUnsupportedScheme": "仅支持 http:// 或 https:// 地址",
+  "hostImportUnsupportedSchemeOrInvite": "仅支持 http:// 或 https:// 地址或邀请链接",
+  "hostKeyHint": "粘贴或填写连接密钥",
+  "hostKeySavedHint": "已保存密钥，留空表示保留",
+  "hostKeyStorageHint": "连接密钥只保存在系统安全存储中",
+  "hostListLoadFailed": "加载主机列表失败，请稍后重试",
+  "hostLoadFailed": "加载设备信息失败，请稍后重试",
+  "hostModeDirectHint": "单机快速连接",
+  "hostModeDirectLabel": "直连",
+  "hostModeGatewayHint": "多人 / 远程",
+  "hostModeGatewayLabel": "协同",
+  "hostMoreOptions": "更多选项",
+  "hostMyComputers": "我的电脑",
+  "hostNameHint": "例如：我的电脑",
+  "hostNameLabel": "设备名称（可选）",
+  "hostOffline": "离线",
+  "hostOtherAddressHint": "例如 home.example.com",
+  "hostOtherAddressLabel": "其他网络地址（可选）",
+  "hostParseAction": "解析",
+  "hostProbeCancelled": "已取消",
+  "hostProbeFailed": "连接失败",
+  "hostProbeFailedFallback": "无法连接，请检查地址与网络",
+  "hostProbeFailedState": "探测失败，请检查网络与地址",
+  "hostProbeForbidden": "服务器拒绝访问（403）",
+  "hostProbeNotFound": "该地址不是有效的 Kimi 服务（404）",
+  "hostProbeOkLatency": "连接正常 · 延迟 {latency} ms",
+  "@hostProbeOkLatency": {
+    "placeholders": {
+      "latency": {
+        "type": "int"
+      }
+    }
+  },
+  "hostProbeTimeout": "连接超时（{detail}）",
+  "@hostProbeTimeout": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "hostProbeUnauthorized": "鉴权失败（401），请检查访问令牌",
+  "hostProbeUnavailable": "服务器暂不可用（{status}）",
+  "@hostProbeUnavailable": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "hostProbeUnreachable": "无法连接该地址，请检查网络与地址",
+  "hostQrHint": "对准电脑屏幕上的配对或邀请二维码",
+  "hostQrManualButton": "改用手动粘贴或输入",
+  "hostQrPermissionDenied": "未获得相机权限，请改用「从粘贴链接导入」或手动输入地址",
+  "hostQrStartFailed": "无法启动相机，请改用「从粘贴链接导入」或手动输入地址",
+  "hostQrTitle": "扫码添加电脑",
+  "hostQrUnsupported": "当前设备不支持摄像头，请改用手动输入",
+  "hostQuickPasteImport": "粘贴导入",
+  "hostQuickScan": "扫码",
+  "hostQuickTextImport": "文本导入",
+  "hostRefreshTooltip": "刷新设备状态",
+  "hostSaveFailed": "保存失败，请检查地址与网络后重试",
+  "hostSaving": "保存中…",
+  "hostScanCancelledManual": "未能扫码，已切换为手动输入",
+  "hostServiceCannotConnect": "无法连接服务器",
+  "hostServiceNoAddress": "请至少填写一个服务器地址",
+  "hostServiceNoAddressConfigured": "未配置服务器地址",
+  "hostServiceNoAddressFirst": "请先填写至少一个服务器地址",
+  "hostServiceTestOk": "连接成功 · 延迟 {latency}ms",
+  "@hostServiceTestOk": {
+    "placeholders": {
+      "latency": {
+        "type": "int"
+      }
+    }
+  },
+  "hostServiceUnnamed": "未命名主机",
+  "hostShowKey": "显示密钥",
+  "hostTagActive": "当前",
+  "hostTestConnectionFailed": "检查连接失败，请检查网络与地址",
   "languageChinese": "简体中文",
   "languageEnglish": "English",
   "languageSystem": "跟随系统",
@@ -401,6 +670,38 @@
   "navInbox": "收件箱",
   "navProjects": "项目",
   "navSettings": "设置",
+  "onbAcceptInvite": "接受邀请",
+  "onbAddressHint": "电脑地址，例如 192.168.1.8:18800",
+  "onbConnect": "连接",
+  "onbConnectFailed": "暂时连不上，检查一下网络后再试",
+  "onbConnectTitle": "连上电脑",
+  "onbConnecting": "连接中…",
+  "onbDefaultComputerName": "我的电脑",
+  "onbInviteReceived": "收到一份邀请",
+  "onbKeyHint": "连接密钥（可选）",
+  "onbMethodHintManual": "输入地址，自动识别并补全",
+  "onbMethodHintPaste": "复制链接后点一下粘贴",
+  "onbMethodHintScan": "对准电脑屏幕上的二维码",
+  "onbMethodManualSubtitle": "输入地址，自动补全",
+  "onbMethodManualTitle": "手动输入",
+  "onbMethodPasteSubtitle": "粘贴邀请或连接链接",
+  "onbMethodPasteTitle": "粘贴链接",
+  "onbMethodScanSubtitle": "扫电脑屏幕二维码",
+  "onbMethodScanTitle": "扫码连接",
+  "onbMethodsTitle": "怎么连这台电脑？",
+  "onbMoreLabel": "更多",
+  "onbMoreTooltip": "更多选项",
+  "onbNicknameHint": "昵称（可选）",
+  "onbPasteBoxLabel": "粘贴链接或邀请码",
+  "onbPasteInviteTooltip": "粘贴邀请链接",
+  "onbScanButton": "扫一扫",
+  "onbSegmentPaste": "粘贴邀请",
+  "onbSegmentScan": "扫码",
+  "onbSkip": "跳过",
+  "onbStart": "开始",
+  "onbSubtitle": "随时连上你的电脑",
+  "onbTitle": "灵感，接着聊",
+  "onbUnrecognizedInput": "没认出这段内容",
   "sessionOptionsArchive": "归档",
   "sessionOptionsDelete": "删除",
   "sessionOptionsFork": "分叉会话",

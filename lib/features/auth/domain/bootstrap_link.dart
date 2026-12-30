@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../hosts/domain/address_autofill.dart';
 import '../../hosts/domain/host_import_parser.dart';
+import '../../../l10n/l10n.dart';
 
 /// 解析后的初始化链接：`kimiapp://bootstrap?url=...&token=...`。
 @immutable
@@ -46,23 +47,23 @@ bool isBootstrapLink(String raw) {
 ParsedBootstrapLink parseBootstrapLink(String raw) {
   final trimmed = raw.trim();
   if (trimmed.isEmpty) {
-    throw const FormatException('请输入初始化码');
+    throw FormatException(L10n.current.authBootstrapCodeRequired);
   }
   final uri = Uri.tryParse(trimmed);
   if (uri == null) {
-    throw const FormatException('初始化链接格式不正确');
+    throw FormatException(L10n.current.authBootstrapLinkInvalidFormat);
   }
   final scheme = uri.scheme.toLowerCase();
   if (scheme != 'kimiapp' && scheme != 'kimi-gateway') {
-    throw const FormatException('仅支持 kimiapp://bootstrap 初始化链接');
+    throw FormatException(L10n.current.authBootstrapLinkUnsupportedScheme);
   }
   if (uri.host != 'bootstrap' && !uri.path.startsWith('/bootstrap')) {
-    throw const FormatException('不支持的链接，请使用 kimiapp://bootstrap 链接');
+    throw FormatException(L10n.current.authBootstrapLinkUnsupported);
   }
   final params = uri.queryParameters;
   final rawToken = (params['token'] ?? params['code'] ?? '').trim();
   if (rawToken.isEmpty) {
-    throw const FormatException('初始化链接缺少初始化码');
+    throw FormatException(L10n.current.authBootstrapLinkMissingCode);
   }
   final token = rawToken.replaceAll(RegExp(r'\s+'), '');
   final rawUrl = (params['url'] ?? params['baseUrl'] ?? '').trim();
@@ -83,11 +84,12 @@ String sanitizeBootstrapCodeForSubmit(String raw) {
 
 /// 初始化码本地轻量校验：非空且去除空白/横线后至少 6 位；
 /// 真正的有效性交给服务端返回。
-String? validateBootstrapCodeInput(String raw) {
+String? validateBootstrapCodeInput(String raw, [AppLocalizations? l10n]) {
+  final copy = l10n ?? L10n.current;
   final trimmed = raw.trim();
-  if (trimmed.isEmpty) return '请输入初始化码';
+  if (trimmed.isEmpty) return copy.authBootstrapCodeRequired;
   final compact = trimmed.replaceAll(RegExp(r'[\s\-]'), '');
-  if (compact.length < 6) return '初始化码应为 6 位以上';
+  if (compact.length < 6) return copy.authBootstrapCodeTooShort;
   return null;
 }
 

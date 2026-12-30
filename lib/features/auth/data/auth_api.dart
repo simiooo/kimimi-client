@@ -6,6 +6,7 @@ import '../../../core/api/exceptions.dart';
 import '../../../core/api/host_api_client.dart';
 import '../../../core/api/models.dart';
 import '../domain/auth_models.dart';
+import '../../../l10n/l10n.dart';
 
 /// 认证接口抽象（测试注入 fake）。
 abstract interface class AuthApi {
@@ -128,7 +129,7 @@ class HttpAuthApi implements AuthApi {
     );
     final map = _asMap(_successData(response));
     if (map == null) {
-      throw _formatError('获取用户信息响应格式异常');
+      throw _formatError(L10n.current.authApiMeFormatError);
     }
     return _parseUser(map);
   }
@@ -226,7 +227,7 @@ class HttpAuthApi implements AuthApi {
     final msg =
         _nonEmpty(envelope?['msg']) ??
         _nonEmpty(envelope?['message']) ??
-        (status >= 400 ? 'HTTP $status' : '请求失败');
+        (status >= 400 ? 'HTTP $status' : L10n.current.authApiRequestFailed);
     final details = _asMap(envelope?['details']);
     final requestId = _nonEmpty(envelope?['request_id']);
     final retryAfter = _parseRetryAfterHeader(response.headers);
@@ -244,12 +245,14 @@ class HttpAuthApi implements AuthApi {
 
   AuthSessionData _parseSession(Object? data) {
     final map = _asMap(data);
-    if (map == null) throw _formatError('登录响应格式异常');
+    if (map == null) {
+      throw _formatError(L10n.current.authApiLoginFormatError);
+    }
     final userMap = _asMap(map['user']);
     final accessToken = _nonEmpty(map['access_token']);
     final refreshToken = _nonEmpty(map['refresh_token']);
     if (accessToken == null || refreshToken == null || userMap == null) {
-      throw _formatError('登录响应缺少必要字段');
+      throw _formatError(L10n.current.authApiLoginMissingFields);
     }
     final user = _parseUser(userMap);
     int? expiresIn;
@@ -278,7 +281,7 @@ class HttpAuthApi implements AuthApi {
     final username = _nonEmpty(map['username']);
     final role = _nonEmpty(map['system_role']) ?? 'member';
     if (userId == null || username == null) {
-      throw _formatError('用户信息缺少必要字段');
+      throw _formatError(L10n.current.authApiUserMissingFields);
     }
     return AuthUser(userId: userId, username: username, systemRole: role);
   }

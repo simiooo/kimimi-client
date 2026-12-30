@@ -9,6 +9,7 @@ import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../core/api/host_api_client.dart';
 import '../../../core/api/retry_policy.dart';
+import '../../../l10n/l10n.dart';
 import '../../hosts/domain/address_autofill.dart';
 import '../data/auth_api.dart';
 import '../data/auth_session_manager.dart';
@@ -202,16 +203,16 @@ class _AuthFlowPageState extends ConsumerState<AuthFlowPage> {
     });
   }
 
-  String get _headerTitle => switch (_tab) {
-    AuthFlowTab.login => 'Kimi 远程协同',
-    AuthFlowTab.bootstrap => '初始化这台电脑',
-    AuthFlowTab.invite => '使用邀请码注册',
+  String _headerTitle(AppLocalizations l10n) => switch (_tab) {
+    AuthFlowTab.login => l10n.authFlowTitleLogin,
+    AuthFlowTab.bootstrap => l10n.authFlowTitleBootstrap,
+    AuthFlowTab.invite => l10n.authFlowTitleInvite,
   };
 
-  String get _headerSubtitle => switch (_tab) {
-    AuthFlowTab.login => '登录你的账号，继续未完成的协作。',
-    AuthFlowTab.bootstrap => '首次使用需要设置一个管理员账号。',
-    AuthFlowTab.invite => '用邀请码加入，设置你的账号。',
+  String _headerSubtitle(AppLocalizations l10n) => switch (_tab) {
+    AuthFlowTab.login => l10n.authFlowSubtitleLogin,
+    AuthFlowTab.bootstrap => l10n.authFlowSubtitleBootstrap,
+    AuthFlowTab.invite => l10n.authFlowSubtitleInvite,
   };
 
   IconData get _headerIcon => switch (_tab) {
@@ -236,7 +237,7 @@ class _AuthFlowPageState extends ConsumerState<AuthFlowPage> {
               ),
               const SizedBox(height: 12),
               Text(
-                '正在确认这台电脑的状态…',
+                L10n.of(context).authFlowProbing,
                 style: TextStyle(
                   fontSize: KimiTokens.of(context).fontSm,
                   color: KimiTokens.of(context).textTertiary,
@@ -292,6 +293,7 @@ class _AuthFlowPageState extends ConsumerState<AuthFlowPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return AuthPageShell(
@@ -300,8 +302,8 @@ class _AuthFlowPageState extends ConsumerState<AuthFlowPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AuthBrandHeader(
-            title: _headerTitle,
-            subtitle: _headerSubtitle,
+            title: _headerTitle(l10n),
+            subtitle: _headerSubtitle(l10n),
             icon: _headerIcon,
           ),
           SizedBox(height: tokens.space5),
@@ -310,20 +312,20 @@ class _AuthFlowPageState extends ConsumerState<AuthFlowPage> {
             selected: _tab,
             compact: true,
             height: 44,
-            options: const [
+            options: [
               SegmentOption(
                 value: AuthFlowTab.login,
-                label: '登录',
+                label: l10n.authFlowTabLogin,
                 icon: Icons.login_rounded,
               ),
               SegmentOption(
                 value: AuthFlowTab.bootstrap,
-                label: '初始化',
+                label: l10n.authFlowTabBootstrap,
                 icon: Icons.admin_panel_settings_outlined,
               ),
               SegmentOption(
                 value: AuthFlowTab.invite,
-                label: '邀请',
+                label: l10n.authFlowTabInvite,
                 icon: Icons.person_add_alt_1_outlined,
               ),
             ],

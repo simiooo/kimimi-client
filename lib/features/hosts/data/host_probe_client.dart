@@ -4,6 +4,7 @@ import '../../../core/api/exceptions.dart';
 import '../../../core/api/host_api_client.dart';
 import '../../../core/api/models.dart';
 import '../../../core/api/retry_policy.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/host_import_parser.dart';
 import '../domain/host_models.dart';
 
@@ -104,21 +105,23 @@ class HttpHostProbeClient implements HostProbeClient {
   static String _friendlyProbeError(GatewayApiException error) {
     switch (error.kind) {
       case ApiErrorKind.timeout:
-        return '连接超时（${error.msg}）';
+        return L10n.current.hostProbeTimeout(error.msg);
       case ApiErrorKind.network:
-        return '无法连接该地址，请检查网络与地址';
+        return L10n.current.hostProbeUnreachable;
       case ApiErrorKind.unauthorized:
-        return '鉴权失败（401），请检查访问令牌';
+        return L10n.current.hostProbeUnauthorized;
       case ApiErrorKind.forbidden:
-        return '服务器拒绝访问（403）';
+        return L10n.current.hostProbeForbidden;
       case ApiErrorKind.notFound:
-        return '该地址不是有效的 Kimi 服务（404）';
+        return L10n.current.hostProbeNotFound;
       case ApiErrorKind.gatewayOrTimeout5xx:
-        return '服务器暂不可用（${error.httpStatus ?? '5xx'}）';
+        return L10n.current.hostProbeUnavailable(
+          error.httpStatus?.toString() ?? '5xx',
+        );
       case ApiErrorKind.cancelled:
-        return '已取消';
+        return L10n.current.hostProbeCancelled;
       default:
-        return error.msg.isNotEmpty ? error.msg : '连接失败';
+        return error.msg.isNotEmpty ? error.msg : L10n.current.hostProbeFailed;
     }
   }
 }

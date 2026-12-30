@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_client/app/theme/kimi_icons.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/host_address_selector.dart';
 import '../domain/host_models.dart';
 import '../state/hosts_providers.dart';
@@ -109,15 +110,16 @@ class _HostsPageState extends ConsumerState<HostsPage> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             final tokens = KimiTokens.of(context);
+            final l10n = L10n.of(context);
             return AlertDialog(
               key: const ValueKey('delete-host-dialog'),
-              title: Text('删除「${host.name}」？'),
+              title: Text(l10n.hostDeleteDialogTitle(host.name)),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '本机未发送的草稿会默认保留，之后可以随时重新添加这台电脑。',
+                    l10n.hostDeleteDialogBody,
                     style: TextStyle(
                       fontSize: tokens.fontSm,
                       color: tokens.textSecondary,
@@ -143,7 +145,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                           ),
                           Expanded(
                             child: Text(
-                              '同时删除这台电脑上的本地草稿',
+                              l10n.hostDeletePurgeDrafts,
                               style: TextStyle(
                                 fontSize: tokens.fontSm,
                                 color: tokens.danger,
@@ -161,7 +163,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                 TextButton(
                   key: const ValueKey('cancel-delete-host-button'),
                   onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('取消'),
+                  child: Text(l10n.commonCancel),
                 ),
                 FilledButton(
                   key: const ValueKey('confirm-delete-host-button'),
@@ -170,7 +172,11 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                     backgroundColor: tokens.danger,
                     foregroundColor: Colors.white,
                   ),
-                  child: Text(purgeDrafts ? '删除电脑与草稿' : '删除电脑'),
+                  child: Text(
+                    purgeDrafts
+                        ? l10n.hostDeleteWithDrafts
+                        : l10n.hostDeleteComputer,
+                  ),
                 ),
               ],
             );
@@ -183,8 +189,13 @@ class _HostsPageState extends ConsumerState<HostsPage> {
         .read(hostsNotifierProvider.notifier)
         .deleteHost(host.hostId, purgeDrafts: purgeDrafts);
     if (!mounted) return;
+    final l10n = L10n.of(context);
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(content: Text(purgeDrafts ? '已删除电脑与本地草稿' : '已删除电脑，本机草稿已保留')),
+      SnackBar(
+        content: Text(
+          purgeDrafts ? l10n.hostDeletedWithDrafts : l10n.hostDeletedKeptDrafts,
+        ),
+      ),
     );
   }
 
@@ -196,16 +207,17 @@ class _HostsPageState extends ConsumerState<HostsPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final state = ref.watch(hostsNotifierProvider);
     final notifier = ref.read(hostsNotifierProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('我的电脑'),
+        title: Text(l10n.hostMyComputers),
         actions: [
           IconButton(
             key: const ValueKey('hosts-refresh-button'),
-            tooltip: '刷新设备状态',
+            tooltip: l10n.hostRefreshTooltip,
             onPressed: () => notifier.refreshAll(),
             icon: const Icon(KimiIcons.refreshCw, size: 20),
           ),
@@ -346,7 +358,7 @@ class _AddHostButton extends StatelessWidget {
         key: const ValueKey('add-host-button'),
         onPressed: onPressed,
         icon: const Icon(KimiIcons.plus, size: 18),
-        label: const Text('添加电脑'),
+        label: Text(L10n.of(context).hostAddComputer),
       ),
     );
   }
@@ -380,7 +392,7 @@ class _EmptyState extends StatelessWidget {
         ),
         SizedBox(height: tokens.space4),
         Text(
-          '还没有电脑',
+          L10n.of(context).hostEmptyTitle,
           style: TextStyle(
             fontSize: tokens.fontLg,
             fontWeight: FontWeight.w600,
@@ -453,6 +465,7 @@ class _HostCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final isOnline = runtime.online;
     final dotColor = runtime.probing
         ? tokens.brand
@@ -462,9 +475,9 @@ class _HostCard extends StatelessWidget {
                     ? tokens.textTertiary
                     : tokens.borderStrong));
     final addressKindLabel = runtime.addressKind == HostAddressKind.lan
-        ? ' · 本机网络'
+        ? l10n.hostAddressKindLan
         : runtime.addressKind == HostAddressKind.public
-        ? ' · 外网'
+        ? l10n.hostAddressKindPublic
         : '';
 
     return _Pressable(
@@ -541,7 +554,7 @@ class _HostCard extends StatelessWidget {
                 SizedBox(width: tokens.space2),
                 _Tag(
                   key: ValueKey('host-mode-tag-${host.hostId}'),
-                  label: hostModeLabelZh(host.mode),
+                  label: hostModeLabel(host.mode, l10n),
                   icon: host.mode == HostMode.gateway
                       ? Icons.link_rounded
                       : Icons.bolt_rounded,
@@ -556,7 +569,7 @@ class _HostCard extends StatelessWidget {
                   SizedBox(width: tokens.space1),
                   _Tag(
                     key: ValueKey('host-active-tag-${host.hostId}'),
-                    label: '当前',
+                    label: l10n.hostTagActive,
                     color: tokens.brand,
                     background: tokens.brandSoft,
                   ),
@@ -570,7 +583,7 @@ class _HostCard extends StatelessWidget {
                 SizedBox(width: tokens.space1 + 2),
                 Expanded(
                   child: Text(
-                    host.preferredBaseUrl ?? '未填写连接地址',
+                    host.preferredBaseUrl ?? l10n.hostAddressNotSet,
                     key: ValueKey('host-address-${host.hostId}'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -586,7 +599,7 @@ class _HostCard extends StatelessWidget {
             if (host.instanceFingerprint != null) ...[
               SizedBox(height: tokens.space1),
               Text(
-                '设备标识 ${host.instanceFingerprint}',
+                l10n.hostDeviceId(host.instanceFingerprint!),
                 key: ValueKey('host-fingerprint-${host.hostId}'),
                 style: TextStyle(
                   fontSize: tokens.fontXs,
@@ -609,7 +622,10 @@ class _HostCard extends StatelessWidget {
                 else if (runtime.online == false)
                   Expanded(
                     child: Text(
-                      friendlyHostError(runtime.errorMessage, fallback: '离线'),
+                      friendlyHostError(
+                        runtime.errorMessage,
+                        fallback: l10n.hostOffline,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -625,13 +641,13 @@ class _HostCard extends StatelessWidget {
                 SizedBox(width: tokens.space2),
                 IconButton(
                   key: ValueKey('edit-host-${host.hostId}'),
-                  tooltip: '编辑电脑',
+                  tooltip: l10n.hostEditComputer,
                   onPressed: onEdit,
                   icon: const Icon(KimiIcons.pencil, size: 18),
                 ),
                 IconButton(
                   key: ValueKey('delete-host-${host.hostId}'),
-                  tooltip: '删除电脑',
+                  tooltip: l10n.hostDeleteComputer,
                   onPressed: onDelete,
                   icon: Icon(KimiIcons.trash2, size: 18, color: tokens.danger),
                 ),
@@ -647,7 +663,7 @@ class _HostCard extends StatelessWidget {
                       color: active ? tokens.brand : tokens.borderStrong,
                     ),
                   ),
-                  child: Text(active ? '已连接' : '连接'),
+                  child: Text(active ? l10n.hostConnected : l10n.hostConnect),
                 ),
               ],
             ),

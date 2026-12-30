@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/kimi_theme.dart';
 import '../../app/ui/kimimi_ui_kit.dart';
+import '../../l10n/l10n.dart';
 import '../auth/domain/bootstrap_link.dart';
 import '../auth/domain/invite_link.dart';
 import '../hosts/domain/address_autofill.dart';
@@ -58,9 +59,6 @@ class OnboardingFlowPage extends StatefulWidget {
 }
 
 class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
-  static const String _connectFailedHint = '暂时连不上，检查一下网络后再试';
-  static const String _unrecognizedHint = '没认出这段内容';
-
   final PageController _pageController = PageController();
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _nicknameController = TextEditingController();
@@ -114,9 +112,9 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
 
   String? get _normalizedAddress => _normalizeRaw(_addressController.text);
 
-  String get _displayNickname {
+  String _displayNickname(AppLocalizations l10n) {
     final nickname = _nicknameController.text.trim();
-    return nickname.isEmpty ? '我的电脑' : nickname;
+    return nickname.isEmpty ? l10n.onbDefaultComputerName : nickname;
   }
 
   String? _trimmedOrNull(String value) {
@@ -124,12 +122,12 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     return trimmed.isEmpty ? null : trimmed;
   }
 
-  OnboardingConnectDraft? _currentDraft() {
+  OnboardingConnectDraft? _currentDraft(AppLocalizations l10n) {
     final invite = _invite;
     if (invite != null) {
       return OnboardingConnectDraft(
         baseUrl: invite.baseUrl ?? '',
-        nickname: _displayNickname,
+        nickname: _displayNickname(l10n),
         mode: _mode,
         isInvite: true,
         inviteCode: invite.code,
@@ -140,7 +138,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     if (baseUrl == null) return null;
     return OnboardingConnectDraft(
       baseUrl: baseUrl,
-      nickname: _displayNickname,
+      nickname: _displayNickname(l10n),
       mode: _mode,
       isInvite: false,
       bootstrapToken: _pendingBootstrapToken,
@@ -219,7 +217,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
       try {
         parsed = parseBootstrapLink(trimmed);
       } on FormatException {
-        setState(() => _errorMessage = _unrecognizedHint);
+        setState(() => _errorMessage = L10n.of(context).onbUnrecognizedInput);
         return;
       }
       if (parsed.hasBaseUrl) {
@@ -247,7 +245,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
       try {
         parsed = parseInviteLink(trimmed);
       } on FormatException {
-        setState(() => _errorMessage = _unrecognizedHint);
+        setState(() => _errorMessage = L10n.of(context).onbUnrecognizedInput);
         return;
       }
       final baseUrl = parsed.baseUrl;
@@ -265,7 +263,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     if (_normalizeRaw(trimmed) == null) {
       setState(() {
         _invite = null;
-        _errorMessage = _unrecognizedHint;
+        _errorMessage = L10n.of(context).onbUnrecognizedInput;
       });
       return;
     }
@@ -331,7 +329,8 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
 
   Future<void> _handleConnect() async {
     if (_connecting || _finished) return;
-    final draft = _currentDraft();
+    final l10n = L10n.of(context);
+    final draft = _currentDraft(l10n);
     if (draft == null || draft.baseUrl.isEmpty) return;
     _connecting = true;
     setState(() => _errorMessage = null);
@@ -348,7 +347,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
         if (!reachable) {
           setState(() {
             _connecting = false;
-            _errorMessage = _connectFailedHint;
+            _errorMessage = l10n.onbConnectFailed;
           });
           return;
         }
@@ -363,7 +362,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
       if (!ok) {
         setState(() {
           _connecting = false;
-          _errorMessage = _connectFailedHint;
+          _errorMessage = l10n.onbConnectFailed;
         });
         return;
       }
@@ -381,7 +380,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
       if (!mounted) return;
       setState(() {
         _connecting = false;
-        _errorMessage = _connectFailedHint;
+        _errorMessage = l10n.onbConnectFailed;
       });
     }
   }
@@ -424,6 +423,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final l10n = L10n.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
       child: SizedBox(
@@ -434,7 +434,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
               IconButton(
                 key: const ValueKey('onboarding_back'),
                 icon: const Icon(Icons.arrow_back_rounded, size: 22),
-                tooltip: '返回',
+                tooltip: l10n.commonBack,
                 onPressed: _connecting ? null : () => _goToStep(_step - 1),
               )
             else
@@ -444,7 +444,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
               TextButton(
                 key: const ValueKey('onboarding_skip'),
                 onPressed: _handleSkip,
-                child: const Text('跳过'),
+                child: Text(l10n.onbSkip),
               )
             else
               const SizedBox(width: 48, height: 44),
@@ -490,13 +490,14 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   }
 
   Widget _buildBottomBar(BuildContext context) {
+    final l10n = L10n.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: switch (_step) {
         0 => _buildIntroActions(context),
         1 => _primaryButton(
           key: const ValueKey('onboarding_next'),
-          label: '下一步',
+          label: l10n.commonNext,
           icon: Icons.arrow_forward_rounded,
           onPressed: () => _goToStep(2),
         ),
@@ -544,12 +545,13 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   }
 
   Widget _buildIntroActions(BuildContext context) {
+    final l10n = L10n.of(context);
     return Row(
       children: [
         Expanded(
           child: _primaryButton(
             key: const ValueKey('onboarding_start'),
-            label: '开始',
+            label: l10n.onbStart,
             icon: Icons.arrow_forward_rounded,
             onPressed: () => _goToStep(1),
           ),
@@ -558,7 +560,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
         IconPillAction(
           key: const ValueKey('onboarding_paste_entry'),
           icon: Icons.content_paste_rounded,
-          tooltip: '粘贴邀请链接',
+          tooltip: L10n.of(context).onbPasteInviteTooltip,
           onTap: _connecting ? null : _pasteFromClipboard,
         ),
       ],
@@ -566,13 +568,16 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   }
 
   Widget _buildConnectAction(BuildContext context) {
+    final l10n = L10n.of(context);
     final invite = _invite;
     final inviteAction = invite != null && widget.onInviteLink != null;
-    final draft = _currentDraft();
+    final draft = _currentDraft(l10n);
     final hasDraft =
         inviteAction || (draft != null && draft.baseUrl.isNotEmpty);
     final enabled = !_connecting && !_finished && hasDraft;
-    final label = inviteAction ? '接受邀请' : (_connecting ? '连接中…' : '连接');
+    final label = inviteAction
+        ? l10n.onbAcceptInvite
+        : (_connecting ? l10n.onbConnecting : l10n.onbConnect);
     return _primaryButton(
       key: const ValueKey('onboarding_primary_action'),
       label: label,
@@ -601,6 +606,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
 
   Widget _buildIntroStep(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final theme = Theme.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -633,7 +639,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                 StaggerIn(
                   index: 1,
                   child: Text(
-                    '灵感，接着聊',
+                    l10n.onbTitle,
                     key: const ValueKey('onboarding_title'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -649,7 +655,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                 StaggerIn(
                   index: 2,
                   child: Text(
-                    '随时连上你的电脑',
+                    l10n.onbSubtitle,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: tokens.fontLg,
@@ -666,33 +672,34 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     );
   }
 
-  String _methodHint(OnboardingConnectMethod method) {
+  String _methodHint(AppLocalizations l10n, OnboardingConnectMethod method) {
     switch (method) {
       case OnboardingConnectMethod.scan:
-        return '对准电脑屏幕上的二维码';
+        return l10n.onbMethodHintScan;
       case OnboardingConnectMethod.paste:
-        return '复制链接后点一下粘贴';
+        return l10n.onbMethodHintPaste;
       case OnboardingConnectMethod.manual:
-        return '输入地址，自动识别并补全';
+        return l10n.onbMethodHintManual;
     }
   }
 
   Widget _buildCapabilitiesStep(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     const methods = <OnboardingConnectMethod>[
       OnboardingConnectMethod.scan,
       OnboardingConnectMethod.paste,
       OnboardingConnectMethod.manual,
     ];
-    const titles = <OnboardingConnectMethod, String>{
-      OnboardingConnectMethod.scan: '扫码连接',
-      OnboardingConnectMethod.paste: '粘贴链接',
-      OnboardingConnectMethod.manual: '手动输入',
+    final titles = <OnboardingConnectMethod, String>{
+      OnboardingConnectMethod.scan: l10n.onbMethodScanTitle,
+      OnboardingConnectMethod.paste: l10n.onbMethodPasteTitle,
+      OnboardingConnectMethod.manual: l10n.onbMethodManualTitle,
     };
-    const subtitles = <OnboardingConnectMethod, String>{
-      OnboardingConnectMethod.scan: '扫电脑屏幕二维码',
-      OnboardingConnectMethod.paste: '粘贴邀请或连接链接',
-      OnboardingConnectMethod.manual: '输入地址，自动补全',
+    final subtitles = <OnboardingConnectMethod, String>{
+      OnboardingConnectMethod.scan: l10n.onbMethodScanSubtitle,
+      OnboardingConnectMethod.paste: l10n.onbMethodPasteSubtitle,
+      OnboardingConnectMethod.manual: l10n.onbMethodManualSubtitle,
     };
     const icons = <OnboardingConnectMethod, IconData>{
       OnboardingConnectMethod.scan: Icons.qr_code_scanner_rounded,
@@ -707,7 +714,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
           Padding(
             padding: const EdgeInsets.only(left: 4, top: 4, bottom: 14),
             child: Text(
-              '怎么连这台电脑？',
+              l10n.onbMethodsTitle,
               key: const ValueKey('onboarding_methods_title'),
               style: TextStyle(
                 fontSize: 26,
@@ -739,7 +746,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                   ? Duration.zero
                   : const Duration(milliseconds: 200),
               child: Text(
-                _methodHint(_method),
+                _methodHint(l10n, _method),
                 key: ValueKey('onboarding_method_hint_${_method.name}'),
                 style: TextStyle(
                   fontSize: tokens.fontSm,
@@ -756,6 +763,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
 
   Widget _buildConnectStep(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final hasPreview =
         _invite != null ||
         (_method == OnboardingConnectMethod.manual &&
@@ -768,7 +776,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
           Padding(
             padding: const EdgeInsets.only(left: 4, top: 4, bottom: 14),
             child: Text(
-              '连上电脑',
+              l10n.onbConnectTitle,
               style: TextStyle(
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
@@ -781,20 +789,20 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
             selected: _method,
             onChanged: _onMethodChanged,
             compact: true,
-            options: const [
+            options: [
               SegmentOption(
                 value: OnboardingConnectMethod.scan,
-                label: '扫码',
+                label: l10n.onbSegmentScan,
                 icon: Icons.qr_code_scanner,
               ),
               SegmentOption(
                 value: OnboardingConnectMethod.paste,
-                label: '粘贴邀请',
+                label: l10n.onbSegmentPaste,
                 icon: Icons.content_paste_go,
               ),
               SegmentOption(
                 value: OnboardingConnectMethod.manual,
-                label: '手动输入',
+                label: l10n.onbMethodManualTitle,
                 icon: Icons.keyboard_alt_outlined,
               ),
             ],
@@ -846,6 +854,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
 
   Widget _buildScanBody(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
@@ -896,7 +905,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        '扫一扫',
+                        l10n.onbScanButton,
                         style: TextStyle(
                           fontSize: tokens.fontBase,
                           fontWeight: FontWeight.w600,
@@ -917,6 +926,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
 
   Widget _buildPasteBody(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final scheme = Theme.of(context).colorScheme;
     return PressableScale(
       key: const ValueKey('onboarding_paste_box'),
@@ -938,7 +948,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
             Icon(Icons.content_paste_rounded, size: 34, color: scheme.primary),
             const SizedBox(height: 10),
             Text(
-              '粘贴链接或邀请码',
+              l10n.onbPasteBoxLabel,
               style: TextStyle(
                 fontSize: tokens.fontSm,
                 color: tokens.textSecondary,
@@ -952,6 +962,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   }
 
   Widget _buildManualBody(BuildContext context) {
+    final l10n = L10n.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -963,9 +974,9 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
           addressProbe: widget.addressProbe,
           previewKey: const ValueKey('onboarding_address_preview'),
           statusKey: const ValueKey('onboarding_address_probe_status'),
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.computer_outlined, size: 20),
-            hintText: '电脑地址，例如 192.168.1.8:18800',
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.computer_outlined, size: 20),
+            hintText: l10n.onbAddressHint,
           ),
         ),
         const SizedBox(height: 10),
@@ -976,9 +987,9 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
             icon: _showAdvanced
                 ? Icons.expand_less_rounded
                 : Icons.tune_rounded,
-            label: '更多',
+            label: l10n.onbMoreLabel,
             selected: _showAdvanced,
-            tooltip: '更多选项',
+            tooltip: l10n.onbMoreTooltip,
             onTap: () => setState(() => _showAdvanced = !_showAdvanced),
           ),
         ),
@@ -993,9 +1004,9 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                   key: const ValueKey('onboarding_nickname_field'),
                   controller: _nicknameController,
                   enabled: !_connecting,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.badge_outlined, size: 20),
-                    hintText: '昵称（可选）',
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.badge_outlined, size: 20),
+                    hintText: l10n.onbNicknameHint,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -1004,9 +1015,9 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                   controller: _keyController,
                   enabled: !_connecting,
                   obscureText: true,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.lock_outline, size: 20),
-                    hintText: '连接密钥（可选）',
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                    hintText: l10n.onbKeyHint,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -1014,9 +1025,15 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                   selected: _mode,
                   compact: true,
                   height: 40,
-                  options: const [
-                    SegmentOption(value: 'gateway', label: '协同'),
-                    SegmentOption(value: 'direct', label: '直连'),
+                  options: [
+                    SegmentOption(
+                      value: 'gateway',
+                      label: l10n.hostModeGatewayLabel,
+                    ),
+                    SegmentOption(
+                      value: 'direct',
+                      label: l10n.hostModeDirectLabel,
+                    ),
                   ],
                   onChanged: (value) => setState(() => _mode = value),
                 ),
@@ -1065,6 +1082,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
 
   Widget _buildDevicePreviewCard(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final scheme = Theme.of(context).colorScheme;
     final baseUrl = _normalizedAddress;
     if (baseUrl == null) return const SizedBox.shrink();
@@ -1098,7 +1116,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _displayNickname,
+                      _displayNickname(l10n),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1134,6 +1152,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
 
   Widget _buildInvitePreviewCard(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final scheme = Theme.of(context).colorScheme;
     final invite = _invite!;
     final baseUrl = invite.baseUrl ?? '';
@@ -1169,7 +1188,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '收到一份邀请',
+                      l10n.onbInviteReceived,
                       style: TextStyle(
                         fontSize: tokens.fontLg,
                         fontWeight: FontWeight.w700,

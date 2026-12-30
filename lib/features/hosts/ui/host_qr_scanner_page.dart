@@ -5,6 +5,7 @@ import 'package:kimi_client/app/theme/kimi_icons.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 
 /// 主机二维码扫码页。
 ///
@@ -37,27 +38,28 @@ class _HostQrScannerPageState extends State<HostQrScannerPage> {
     Navigator.of(context).pop();
   }
 
-  String _errorText(Object error) {
+  String _errorText(Object error, AppLocalizations l10n) {
     if (error is MobileScannerException) {
       switch (error.errorCode) {
         case MobileScannerErrorCode.permissionDenied:
-          return '未获得相机权限，请改用「从粘贴链接导入」或手动输入地址';
+          return l10n.hostQrPermissionDenied;
         case MobileScannerErrorCode.unsupported:
-          return '当前设备不支持摄像头，请改用手动输入';
+          return l10n.hostQrUnsupported;
         default:
           break;
       }
     }
-    return '无法启动相机，请改用「从粘贴链接导入」或手动输入地址';
+    return l10n.hostQrStartFailed;
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        title: const Text('扫码添加主机'),
+        title: Text(l10n.hostQrTitle),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         shape: const Border(),
@@ -76,7 +78,7 @@ class _HostQrScannerPageState extends State<HostQrScannerPage> {
                     Icon(KimiIcons.cameraOff, size: 40, color: Colors.white70),
                     SizedBox(height: tokens.space3),
                     Text(
-                      _errorText(error),
+                      _errorText(error, l10n),
                       key: const ValueKey('qr-scanner-error-text'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.white, fontSize: 14),
@@ -92,8 +94,8 @@ class _HostQrScannerPageState extends State<HostQrScannerPage> {
             bottom: tokens.space6,
             child: Column(
               children: [
-                const Text(
-                  '对准网关终端输出的配对或邀请二维码',
+                Text(
+                  l10n.hostQrHint,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.white70, fontSize: 13),
                 ),
@@ -102,7 +104,7 @@ class _HostQrScannerPageState extends State<HostQrScannerPage> {
                   key: const ValueKey('qr-scanner-manual-button'),
                   onPressed: _useManualInput,
                   icon: const Icon(KimiIcons.keyboard, size: 18),
-                  label: const Text('改用手动粘贴或输入'),
+                  label: Text(l10n.hostQrManualButton),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
                     side: const BorderSide(color: Colors.white54),

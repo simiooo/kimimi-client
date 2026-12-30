@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../l10n/l10n.dart';
+
 /// 导入文本的解析结果类型。
 enum HostImportKind { url, linkWithToken, invite, json }
 
@@ -55,21 +57,21 @@ class HostImportResult {
 String normalizeBaseUrl(String raw) {
   final trimmed = raw.trim();
   if (trimmed.isEmpty) {
-    throw const FormatException('请输入服务器地址');
+    throw FormatException(L10n.current.hostImportServerAddressRequired);
   }
   final uri = Uri.tryParse(trimmed);
   if (uri == null) {
-    throw const FormatException('地址格式不正确，请检查后重试');
+    throw FormatException(L10n.current.hostAddressInvalidFormat);
   }
   final scheme = uri.scheme.toLowerCase();
   if (scheme != 'http' && scheme != 'https') {
     if (scheme.isEmpty) {
-      throw const FormatException('地址需以 http:// 或 https:// 开头');
+      throw FormatException(L10n.current.hostImportSchemeRequired);
     }
-    throw const FormatException('仅支持 http:// 或 https:// 地址');
+    throw FormatException(L10n.current.hostImportUnsupportedScheme);
   }
   if (uri.host.isEmpty) {
-    throw const FormatException('地址缺少主机名或 IP');
+    throw FormatException(L10n.current.hostAddressMissingHost);
   }
   var path = uri.path;
   while (path.endsWith('/')) {
@@ -109,7 +111,7 @@ String normalizeBaseUrl(String raw) {
 HostImportResult parseHostImportText(String input) {
   final trimmed = input.trim();
   if (trimmed.isEmpty) {
-    throw const FormatException('请粘贴主机地址、邀请链接或配对内容');
+    throw FormatException(L10n.current.hostImportEmpty);
   }
 
   if (trimmed.startsWith('{')) {
@@ -118,7 +120,7 @@ HostImportResult parseHostImportText(String input) {
 
   final uri = Uri.tryParse(trimmed);
   if (uri == null) {
-    throw const FormatException('无法识别的内容，请检查链接格式');
+    throw FormatException(L10n.current.hostImportUnrecognized);
   }
   final scheme = uri.scheme.toLowerCase();
   if (scheme == 'kimiapp' || scheme == 'kimi-gateway') {
@@ -126,12 +128,12 @@ HostImportResult parseHostImportText(String input) {
   }
   if (scheme != 'http' && scheme != 'https') {
     if (scheme.isEmpty) {
-      throw const FormatException('地址需以 http:// 或 https:// 开头');
+      throw FormatException(L10n.current.hostImportSchemeRequired);
     }
-    throw const FormatException('仅支持 http:// 或 https:// 地址或邀请链接');
+    throw FormatException(L10n.current.hostImportUnsupportedSchemeOrInvite);
   }
   if (uri.host.isEmpty) {
-    throw const FormatException('地址缺少主机名或 IP');
+    throw FormatException(L10n.current.hostAddressMissingHost);
   }
 
   final fragmentToken = _extractTokenFromFragment(uri.fragment);
@@ -159,13 +161,13 @@ HostImportResult parseHostImportText(String input) {
 
 HostImportResult _parseInviteUri(Uri uri) {
   if (uri.host != 'invite' && !uri.path.startsWith('/invite')) {
-    throw const FormatException('不支持的邀请链接，请使用 kimiapp://invite 链接');
+    throw FormatException(L10n.current.hostImportInviteUnsupported);
   }
   final params = uri.queryParameters;
   final rawUrl = params['url']?.trim();
   final rawCode = _safeDecode(params['code']?.trim() ?? '');
   if (rawCode.isEmpty) {
-    throw const FormatException('邀请链接缺少邀请码');
+    throw FormatException(L10n.current.hostImportInviteMissingCode);
   }
   String? inviteUrl;
   if (rawUrl != null && rawUrl.isNotEmpty) {
@@ -173,13 +175,13 @@ HostImportResult _parseInviteUri(Uri uri) {
   }
   final code = rawCode.trim();
   if (code.isEmpty) {
-    throw const FormatException('邀请链接缺少邀请码');
+    throw FormatException(L10n.current.hostImportInviteMissingCode);
   }
   return HostImportResult(
     kind: HostImportKind.invite,
     inviteUrl: inviteUrl,
     inviteCode: code,
-    displayText: inviteUrl ?? '邀请链接',
+    displayText: inviteUrl ?? L10n.current.hostImportInviteLinkLabel,
   );
 }
 
@@ -188,10 +190,10 @@ HostImportResult _parseJsonImport(String raw) {
   try {
     decoded = jsonDecode(raw);
   } catch (_) {
-    throw const FormatException('无法解析二维码内容，请检查 JSON 格式');
+    throw FormatException(L10n.current.hostImportQrInvalidJson);
   }
   if (decoded is! Map) {
-    throw const FormatException('二维码内容需为 JSON 对象');
+    throw FormatException(L10n.current.hostImportQrNotObject);
   }
   final map = <String, dynamic>{};
   decoded.forEach((key, value) => map[key.toString()] = value);
@@ -216,7 +218,7 @@ HostImportResult _parseJsonImport(String raw) {
       : null;
 
   if (rawUrl == null) {
-    throw const FormatException('二维码内容缺少 url 字段');
+    throw FormatException(L10n.current.hostImportQrMissingUrl);
   }
   final baseUrl = normalizeBaseUrl(rawUrl);
 
