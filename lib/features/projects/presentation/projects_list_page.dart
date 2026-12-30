@@ -34,6 +34,9 @@ class ProjectsListPage extends ConsumerStatefulWidget {
     this.onOpenSession,
     this.onCreateDraftSession,
     this.onOpenArchived,
+    this.onGoLogin,
+    this.onReconnectRequested,
+    this.onOpenProjectPermissionRules,
   });
 
   /// 打开项目全部会话（菜单「查看全部会话」/面板底部「查看全部」触发）。
@@ -59,6 +62,15 @@ class ProjectsListPage extends ConsumerStatefulWidget {
 
   /// 兼容兜底回调（已归档入口已迁移到设置页，本页不显示该按钮）。
   final VoidCallback? onOpenArchived;
+
+  /// 未认证时跳转当前电脑登录页；为空时回退为刷新列表。
+  final VoidCallback? onGoLogin;
+
+  /// 「重新检查」先触发重连，再刷新列表。
+  final Future<void> Function()? onReconnectRequested;
+
+  /// 打开项目级权限规则说明；为空时菜单不显示该项。
+  final void Function(ProjectItem project)? onOpenProjectPermissionRules;
 
   @override
   ConsumerState<ProjectsListPage> createState() => _ProjectsListPageState();
@@ -200,6 +212,8 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
       if (widget.isAdmin && !project.claimed) _ProjectMenuAction.claim,
       if (project.myRole == 'none' && project.claimed && !widget.isAdmin)
         _ProjectMenuAction.requestJoin,
+      if (widget.onOpenProjectPermissionRules != null)
+        _ProjectMenuAction.permissionRules,
     ];
     final action = await showGentleSheet<_ProjectMenuAction>(
       context,
@@ -260,6 +274,8 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
         await _claimProject(project);
       case _ProjectMenuAction.requestJoin:
         await _requestJoin(project);
+      case _ProjectMenuAction.permissionRules:
+        widget.onOpenProjectPermissionRules?.call(project);
     }
   }
 
@@ -281,6 +297,8 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
         return KimiLucideIcons.shield;
       case _ProjectMenuAction.requestJoin:
         return KimiLucideIcons.userPlus;
+      case _ProjectMenuAction.permissionRules:
+        return Icons.shield_outlined;
     }
   }
 
@@ -308,6 +326,8 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
         return l10n.projMenuClaim;
       case _ProjectMenuAction.requestJoin:
         return l10n.projMenuRequestJoin;
+      case _ProjectMenuAction.permissionRules:
+        return l10n.permissionRulesTitle;
     }
   }
 
@@ -417,19 +437,170 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
     );
   }
 
-  Widget _buildBody(ProjectsListState state, ProjectsListNotifier notifier) {
+  Future<void> _handleGoLogin(ProjectsListNotifier notifier) async {
+    final callback = widget.onGoLogin;
+    if (callback != null) {
+      callback();
+      return;
+    }
+    await notifier.refresh();
+  }
+
+  Future<void> _handleRecheck(ProjectsListNotifier notifier) async {
+    final reconnect = widget.onReconnectRequested;
+    if (reconnect != null) {
+      try {
+        await reconnect();
+      } catch (_) {
+        // 重连失败时仍继续刷新列表，由列表错误态给出反馈。
+      }
+    }
+    if (!mounted) return;
+    await notifier.refresh();
+  }
+
+  Widget _buildLoadError(
+    ProjectsListState state,
+    ProjectsListNotifier notifier,
+  ) {
     final l10n = L10n.of(context);
+    final tokens = KimiTokens.of(context);
+    final Widget icon;
+    final String title;
+    final String body;
+    final Widget actions;
+    if (state.isAuthRequiredError) {
+      icon = Icon(Icons.lock_outline, size: 26, color: tokens.textSecondary);
+      title = l10n.projAuthRequiredTitle;
+      body = l10n.projAuthRequiredBody;
+      actions = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FilledButton(
+            key: const ValueKey('projects-go-login-button'),
+            onPressed: () => _handleGoLogin(notifier),
+            style: FilledButton.styleFrom(
+              backgroundColor: tokens.brand,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+              shape: const RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.all(Radius.circular(23)),
+              ),
+            ),
+            child: Text(l10n.projGoLogin),
+          ),
+          const SizedBox(height: 6),
+          TextButton(
+            key: const Key('projects-retry-button'),
+            onPressed: () => _handleRecheck(notifier),
+            child: Text(l10n.projRecheck),
+          ),
+        ],
+      );
+    } else if (state.isForbiddenError) {
+      icon = Icon(Icons.lock_outline, size: 26, color: tokens.textSecondary);
+      title = l10n.projForbiddenMessage;
+      body = '';
+      actions = FilledButton(
+        key: const Key('projects-retry-button'),
+        onPressed: notifier.refresh,
+        style: FilledButton.styleFrom(
+          backgroundColor: tokens.brand,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          shape: const RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.all(Radius.circular(23)),
+          ),
+        ),
+        child: Text(l10n.projReload),
+      );
+    } else {
+      icon = Icon(
+        Icons.error_outline_rounded,
+        size: 26,
+        color: tokens.textSecondary,
+      );
+      title = l10n.projLoadFailedRetry;
+      body = '';
+      actions = FilledButton(
+        key: const Key('projects-retry-button'),
+        onPressed: notifier.refresh,
+        style: FilledButton.styleFrom(
+          backgroundColor: tokens.brand,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          shape: const RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.all(Radius.circular(23)),
+          ),
+        ),
+        child: Text(l10n.projReload),
+      );
+    }
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        kMusePagePaddingH,
+        48,
+        kMusePagePaddingH,
+        24,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: MuseGroupCard(
+            key: const Key('projects-load-error-card'),
+            padding: const EdgeInsets.all(kMuseCardPadding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: tokens.bgSurface,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(child: icon),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  title,
+                  key: const Key('projects-load-error-title'),
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textPrimary,
+                    height: 1.35,
+                  ),
+                ),
+                if (body.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    body,
+                    style: TextStyle(
+                      fontSize: tokens.fontSm,
+                      color: tokens.textSecondary,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                actions,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(ProjectsListState state, ProjectsListNotifier notifier) {
     if (!state.hasLoadedOnce || (state.isLoading && state.items.isEmpty)) {
       return const _ProjectsSkeleton();
     }
     if (state.errorMessage != null && state.items.isEmpty) {
-      return Center(
-        child: TextButton(
-          key: const Key('projects-retry-button'),
-          onPressed: notifier.refresh,
-          child: Text(l10n.projLoadFailedRetry),
-        ),
-      );
+      return _buildLoadError(state, notifier);
     }
     if (state.items.isEmpty) {
       return _buildEmpty(state);
@@ -1172,6 +1343,7 @@ enum _ProjectMenuAction {
   restore,
   claim,
   requestJoin,
+  permissionRules,
 }
 
 class _ProjectsSkeleton extends StatelessWidget {

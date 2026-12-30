@@ -2220,6 +2220,38 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String hostAccountCardSubtitle(String host) {
+    return '仅作用于「$host」';
+  }
+
+  @override
+  String get hostAccountCardTitle => '账号与认证';
+
+  @override
+  String get hostAccountDisconnectedHint => '暂时连不上这台电脑，请确认电脑已开机且网络可达';
+
+  @override
+  String get hostAccountLoggedInFallback => '已登录此电脑';
+
+  @override
+  String get hostAccountLoginButton => '登录这台电脑';
+
+  @override
+  String get hostAccountLogoutDone => '已退出这台电脑的登录';
+
+  @override
+  String get hostAccountLogoutThisComputer => '退出这台电脑的登录';
+
+  @override
+  String get hostAccountRecheckButton => '重新检查连接';
+
+  @override
+  String get hostAccountReconnectButton => '重新连接';
+
+  @override
+  String get hostAccountSignInHint => '网络已连通，登录后才能使用这台电脑上的项目与功能';
+
+  @override
   String get hostAddComputer => '添加电脑';
 
   @override
@@ -2306,6 +2338,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hostDeletedWithDrafts => '已删除电脑与本地草稿';
+
+  @override
+  String get hostDetailActionUnavailable => '暂时无法执行此操作，请稍后再试';
 
   @override
   String get hostDetailNotFound => '这台电脑已不存在';
@@ -2428,6 +2463,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hostLoadFailed => '加载设备信息失败，请稍后重试';
+
+  @override
+  String hostLogoutConfirmAccount(String account) {
+    return '当前账号：$account';
+  }
+
+  @override
+  String get hostLogoutConfirmAction => '退出';
+
+  @override
+  String get hostLogoutConfirmBody => '退出后仅影响这台电脑，其他电脑连接和本机草稿都会保留。';
+
+  @override
+  String get hostLogoutConfirmNoAccount => '当前登录账号';
+
+  @override
+  String hostLogoutConfirmTitle(String host) {
+    return '退出在「$host」上的登录？';
+  }
 
   @override
   String get hostModeDirectHint => '单机快速连接';
@@ -2574,6 +2628,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hostShowKey => '显示密钥';
+
+  @override
+  String get hostStatusConnectedAuthenticated => '已连接 · 已认证';
+
+  @override
+  String get hostStatusConnectedUnauthenticated => '已连接 · 未认证';
+
+  @override
+  String get hostStatusDisconnected => '未连接';
 
   @override
   String get hostTagActive => '当前';
@@ -2813,6 +2876,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onbUnrecognizedInput => '没认出这段内容';
+
+  @override
+  String get permissionRulesTitle => '权限规则说明';
 
   @override
   String get prevCloseTab => '关闭标签';
@@ -3114,6 +3180,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get projArchived => '已归档';
 
   @override
+  String get projAuthRequiredBody => '当前登录已失效或未登录，登录后即可查看项目';
+
+  @override
+  String get projAuthRequiredTitle => '需要先登录这台电脑';
+
+  @override
   String get projBackToStart => '回到起始位置';
 
   @override
@@ -3187,7 +3259,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get projFolderNotFound => '文件夹不存在';
 
   @override
+  String get projForbiddenMessage => '当前账号没有查看项目的权限，可联系电脑管理员邀请你加入';
+
+  @override
   String get projGo => '前往';
+
+  @override
+  String get projGoLogin => '去登录';
 
   @override
   String get projHasDraft => '项目有草稿';
@@ -3321,12 +3399,18 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get projRecheck => '重新检查';
+
+  @override
   String projRefreshFailed(String error) {
     return '刷新失败：$error';
   }
 
   @override
   String get projReject => '拒绝';
+
+  @override
+  String get projReload => '重新加载';
 
   @override
   String get projRemoveFolder => '移除文件夹';

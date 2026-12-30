@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kimi_protocol/kimi_protocol.dart';
 
+import '../../../core/api/exceptions.dart';
+import '../../../core/api/models.dart';
 import '../../sessions/application/sessions_providers.dart';
 import '../data/projects_data_source.dart';
 import '../data/projects_repository.dart';
@@ -19,6 +22,55 @@ final projectsRepositoryProvider = Provider<ProjectsRepository>((ref) {
 
 const Object _unset = Object();
 
+bool _isAuthErrorCode(int? code) {
+  if (code == null) return false;
+  return code == 401 || code == 40101 || (code >= 40100 && code < 40200);
+}
+
+bool _isForbiddenErrorCode(int? code) {
+  if (code == null) return false;
+  return code == 403 || code == 42010 || (code >= 40300 && code < 40400);
+}
+
+bool _isAuthRequiredErrorObject(Object? error) {
+  if (error is ProjectsApiException) {
+    return error.httpStatus == 401 || _isAuthErrorCode(error.code);
+  }
+  if (error is CommandException) {
+    return error.httpStatus == 401 || _isAuthErrorCode(error.code);
+  }
+  if (error is GatewayApiException) {
+    return error.httpStatus == 401 ||
+        error.kind == ApiErrorKind.unauthorized ||
+        _isAuthErrorCode(error.code);
+  }
+  return false;
+}
+
+bool _isForbiddenErrorObject(Object? error) {
+  if (error is ProjectsApiException) {
+    return error.httpStatus == 403 ||
+        error.isTenantForbidden ||
+        _isForbiddenErrorCode(error.code);
+  }
+  if (error is CommandException) {
+    return error.httpStatus == 403 || _isForbiddenErrorCode(error.code);
+  }
+  if (error is GatewayApiException) {
+    return error.httpStatus == 403 ||
+        error.kind == ApiErrorKind.forbidden ||
+        _isForbiddenErrorCode(error.code);
+  }
+  return false;
+}
+
+int? _extractErrorCode(Object? error) {
+  if (error is ProjectsApiException) return error.code;
+  if (error is CommandException) return error.code;
+  if (error is GatewayApiException) return error.code;
+  return null;
+}
+
 /// 项目列表页状态。
 class ProjectsListState {
   const ProjectsListState({
@@ -26,6 +78,8 @@ class ProjectsListState {
     this.isLoading = false,
     this.isRefreshing = false,
     this.errorMessage,
+    this.errorObject,
+    this.errorCode,
     this.isOfflineLikeStale = false,
     this.showArchived = false,
     this.query = '',
@@ -37,6 +91,10 @@ class ProjectsListState {
   final bool isRefreshing;
   final String? errorMessage;
 
+  /// 最近一次错误对象与业务码，供错误态区分未认证 / 无权限 / 网络失败。
+  final Object? errorObject;
+  final int? errorCode;
+
   /// 有缓存数据但刷新失败（顶部细提示，保留旧列表不清空）。
   final bool isOfflineLikeStale;
   final bool showArchived;
@@ -45,11 +103,18 @@ class ProjectsListState {
 
   bool get hasCachedData => items.isNotEmpty;
 
+  bool get isAuthRequiredError => _isAuthRequiredErrorObject(errorObject);
+
+  bool get isForbiddenError =>
+      !isAuthRequiredError && _isForbiddenErrorObject(errorObject);
+
   ProjectsListState copyWith({
     List<ProjectItem>? items,
     bool? isLoading,
     bool? isRefreshing,
     Object? errorMessage = _unset,
+    Object? errorObject = _unset,
+    Object? errorCode = _unset,
     bool? isOfflineLikeStale,
     bool? showArchived,
     String? query,
@@ -62,6 +127,12 @@ class ProjectsListState {
       errorMessage: identical(errorMessage, _unset)
           ? this.errorMessage
           : errorMessage as String?,
+      errorObject: identical(errorObject, _unset)
+          ? this.errorObject
+          : errorObject,
+      errorCode: identical(errorCode, _unset)
+          ? this.errorCode
+          : errorCode as int?,
       isOfflineLikeStale: isOfflineLikeStale ?? this.isOfflineLikeStale,
       showArchived: showArchived ?? this.showArchived,
       query: query ?? this.query,
@@ -114,6 +185,8 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
       isLoading: !hasCached,
       isRefreshing: hasCached,
       errorMessage: null,
+      errorObject: null,
+      errorCode: null,
       isOfflineLikeStale: false,
     );
     final repo = ref.read(projectsRepositoryProvider);
@@ -142,6 +215,8 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
         isLoading: false,
         isRefreshing: false,
         errorMessage: null,
+        errorObject: null,
+        errorCode: null,
         isOfflineLikeStale: false,
         hasLoadedOnce: true,
       );
@@ -152,6 +227,8 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
         isLoading: false,
         isRefreshing: false,
         errorMessage: projectsErrorText(error),
+        errorObject: error,
+        errorCode: _extractErrorCode(error),
         isOfflineLikeStale: cached,
         hasLoadedOnce: true,
       );

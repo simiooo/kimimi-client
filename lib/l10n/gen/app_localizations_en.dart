@@ -2286,6 +2286,40 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String hostAccountCardSubtitle(String host) {
+    return 'Applies only to \"$host\"';
+  }
+
+  @override
+  String get hostAccountCardTitle => 'Account & sign-in';
+
+  @override
+  String get hostAccountDisconnectedHint =>
+      'Can\'t reach this computer right now. Make sure it\'s on and the network is available.';
+
+  @override
+  String get hostAccountLoggedInFallback => 'Signed in on this computer';
+
+  @override
+  String get hostAccountLoginButton => 'Sign in to this computer';
+
+  @override
+  String get hostAccountLogoutDone => 'Signed out on this computer';
+
+  @override
+  String get hostAccountLogoutThisComputer => 'Sign out on this computer';
+
+  @override
+  String get hostAccountRecheckButton => 'Check connection again';
+
+  @override
+  String get hostAccountReconnectButton => 'Reconnect';
+
+  @override
+  String get hostAccountSignInHint =>
+      'Connected. Sign in to use projects and features on this computer.';
+
+  @override
   String get hostAddComputer => 'Add computer';
 
   @override
@@ -2379,6 +2413,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostDeletedWithDrafts => 'Deleted the computer and local drafts';
+
+  @override
+  String get hostDetailActionUnavailable =>
+      'This action isn\'t available right now. Try again later.';
 
   @override
   String get hostDetailNotFound => 'This computer is no longer available';
@@ -2518,6 +2556,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostLoadFailed => 'Couldn\'t load device info. Try again later.';
+
+  @override
+  String hostLogoutConfirmAccount(String account) {
+    return 'Current account: $account';
+  }
+
+  @override
+  String get hostLogoutConfirmAction => 'Sign out';
+
+  @override
+  String get hostLogoutConfirmBody =>
+      'Signing out only affects this computer. Your other computers and local drafts stay as they are.';
+
+  @override
+  String get hostLogoutConfirmNoAccount => 'Current account';
+
+  @override
+  String hostLogoutConfirmTitle(String host) {
+    return 'Sign out on \"$host\"?';
+  }
 
   @override
   String get hostModeDirectHint => 'Quick single-device link';
@@ -2677,6 +2735,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostShowKey => 'Show key';
+
+  @override
+  String get hostStatusConnectedAuthenticated => 'Connected · Signed in';
+
+  @override
+  String get hostStatusConnectedUnauthenticated => 'Connected · Not signed in';
+
+  @override
+  String get hostStatusDisconnected => 'Disconnected';
 
   @override
   String get hostTagActive => 'Active';
@@ -2927,6 +2994,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onbUnrecognizedInput => 'Couldn\'t recognize this input';
+
+  @override
+  String get permissionRulesTitle => 'Permission rules';
 
   @override
   String get prevCloseTab => 'Close tab';
@@ -3241,6 +3311,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projArchived => 'Archived';
 
   @override
+  String get projAuthRequiredBody =>
+      'Your sign-in expired or you\'re not signed in. Sign in to view projects.';
+
+  @override
+  String get projAuthRequiredTitle => 'Sign in to this computer first';
+
+  @override
   String get projBackToStart => 'Back to starting folder';
 
   @override
@@ -3316,7 +3393,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projFolderNotFound => 'Folder not found';
 
   @override
+  String get projForbiddenMessage =>
+      'This account doesn\'t have permission to view projects. Ask the computer\'s admin to invite you.';
+
+  @override
   String get projGo => 'Go';
+
+  @override
+  String get projGoLogin => 'Sign in';
 
   @override
   String get projHasDraft => 'Project has drafts';
@@ -3452,12 +3536,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get projRecheck => 'Check again';
+
+  @override
   String projRefreshFailed(String error) {
     return 'Refresh failed: $error';
   }
 
   @override
   String get projReject => 'Reject';
+
+  @override
+  String get projReload => 'Reload';
 
   @override
   String get projRemoveFolder => 'Remove folder';

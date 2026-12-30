@@ -19,6 +19,9 @@ Widget _wrapProjects({
   onOpenSession,
   void Function(String draftUlid, String workspaceId)? onCreateDraftSession,
   VoidCallback? onOpenArchived,
+  VoidCallback? onGoLogin,
+  Future<void> Function()? onReconnectRequested,
+  void Function(ProjectItem project)? onOpenProjectPermissionRules,
   FakeInlineSessionsDataSource? sessionsDataSource,
   Future<Map<String, String>> Function(String workspaceId)? draftLoader,
 }) {
@@ -39,6 +42,9 @@ Widget _wrapProjects({
         onOpenSession: onOpenSession,
         onCreateDraftSession: onCreateDraftSession,
         onOpenArchived: onOpenArchived,
+        onGoLogin: onGoLogin,
+        onReconnectRequested: onReconnectRequested,
+        onOpenProjectPermissionRules: onOpenProjectPermissionRules,
       ),
     ),
   );
@@ -197,6 +203,110 @@ void main() {
       expect(find.text('Recovered'), findsOneWidget);
       expect(find.text('加载失败 · 点击重试'), findsNothing);
       expect(dataSource.listCalls, 2);
+    });
+
+    testWidgets('401 未认证显示登录引导卡片，去登录与重新检查回调正确', (tester) async {
+      final dataSource = FakeProjectsDataSource()
+        ..projects = [_project('ws1', name: 'Recovered')]
+        ..listError = const ProjectsApiException(
+          code: 40101,
+          msg: 'unauthorized',
+          httpStatus: 401,
+        )
+        ..failListTimes = 1;
+      var goLogin = 0;
+      var recheck = 0;
+      await tester.pumpWidget(
+        _wrapProjects(
+          dataSource: dataSource,
+          onGoLogin: () => goLogin++,
+          onReconnectRequested: () async {
+            recheck++;
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('projects-load-error-card')), findsOneWidget);
+      expect(find.text('需要先登录这台电脑'), findsOneWidget);
+      expect(find.text('当前登录已失效或未登录，登录后即可查看项目'), findsOneWidget);
+      expect(find.text('加载失败 · 点击重试'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('projects-go-login-button')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('projects-retry-button')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('projects-go-login-button')));
+      await tester.pump();
+      expect(goLogin, 1);
+
+      final recheckFinder = find.byKey(const Key('projects-retry-button'));
+      await tester.ensureVisible(recheckFinder);
+      await tester.tap(recheckFinder);
+      await tester.pumpAndSettle();
+      expect(recheck, 1);
+      expect(find.text('Recovered'), findsOneWidget);
+      expect(find.byKey(const Key('projects-load-error-card')), findsNothing);
+    });
+
+    testWidgets('403 权限不足显示说明卡片与重新加载按钮', (tester) async {
+      final dataSource = FakeProjectsDataSource()
+        ..projects = [_project('ws1', name: 'Recovered')]
+        ..listError = const ProjectsApiException(
+          code: 42010,
+          msg: 'forbidden',
+          httpStatus: 403,
+        )
+        ..failListTimes = 1;
+      await tester.pumpWidget(_wrapProjects(dataSource: dataSource));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('projects-load-error-card')), findsOneWidget);
+      expect(find.text('当前账号没有查看项目的权限，可联系电脑管理员邀请你加入'), findsOneWidget);
+      final retryFinder = find.byKey(const Key('projects-retry-button'));
+      expect(retryFinder, findsOneWidget);
+      await tester.ensureVisible(retryFinder);
+      await tester.tap(retryFinder);
+      await tester.pumpAndSettle();
+      expect(find.text('Recovered'), findsOneWidget);
+    });
+
+    testWidgets('项目菜单显示权限规则说明并回调当前项目', (tester) async {
+      final dataSource = FakeProjectsDataSource()
+        ..projects = [_project('ws1', name: 'Alpha', role: 'owner')];
+      ProjectItem? permissionProject;
+      await tester.pumpWidget(
+        _wrapProjects(
+          dataSource: dataSource,
+          onOpenProjectPermissionRules: (project) =>
+              permissionProject = project,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('project-menu-ws1')));
+      await tester.pumpAndSettle();
+      final permissionFinder = find.byKey(
+        const ValueKey('project-action-permissionRules'),
+      );
+      expect(permissionFinder, findsOneWidget);
+      expect(find.text('权限规则说明'), findsOneWidget);
+      await tester.ensureVisible(permissionFinder);
+      await tester.tap(permissionFinder);
+      await tester.pumpAndSettle();
+      expect(permissionProject?.workspaceId, 'ws1');
+    });
+
+    testWidgets('未传权限规则回调时菜单不显示该项', (tester) async {
+      final dataSource = FakeProjectsDataSource()
+        ..projects = [_project('ws1', name: 'Alpha')];
+      await tester.pumpWidget(_wrapProjects(dataSource: dataSource));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('project-menu-ws1')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('project-action-permissionRules')),
+        findsNothing,
+      );
+      expect(find.text('权限规则说明'), findsNothing);
     });
 
     testWidgets('有缓存数据刷新失败保留旧列表并显示顶部细提示', (tester) async {
