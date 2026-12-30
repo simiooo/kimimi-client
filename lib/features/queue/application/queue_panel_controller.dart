@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:kimi_protocol/kimi_protocol.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../chat/domain/queue_model.dart';
 import '../domain/queue_order_utils.dart';
 
@@ -248,7 +249,7 @@ class QueuePanelController extends ChangeNotifier {
   Future<void> _executeReorder(List<String> orderedIds) async {
     final port = commandPort;
     if (port == null) {
-      _errorMessage = '未配置命令端口，无法调整队列顺序';
+      _errorMessage = L10n.current.queueErrorNoCommandPort;
       _rollbackToAuthoritative();
       return;
     }
@@ -276,16 +277,19 @@ class QueuePanelController extends ChangeNotifier {
           );
         }
         if (result.mergedWithConcurrent) {
-          _noticeMessage = '已合并队列中的新消息并调整顺序';
+          _noticeMessage = L10n.current.queueNoticeReorderMerged;
         }
       } else {
         final reason = result.reason;
         if (reason == 'prompt_started_or_gone') {
-          _noticeMessage = '部分消息已开始执行或已不在队列中，已为你刷新顺序';
+          _noticeMessage = L10n.current.queueNoticeReorderPromptGone;
           _failedReorderIds = null;
           await _restoreAuthoritativeFrom(result);
         } else {
-          _errorMessage = '队列顺序调整未生效${reason == null ? '' : '（$reason）'}';
+          final l10n = L10n.current;
+          _errorMessage = reason == null
+              ? l10n.queueErrorReorderNotApplied
+              : l10n.queueErrorReorderNotAppliedWithReason(reason);
           _failedReorderIds = List<String>.of(orderedIds);
           await _restoreAuthoritativeFrom(result);
         }
@@ -293,17 +297,19 @@ class QueuePanelController extends ChangeNotifier {
     } on CommandException catch (error) {
       if (_disposed) return;
       if (error.code == 42004) {
-        _noticeMessage = '队列已被其他成员更新，已为你刷新最新顺序';
+        _noticeMessage = L10n.current.queueNoticeReorderStaleRev;
         _failedReorderIds = null;
         await _reloadFromServer();
       } else {
-        _errorMessage = '队列排序失败：${error.message}';
+        _errorMessage = L10n.current.queueErrorReorderFailedWithReason(
+          error.message,
+        );
         _failedReorderIds = List<String>.of(orderedIds);
         _rollbackToAuthoritative();
       }
     } catch (_) {
       if (_disposed) return;
-      _errorMessage = '队列排序失败，请检查网络后重试';
+      _errorMessage = L10n.current.queueErrorReorderFailed;
       _failedReorderIds = List<String>.of(orderedIds);
       _rollbackToAuthoritative();
     }
@@ -376,11 +382,11 @@ class QueuePanelController extends ChangeNotifier {
       );
       if (_disposed) return;
       if (!accepted) {
-        _errorMessage = '当前无法插队';
+        _errorMessage = L10n.current.queueErrorSteerUnavailable;
       }
     } catch (_) {
       if (_disposed) return;
-      _errorMessage = '插队失败，请稍后重试';
+      _errorMessage = L10n.current.queueErrorSteerFailed;
     } finally {
       _steeringIds.remove(promptId);
       _safeNotify();
@@ -420,14 +426,14 @@ class QueuePanelController extends ChangeNotifier {
       if (_disposed) return;
       _removeLocally(promptId);
       if (ok) {
-        _noticeMessage = '已撤回该排队消息';
+        _noticeMessage = L10n.current.queueNoticeWithdrawn;
       } else {
-        _noticeMessage = '该消息已开始或已结束';
+        _noticeMessage = L10n.current.queueNoticeAlreadyStartedOrEnded;
         unawaited(_reloadAfterGone());
       }
     } catch (_) {
       if (_disposed) return;
-      _errorMessage = '撤回失败，请重试';
+      _errorMessage = L10n.current.queueErrorWithdrawFailed;
     } finally {
       _pendingIds.remove(promptId);
       _safeNotify();
@@ -470,9 +476,12 @@ class QueuePanelController extends ChangeNotifier {
     }
     if (_disposed) return;
     if (failed > 0) {
-      _errorMessage = '有 $failed 条消息撤回失败，请重试';
+      final l10n = L10n.current;
+      _errorMessage = failed == 1
+          ? l10n.queueErrorWithdrawSomeFailedOne(failed)
+          : l10n.queueErrorWithdrawSomeFailed(failed);
     } else if (_items.isEmpty) {
-      _noticeMessage = '已撤回全部排队消息';
+      _noticeMessage = L10n.current.queueNoticeWithdrawnAll;
     }
     _safeNotify();
   }
@@ -502,7 +511,7 @@ class QueuePanelController extends ChangeNotifier {
       _failedReorderIds = null;
     } catch (_) {
       if (_disposed) return;
-      _errorMessage = '刷新队列失败，请稍后重试';
+      _errorMessage = L10n.current.queueErrorReloadFailed;
       _rollbackToAuthoritative();
     }
     _safeNotify();

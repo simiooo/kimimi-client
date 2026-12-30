@@ -1,6 +1,7 @@
 /// 队列面板纯函数辅助：重排下标、等待时长与技能名提取。
 library;
 
+import '../../../l10n/l10n.dart';
 import '../../chat/domain/queue_model.dart';
 
 /// 按 Flutter `ReorderableListView` 回调语义计算重排后的完整 ID 顺序。
@@ -35,13 +36,16 @@ List<String> computeReorderedIds(
 }
 
 /// 把等待时长格式化为紧凑中文文案（`<1 分钟` / `N 分钟` / `H 小时 M 分钟`）。
-String formatQueueWait(Duration wait) {
-  if (wait.isNegative || wait.inMinutes < 1) return '不到 1 分钟';
-  if (wait.inMinutes < 60) return '${wait.inMinutes} 分钟';
+String formatQueueWait(Duration wait, {AppLocalizations? l10n}) {
+  final l10nResolved = l10n ?? L10n.current;
+  if (wait.isNegative || wait.inMinutes < 1) {
+    return l10nResolved.queueWaitUnderMinute;
+  }
+  if (wait.inMinutes < 60) return l10nResolved.queueWaitMinutes(wait.inMinutes);
   final hours = wait.inHours;
   final minutes = wait.inMinutes % 60;
-  if (minutes == 0) return '$hours 小时';
-  return '$hours 小时 $minutes 分钟';
+  if (minutes == 0) return l10nResolved.queueWaitHours(hours);
+  return l10nResolved.queueWaitHoursMinutes(hours, minutes);
 }
 
 /// 从队列项 `skills` 的单项 map 提取展示名（`name` / `id` / `skill` 兜底）。

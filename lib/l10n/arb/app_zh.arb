@@ -1551,6 +1551,96 @@
   "hostShowKey": "显示密钥",
   "hostTagActive": "当前",
   "hostTestConnectionFailed": "检查连接失败，请检查网络与地址",
+  "inboxActionReview": "去处理",
+  "inboxActivityBackground": "后台任务运行中",
+  "inboxActivityRunning": "运行中",
+  "inboxActivityTurn": "对话执行中",
+  "inboxAllHostsUnreachable": "所有主机暂时不可达",
+  "inboxAllQuiet": "全部安静，没有待处理或运行中的会话",
+  "inboxConnectionFailed": "连接失败",
+  "inboxConnectionTimeout": "连接超时",
+  "inboxDeepLinkInvalid": "链接无效或已损坏",
+  "inboxDeepLinkUnknownHost": "该链接指向的主机尚未在本机添加",
+  "inboxFilterAll": "全部",
+  "inboxFilterAllHosts": "全部主机",
+  "inboxFilterEmpty": "当前筛选条件下没有会话",
+  "inboxFilterPending": "待处理 ({count})",
+  "@inboxFilterPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxFilterRunning": "运行中 ({count})",
+  "@inboxFilterRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxHostConnectFailed": "{name} 连接失败，其余主机已更新",
+  "@inboxHostConnectFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxLoadingSummary": "正在汇总各主机状态…",
+  "inboxNoHosts": "请先在「主机」页面添加 Kimi CLI 主机",
+  "inboxRefresh": "刷新",
+  "inboxRelativeDate": "{month}月{day}日",
+  "@inboxRelativeDate": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxRelativeDaysAgo": "{count} 天前",
+  "@inboxRelativeDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxRelativeHoursAgo": "{count} 小时前",
+  "@inboxRelativeHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxRelativeJustNow": "刚刚",
+  "inboxRelativeMinutesAgo": "{count} 分钟前",
+  "@inboxRelativeMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxRetryAll": "全部重试",
+  "inboxSectionPending": "待你处理",
+  "inboxSectionRunning": "正在运行",
+  "inboxSubtaskCount": "{count} 个子任务",
+  "@inboxSubtaskCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxTagPendingApproval": "待审批",
+  "inboxTagPendingQuestion": "待回答",
+  "inboxUntitledSession": "未命名会话",
   "languageChinese": "简体中文",
   "languageEnglish": "English",
   "languageSystem": "跟随系统",
@@ -1592,6 +1682,215 @@
   "onbSubtitle": "随时连上你的电脑",
   "onbTitle": "灵感，接着聊",
   "onbUnrecognizedInput": "没认出这段内容",
+  "prevCloseTab": "关闭标签",
+  "prevCollapseLine": "收起该行",
+  "prevConversionConverting": "正在转换预览…",
+  "prevConversionEngine": "转换引擎：{engine}",
+  "@prevConversionEngine": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      }
+    }
+  },
+  "prevConversionFailed": "文档转换失败",
+  "prevConversionQueued": "已排队，正在准备转换…",
+  "prevCopiedAll": "已复制全部内容",
+  "prevCopy": "复制",
+  "prevDataImageNotLoaded": "内联 data 图片未自动加载",
+  "prevDocumentLink": "文档内链接：{url}",
+  "@prevDocumentLink": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "prevDownload": "下载",
+  "prevDownloadOriginal": "下载原文件",
+  "prevDownloaded": "已下载 {size}",
+  "@prevDownloaded": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "prevDownloading": "正在下载…",
+  "prevEmptyFile": "空文件（0 B）",
+  "prevErrorCrossOrigin": "预览资源地址与当前连接 Host 不同源，已拒绝加载",
+  "prevErrorForbidden": "无权限预览此文件或路径不在白名单内",
+  "prevErrorImageUnsupported": "该图片暂不支持在线预览",
+  "prevErrorInvalidBaseUrl": "无效的预览服务地址：{url}",
+  "@prevErrorInvalidBaseUrl": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "prevErrorInvalidManifestFormat": "预览清单响应格式无效",
+  "prevErrorLoadFailedCode": "加载预览失败（{code}）",
+  "@prevErrorLoadFailedCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "prevErrorLoadFileFailed": "加载文件失败（{status}）",
+  "@prevErrorLoadFileFailed": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "prevErrorLoadFileHttp": "加载文件失败（HTTP {status}）",
+  "@prevErrorLoadFileHttp": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "prevErrorLoadPreview": "加载预览失败，请重试",
+  "prevErrorMaxSize": "已达到最大预览大小（20 MB）",
+  "prevErrorMissingImage": "预览清单未提供图片资源",
+  "prevErrorMissingText": "预览清单缺少文本资源",
+  "prevErrorNetwork": "网络连接失败，请检查网络后重试",
+  "prevErrorNetworkRequestFailed": "网络请求失败",
+  "prevErrorNoDownloadResource": "当前文件未提供下载资源",
+  "prevErrorNonHttpResource": "拒绝加载非 http(s) 预览资源：{url}",
+  "@prevErrorNonHttpResource": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "prevErrorNotFound": "文件不存在或已被移动",
+  "prevErrorNothingToDownload": "当前没有可下载的预览内容",
+  "prevErrorParseResourceUrl": "无法解析预览资源地址：{url}",
+  "@prevErrorParseResourceUrl": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "prevErrorRangeInvalid": "请求的文件范围无效",
+  "prevErrorResourceUrlEmpty": "预览资源地址为空",
+  "prevErrorTicketExpired": "预览票据已过期或无效，请重试",
+  "prevErrorTicketInvalid": "预览票据已过期或无效",
+  "prevErrorUnsafeUrl": "预览资源地址不安全，已拒绝加载",
+  "prevExpandLine": "展开该行",
+  "prevExternalImageNotLoaded": "外部图片未自动加载：{url}",
+  "@prevExternalImageNotLoaded": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "prevFilePreview": "文件预览",
+  "prevFileTooLargeLoaded": "文件过大，已加载 {size}",
+  "@prevFileTooLargeLoaded": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "prevFileTooLargeTruncated": "文件过大，仅显示前 {size}（已截断）",
+  "@prevFileTooLargeTruncated": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "prevHighlightOff": "高亮 关",
+  "prevHighlightOn": "高亮 开",
+  "prevIgnoredUnsafeLink": "已忽略不安全的链接",
+  "prevImageDecodeFailed": "图片数据无法解码",
+  "prevImageLoadFailed": "图片加载失败",
+  "prevJump": "跳转",
+  "prevLineNumberHint": "行号",
+  "prevLoadMore": "加载更多",
+  "prevLoadMoreError": "后续内容加载失败：{error}",
+  "@prevLoadMoreError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "prevLoadedOfTotal": "已加载 {loaded} / {total}",
+  "@prevLoadedOfTotal": {
+    "placeholders": {
+      "loaded": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "prevLoadedSize": "已加载 {size}",
+  "@prevLoadedSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "prevLoadingImage": "正在加载图片…",
+  "prevLoadingMarkdown": "正在加载 Markdown…",
+  "prevLoadingPreview": "正在加载预览…",
+  "prevLoadingSource": "正在加载源码…",
+  "prevLongLineExpanded": "长行已展开",
+  "prevLongLineExpandedTruncated": "长行已展开（仅前 50000 字符）",
+  "prevLongLineTruncated": "此行过长已截断，点击展开",
+  "prevModeRendered": "渲染",
+  "prevModeSource": "源码",
+  "prevNextImage": "下一张",
+  "prevNoDownloadable": "暂无可下载的资源",
+  "prevNoFileOpen": "未打开任何文件",
+  "prevOpenInBrowser": "在浏览器打开",
+  "prevOpenInOtherApp": "用其他应用打开",
+  "prevOpenLinkExternally": "将在外部打开链接：{url}",
+  "@prevOpenLinkExternally": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "prevPluginMissing": "未安装对应的预览插件（{renderer}）",
+  "@prevPluginMissing": {
+    "placeholders": {
+      "renderer": {
+        "type": "String"
+      }
+    }
+  },
+  "prevPreviousImage": "上一张",
+  "prevReadyInOtherApp": "已准备用其他应用打开",
+  "prevRefresh": "刷新",
+  "prevRefreshStatus": "刷新状态",
+  "prevRelativeImageFailed": "相对图片加载失败：{path}",
+  "@prevRelativeImageFailed": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "prevUnsupportedOnline": "当前版本暂未支持此类文件的在线预览",
+  "prevUntitledFile": "未命名文件",
+  "prevWrapOff": "换行 关",
+  "prevWrapOn": "换行 开",
   "projAdd": "添加",
   "projAddFolder": "添加文件夹",
   "projAddMember": "添加成员",
@@ -1792,6 +2091,128 @@
   "projUnsavedTitle": "还有未保存的更改",
   "projUntitled": "未命名项目",
   "projUserIdLabel": "用户 ID / 用户名",
+  "queueDismissTooltip": "关闭提示",
+  "queueEmptySubtitle": "当前没有排队中的消息",
+  "queueEmptyText": "（无文本内容）",
+  "queueEmptyTitle": "队列为空",
+  "queueErrorNoCommandPort": "未配置命令端口，无法调整队列顺序",
+  "queueErrorReloadFailed": "刷新队列失败，请稍后重试",
+  "queueErrorReorderFailed": "队列排序失败，请检查网络后重试",
+  "queueErrorReorderFailedWithReason": "队列排序失败：{message}",
+  "@queueErrorReorderFailedWithReason": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "queueErrorReorderNotApplied": "队列顺序调整未生效",
+  "queueErrorReorderNotAppliedWithReason": "队列顺序调整未生效（{reason}）",
+  "@queueErrorReorderNotAppliedWithReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "queueErrorSteerFailed": "插队失败，请稍后重试",
+  "queueErrorSteerUnavailable": "当前无法插队",
+  "queueErrorWithdrawFailed": "撤回失败，请重试",
+  "queueErrorWithdrawSomeFailed": "有 {count} 条消息撤回失败，请重试",
+  "@queueErrorWithdrawSomeFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueErrorWithdrawSomeFailedOne": "有 {count} 条消息撤回失败，请重试",
+  "@queueErrorWithdrawSomeFailedOne": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueMoveDown": "下移",
+  "queueMoveToBottom": "移到队尾",
+  "queueMoveToTop": "移到队首",
+  "queueMoveUp": "上移",
+  "queueNoticeAlreadyStartedOrEnded": "该消息已开始或已结束",
+  "queueNoticeReorderMerged": "已合并队列中的新消息并调整顺序",
+  "queueNoticeReorderPromptGone": "部分消息已开始执行或已不在队列中，已为你刷新顺序",
+  "queueNoticeReorderStaleRev": "队列已被其他成员更新，已为你刷新最新顺序",
+  "queueNoticeWithdrawn": "已撤回该排队消息",
+  "queueNoticeWithdrawnAll": "已撤回全部排队消息",
+  "queueRefresh": "刷新队列",
+  "queueStaleTooltip": "已排队超过 {minutes} 分钟",
+  "@queueStaleTooltip": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "queueSteer": "插队",
+  "queueSteerChecking": "插队评估中…",
+  "queueSteerRefused": "插队未通过 · 已回退排队",
+  "queueSteering": "插队中…",
+  "queueTitle": "消息队列（{count}）",
+  "@queueTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueWaitHours": "{hours} 小时",
+  "@queueWaitHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "queueWaitHoursMinutes": "{hours} 小时 {minutes} 分钟",
+  "@queueWaitHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "queueWaitMinutes": "{count} 分钟",
+  "@queueWaitMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueWaitUnderMinute": "不到 1 分钟",
+  "queueWaiting": "等待 {duration}",
+  "@queueWaiting": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "queueWithdraw": "撤回",
+  "queueWithdrawAll": "撤回全部",
+  "queueWithdrawAllBody": "将依次撤回队列中的 {count} 条消息，当前正在执行的轮次不会停止。",
+  "@queueWithdrawAllBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueWithdrawAllConfirm": "确认撤回",
+  "queueWithdrawAllTitle": "撤回全部排队消息？",
   "routeActionFailed": "操作失败：{error}",
   "@routeActionFailed": {
     "placeholders": {
@@ -2307,5 +2728,150 @@
   "shellProjectsAddHost": "去添加",
   "shellProjectsCollabHint": "协同模式可管理团队项目",
   "shellProjectsNoHost": "先在「电脑」里添加一台电脑",
-  "shellProjectsSwitch": "去切换"
+  "shellProjectsSwitch": "去切换",
+  "swarmCloseSideChatBody": "关闭侧聊将结束该侧聊会话（历史记录保留在会话记录中）",
+  "swarmCloseSideChatTitle": "关闭侧聊？",
+  "swarmDetailTitle": "子 agent 详情",
+  "swarmDetails": "详情",
+  "swarmDurationChip": "耗时 {duration}",
+  "@swarmDurationChip": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmEmptySubtitle": "开启 Swarm 模式后，子任务将在这里显示",
+  "swarmEmptyTitle": "当前暂无子 agent 任务",
+  "swarmEndedChip": "结束 {time}",
+  "@swarmEndedChip": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmErrorBackgroundCode": "后台运行请求失败（code {code}）",
+  "@swarmErrorBackgroundCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "swarmErrorBackgroundFailed": "后台运行请求失败，请稍后重试",
+  "swarmErrorBackgroundMessage": "后台运行请求失败：{message}",
+  "@swarmErrorBackgroundMessage": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmErrorStopFailed": "停止子 agent 失败，请稍后重试",
+  "swarmKindSubagent": "子 Agent",
+  "swarmMainChat": "主对话",
+  "swarmNoOutput": "暂无输出",
+  "swarmNoticeStopFailedFallback": "停止请求失败，正在尝试兜底取消…",
+  "swarmNoticeStopUnconfirmed": "停止请求未确认，正在尝试兜底取消…",
+  "swarmOutcomeCompleted": "已完成",
+  "swarmOutcomeEnded": "已结束",
+  "swarmOutcomeFailed": "失败",
+  "swarmOutcomeKilled": "已终止",
+  "swarmOutcomeLost": "已丢失",
+  "swarmOutcomeTimedOut": "已超时",
+  "swarmPhaseChip": "阶段：{phase}",
+  "@swarmPhaseChip": {
+    "placeholders": {
+      "phase": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmPhaseSuspended": "已挂起",
+  "swarmPhaseWorking": "工作中",
+  "swarmReadOffset": "已读偏移 {offset} 字节",
+  "@swarmReadOffset": {
+    "placeholders": {
+      "offset": {
+        "type": "int"
+      }
+    }
+  },
+  "swarmResultSummaryTitle": "结果摘要（{outcome}）",
+  "@swarmResultSummaryTitle": {
+    "placeholders": {
+      "outcome": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmRoleAssistant": "助手",
+  "swarmRoleUser": "用户",
+  "swarmRunInBackground": "后台运行",
+  "swarmSideChat": "侧聊",
+  "swarmStartedChip": "开始 {time}",
+  "@swarmStartedChip": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmStatusRunning": "运行中",
+  "swarmStatusSuspended": "挂起中",
+  "swarmStop": "停止",
+  "swarmStopDialogBody": "确认停止该子 agent？将尝试优雅停止，若 3 秒内未响应将取消该子 agent 的后续任务。",
+  "swarmStopDialogConfirm": "确认停止",
+  "swarmStopDialogTitle": "停止子 agent？",
+  "swarmStopDialogTitleWithName": "停止子 agent「{title}」？",
+  "@swarmStopDialogTitleWithName": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmStopSubagent": "停止子 agent",
+  "swarmStopping": "正在停止…",
+  "swarmStoppingShort": "停止中…",
+  "swarmSubagentIdChip": "子 agent {id}",
+  "@swarmSubagentIdChip": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmSummary": "共 {total} 个子 agent · 运行中 {running}",
+  "@swarmSummary": {
+    "placeholders": {
+      "running": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "swarmTabInfo": "任务信息",
+  "swarmTabOutput": "输出日志",
+  "swarmTabTurns": "对话轮次",
+  "swarmTaskMissing": "任务不存在或尚未加载",
+  "swarmTurnEmpty": "（空轮次）",
+  "swarmTurnHeader": "第 {turn} 轮{status}",
+  "@swarmTurnHeader": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "turn": {
+        "type": "int"
+      }
+    }
+  },
+  "swarmTurnsEmpty": "暂无对话记录",
+  "swarmTurnsLoading": "加载对话记录…",
+  "swarmWatchFailed": "订阅任务输出失败",
+  "swarmWatchTaskMissing": "任务不存在或已结束"
 }

@@ -5,6 +5,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../l10n/l10n.dart';
+
 import '../data/inbox_session_fetcher.dart';
 import '../domain/inbox_models.dart';
 
@@ -435,9 +437,10 @@ class InboxController extends ChangeNotifier {
   }
 
   String _describeError(Object error) {
-    if (error is TimeoutException) return '连接超时';
+    final l10n = L10n.current;
+    if (error is TimeoutException) return l10n.inboxConnectionTimeout;
     final text = error.toString().trim();
-    if (text.isEmpty) return '连接失败';
+    if (text.isEmpty) return l10n.inboxConnectionFailed;
     return text.length > 200 ? '${text.substring(0, 200)}…' : text;
   }
 

@@ -4,6 +4,7 @@ import '../../../app/theme/kimi_tokens.dart';
 import '../application/inbox_controller.dart';
 import '../domain/inbox_deep_link.dart';
 import '../domain/inbox_models.dart';
+import '../../../l10n/l10n.dart';
 import 'inbox_deep_link_router.dart';
 
 /// 多主机聚合收件箱页面。
@@ -17,7 +18,7 @@ class InboxPage extends StatefulWidget {
     required this.onOpenSession,
     this.autoRefresh = true,
     this.onOpenDeepLink,
-    this.title = '收件箱',
+    this.title,
     this.embedded = false,
     this.clock,
   });
@@ -26,7 +27,7 @@ class InboxPage extends StatefulWidget {
   final void Function(InboxOpenSessionIntent intent) onOpenSession;
   final bool autoRefresh;
   final void Function(DeepLinkParseResult result)? onOpenDeepLink;
-  final String title;
+  final String? title;
 
   /// 嵌入平板双栏左栏时为 true（不显示返回按钮）。
   final bool embedded;
@@ -93,8 +94,9 @@ class InboxPageState extends State<InboxPage> {
           .toList(growable: false),
       onOpenSession: widget.onOpenSession,
       onOpenDeepLink: widget.onOpenDeepLink,
-      onUnknownHost: (_) => _showSnack('该链接指向的主机尚未在本机添加'),
-      onInvalid: (_) => _showSnack('链接无效或已损坏'),
+      onUnknownHost: (_) =>
+          _showSnack(L10n.of(context).inboxDeepLinkUnknownHost),
+      onInvalid: (_) => _showSnack(L10n.of(context).inboxDeepLinkInvalid),
     );
     return router.route(rawLink);
   }
@@ -121,6 +123,7 @@ class InboxPageState extends State<InboxPage> {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return AnimatedBuilder(
       animation: widget.controller,
       builder: (context, _) {
@@ -138,7 +141,7 @@ class InboxPageState extends State<InboxPage> {
               children: [
                 Flexible(
                   child: Text(
-                    widget.title,
+                    widget.title ?? l10n.navInbox,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleLarge,
@@ -153,7 +156,7 @@ class InboxPageState extends State<InboxPage> {
             actions: [
               IconButton(
                 key: const Key('inbox-refresh-button'),
-                tooltip: '刷新',
+                tooltip: l10n.inboxRefresh,
                 onPressed: controller.isRefreshing
                     ? null
                     : () => controller.refresh(),
@@ -195,12 +198,13 @@ class InboxPageState extends State<InboxPage> {
     KimiTokens tokens,
     ThemeData theme,
   ) {
+    final l10n = L10n.of(context);
     if (controller.hosts.isEmpty) {
       return _EmptyState(
         key: const Key('inbox-no-hosts'),
         icon: Icons.dns_outlined,
         iconColor: tokens.textTertiary,
-        message: '请先在「主机」页面添加 Kimi CLI 主机',
+        message: l10n.inboxNoHosts,
       );
     }
     if (controller.allHostsFailed) {
@@ -208,11 +212,11 @@ class InboxPageState extends State<InboxPage> {
         key: const Key('inbox-all-failed'),
         icon: Icons.cloud_off_outlined,
         iconColor: tokens.danger,
-        message: '所有主机暂时不可达',
+        message: l10n.inboxAllHostsUnreachable,
         action: FilledButton(
           key: const Key('inbox-retry-all'),
           onPressed: () => controller.refresh(force: true),
-          child: const Text('全部重试'),
+          child: Text(l10n.inboxRetryAll),
         ),
       );
     }
@@ -226,7 +230,7 @@ class InboxPageState extends State<InboxPage> {
             const CircularProgressIndicator(),
             const SizedBox(height: 12),
             Text(
-              '正在汇总各主机状态…',
+              l10n.inboxLoadingSummary,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: tokens.textSecondary,
               ),
@@ -247,6 +251,7 @@ class InboxPageState extends State<InboxPage> {
     KimiTokens tokens,
     ThemeData theme,
   ) {
+    final l10n = L10n.of(context);
     final filtered = controller.filteredItems;
     final pending = filtered.where((item) => item.isPending).toList();
     final running = filtered.where((item) => item.isRunning).toList();
@@ -262,7 +267,7 @@ class InboxPageState extends State<InboxPage> {
               key: const Key('inbox-empty'),
               icon: Icons.check_circle_outline,
               iconColor: tokens.success,
-              message: '全部安静，没有待处理或运行中的会话',
+              message: l10n.inboxAllQuiet,
             ),
           ),
         );
@@ -274,7 +279,7 @@ class InboxPageState extends State<InboxPage> {
               key: const Key('inbox-filter-empty'),
               icon: Icons.filter_list_off,
               iconColor: tokens.textTertiary,
-              message: '当前筛选条件下没有会话',
+              message: l10n.inboxFilterEmpty,
             ),
           ),
         );
@@ -284,7 +289,7 @@ class InboxPageState extends State<InboxPage> {
       children.add(
         _SectionHeader(
           key: const Key('inbox-section-pending'),
-          title: '待你处理',
+          title: l10n.inboxSectionPending,
           count: pending.length,
         ),
       );
@@ -294,7 +299,11 @@ class InboxPageState extends State<InboxPage> {
             item: item,
             tokens: tokens,
             theme: theme,
-            relativeTime: formatInboxRelativeTime(item.updatedAtMs, now: now),
+            relativeTime: formatInboxRelativeTime(
+              item.updatedAtMs,
+              now: now,
+              l10n: l10n,
+            ),
             onOpen: () => _openItem(item, focusInteraction: true),
           ),
         );
@@ -304,7 +313,7 @@ class InboxPageState extends State<InboxPage> {
       children.add(
         _SectionHeader(
           key: const Key('inbox-section-running'),
-          title: '正在运行',
+          title: l10n.inboxSectionRunning,
           count: running.length,
         ),
       );
@@ -314,7 +323,11 @@ class InboxPageState extends State<InboxPage> {
             item: item,
             tokens: tokens,
             theme: theme,
-            relativeTime: formatInboxRelativeTime(item.updatedAtMs, now: now),
+            relativeTime: formatInboxRelativeTime(
+              item.updatedAtMs,
+              now: now,
+              l10n: l10n,
+            ),
             onOpen: () => _openItem(item, focusInteraction: false),
           ),
         );
@@ -368,6 +381,7 @@ class _FilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       child: Column(
@@ -379,19 +393,23 @@ class _FilterBar extends StatelessWidget {
             children: [
               ChoiceChip(
                 key: const Key('inbox-filter-all'),
-                label: const Text('全部'),
+                label: Text(l10n.inboxFilterAll),
                 selected: controller.filter == InboxFilter.all,
                 onSelected: (_) => controller.setFilter(InboxFilter.all),
               ),
               ChoiceChip(
                 key: const Key('inbox-filter-pending'),
-                label: Text('待处理 (${controller.pendingSessionCount})'),
+                label: Text(
+                  l10n.inboxFilterPending(controller.pendingSessionCount),
+                ),
                 selected: controller.filter == InboxFilter.pending,
                 onSelected: (_) => controller.setFilter(InboxFilter.pending),
               ),
               ChoiceChip(
                 key: const Key('inbox-filter-running'),
-                label: Text('运行中 (${controller.runningSessionCount})'),
+                label: Text(
+                  l10n.inboxFilterRunning(controller.runningSessionCount),
+                ),
                 selected: controller.filter == InboxFilter.running,
                 onSelected: (_) => controller.setFilter(InboxFilter.running),
               ),
@@ -404,7 +422,7 @@ class _FilterBar extends StatelessWidget {
             children: [
               ChoiceChip(
                 key: const Key('inbox-host-filter-all'),
-                label: const Text('全部主机'),
+                label: Text(l10n.inboxFilterAllHosts),
                 selected: controller.filterHostId == null,
                 onSelected: (_) => controller.setFilterHostId(null),
               ),
@@ -459,6 +477,7 @@ class _HostErrorBanners extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     final failed = controller.failedHosts;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxHeight: 150),
@@ -487,7 +506,7 @@ class _HostErrorBanners extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '${host.name} 连接失败，其余主机已更新',
+                        l10n.inboxHostConnectFailed(host.name),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -503,7 +522,7 @@ class _HostErrorBanners extends StatelessWidget {
                         minimumSize: const Size(0, 32),
                       ),
                       onPressed: () => controller.refreshHost(host.hostId),
-                      child: const Text('重试'),
+                      child: Text(l10n.commonRetry),
                     ),
                   ],
                 ),
@@ -578,13 +597,15 @@ class _Tag extends StatelessWidget {
             Icon(icon, size: 12, color: color),
             const SizedBox(width: 3),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: color,
-              height: 1.2,
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: color,
+                height: 1.2,
+              ),
             ),
           ),
         ],
@@ -679,6 +700,7 @@ class _PendingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     final isApproval = item.isPendingApproval;
     final accent = isApproval ? tokens.warning : tokens.brand;
     final icon = isApproval ? Icons.shield_outlined : Icons.help_outline;
@@ -754,7 +776,7 @@ class _PendingTile extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              item.displayTitle,
+                              item.displayTitleFor(l10n),
                               key: Key(
                                 'inbox-title-${item.hostId}-${item.sessionId}',
                               ),
@@ -785,9 +807,15 @@ class _PendingTile extends StatelessWidget {
                         runSpacing: 4,
                         children: [
                           if (item.isPendingApproval)
-                            _Tag(label: '待审批', color: tokens.warning),
+                            _Tag(
+                              label: l10n.inboxTagPendingApproval,
+                              color: tokens.warning,
+                            ),
                           if (item.isPendingQuestion)
-                            _Tag(label: '待回答', color: tokens.brand),
+                            _Tag(
+                              label: l10n.inboxTagPendingQuestion,
+                              color: tokens.brand,
+                            ),
                         ],
                       ),
                     ],
@@ -804,7 +832,7 @@ class _PendingTile extends StatelessWidget {
                     backgroundColor: accent,
                     foregroundColor: Colors.white,
                   ),
-                  child: const Text('去处理'),
+                  child: Text(l10n.inboxActionReview),
                 ),
               ],
             ),
@@ -830,19 +858,20 @@ class _RunningTile extends StatelessWidget {
   final String relativeTime;
   final VoidCallback onOpen;
 
-  String get _activityLabel {
+  String _activityLabel(AppLocalizations l10n) {
     switch (item.activity) {
       case 'turn':
-        return '对话执行中';
+        return l10n.inboxActivityTurn;
       case 'background':
-        return '后台任务运行中';
+        return l10n.inboxActivityBackground;
       default:
-        return '运行中';
+        return l10n.inboxActivityRunning;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     final accent = item.activity == 'background'
         ? tokens.brand
         : tokens.success;
@@ -889,7 +918,7 @@ class _RunningTile extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              item.displayTitle,
+                              item.displayTitleFor(l10n),
                               key: Key(
                                 'inbox-title-${item.hostId}-${item.sessionId}',
                               ),
@@ -919,13 +948,15 @@ class _RunningTile extends StatelessWidget {
                         spacing: 6,
                         runSpacing: 4,
                         children: [
-                          _Tag(label: _activityLabel, color: accent),
+                          _Tag(label: _activityLabel(l10n), color: accent),
                           if (item.runningSubagentCount > 0)
                             _Tag(
                               key: Key(
                                 'inbox-subagents-${item.hostId}-${item.sessionId}',
                               ),
-                              label: '${item.runningSubagentCount} 个子任务',
+                              label: l10n.inboxSubtaskCount(
+                                item.runningSubagentCount,
+                              ),
                               color: tokens.thinking,
                               icon: Icons.account_tree_outlined,
                             ),

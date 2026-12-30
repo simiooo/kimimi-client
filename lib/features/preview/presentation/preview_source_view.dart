@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/kimi_icons.dart';
 import '../../../app/theme/kimi_theme.dart';
 import '../domain/preview_models.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/preview_paths.dart';
 import '../state/preview_session_controller.dart';
 import 'preview_code_highlighter.dart';
@@ -130,12 +131,15 @@ class _PreviewSourceViewState extends State<PreviewSourceView> {
     }
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
-    messenger?.showSnackBar(const SnackBar(content: Text('已复制全部内容')));
+    messenger?.showSnackBar(
+      SnackBar(content: Text(L10n.of(context).prevCopiedAll)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final manifest = widget.tab.manifest;
     if (manifest == null) {
       return const PreviewLoadingSkeleton();
@@ -238,9 +242,9 @@ class _PreviewSourceViewState extends State<PreviewSourceView> {
                             child: Text(
                               expanded
                                   ? (rawLine.length > 50000
-                                        ? '长行已展开（仅前 50000 字符）'
-                                        : '长行已展开')
-                                  : '此行过长已截断，点击展开',
+                                        ? l10n.prevLongLineExpandedTruncated
+                                        : l10n.prevLongLineExpanded)
+                                  : l10n.prevLongLineTruncated,
                               key: ValueKey(
                                 'preview-long-line-notice-$lineNumber',
                               ),
@@ -264,7 +268,11 @@ class _PreviewSourceViewState extends State<PreviewSourceView> {
                                 lineNumber,
                               );
                             },
-                            child: Text(expanded ? '收起该行' : '展开该行'),
+                            child: Text(
+                              expanded
+                                  ? l10n.prevCollapseLine
+                                  : l10n.prevExpandLine,
+                            ),
                           ),
                         ],
                       ),
@@ -311,6 +319,7 @@ class _PreviewSourceViewState extends State<PreviewSourceView> {
     PreviewViewState vs,
     bool highlightAllowed,
   ) {
+    final l10n = L10n.of(context);
     final languageLabel = previewLanguageLabel(
       languageId: manifest.languageId,
       path: widget.tab.target.source.path,
@@ -362,7 +371,7 @@ class _PreviewSourceViewState extends State<PreviewSourceView> {
               color: tokens.textSecondary,
             ),
             label: Text(
-              vs.wordWrap ? '换行 开' : '换行 关',
+              vs.wordWrap ? l10n.prevWrapOn : l10n.prevWrapOff,
               style: TextStyle(
                 color: tokens.textSecondary,
                 fontSize: tokens.fontXs,
@@ -376,7 +385,9 @@ class _PreviewSourceViewState extends State<PreviewSourceView> {
                 ? widget.controller.toggleHighlight
                 : null,
             child: Text(
-              highlightAllowed && vs.highlightEnabled ? '高亮 开' : '高亮 关',
+              highlightAllowed && vs.highlightEnabled
+                  ? l10n.prevHighlightOn
+                  : l10n.prevHighlightOff,
               style: TextStyle(
                 color: highlightAllowed
                     ? tokens.textSecondary
@@ -398,7 +409,7 @@ class _PreviewSourceViewState extends State<PreviewSourceView> {
                   style: TextStyle(fontSize: tokens.fontXs),
                   decoration: InputDecoration(
                     isDense: true,
-                    hintText: '行号',
+                    hintText: l10n.prevLineNumberHint,
                     hintStyle: TextStyle(
                       color: tokens.textTertiary,
                       fontSize: tokens.fontXs,
@@ -419,7 +430,7 @@ class _PreviewSourceViewState extends State<PreviewSourceView> {
                 style: compactStyle,
                 onPressed: () => _handleJumpInput(_jumpController.text),
                 child: Text(
-                  '跳转',
+                  l10n.prevJump,
                   style: TextStyle(
                     color: tokens.brand,
                     fontSize: tokens.fontXs,
@@ -438,7 +449,7 @@ class _PreviewSourceViewState extends State<PreviewSourceView> {
               color: tokens.textSecondary,
             ),
             label: Text(
-              '复制',
+              l10n.prevCopy,
               style: TextStyle(
                 color: tokens.textSecondary,
                 fontSize: tokens.fontXs,

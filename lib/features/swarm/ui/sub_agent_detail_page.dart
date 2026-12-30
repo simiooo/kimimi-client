@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_tokens.dart';
+import '../../../l10n/l10n.dart';
 import '../application/swarm_controller.dart';
 import '../domain/swarm_output_utils.dart';
 import '../domain/swarm_task_item.dart';
@@ -27,17 +28,18 @@ class SubAgentDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     return Scaffold(
       appBar: AppBar(
         leading: onClose == null
             ? null
             : IconButton(
                 key: const Key('sub-agent-detail-close'),
-                tooltip: '关闭',
+                tooltip: l10n.commonClose,
                 icon: const Icon(Icons.arrow_back),
                 onPressed: onClose,
               ),
-        title: const Text('子 agent 详情'),
+        title: Text(l10n.swarmDetailTitle),
       ),
       body: _SubAgentDetailBody(
         controller: controller,
@@ -66,6 +68,7 @@ class SubAgentDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final height = (MediaQuery.of(context).size.height * 0.88).clamp(
       320.0,
       900.0,
@@ -86,14 +89,14 @@ class SubAgentDetailSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      '子 agent 详情',
+                      l10n.swarmDetailTitle,
                       style: Theme.of(context).textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w600),
                     ),
                   ),
                   IconButton(
                     key: const Key('sub-agent-detail-sheet-close'),
-                    tooltip: '关闭',
+                    tooltip: l10n.commonClose,
                     icon: const Icon(Icons.close, size: 20),
                     onPressed:
                         onClose ?? () => Navigator.of(context).maybePop(),
@@ -259,10 +262,11 @@ class _SubAgentDetailBodyState extends State<_SubAgentDetailBody>
         final controller = widget.controller;
         final task = controller.taskOf(widget.taskId);
         final tokens = KimiTokens.of(context);
+        final l10n = L10n.of(context);
         if (task == null) {
           return Center(
             child: Text(
-              '任务不存在或尚未加载',
+              l10n.swarmTaskMissing,
               key: const Key('swarm-detail-missing'),
               style: TextStyle(color: tokens.textSecondary),
             ),
@@ -304,10 +308,10 @@ class _SubAgentDetailBodyState extends State<_SubAgentDetailBody>
             TabBar(
               key: const Key('swarm-detail-tab-bar'),
               controller: _tabController,
-              tabs: const [
-                Tab(text: '输出日志'),
-                Tab(text: '对话轮次'),
-                Tab(text: '任务信息'),
+              tabs: [
+                Tab(text: l10n.swarmTabOutput),
+                Tab(text: l10n.swarmTabTurns),
+                Tab(text: l10n.swarmTabInfo),
               ],
             ),
             Expanded(
@@ -351,6 +355,7 @@ class _DetailHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final duration = formatSwarmDuration(
       task.startedAtMs,
       task.endedAtMs,
@@ -386,7 +391,7 @@ class _DetailHeader extends StatelessWidget {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              _InfoChip(label: task.kindLabel, color: tokens.brand),
+              _InfoChip(label: task.kindLabelFor(l10n), color: tokens.brand),
               if (task.model != null)
                 _InfoChip(
                   key: const Key('swarm-detail-model'),
@@ -395,9 +400,9 @@ class _DetailHeader extends StatelessWidget {
                       : task.model!,
                   color: tokens.textSecondary,
                 ),
-              if (task.phaseLabel.isNotEmpty && !task.isEnded)
+              if (task.phaseLabelFor(l10n).isNotEmpty && !task.isEnded)
                 _InfoChip(
-                  label: '阶段：${task.phaseLabel}',
+                  label: l10n.swarmPhaseChip(task.phaseLabelFor(l10n)),
                   color: task.isSuspended
                       ? tokens.warning
                       : tokens.textSecondary,
@@ -405,16 +410,18 @@ class _DetailHeader extends StatelessWidget {
               if (duration.isNotEmpty)
                 _InfoChip(
                   key: const Key('swarm-detail-duration'),
-                  label: '耗时 $duration',
+                  label: l10n.swarmDurationChip(duration),
                   color: tokens.textSecondary,
                 ),
               _InfoChip(
-                label: '开始 ${formatSwarmClock(task.startedAtMs)}',
+                label: l10n.swarmStartedChip(
+                  formatSwarmClock(task.startedAtMs),
+                ),
                 color: tokens.textSecondary,
               ),
               if (task.endedAtMs != null)
                 _InfoChip(
-                  label: '结束 ${formatSwarmClock(task.endedAtMs)}',
+                  label: l10n.swarmEndedChip(formatSwarmClock(task.endedAtMs)),
                   color: tokens.textSecondary,
                 ),
               if (task.swarmIndex != null)
@@ -424,7 +431,7 @@ class _DetailHeader extends StatelessWidget {
                 ),
               if (task.childAgentId != null)
                 _InfoChip(
-                  label: '子 agent ${task.childAgentId}',
+                  label: l10n.swarmSubagentIdChip(task.childAgentId!),
                   color: tokens.textSecondary,
                 ),
             ],
@@ -461,7 +468,7 @@ class _DetailHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '结果摘要（${task.outcomeLabel}）',
+                    l10n.swarmResultSummaryTitle(task.outcomeLabelFor(l10n)),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: tokens.textSecondary,
                       fontWeight: FontWeight.w600,
@@ -496,7 +503,9 @@ class _DetailHeader extends StatelessWidget {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   icon: const Icon(Icons.stop_circle_outlined, size: 18),
-                  label: Text(isStopping ? '正在停止…' : '停止子 agent'),
+                  label: Text(
+                    isStopping ? l10n.swarmStopping : l10n.swarmStopSubagent,
+                  ),
                   onPressed: isStopping ? null : onStop,
                 ),
                 OutlinedButton.icon(
@@ -510,7 +519,7 @@ class _DetailHeader extends StatelessWidget {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   icon: const Icon(Icons.open_in_new, size: 16),
-                  label: const Text('后台运行'),
+                  label: Text(l10n.swarmRunInBackground),
                   onPressed: () => controller.backgroundTask(task.taskId),
                 ),
               ],
@@ -629,6 +638,7 @@ class _OutputTabState extends State<_OutputTab> {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return AnimatedBuilder(
       animation: widget.controller,
       builder: (context, _) {
@@ -641,7 +651,7 @@ class _OutputTabState extends State<_OutputTab> {
               child: output.isEmpty
                   ? Center(
                       child: Text(
-                        '暂无输出',
+                        l10n.swarmNoOutput,
                         key: const Key('swarm-output-empty'),
                         style: TextStyle(color: tokens.textTertiary),
                       ),
@@ -675,7 +685,7 @@ class _OutputTabState extends State<_OutputTab> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(
-                '已读偏移 $offset 字节',
+                l10n.swarmReadOffset(offset),
                 key: const Key('swarm-output-offset'),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: tokens.textTertiary,
@@ -710,6 +720,7 @@ class _TurnsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     if (loading) {
       return Center(
         child: Column(
@@ -722,7 +733,7 @@ class _TurnsTab extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '加载对话记录…',
+              l10n.swarmTurnsLoading,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: tokens.textSecondary,
               ),
@@ -737,7 +748,7 @@ class _TurnsTab extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '暂无对话记录',
+              l10n.swarmTurnsEmpty,
               key: const Key('swarm-turns-empty'),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: tokens.textSecondary,
@@ -747,7 +758,7 @@ class _TurnsTab extends StatelessWidget {
             FilledButton(
               key: const Key('swarm-turns-retry'),
               onPressed: onRetry,
-              child: const Text('重试'),
+              child: Text(l10n.commonRetry),
             ),
           ],
         ),
@@ -758,7 +769,7 @@ class _TurnsTab extends StatelessWidget {
     if (!hasLoader || childId == null || childId.isEmpty || list.isEmpty) {
       return Center(
         child: Text(
-          '暂无对话记录',
+          l10n.swarmTurnsEmpty,
           key: const Key('swarm-turns-empty'),
           style: theme.textTheme.bodySmall?.copyWith(
             color: tokens.textSecondary,
@@ -785,7 +796,10 @@ class _TurnsTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '第 ${(turn.ordinal ?? index) + 1} 轮${turn.status != null ? ' · ${turn.status}' : ''}',
+                l10n.swarmTurnHeader(
+                  turn.status != null ? ' · ${turn.status}' : '',
+                  (turn.ordinal ?? index) + 1,
+                ),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: tokens.textTertiary,
                 ),
@@ -793,7 +807,7 @@ class _TurnsTab extends StatelessWidget {
               if (turn.userText.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(
-                  '用户',
+                  l10n.swarmRoleUser,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: tokens.textSecondary,
                     fontWeight: FontWeight.w600,
@@ -805,7 +819,7 @@ class _TurnsTab extends StatelessWidget {
               if (turn.assistantText.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(
-                  '助手',
+                  l10n.swarmRoleAssistant,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: tokens.textSecondary,
                     fontWeight: FontWeight.w600,
@@ -816,7 +830,7 @@ class _TurnsTab extends StatelessWidget {
               ],
               if (turn.isEmpty)
                 Text(
-                  '（空轮次）',
+                  l10n.swarmTurnEmpty,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: tokens.textTertiary,
                   ),

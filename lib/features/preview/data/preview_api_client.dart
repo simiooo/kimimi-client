@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import '../../../core/api/host_api_client.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/preview_models.dart';
 
 /// 预览资源地址不安全（跨域 / 非 http(s) scheme / 非法 baseUrl）。
@@ -94,7 +95,9 @@ Uri previewOriginUri(String baseUrl) {
       !uri.hasScheme ||
       uri.host.isEmpty ||
       (uri.scheme != 'http' && uri.scheme != 'https')) {
-    throw PreviewUrlSecurityException('无效的预览服务地址：$baseUrl');
+    throw PreviewUrlSecurityException(
+      L10n.current.prevErrorInvalidBaseUrl(baseUrl),
+    );
   }
   return Uri(
     scheme: uri.scheme.toLowerCase(),
@@ -121,26 +124,30 @@ bool _isSameOrigin(Uri a, Uri b) {
 String resolvePreviewArtifactUrl(String artifactUrl, String baseUrl) {
   final trimmed = artifactUrl.trim();
   if (trimmed.isEmpty) {
-    throw const PreviewUrlSecurityException('预览资源地址为空');
+    throw PreviewUrlSecurityException(L10n.current.prevErrorResourceUrlEmpty);
   }
   final origin = previewOriginUri(baseUrl);
   final parsed = Uri.tryParse(trimmed);
   if (parsed == null) {
-    throw PreviewUrlSecurityException('无法解析预览资源地址：$artifactUrl');
+    throw PreviewUrlSecurityException(
+      L10n.current.prevErrorParseResourceUrl(artifactUrl),
+    );
   }
   if (parsed.hasScheme) {
     final scheme = parsed.scheme.toLowerCase();
     if (scheme != 'http' && scheme != 'https') {
-      throw PreviewUrlSecurityException('拒绝加载非 http(s) 预览资源：$trimmed');
+      throw PreviewUrlSecurityException(
+        L10n.current.prevErrorNonHttpResource(trimmed),
+      );
     }
     if (!_isSameOrigin(origin, parsed)) {
-      throw PreviewUrlSecurityException('预览资源地址与当前连接 Host 不同源，已拒绝加载');
+      throw PreviewUrlSecurityException(L10n.current.prevErrorCrossOrigin);
     }
     return parsed.toString();
   }
   final resolved = origin.resolveUri(parsed);
   if (!_isSameOrigin(origin, resolved)) {
-    throw PreviewUrlSecurityException('预览资源地址与当前连接 Host 不同源，已拒绝加载');
+    throw PreviewUrlSecurityException(L10n.current.prevErrorCrossOrigin);
   }
   return resolved.toString();
 }
@@ -225,7 +232,7 @@ class HttpPreviewApiClient implements PreviewApiClient {
     );
     final data = response.dataMap;
     if (data == null) {
-      throw const PreviewFormatException('预览清单响应格式无效');
+      throw PreviewFormatException(L10n.current.prevErrorInvalidManifestFormat);
     }
     return PreviewManifestModel.fromJson(data);
   }
@@ -267,7 +274,7 @@ class HttpPreviewApiClient implements PreviewApiClient {
     } on DioException catch (error) {
       throw PreviewStreamException(
         statusCode: error.response?.statusCode ?? 0,
-        message: error.message ?? '网络请求失败',
+        message: error.message ?? L10n.current.prevErrorNetworkRequestFailed,
       );
     }
 
@@ -332,7 +339,9 @@ class HttpPreviewApiClient implements PreviewApiClient {
         statusCode: 401,
         reason: reason,
         code: code,
-        message: (msg == null || msg.trim().isEmpty) ? '预览票据已过期或无效' : msg,
+        message: (msg == null || msg.trim().isEmpty)
+            ? L10n.current.prevErrorTicketInvalid
+            : msg,
       );
     }
 
@@ -343,7 +352,9 @@ class HttpPreviewApiClient implements PreviewApiClient {
       throw PreviewStreamException(
         statusCode: 416,
         reason: 'range_not_satisfiable',
-        message: (msg == null || msg.trim().isEmpty) ? '请求的文件范围无效' : msg,
+        message: (msg == null || msg.trim().isEmpty)
+            ? L10n.current.prevErrorRangeInvalid
+            : msg,
         totalSize: total,
       );
     }
@@ -361,7 +372,7 @@ class HttpPreviewApiClient implements PreviewApiClient {
       reason: reason,
       code: code,
       message: (msg == null || msg.trim().isEmpty)
-          ? '加载文件失败（HTTP $status）'
+          ? L10n.current.prevErrorLoadFileHttp('$status')
           : msg,
     );
   }

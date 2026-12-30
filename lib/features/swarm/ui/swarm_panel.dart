@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_tokens.dart';
+import '../../../l10n/l10n.dart';
 import '../application/swarm_controller.dart';
 import '../domain/swarm_output_utils.dart';
 import '../domain/swarm_task_item.dart';
@@ -29,6 +30,7 @@ class SwarmListView extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final running = tasks.where((task) => task.status == 'running').length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -41,7 +43,7 @@ class SwarmListView extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '共 ${tasks.length} 个子 agent · 运行中 $running',
+                  l10n.swarmSummary(running, tasks.length),
                   key: const Key('swarm-summary-bar'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -69,7 +71,7 @@ class SwarmListView extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '当前暂无子 agent 任务',
+                      l10n.swarmEmptyTitle,
                       key: const Key('swarm-empty-title'),
                       style: theme.textTheme.titleSmall?.copyWith(
                         color: tokens.textSecondary,
@@ -77,7 +79,7 @@ class SwarmListView extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '开启 Swarm 模式后，子任务将在这里显示',
+                      l10n.swarmEmptySubtitle,
                       key: const Key('swarm-empty-subtitle'),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(

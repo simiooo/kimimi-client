@@ -3,6 +3,8 @@ library;
 
 import 'package:flutter/foundation.dart';
 
+import '../../../l10n/l10n.dart';
+
 int _asInt(Object? raw, {int fallback = 0}) {
   if (raw is int) return raw;
   if (raw is num && raw.isFinite) return raw.toInt();
@@ -307,10 +309,12 @@ class InboxItem {
     return '$hostId:$sessionId:$suffix';
   }
 
-  String get displayTitle {
+  String displayTitleFor(AppLocalizations l10n) {
     final trimmed = title.trim();
-    return trimmed.isEmpty ? '未命名会话' : trimmed;
+    return trimmed.isEmpty ? l10n.inboxUntitledSession : trimmed;
   }
+
+  String get displayTitle => displayTitleFor(L10n.current);
 
   InboxItem copyWith({
     String? hostId,
@@ -411,16 +415,25 @@ int compareInboxItems(InboxItem a, InboxItem b) {
 }
 
 /// 相对时间文案（如「3 分钟前」），无有效时间戳返回空串。
-String formatInboxRelativeTime(int updatedAtMs, {DateTime? now}) {
+String formatInboxRelativeTime(
+  int updatedAtMs, {
+  DateTime? now,
+  AppLocalizations? l10n,
+}) {
   if (updatedAtMs <= 0) return '';
+  final l10nResolved = l10n ?? L10n.current;
   final nowMs = (now ?? DateTime.now()).millisecondsSinceEpoch;
   final diff = nowMs - updatedAtMs;
-  if (diff < 60 * 1000) return '刚刚';
-  if (diff < 60 * 60 * 1000) return '${diff ~/ (60 * 1000)} 分钟前';
-  if (diff < 24 * 60 * 60 * 1000) return '${diff ~/ (60 * 60 * 1000)} 小时前';
+  if (diff < 60 * 1000) return l10nResolved.inboxRelativeJustNow;
+  if (diff < 60 * 60 * 1000) {
+    return l10nResolved.inboxRelativeMinutesAgo(diff ~/ (60 * 1000));
+  }
+  if (diff < 24 * 60 * 60 * 1000) {
+    return l10nResolved.inboxRelativeHoursAgo(diff ~/ (60 * 60 * 1000));
+  }
   if (diff < 7 * 24 * 60 * 60 * 1000) {
-    return '${diff ~/ (24 * 60 * 60 * 1000)} 天前';
+    return l10nResolved.inboxRelativeDaysAgo(diff ~/ (24 * 60 * 60 * 1000));
   }
   final date = DateTime.fromMillisecondsSinceEpoch(updatedAtMs);
-  return '${date.month}月${date.day}日';
+  return l10nResolved.inboxRelativeDate(date.day, date.month);
 }

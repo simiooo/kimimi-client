@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_icons.dart';
 import '../../../app/theme/kimi_tokens.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/preview_models.dart';
 import '../state/preview_session_controller.dart';
 import 'preview_image_view.dart';
@@ -203,6 +204,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
     required bool isPhone,
   }) {
     final controller = widget.controller;
+    final l10n = L10n.of(context);
     final showClose = widget.onClose != null || isPhone;
     return Container(
       height: 44,
@@ -216,7 +218,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
           if (showClose)
             IconButton(
               key: const ValueKey('preview-close-button'),
-              tooltip: '关闭',
+              tooltip: l10n.commonClose,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               iconSize: 19,
@@ -237,7 +239,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
             ),
           Expanded(
             child: Text(
-              active?.displayName ?? '文件预览',
+              active?.displayNameFor(l10n) ?? l10n.prevFilePreview,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -249,7 +251,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
           ),
           IconButton(
             key: const ValueKey('preview-refresh-button'),
-            tooltip: '刷新',
+            tooltip: l10n.prevRefresh,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             iconSize: 17,
@@ -272,6 +274,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
     int activeIndex,
   ) {
     final controller = widget.controller;
+    final l10n = L10n.of(context);
     if (tabs.isEmpty) {
       return Container(
         height: 34,
@@ -281,7 +284,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
           border: Border(bottom: BorderSide(color: tokens.borderSubtle)),
         ),
         child: Text(
-          '未打开任何文件',
+          l10n.prevNoFileOpen,
           style: TextStyle(color: tokens.textTertiary, fontSize: tokens.fontXs),
         ),
       );
@@ -327,7 +330,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 120),
                         child: Text(
-                          tab.displayName,
+                          tab.displayNameFor(l10n),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -356,7 +359,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
                         ),
                       IconButton(
                         key: ValueKey('preview-tab-close-$index'),
-                        tooltip: '关闭标签',
+                        tooltip: l10n.prevCloseTab,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
                           minWidth: 24,
@@ -379,10 +382,11 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
 
   Widget _buildBody(BuildContext context, KimiTokens tokens, PreviewTab? tab) {
     final controller = widget.controller;
+    final l10n = L10n.of(context);
     if (tab == null) {
       return Center(
         child: Text(
-          '未打开任何文件',
+          l10n.prevNoFileOpen,
           style: TextStyle(color: tokens.textTertiary, fontSize: tokens.fontSm),
         ),
       );
@@ -443,7 +447,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
         tab: tab,
         onDownloadFile: widget.onDownloadFile,
         onOpenExternal: widget.onOpenExternal,
-        messageOverride: '未安装对应的预览插件（${manifest.renderer}）',
+        messageOverride: l10n.prevPluginMissing(manifest.renderer),
       );
     }
     if (manifest.shouldShowUnsupportedCard) {
@@ -458,7 +462,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
     switch (manifest.kind) {
       case PreviewKind.markdown:
         if (vs.isLoadingContent && !vs.contentLoaded) {
-          return const PreviewLoadingSkeleton(label: '正在加载 Markdown…');
+          return PreviewLoadingSkeleton(label: l10n.prevLoadingMarkdown);
         }
         if (vs.isEmptyText) return const PreviewEmptyFilePlaceholder();
         return PreviewMarkdownView(
@@ -469,7 +473,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
         );
       case PreviewKind.source:
         if (vs.isLoadingContent && !vs.contentLoaded) {
-          return const PreviewLoadingSkeleton(label: '正在加载源码…');
+          return PreviewLoadingSkeleton(label: l10n.prevLoadingSource);
         }
         if (vs.isEmptyText) return const PreviewEmptyFilePlaceholder();
         return PreviewSourceView(
@@ -505,6 +509,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
     List<int> imageTabIndexes,
   ) {
     final controller = widget.controller;
+    final l10n = L10n.of(context);
     final activeIndex = controller.activeTabIndex;
     final position = imageTabIndexes.indexOf(activeIndex);
     final count = imageTabIndexes.length;
@@ -534,7 +539,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
             children: <Widget>[
               IconButton(
                 key: const ValueKey('preview-image-prev-button'),
-                tooltip: '上一张',
+                tooltip: l10n.prevPreviousImage,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 iconSize: 17,
@@ -551,7 +556,7 @@ class _CodexPreviewSidebarState extends State<CodexPreviewSidebar> {
               ),
               IconButton(
                 key: const ValueKey('preview-image-next-button'),
-                tooltip: '下一张',
+                tooltip: l10n.prevNextImage,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 iconSize: 17,

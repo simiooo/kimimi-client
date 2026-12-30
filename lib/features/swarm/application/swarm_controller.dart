@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 
+import '../../../l10n/l10n.dart';
 import '../domain/swarm_task_item.dart';
 
 /// 向 Gateway WS 发送 `task.*` 命令并等待匹配 `request_id` 响应的发送器。
@@ -449,12 +450,12 @@ class SwarmController extends ChangeNotifier {
       if (_isConvergentStopCode(error.code)) {
         unawaited(_convergeStopped(taskId, outcome: null));
       } else {
-        _noticeMessage = '停止请求未确认，正在尝试兜底取消…';
+        _noticeMessage = L10n.current.swarmNoticeStopUnconfirmed;
         _safeNotify();
       }
     } catch (_) {
       if (_disposed) return;
-      _noticeMessage = '停止请求失败，正在尝试兜底取消…';
+      _noticeMessage = L10n.current.swarmNoticeStopFailedFallback;
       _safeNotify();
     }
   }
@@ -471,7 +472,7 @@ class SwarmController extends ChangeNotifier {
       if (_isConvergentStopCode(code)) {
         unawaited(_convergeStopped(taskId, outcome: null));
       } else {
-        _noticeMessage = '停止请求未确认，正在尝试兜底取消…';
+        _noticeMessage = L10n.current.swarmNoticeStopUnconfirmed;
         _safeNotify();
       }
       return;
@@ -510,11 +511,11 @@ class SwarmController extends ChangeNotifier {
         if (_isConvergentStopCode(error.code)) {
           await _refreshOrConverge(taskId, outcome: null);
         } else {
-          _stopFailure(taskId, '停止子 agent 失败，请稍后重试');
+          _stopFailure(taskId, L10n.current.swarmErrorStopFailed);
         }
       } catch (_) {
         if (_disposed) return;
-        _stopFailure(taskId, '停止子 agent 失败，请稍后重试');
+        _stopFailure(taskId, L10n.current.swarmErrorStopFailed);
       }
       return;
     }
@@ -525,7 +526,7 @@ class SwarmController extends ChangeNotifier {
       if (_disposed) return;
       final code = _readInt(result['code']);
       if (code != null && code != 0 && !_isConvergentStopCode(code)) {
-        _stopFailure(taskId, '停止子 agent 失败，请稍后重试');
+        _stopFailure(taskId, L10n.current.swarmErrorStopFailed);
         return;
       }
       if (code != null && _isConvergentStopCode(code)) {
@@ -545,11 +546,11 @@ class SwarmController extends ChangeNotifier {
       if (_isConvergentStopCode(error.code)) {
         await _refreshOrConverge(taskId, outcome: null);
       } else {
-        _stopFailure(taskId, '停止子 agent 失败，请稍后重试');
+        _stopFailure(taskId, L10n.current.swarmErrorStopFailed);
       }
     } catch (_) {
       if (_disposed) return;
-      _stopFailure(taskId, '停止子 agent 失败，请稍后重试');
+      _stopFailure(taskId, L10n.current.swarmErrorStopFailed);
     }
   }
 
@@ -632,7 +633,7 @@ class SwarmController extends ChangeNotifier {
       if (_disposed) return false;
       final code = _readInt(result['code']);
       if (code != null && code != 0) {
-        _errorMessage = '后台运行请求失败（code $code）';
+        _errorMessage = L10n.current.swarmErrorBackgroundCode(code);
         _safeNotify();
         return false;
       }
@@ -648,12 +649,12 @@ class SwarmController extends ChangeNotifier {
         });
         return true;
       }
-      _errorMessage = '后台运行请求失败：${error.message}';
+      _errorMessage = L10n.current.swarmErrorBackgroundMessage(error.message);
       _safeNotify();
       return false;
     } catch (_) {
       if (_disposed) return false;
-      _errorMessage = '后台运行请求失败，请稍后重试';
+      _errorMessage = L10n.current.swarmErrorBackgroundFailed;
       _safeNotify();
       return false;
     }
@@ -684,7 +685,9 @@ class SwarmController extends ChangeNotifier {
       _watchError = null;
       final code = _readInt(result['code']);
       if (code != null && code != 0) {
-        _watchError = _isConvergentStopCode(code) ? '任务不存在或已结束' : '订阅任务输出失败';
+        _watchError = _isConvergentStopCode(code)
+            ? L10n.current.swarmWatchTaskMissing
+            : L10n.current.swarmWatchFailed;
       } else {
         final state = result['task'] is Map ? _asMap(result['task']) : result;
         if (state['task_id'] != null || state['status'] != null) {
@@ -697,14 +700,14 @@ class SwarmController extends ChangeNotifier {
       if (_disposed) return false;
       _watchedIds.add(taskId);
       _watchError = _isConvergentStopCode(error.code)
-          ? '任务不存在或已结束'
-          : '订阅任务输出失败';
+          ? L10n.current.swarmWatchTaskMissing
+          : L10n.current.swarmWatchFailed;
       _safeNotify();
       return false;
     } catch (_) {
       if (_disposed) return false;
       _watchedIds.add(taskId);
-      _watchError = '订阅任务输出失败';
+      _watchError = L10n.current.swarmWatchFailed;
       _safeNotify();
       return false;
     }

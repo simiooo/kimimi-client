@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/kimi_icons.dart';
 import '../../../app/theme/kimi_tokens.dart';
 import '../domain/preview_models.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/preview_paths.dart';
 import '../state/preview_session_controller.dart';
 
@@ -31,13 +32,14 @@ IconData previewIconForKind(PreviewKind kind) {
 
 /// 静态骨架屏（不带动画，避免无限动画阻塞测试与滚动）。
 class PreviewLoadingSkeleton extends StatelessWidget {
-  const PreviewLoadingSkeleton({super.key, this.label = '正在加载预览…'});
+  const PreviewLoadingSkeleton({super.key, this.label});
 
-  final String label;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final label = this.label ?? L10n.of(context).prevLoadingPreview;
     final barColor = tokens.borderSubtle.withValues(alpha: 0.6);
     Widget bar(double widthFactor, {double height = 14}) {
       return FractionallySizedBox(
@@ -113,6 +115,7 @@ class PreviewErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     return Center(
       key: const ValueKey('preview-error-view'),
       child: SingleChildScrollView(
@@ -151,7 +154,7 @@ class PreviewErrorView extends StatelessWidget {
                 key: const ValueKey('preview-error-retry-button'),
                 onPressed: onRetry,
                 icon: const Icon(KimiIcons.refreshCw, size: 16),
-                label: const Text('重试'),
+                label: Text(l10n.commonRetry),
               ),
             ],
           ],
@@ -179,7 +182,7 @@ class PreviewEmptyFilePlaceholder extends StatelessWidget {
           ),
           SizedBox(height: tokens.space2),
           Text(
-            '空文件（0 B）',
+            L10n.of(context).prevEmptyFile,
             style: TextStyle(
               color: tokens.textSecondary,
               fontSize: tokens.fontBase,
@@ -205,6 +208,7 @@ class PreviewTruncationFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final total = viewState.totalSize;
     final loaded = viewState.loadedBytes;
     final canLoadMore = viewState.canLoadMore;
@@ -224,8 +228,8 @@ class PreviewTruncationFooter extends StatelessWidget {
         children: <Widget>[
           Text(
             canLoadMore
-                ? '文件过大，仅显示前 ${formatFileSize(loaded)}（已截断）'
-                : '文件过大，已加载 ${formatFileSize(loaded)}',
+                ? l10n.prevFileTooLargeTruncated(formatFileSize(loaded))
+                : l10n.prevFileTooLargeLoaded(formatFileSize(loaded)),
             style: TextStyle(
               color: warningColor,
               fontSize: tokens.fontSm,
@@ -235,7 +239,10 @@ class PreviewTruncationFooter extends StatelessWidget {
           if (total != null && total > 0) ...<Widget>[
             SizedBox(height: tokens.space1),
             Text(
-              '已加载 ${formatFileSize(loaded)} / ${formatFileSize(total)}',
+              l10n.prevLoadedOfTotal(
+                formatFileSize(loaded),
+                formatFileSize(total),
+              ),
               key: const ValueKey('preview-loaded-progress'),
               style: TextStyle(
                 color: tokens.textSecondary,
@@ -246,7 +253,7 @@ class PreviewTruncationFooter extends StatelessWidget {
           if (viewState.loadMoreError != null) ...<Widget>[
             SizedBox(height: tokens.space2),
             Text(
-              '后续内容加载失败：${viewState.loadMoreError}',
+              l10n.prevLoadMoreError('${viewState.loadMoreError}'),
               key: const ValueKey('preview-load-more-error'),
               style: TextStyle(color: tokens.danger, fontSize: tokens.fontXs),
             ),
@@ -256,7 +263,11 @@ class PreviewTruncationFooter extends StatelessWidget {
             OutlinedButton(
               key: const ValueKey('preview-load-more-button'),
               onPressed: viewState.isLoadingMore ? null : onLoadMore,
-              child: Text(viewState.isLoadingMore ? '加载中…' : '加载更多'),
+              child: Text(
+                viewState.isLoadingMore
+                    ? l10n.commonLoading
+                    : l10n.prevLoadMore,
+              ),
             ),
           ],
         ],
@@ -273,6 +284,7 @@ class PreviewChunkProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final total = viewState.totalSize;
     final loaded = viewState.loadedBytes;
     final value = (total != null && total > 0)
@@ -301,8 +313,11 @@ class PreviewChunkProgressBar extends StatelessWidget {
           SizedBox(width: tokens.space2),
           Text(
             total != null && total > 0
-                ? '已加载 ${formatFileSize(loaded)} / ${formatFileSize(total)}'
-                : '已加载 ${formatFileSize(loaded)}',
+                ? l10n.prevLoadedOfTotal(
+                    formatFileSize(loaded),
+                    formatFileSize(total),
+                  )
+                : l10n.prevLoadedSize(formatFileSize(loaded)),
             style: TextStyle(
               color: tokens.textTertiary,
               fontSize: tokens.fontXs,

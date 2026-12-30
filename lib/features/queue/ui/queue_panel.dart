@@ -6,6 +6,7 @@ import '../../../app/theme/kimi_tokens.dart';
 import '../../chat/domain/queue_model.dart';
 import '../application/queue_panel_controller.dart';
 import '../domain/queue_order_utils.dart';
+import '../../../l10n/l10n.dart';
 
 /// 队列面板（可嵌入页面，也可配合 [showQueueSheet] 作为 BottomSheet）。
 class QueuePanel extends StatefulWidget {
@@ -91,22 +92,25 @@ class _QueuePanelState extends State<QueuePanel> {
     if (count == 0) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('撤回全部排队消息？'),
-        content: Text('将依次撤回队列中的 $count 条消息，当前正在执行的轮次不会停止。'),
-        actions: [
-          TextButton(
-            key: const Key('queue-abort-all-cancel'),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            key: const Key('queue-abort-all-confirm'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('确认撤回'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final l10n = L10n.of(dialogContext);
+        return AlertDialog(
+          title: Text(l10n.queueWithdrawAllTitle),
+          content: Text(l10n.queueWithdrawAllBody(count)),
+          actions: [
+            TextButton(
+              key: const Key('queue-abort-all-cancel'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              key: const Key('queue-abort-all-confirm'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.queueWithdrawAllConfirm),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed == true && mounted) {
       await _controller.abortAll();
@@ -117,6 +121,7 @@ class _QueuePanelState extends State<QueuePanel> {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
@@ -145,12 +150,12 @@ class _QueuePanelState extends State<QueuePanel> {
                     TextButton(
                       key: const Key('queue-retry-reorder-button'),
                       onPressed: _controller.retryLastReorder,
-                      child: const Text('重试'),
+                      child: Text(l10n.commonRetry),
                     ),
                   TextButton(
                     key: const Key('queue-refresh-error-button'),
                     onPressed: _controller.reload,
-                    child: const Text('刷新队列'),
+                    child: Text(l10n.queueRefresh),
                   ),
                 ],
               ),
@@ -165,10 +170,10 @@ class _QueuePanelState extends State<QueuePanel> {
                   TextButton(
                     key: const Key('queue-refresh-notice-button'),
                     onPressed: _controller.reload,
-                    child: const Text('刷新队列'),
+                    child: Text(l10n.queueRefresh),
                   ),
                   IconButton(
-                    tooltip: '关闭提示',
+                    tooltip: l10n.queueDismissTooltip,
                     icon: const Icon(Icons.close, size: 16),
                     onPressed: _controller.clearMessages,
                   ),
@@ -189,7 +194,7 @@ class _QueuePanelState extends State<QueuePanel> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          '队列为空',
+                          l10n.queueEmptyTitle,
                           key: const Key('queue-empty-title'),
                           style: theme.textTheme.titleSmall?.copyWith(
                             color: tokens.textSecondary,
@@ -197,7 +202,7 @@ class _QueuePanelState extends State<QueuePanel> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '当前没有排队中的消息',
+                          l10n.queueEmptySubtitle,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: tokens.textTertiary,
                           ),
@@ -259,6 +264,7 @@ class _QueueToolbar extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
       child: Row(
@@ -268,7 +274,7 @@ class _QueueToolbar extends StatelessWidget {
               children: [
                 Flexible(
                   child: Text(
-                    '消息队列（$count）',
+                    l10n.queueTitle(count),
                     key: const Key('queue-title'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -293,7 +299,7 @@ class _QueueToolbar extends StatelessWidget {
           ),
           IconButton(
             key: const Key('queue-reload-button'),
-            tooltip: '刷新队列',
+            tooltip: l10n.queueRefresh,
             icon: const Icon(Icons.refresh, size: 20),
             onPressed: onReload,
           ),
@@ -301,12 +307,12 @@ class _QueueToolbar extends StatelessWidget {
             TextButton(
               key: const Key('queue-abort-all-button'),
               onPressed: onAbortAll,
-              child: const Text('撤回全部'),
+              child: Text(l10n.queueWithdrawAll),
             ),
           if (onClose != null)
             IconButton(
               key: const Key('queue-close-button'),
-              tooltip: '关闭',
+              tooltip: l10n.commonClose,
               icon: const Icon(Icons.close, size: 20),
               onPressed: onClose,
             ),
@@ -378,6 +384,7 @@ class _QueueItemRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final id = item.promptId;
     final steerChecking = item.steer == 'checking';
     final steerRefused = item.steer == 'refused';
@@ -392,7 +399,9 @@ class _QueueItemRow extends StatelessWidget {
       for (final skill in item.skills)
         if (queueSkillLabel(skill).isNotEmpty) queueSkillLabel(skill),
     ];
-    final preview = item.textPreview.isEmpty ? '（无文本内容）' : item.textPreview;
+    final preview = item.textPreview.isEmpty
+        ? l10n.queueEmptyText
+        : item.textPreview;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -431,7 +440,9 @@ class _QueueItemRow extends StatelessWidget {
                         children: [
                           if (wait != null)
                             Text(
-                              '等待 ${formatQueueWait(wait)}',
+                              l10n.queueWaiting(
+                                formatQueueWait(wait, l10n: l10n),
+                              ),
                               key: Key('queue-wait-$id'),
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: stale
@@ -441,8 +452,9 @@ class _QueueItemRow extends StatelessWidget {
                             ),
                           if (stale)
                             Tooltip(
-                              message:
-                                  '已排队超过 ${controller.staleAfter.inMinutes} 分钟',
+                              message: l10n.queueStaleTooltip(
+                                controller.staleAfter.inMinutes,
+                              ),
                               child: Icon(
                                 Icons.alarm,
                                 key: Key('queue-stale-$id'),
@@ -460,7 +472,7 @@ class _QueueItemRow extends StatelessWidget {
                           if (steerChecking) ...[
                             _QueueChip(
                               key: Key('queue-steer-checking-$id'),
-                              label: '插队评估中…',
+                              label: l10n.queueSteerChecking,
                               background: tokens.brandSoft,
                               foreground: tokens.brand,
                               leading: SizedBox(
@@ -476,7 +488,7 @@ class _QueueItemRow extends StatelessWidget {
                           if (steerRefused)
                             _QueueChip(
                               key: Key('queue-steer-refused-$id'),
-                              label: '插队未通过 · 已回退排队',
+                              label: l10n.queueSteerRefused,
                               background: tokens.warning.withValues(
                                 alpha: 0.14,
                               ),
@@ -513,7 +525,7 @@ class _QueueItemRow extends StatelessWidget {
                 _CompactIconAction(
                   key: Key('queue-to-front-$id'),
                   icon: Icons.vertical_align_top,
-                  tooltip: '移到队首',
+                  tooltip: l10n.queueMoveToTop,
                   onPressed: controller.canMoveToFront(id)
                       ? () => controller.moveToFront(id)
                       : null,
@@ -521,7 +533,7 @@ class _QueueItemRow extends StatelessWidget {
                 _CompactIconAction(
                   key: Key('queue-move-up-$id'),
                   icon: Icons.keyboard_arrow_up,
-                  tooltip: '上移',
+                  tooltip: l10n.queueMoveUp,
                   onPressed: controller.canMoveUp(id)
                       ? () => controller.moveUp(id)
                       : null,
@@ -529,7 +541,7 @@ class _QueueItemRow extends StatelessWidget {
                 _CompactIconAction(
                   key: Key('queue-move-down-$id'),
                   icon: Icons.keyboard_arrow_down,
-                  tooltip: '下移',
+                  tooltip: l10n.queueMoveDown,
                   onPressed: controller.canMoveDown(id)
                       ? () => controller.moveDown(id)
                       : null,
@@ -537,7 +549,7 @@ class _QueueItemRow extends StatelessWidget {
                 _CompactIconAction(
                   key: Key('queue-to-back-$id'),
                   icon: Icons.vertical_align_bottom,
-                  tooltip: '移到队尾',
+                  tooltip: l10n.queueMoveToBottom,
                   onPressed: controller.canMoveToBack(id)
                       ? () => controller.moveToBack(id)
                       : null,
@@ -551,7 +563,7 @@ class _QueueItemRow extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                   ),
                   icon: const Icon(Icons.bolt, size: 16),
-                  label: Text(steering ? '插队中…' : '插队'),
+                  label: Text(steering ? l10n.queueSteering : l10n.queueSteer),
                   onPressed: canSteer ? () => controller.steer(id) : null,
                 ),
                 TextButton.icon(
@@ -563,7 +575,7 @@ class _QueueItemRow extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                   ),
                   icon: const Icon(KimiIcons.trash2, size: 15),
-                  label: const Text('撤回'),
+                  label: Text(l10n.queueWithdraw),
                   onPressed: busy || !controller.canAbort(id)
                       ? null
                       : () => controller.abortPrompt(id),
@@ -631,12 +643,14 @@ class _QueueChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (leading != null) ...[leading!, const SizedBox(width: 4)],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: foreground,
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: foreground,
+              ),
             ),
           ),
         ],

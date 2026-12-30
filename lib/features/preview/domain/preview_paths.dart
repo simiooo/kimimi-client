@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import 'preview_models.dart';
 
 /// 首版默认识别为图片的后缀白名单。
@@ -149,23 +150,17 @@ String previewFileNameFromPath(String? path) {
   return name.isEmpty ? withoutTrailing : name;
 }
 
-String previewDisplayName(
-  PreviewSourceModel source, {
-  String fallback = '未命名文件',
-}) {
+String previewDisplayName(PreviewSourceModel source, {String? fallback}) {
   final named = source.name?.trim();
   if (named != null && named.isNotEmpty) return named;
   final fromPath = previewFileNameFromPath(source.path);
   if (fromPath.isNotEmpty) return fromPath;
   final fromUrl = previewFileNameFromPath(source.url);
   if (fromUrl.isNotEmpty) return fromUrl;
-  return fallback;
+  return fallback ?? L10n.current.prevUntitledFile;
 }
 
-String previewFileNameForTarget(
-  PreviewTargetModel target, {
-  String fallback = '未命名文件',
-}) {
+String previewFileNameForTarget(PreviewTargetModel target, {String? fallback}) {
   return previewDisplayName(target.source, fallback: fallback);
 }
 

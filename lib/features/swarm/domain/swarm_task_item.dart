@@ -1,6 +1,8 @@
 /// Swarm 子 agent 任务模型（解析上游 `task` / `task.list` 帧的平铺 TaskState）。
 library;
 
+import '../../../l10n/l10n.dart';
+
 int? _readInt(Object? value) {
   if (value is int) return value;
   if (value is num) return value.toInt();
@@ -123,38 +125,42 @@ class SwarmTaskItem {
   }
 
   /// 简短类型标签：`#index` 或 kind。
-  String get kindLabel {
+  String kindLabelFor(AppLocalizations l10n) {
     if (swarmIndex != null) return '#$swarmIndex';
-    if (kind == 'subagent') return '子 Agent';
+    if (kind == 'subagent') return l10n.swarmKindSubagent;
     if (kind == 'shell') return 'Shell';
     return kind;
   }
 
-  String get outcomeLabel {
+  String get kindLabel => kindLabelFor(L10n.current);
+
+  String outcomeLabelFor(AppLocalizations l10n) {
     switch (outcome) {
       case 'completed':
-        return '已完成';
+        return l10n.swarmOutcomeCompleted;
       case 'failed':
-        return '失败';
+        return l10n.swarmOutcomeFailed;
       case 'timed_out':
-        return '已超时';
+        return l10n.swarmOutcomeTimedOut;
       case 'killed':
-        return '已终止';
+        return l10n.swarmOutcomeKilled;
       case 'lost':
-        return '已丢失';
+        return l10n.swarmOutcomeLost;
       case null:
-        return '已结束';
+        return l10n.swarmOutcomeEnded;
       default:
         return outcome!;
     }
   }
 
-  String get phaseLabel {
+  String get outcomeLabel => outcomeLabelFor(L10n.current);
+
+  String phaseLabelFor(AppLocalizations l10n) {
     switch (phase) {
       case 'working':
-        return '工作中';
+        return l10n.swarmPhaseWorking;
       case 'suspended':
-        return '已挂起';
+        return l10n.swarmPhaseSuspended;
       case null:
         return '';
       default:
@@ -162,12 +168,16 @@ class SwarmTaskItem {
     }
   }
 
+  String get phaseLabel => phaseLabelFor(L10n.current);
+
   /// 状态展示文案：运行中 / 挂起中 / 已完成 / 失败 / 已超时 / 已终止。
-  String get statusLabel {
-    if (isEnded) return outcomeLabel;
-    if (isSuspended) return '挂起中';
-    return '运行中';
+  String statusLabelFor(AppLocalizations l10n) {
+    if (isEnded) return outcomeLabelFor(l10n);
+    if (isSuspended) return l10n.swarmStatusSuspended;
+    return l10n.swarmStatusRunning;
   }
+
+  String get statusLabel => statusLabelFor(L10n.current);
 
   /// 是否处于可显示停止按钮的非终态。
   bool get canStop => !isEnded;

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_tokens.dart';
 import '../domain/preview_models.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/preview_paths.dart';
 import '../state/preview_session_controller.dart';
 import 'preview_widgets.dart';
@@ -49,19 +50,19 @@ class _PreviewUnsupportedCardState extends State<PreviewUnsupportedCard> {
       return;
     }
     if (url.trim().isEmpty) {
-      setState(() => _status = '暂无可下载的资源');
+      setState(() => _status = L10n.of(context).prevNoDownloadable);
       return;
     }
     setState(() {
       _downloading = true;
-      _status = '正在下载…';
+      _status = L10n.of(context).prevDownloading;
     });
     try {
       final bytes = await widget.controller.downloadCurrentFile();
       if (!mounted) return;
       setState(() {
         _downloading = false;
-        _status = '已下载 ${formatFileSize(bytes.length)}';
+        _status = L10n.of(context).prevDownloaded(formatFileSize(bytes.length));
       });
     } catch (error) {
       if (!mounted) return;
@@ -79,18 +80,19 @@ class _PreviewUnsupportedCardState extends State<PreviewUnsupportedCard> {
       widget.onOpenExternal!(url, name);
       return;
     }
-    setState(() => _status = '已准备用其他应用打开');
+    setState(() => _status = L10n.of(context).prevReadyInOtherApp);
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final manifest = widget.tab.manifest;
     if (manifest == null) return const PreviewLoadingSkeleton();
     final target = widget.tab.target;
     final fileName =
         widget.titleOverride ??
-        previewFileNameForTarget(target, fallback: '未命名文件');
+        previewFileNameForTarget(target, fallback: l10n.prevUntitledFile);
     final size = manifest.size ?? manifest.artifacts.download?.size;
     final mime = manifest.mime ?? manifest.artifacts.download?.mime;
     final unsupported = manifest.unsupported;
@@ -100,7 +102,7 @@ class _PreviewUnsupportedCardState extends State<PreviewUnsupportedCard> {
         ? widget.messageOverride!
         : (unsupported?.message?.trim().isNotEmpty ?? false)
         ? unsupported!.message!.trim()
-        : '当前版本暂未支持此类文件的在线预览';
+        : l10n.prevUnsupportedOnline;
     final rawAction = unsupported?.suggestedAction;
     final action = rawAction == PreviewSuggestedAction.unknown
         ? null
@@ -194,7 +196,7 @@ class _PreviewUnsupportedCardState extends State<PreviewUnsupportedCard> {
                               unawaited(_handleDownload(manifest, fileName));
                             },
                       icon: const Icon(Icons.download, size: 18),
-                      label: const Text('下载'),
+                      label: Text(l10n.prevDownload),
                     ),
                   if (showOpenExternal)
                     FilledButton.icon(
@@ -203,7 +205,7 @@ class _PreviewUnsupportedCardState extends State<PreviewUnsupportedCard> {
                       ),
                       onPressed: () => _handleOpenExternal(manifest, fileName),
                       icon: const Icon(Icons.open_in_new, size: 18),
-                      label: const Text('用其他应用打开'),
+                      label: Text(l10n.prevOpenInOtherApp),
                     ),
                   if (showRetry)
                     OutlinedButton.icon(
@@ -216,7 +218,7 @@ class _PreviewUnsupportedCardState extends State<PreviewUnsupportedCard> {
                             );
                           },
                       icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('重试'),
+                      label: Text(l10n.commonRetry),
                     ),
                 ],
               ),
@@ -256,6 +258,7 @@ class PreviewConversionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final manifest = tab.manifest;
     if (manifest == null) return const PreviewLoadingSkeleton();
     final conversion = manifest.conversion;
@@ -266,11 +269,14 @@ class PreviewConversionCard extends StatelessWidget {
         onDownloadFile: onDownloadFile,
       );
     }
-    final fileName = previewFileNameForTarget(tab.target, fallback: '未命名文件');
+    final fileName = previewFileNameForTarget(
+      tab.target,
+      fallback: l10n.prevUntitledFile,
+    );
     if (conversion.state == PreviewConversionState.failed) {
       final message = conversion.error?.message?.trim().isNotEmpty ?? false
           ? conversion.error!.message!.trim()
-          : '文档转换失败';
+          : l10n.prevConversionFailed;
       return SingleChildScrollView(
         key: const ValueKey('preview-conversion-card'),
         padding: EdgeInsets.all(tokens.space5),
@@ -307,7 +313,7 @@ class PreviewConversionCard extends StatelessWidget {
                       unawaited(controller.pollConversion());
                     },
                     icon: const Icon(Icons.refresh, size: 16),
-                    label: const Text('重试'),
+                    label: Text(l10n.commonRetry),
                   ),
                   if (onDownloadFile != null &&
                       (manifest.artifacts.download?.url ?? '').isNotEmpty)
@@ -319,7 +325,7 @@ class PreviewConversionCard extends StatelessWidget {
                         );
                       },
                       icon: const Icon(Icons.download, size: 16),
-                      label: const Text('下载原文件'),
+                      label: Text(l10n.prevDownloadOriginal),
                     ),
                 ],
               ),
@@ -355,8 +361,8 @@ class PreviewConversionCard extends StatelessWidget {
               SizedBox(height: tokens.space3),
               Text(
                 conversion.state == PreviewConversionState.queued
-                    ? '已排队，正在准备转换…'
-                    : '正在转换预览…',
+                    ? l10n.prevConversionQueued
+                    : l10n.prevConversionConverting,
                 style: TextStyle(
                   color: tokens.textPrimary,
                   fontSize: tokens.fontBase,
@@ -385,7 +391,7 @@ class PreviewConversionCard extends StatelessWidget {
               if (engine != null && engine.isNotEmpty) ...<Widget>[
                 SizedBox(height: tokens.space1),
                 Text(
-                  '转换引擎：$engine',
+                  l10n.prevConversionEngine(engine),
                   style: TextStyle(
                     color: tokens.textTertiary,
                     fontSize: tokens.fontXs,
@@ -399,7 +405,7 @@ class PreviewConversionCard extends StatelessWidget {
                   unawaited(controller.pollConversion());
                 },
                 icon: const Icon(Icons.refresh, size: 16),
-                label: const Text('刷新状态'),
+                label: Text(l10n.prevRefreshStatus),
               ),
             ],
           ),
