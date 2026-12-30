@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../data/admin_gateway_api.dart';
 import '../domain/settings_formatters.dart';
 import 'admin_widgets.dart';
@@ -118,7 +119,9 @@ class _AdminEventsQueuesTabState extends State<AdminEventsQueuesTab> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _loadingMoreEvents = false);
-      _showSnack('加载更早事件失败：${describeAdminError(error)}');
+      _showSnack(
+        L10n.of(context).adminLoadMoreEventsFailed(describeAdminError(error)),
+      );
     }
   }
 
@@ -157,14 +160,15 @@ class _AdminEventsQueuesTabState extends State<AdminEventsQueuesTab> {
       await widget.api.retryRiverJob(riverJobId);
       if (!mounted) return;
       setState(() => _retryingJobs.remove(riverJobId));
-      _showSnack('已提交任务重试');
+      _showSnack(L10n.of(context).adminJobRetrySubmitted);
       await _loadQueues(showLoading: false);
     } catch (error) {
       if (!mounted) return;
       setState(() => _retryingJobs.remove(riverJobId));
+      final l10n = L10n.of(context);
       final message = isAdminForbiddenError(error)
-          ? '需要系统管理员权限（403）'
-          : '重试失败：${describeAdminError(error)}';
+          ? l10n.adminForbiddenTitle
+          : l10n.adminRetryFailed(describeAdminError(error));
       _showSnack(message);
     }
   }
@@ -172,13 +176,18 @@ class _AdminEventsQueuesTabState extends State<AdminEventsQueuesTab> {
   String _errorsText(dynamic raw) {
     if (raw == null) return '';
     if (raw is String) return raw;
-    if (raw is List) return raw.map((item) => item.toString()).join('；');
+    if (raw is List) {
+      return raw
+          .map((item) => item.toString())
+          .join(L10n.current.adminErrorSeparator);
+    }
     return raw.toString();
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 960),
@@ -190,9 +199,9 @@ class _AdminEventsQueuesTabState extends State<AdminEventsQueuesTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildEventsCard(tokens),
+                _buildEventsCard(tokens, l10n),
                 SizedBox(height: tokens.space4),
-                _buildQueuesCard(tokens),
+                _buildQueuesCard(tokens, l10n),
               ],
             ),
           ),
@@ -201,16 +210,16 @@ class _AdminEventsQueuesTabState extends State<AdminEventsQueuesTab> {
     );
   }
 
-  Widget _buildEventsCard(KimiTokens tokens) {
+  Widget _buildEventsCard(KimiTokens tokens, AppLocalizations l10n) {
     final nextBeforeId = _eventsNextBeforeId;
     final canLoadMore =
         !_loadingMoreEvents && nextBeforeId != null && nextBeforeId > 0;
     return AdminSectionCard(
-      title: '治理事件',
+      title: l10n.adminEventsTitle,
       icon: Icons.event_note_outlined,
       trailing: IconButton(
         key: const ValueKey('events-refresh-button'),
-        tooltip: '刷新事件',
+        tooltip: l10n.adminRefreshEvents,
         onPressed: _eventsLoading ? null : () => _loadEvents(),
         icon: const Icon(Icons.refresh, size: 20),
       ),
@@ -232,7 +241,7 @@ class _AdminEventsQueuesTabState extends State<AdminEventsQueuesTab> {
             Padding(
               padding: EdgeInsets.symmetric(vertical: tokens.space4),
               child: Text(
-                '暂无治理事件',
+                l10n.adminNoEvents,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: tokens.fontSm,
@@ -258,7 +267,7 @@ class _AdminEventsQueuesTabState extends State<AdminEventsQueuesTab> {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('加载更早'),
+                  : Text(l10n.adminLoadEarlier),
             ),
           ),
         ],
@@ -266,13 +275,13 @@ class _AdminEventsQueuesTabState extends State<AdminEventsQueuesTab> {
     );
   }
 
-  Widget _buildQueuesCard(KimiTokens tokens) {
+  Widget _buildQueuesCard(KimiTokens tokens, AppLocalizations l10n) {
     return AdminSectionCard(
-      title: '任务队列与失败记录',
+      title: l10n.adminQueuesTitle,
       icon: Icons.queue_outlined,
       trailing: IconButton(
         key: const ValueKey('queues-refresh-button'),
-        tooltip: '刷新队列',
+        tooltip: l10n.adminRefreshQueues,
         onPressed: _queuesLoading ? null : () => _loadQueues(),
         icon: const Icon(Icons.refresh, size: 20),
       ),
@@ -295,7 +304,7 @@ class _AdminEventsQueuesTabState extends State<AdminEventsQueuesTab> {
           else ...[
             if (_queues.isEmpty)
               Text(
-                '暂无队列数据',
+                l10n.adminNoQueues,
                 style: TextStyle(
                   fontSize: tokens.fontSm,
                   color: tokens.textTertiary,
@@ -309,7 +318,7 @@ class _AdminEventsQueuesTabState extends State<AdminEventsQueuesTab> {
                 ),
             SizedBox(height: tokens.space3),
             Text(
-              '失败任务（${_failedJobs.length}）',
+              l10n.adminFailedJobsTitle(_failedJobs.length),
               style: TextStyle(
                 fontSize: tokens.fontBase,
                 fontWeight: FontWeight.w600,
@@ -319,7 +328,7 @@ class _AdminEventsQueuesTabState extends State<AdminEventsQueuesTab> {
             SizedBox(height: tokens.space2),
             if (_failedJobs.isEmpty)
               Text(
-                '当前没有失败任务',
+                l10n.adminNoFailedJobs,
                 style: TextStyle(
                   fontSize: tokens.fontSm,
                   color: tokens.textTertiary,
@@ -365,6 +374,7 @@ class _EventRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     final type = event['type']?.toString() ?? 'event';
     final summary = event['summary']?.toString() ?? '';
     final atMs = asJsonInt(event['at_ms']);
@@ -407,7 +417,7 @@ class _EventRow extends StatelessWidget {
               ),
               if (userId != null && userId.isNotEmpty)
                 Text(
-                  '用户 $userId',
+                  l10n.adminUserLabel(userId),
                   style: TextStyle(
                     fontSize: tokens.fontXs,
                     color: tokens.textTertiary,
@@ -415,7 +425,7 @@ class _EventRow extends StatelessWidget {
                 ),
               if (sessionId != null && sessionId.isNotEmpty)
                 Text(
-                  '会话 $sessionId',
+                  l10n.adminSessionLabel(sessionId),
                   style: TextStyle(
                     fontSize: tokens.fontXs,
                     color: tokens.textTertiary,
@@ -447,6 +457,7 @@ class _QueueRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     final name = queue['name']?.toString() ?? '--';
     return Container(
       padding: EdgeInsets.all(tokens.space3),
@@ -472,27 +483,27 @@ class _QueueRow extends StatelessWidget {
             runSpacing: 6,
             children: [
               _CountChip(
-                label: '可用',
+                label: l10n.adminQueueAvailable,
                 value: asJsonInt(queue['available']),
                 tokens: tokens,
               ),
               _CountChip(
-                label: '运行中',
+                label: l10n.settingsProcessStateRunning,
                 value: asJsonInt(queue['running']),
                 tokens: tokens,
               ),
               _CountChip(
-                label: '可重试',
+                label: l10n.settingsJobStateRetryable,
                 value: asJsonInt(queue['retryable']),
                 tokens: tokens,
               ),
               _CountChip(
-                label: '已安排',
+                label: l10n.settingsJobStateScheduled,
                 value: asJsonInt(queue['scheduled']),
                 tokens: tokens,
               ),
               _CountChip(
-                label: '失败',
+                label: l10n.settingsJobStateFailed,
                 value: asJsonInt(queue['failed']),
                 tokens: tokens,
                 danger: (asJsonInt(queue['failed']) ?? 0) > 0,
@@ -563,6 +574,7 @@ class _FailedJobCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     final jobKey = (job['river_job_id'] ?? '').toString();
     final kind = job['kind']?.toString() ?? '--';
     final queue = job['queue']?.toString() ?? '--';
@@ -598,8 +610,13 @@ class _FailedJobCard extends StatelessWidget {
                     ),
                     SizedBox(height: tokens.space1),
                     Text(
-                      '任务 #$jobKey · 队列 $queue · 状态 ${jobStateLabel(state)} · '
-                      '重试 ${attempt ?? '--'}/${maxAttempts ?? '--'}',
+                      l10n.adminJobMeta(
+                        '${attempt ?? '--'}',
+                        jobKey,
+                        '${maxAttempts ?? '--'}',
+                        queue,
+                        jobStateLabel(state, l10n: l10n),
+                      ),
                       style: TextStyle(
                         fontSize: tokens.fontXs,
                         color: tokens.textSecondary,
@@ -618,14 +635,14 @@ class _FailedJobCard extends StatelessWidget {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('重试'),
+                    : Text(l10n.commonRetry),
               ),
             ],
           ),
           if (errorsText.isNotEmpty) ...[
             SizedBox(height: tokens.space2),
             Text(
-              '错误：$errorsText',
+              l10n.adminJobErrors(errorsText),
               style: TextStyle(fontSize: tokens.fontXs, color: tokens.danger),
             ),
           ],
@@ -639,7 +656,7 @@ class _FailedJobCard extends StatelessWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               onPressed: onToggleArgs,
-              child: Text(expanded ? '收起参数' : '查看参数'),
+              child: Text(expanded ? l10n.adminHideArgs : l10n.adminShowArgs),
             ),
             if (expanded)
               Container(

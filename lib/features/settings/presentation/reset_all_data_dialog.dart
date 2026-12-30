@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 
 /// 「重置本机全部数据」强确认对话框。
 ///
-/// 必须由用户手动输入 [confirmPhrase]（精确匹配 trim 后字符串）才启用
+/// 必须由用户手动输入确认短语（精确匹配 trim 后字符串）才启用
 /// 「永久删除」按钮；确认结果通过 `Navigator.pop(true)` 返回。
 class ResetAllDataDialog extends StatefulWidget {
   const ResetAllDataDialog({
@@ -15,8 +16,6 @@ class ResetAllDataDialog extends StatefulWidget {
 
   final int unsyncedDrafts;
   final int pendingOutbox;
-
-  static const String confirmPhrase = '确认重置';
 
   @override
   State<ResetAllDataDialog> createState() => _ResetAllDataDialogState();
@@ -32,11 +31,11 @@ class _ResetAllDataDialogState extends State<ResetAllDataDialog> {
     super.dispose();
   }
 
-  bool get _matches =>
-      _controller.text.trim() == ResetAllDataDialog.confirmPhrase;
+  bool _matches(AppLocalizations l10n) =>
+      _controller.text.trim() == l10n.settingsResetConfirmPhrase;
 
   void _confirm() {
-    if (_submitting || !_matches) return;
+    if (_submitting || !_matches(L10n.of(context))) return;
     _submitting = true;
     Navigator.of(context).pop(true);
   }
@@ -44,19 +43,21 @@ class _ResetAllDataDialogState extends State<ResetAllDataDialog> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
+    final confirmPhrase = l10n.settingsResetConfirmPhrase;
     final hasUnsynced = widget.unsyncedDrafts > 0 || widget.pendingOutbox > 0;
     final warningText = hasUnsynced
-        ? '本机还有 ${widget.unsyncedDrafts} 份未发送草稿、'
-              '${widget.pendingOutbox} 条待发送消息。'
-              '重置将永久删除这些数据且无法恢复！'
-        : '当前没有未发送的草稿或消息；重置仍会永久清空本机所有草稿、'
-              '附件、已添加的电脑与本地数据，且无法恢复！';
+        ? l10n.settingsResetWarningWithUnsynced(
+            widget.unsyncedDrafts,
+            widget.pendingOutbox,
+          )
+        : l10n.settingsResetWarningNoUnsynced;
     return AlertDialog(
       title: Row(
         children: [
           Icon(Icons.warning_amber_rounded, color: tokens.danger),
           SizedBox(width: tokens.space2),
-          const Expanded(child: Text('重置本机全部数据？')),
+          Expanded(child: Text(l10n.settingsResetDialogTitle)),
         ],
       ),
       content: SingleChildScrollView(
@@ -84,7 +85,7 @@ class _ResetAllDataDialogState extends State<ResetAllDataDialog> {
             ),
             SizedBox(height: tokens.space3),
             Text(
-              '此操作不可撤销。请输入「${ResetAllDataDialog.confirmPhrase}」以继续：',
+              l10n.settingsResetPrompt(confirmPhrase),
               style: TextStyle(
                 fontSize: tokens.fontSm,
                 color: tokens.textSecondary,
@@ -97,15 +98,15 @@ class _ResetAllDataDialogState extends State<ResetAllDataDialog> {
               enabled: !_submitting,
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _confirm(),
-              decoration: const InputDecoration(
-                hintText: ResetAllDataDialog.confirmPhrase,
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                hintText: confirmPhrase,
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
             ),
             SizedBox(height: tokens.space2),
             Text(
-              '重置后将清除本机全部草稿、附件、待发送消息与已添加的电脑。',
+              l10n.settingsResetDialogFootnote,
               style: TextStyle(
                 fontSize: tokens.fontXs,
                 color: tokens.textTertiary,
@@ -120,7 +121,7 @@ class _ResetAllDataDialogState extends State<ResetAllDataDialog> {
           onPressed: _submitting
               ? null
               : () => Navigator.of(context).pop(false),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: const ValueKey('reset-confirm-button'),
@@ -128,8 +129,8 @@ class _ResetAllDataDialogState extends State<ResetAllDataDialog> {
             backgroundColor: tokens.danger,
             foregroundColor: Colors.white,
           ),
-          onPressed: (_matches && !_submitting) ? _confirm : null,
-          child: const Text('永久删除'),
+          onPressed: (_matches(l10n) && !_submitting) ? _confirm : null,
+          child: Text(l10n.settingsResetConfirmDelete),
         ),
       ],
     );

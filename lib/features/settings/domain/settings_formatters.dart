@@ -1,87 +1,100 @@
 import '../../../core/connection/connection_state.dart';
+import '../../../l10n/l10n.dart';
 
-String connectionPhaseLabel(ConnectionPhase phase, {int attempt = 0}) {
+String connectionPhaseLabel(
+  ConnectionPhase phase, {
+  int attempt = 0,
+  AppLocalizations? l10n,
+}) {
+  l10n ??= L10n.current;
   switch (phase) {
     case ConnectionPhase.online:
-      return '已连接';
+      return l10n.settingsPhaseOnline;
     case ConnectionPhase.connecting:
-      return '连接中';
+      return l10n.settingsPhaseConnecting;
     case ConnectionPhase.reconnecting:
-      return attempt > 0 ? '重连中（第 $attempt 次）' : '重连中';
+      return attempt > 0
+          ? l10n.settingsPhaseReconnectingAttempt(attempt)
+          : l10n.settingsPhaseReconnecting;
     case ConnectionPhase.offline:
-      return '离线';
+      return l10n.settingsPhaseOffline;
     case ConnectionPhase.disconnected:
-      return '未连接';
+      return l10n.settingsPhaseDisconnected;
   }
 }
 
-String processStateLabel(String? state) {
+String processStateLabel(String? state, {AppLocalizations? l10n}) {
+  l10n ??= L10n.current;
   switch (state) {
     case 'active':
-      return '运行中';
+      return l10n.settingsProcessStateRunning;
     case 'starting':
-      return '启动中';
+      return l10n.settingsProcessStateStarting;
     case 'stopping':
-      return '停止中';
+      return l10n.settingsProcessStateStopping;
     case 'inactive':
     case 'stopped':
-      return '未运行';
+      return l10n.settingsProcessStateStopped;
     case 'restarting':
-      return '重启中';
+      return l10n.settingsProcessStateRestarting;
     case 'backoff':
-      return '退避中';
+      return l10n.settingsProcessStateBackoff;
     case 'failed':
-      return '已熔断';
+      return l10n.settingsProcessStateFailed;
     default:
-      return '未知';
+      return l10n.settingsUnknown;
   }
 }
 
-String processModeLabel(String? mode) {
+String processModeLabel(String? mode, {AppLocalizations? l10n}) {
+  l10n ??= L10n.current;
   switch (mode) {
     case 'managed':
-      return '托管模式';
+      return l10n.settingsProcessModeManaged;
     case 'external':
-      return '外部托管';
+      return l10n.settingsProcessModeExternal;
     default:
-      return (mode == null || mode.isEmpty) ? '--' : '未知';
+      return (mode == null || mode.isEmpty) ? '--' : l10n.settingsUnknown;
   }
 }
 
-String probeStateLabel(String? state) {
+String probeStateLabel(String? state, {AppLocalizations? l10n}) {
+  l10n ??= L10n.current;
   switch (state) {
     case 'passing':
-      return '通过';
+      return l10n.settingsProbePassing;
     case 'failing':
-      return '异常';
+      return l10n.settingsProbeFailing;
     default:
-      return '未知';
+      return l10n.settingsUnknown;
   }
 }
 
-String jobStateLabel(String? state) {
+String jobStateLabel(String? state, {AppLocalizations? l10n}) {
+  l10n ??= L10n.current;
   switch (state) {
     case 'available':
-      return '可执行';
+      return l10n.settingsJobStateAvailable;
     case 'running':
-      return '运行中';
+      return l10n.settingsProcessStateRunning;
     case 'retryable':
-      return '可重试';
+      return l10n.settingsJobStateRetryable;
     case 'scheduled':
-      return '已安排';
+      return l10n.settingsJobStateScheduled;
     case 'failed':
-      return '失败';
+      return l10n.settingsJobStateFailed;
     case 'discarded':
-      return '已丢弃';
+      return l10n.settingsJobStateDiscarded;
     case 'completed':
-      return '已完成';
+      return l10n.settingsJobStateCompleted;
     default:
-      return (state == null || state.isEmpty) ? '--' : '未知';
+      return (state == null || state.isEmpty) ? '--' : l10n.settingsUnknown;
   }
 }
 
-String formatDurationSec(num? raw) {
+String formatDurationSec(num? raw, {AppLocalizations? l10n}) {
   if (raw == null || !raw.isFinite || raw < 0) return '--';
+  l10n ??= L10n.current;
   var total = raw.round();
   final days = total ~/ 86400;
   total %= 86400;
@@ -90,10 +103,12 @@ String formatDurationSec(num? raw) {
   final minutes = total ~/ 60;
   final seconds = total % 60;
   final parts = <String>[];
-  if (days > 0) parts.add('$days天');
-  if (hours > 0) parts.add('$hours时');
-  if (minutes > 0) parts.add('$minutes分');
-  if (parts.isEmpty || seconds > 0) parts.add('$seconds秒');
+  if (days > 0) parts.add(l10n.settingsDurationDays(days));
+  if (hours > 0) parts.add(l10n.settingsDurationHours(hours));
+  if (minutes > 0) parts.add(l10n.settingsDurationMinutes(minutes));
+  if (parts.isEmpty || seconds > 0) {
+    parts.add(l10n.settingsDurationSeconds(seconds));
+  }
   return parts.join(' ');
 }
 

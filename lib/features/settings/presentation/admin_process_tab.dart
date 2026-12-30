@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../data/admin_gateway_api.dart';
 import '../domain/settings_formatters.dart';
 import 'admin_widgets.dart';
@@ -229,7 +230,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
     if (_actionBusy) return;
     setState(() {
       _actionBusy = true;
-      _actionLabel = '正在启动进程…';
+      _actionLabel = L10n.of(context).adminProcessStartingAction;
       _actionError = null;
       _lastRetry = null;
     });
@@ -238,14 +239,15 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
       if (!mounted) return;
       _applyActionResult(
         result,
-        acceptedMessage: '进程启动任务已受理',
-        doneMessage: '进程已启动',
+        acceptedMessage: L10n.of(context).adminProcessStartAccepted,
+        doneMessage: L10n.of(context).adminProcessStarted,
       );
     } catch (error) {
       if (!mounted) return;
+      final l10n = L10n.of(context);
       final message = isAdminForbiddenError(error)
-          ? '需要系统管理员权限（403）'
-          : '启动失败：${describeAdminError(error)}';
+          ? l10n.adminForbiddenTitle
+          : l10n.adminProcessStartFailed(describeAdminError(error));
       setState(() {
         _actionError = message;
         _lastRetry = _startProcess;
@@ -275,7 +277,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
     if (_actionBusy) return;
     setState(() {
       _actionBusy = true;
-      _actionLabel = '正在停止进程…';
+      _actionLabel = L10n.of(context).adminProcessStoppingAction;
       _actionError = null;
       _lastRetry = null;
     });
@@ -286,14 +288,15 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
       if (!mounted) return;
       _applyActionResult(
         result,
-        acceptedMessage: '进程停止任务已受理',
-        doneMessage: '进程已停止',
+        acceptedMessage: L10n.of(context).adminProcessStopAccepted,
+        doneMessage: L10n.of(context).adminProcessStopped,
       );
     } catch (error) {
       if (!mounted) return;
+      final l10n = L10n.of(context);
       final message = isAdminForbiddenError(error)
-          ? '需要系统管理员权限（403）'
-          : '停止失败：${describeAdminError(error)}';
+          ? l10n.adminForbiddenTitle
+          : l10n.adminProcessStopFailed(describeAdminError(error));
       setState(() {
         _actionError = message;
         _lastRetry = () => _stopProcessWithGrace(gracePeriodSec);
@@ -314,7 +317,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
     final effectiveAllow = allowInterrupt || _allowInterrupt;
     setState(() {
       _actionBusy = true;
-      _actionLabel = '正在重启进程…';
+      _actionLabel = L10n.of(context).adminProcessRestartingAction;
       _actionError = null;
       _lastRetry = null;
     });
@@ -325,8 +328,8 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
       if (!mounted) return;
       _applyActionResult(
         result,
-        acceptedMessage: '进程重启任务已受理',
-        doneMessage: '进程已重启',
+        acceptedMessage: L10n.of(context).adminProcessRestartAccepted,
+        doneMessage: L10n.of(context).adminProcessRestarted,
       );
     } catch (error) {
       if (!mounted) return;
@@ -343,9 +346,10 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
         }
         return;
       }
+      final l10n = L10n.of(context);
       final message = isAdminForbiddenError(error)
-          ? '需要系统管理员权限（403）'
-          : '重启失败：${describeAdminError(error)}';
+          ? l10n.adminForbiddenTitle
+          : l10n.adminProcessRestartFailed(describeAdminError(error));
       setState(() {
         _actionError = message;
         _lastRetry = () => _restartProcess(allowInterrupt: effectiveAllow);
@@ -364,6 +368,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
   Future<bool> _showBusyRestartDialog(
     List<Map<String, String>> sessions,
   ) async {
+    final l10n = L10n.of(context);
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -371,13 +376,15 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
         final preview = sessions.take(5).map((session) {
           final id = (session['id'] ?? '').trim();
           final title = (session['title'] ?? '').trim();
-          if (id.isNotEmpty && title.isNotEmpty) return '$id（$title）';
+          if (id.isNotEmpty && title.isNotEmpty) {
+            return l10n.adminSessionTitleWithId(id, title);
+          }
           if (title.isNotEmpty) return title;
           if (id.isNotEmpty) return id;
-          return '未命名会话';
+          return l10n.adminUnnamedSession;
         }).toList();
         return AlertDialog(
-          title: const Text('有会话正在运行'),
+          title: Text(l10n.adminBusyRestartTitle),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -385,8 +392,8 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
               children: [
                 Text(
                   sessions.isEmpty
-                      ? '当前有会话正在运行中。'
-                      : '当前有 ${sessions.length} 个会话正在运行中：',
+                      ? l10n.adminBusyRestartBodyEmpty
+                      : l10n.adminBusyRestartBodyCount(sessions.length),
                 ),
                 if (preview.isNotEmpty) ...[
                   SizedBox(height: tokens.space2),
@@ -396,10 +403,10 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                       child: Text('• $item'),
                     ),
                   if (sessions.length > 5)
-                    Text('…还有 ${sessions.length - 5} 个会话'),
+                    Text(l10n.adminMoreSessions(sessions.length - 5)),
                 ],
                 SizedBox(height: tokens.space3),
-                const Text('强制重启会中断这些轮次。确定继续重启吗？'),
+                Text(l10n.adminBusyRestartConfirm),
               ],
             ),
           ),
@@ -407,7 +414,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
             TextButton(
               key: const ValueKey('busy-restart-cancel-button'),
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('取消'),
+              child: Text(l10n.commonCancel),
             ),
             FilledButton(
               key: const ValueKey('busy-restart-force-button'),
@@ -416,7 +423,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('强制重启'),
+              child: Text(l10n.adminForceRestart),
             ),
           ],
         );
@@ -443,13 +450,14 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     if (_loading && _process == null) {
       return const Center(child: CircularProgressIndicator());
     }
     if (_forbidden && _process == null) {
       return AdminTabScrollBody(
         child: AdminErrorCard(
-          message: _error ?? '需要系统管理员权限（403）',
+          message: _error ?? l10n.adminForbiddenTitle,
           forbidden: true,
           onRetry: _reloadAll,
         ),
@@ -464,15 +472,15 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildProcessCard(tokens),
+          _buildProcessCard(tokens, l10n),
           SizedBox(height: tokens.space4),
-          _buildLogsCard(tokens),
+          _buildLogsCard(tokens, l10n),
         ],
       ),
     );
   }
 
-  Widget _buildProcessCard(KimiTokens tokens) {
+  Widget _buildProcessCard(KimiTokens tokens, AppLocalizations l10n) {
     final process = _process ?? const <String, dynamic>{};
     final probes = asJsonMap(process['probes']);
     final startup = asJsonMap(probes['startup'])['state']?.toString();
@@ -483,7 +491,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
     final restartTotal = process['restart_total'];
 
     return AdminSectionCard(
-      title: '进程状态',
+      title: l10n.adminProcessCardTitle,
       icon: Icons.memory_outlined,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,7 +501,10 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
             runSpacing: tokens.space2,
             children: [
               Text(
-                '状态：${processStateLabel(_state)}',
+                l10n.adminInfoPair(
+                  l10n.adminLabelStatus,
+                  processStateLabel(_state, l10n: l10n),
+                ),
                 key: const ValueKey('process-state-text'),
                 style: TextStyle(
                   fontSize: tokens.fontBase,
@@ -502,28 +513,45 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                 ),
               ),
               Text(
-                '模式：${processModeLabel(process['mode']?.toString())}',
+                l10n.adminInfoPair(
+                  l10n.adminLabelMode,
+                  processModeLabel(process['mode']?.toString(), l10n: l10n),
+                ),
                 style: TextStyle(
                   fontSize: tokens.fontSm,
                   color: tokens.textSecondary,
                 ),
               ),
               Text(
-                'PID：${(pid == null || pid.toString().isEmpty) ? '--' : pid}',
+                l10n.adminInfoPair(
+                  'PID',
+                  (pid == null || pid.toString().isEmpty)
+                      ? '--'
+                      : pid.toString(),
+                ),
                 style: TextStyle(
                   fontSize: tokens.fontSm,
                   color: tokens.textSecondary,
                 ),
               ),
               Text(
-                '运行时长：${formatDurationSec(asJsonNum(process['uptime_sec']))}',
+                l10n.adminInfoPair(
+                  l10n.adminLabelUptime,
+                  formatDurationSec(
+                    asJsonNum(process['uptime_sec']),
+                    l10n: l10n,
+                  ),
+                ),
                 style: TextStyle(
                   fontSize: tokens.fontSm,
                   color: tokens.textSecondary,
                 ),
               ),
               Text(
-                '累计重启：${restartTotal ?? '--'}',
+                l10n.adminInfoPair(
+                  l10n.adminLabelRestartTotal,
+                  '${restartTotal ?? '--'}',
+                ),
                 style: TextStyle(
                   fontSize: tokens.fontSm,
                   color: tokens.textSecondary,
@@ -538,7 +566,12 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
               runSpacing: tokens.space1,
               children: [
                 Text(
-                  '电脑端连接：${upstream['ws_connected'] == true ? '已连接' : '未连接'}',
+                  l10n.adminInfoPair(
+                    l10n.adminLabelHostConnection,
+                    upstream['ws_connected'] == true
+                        ? l10n.settingsPhaseOnline
+                        : l10n.settingsPhaseDisconnected,
+                  ),
                   style: TextStyle(
                     fontSize: tokens.fontSm,
                     color: tokens.textSecondary,
@@ -546,7 +579,10 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                 ),
                 if (upstream['server_version'] != null)
                   Text(
-                    '电脑端版本：${upstream['server_version']}',
+                    l10n.adminInfoPair(
+                      l10n.adminLabelHostVersion,
+                      '${upstream['server_version']}',
+                    ),
                     style: TextStyle(
                       fontSize: tokens.fontSm,
                       color: tokens.textSecondary,
@@ -554,7 +590,10 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                   ),
                 if (asJsonInt(upstream['rtt_ms']) != null)
                   Text(
-                    '延迟：${asJsonInt(upstream['rtt_ms'])} ms',
+                    l10n.adminInfoPair(
+                      l10n.settingsLatency,
+                      '${asJsonInt(upstream['rtt_ms'])} ms',
+                    ),
                     style: TextStyle(
                       fontSize: tokens.fontSm,
                       color: tokens.textSecondary,
@@ -568,15 +607,15 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
             spacing: tokens.space2,
             runSpacing: tokens.space2,
             children: [
-              AdminProbeBadge(name: '启动检查', state: startup),
-              AdminProbeBadge(name: '存活检查', state: liveness),
-              AdminProbeBadge(name: '就绪检查', state: readiness),
+              AdminProbeBadge(name: l10n.adminProbeStartup, state: startup),
+              AdminProbeBadge(name: l10n.adminProbeLiveness, state: liveness),
+              AdminProbeBadge(name: l10n.adminProbeReadiness, state: readiness),
             ],
           ),
           if (_isExternal) ...[
             SizedBox(height: tokens.space3),
             Text(
-              '当前服务由外部托管，无法在此启停，请通过 systemd / Docker 重启。',
+              l10n.adminExternalModeHint,
               style: TextStyle(fontSize: tokens.fontSm, color: tokens.warning),
             ),
           ],
@@ -591,7 +630,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                 ? null
                 : (value) => setState(() => _allowInterrupt = value ?? false),
             title: Text(
-              '重启时允许中断运行中的会话',
+              l10n.adminAllowInterruptLabel,
               style: TextStyle(
                 fontSize: tokens.fontSm,
                 color: tokens.textPrimary,
@@ -607,13 +646,13 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                 key: const ValueKey('process-start-button'),
                 onPressed: (!_actionBusy && _canStart) ? _startProcess : null,
                 icon: const Icon(Icons.play_arrow),
-                label: const Text('启动'),
+                label: Text(l10n.adminProcessStartButton),
               ),
               OutlinedButton.icon(
                 key: const ValueKey('process-stop-button'),
                 onPressed: (!_actionBusy && _canStop) ? _stopProcess : null,
                 icon: const Icon(Icons.stop_outlined),
-                label: const Text('停止'),
+                label: Text(l10n.adminProcessStopButton),
               ),
               OutlinedButton.icon(
                 key: const ValueKey('process-restart-button'),
@@ -621,7 +660,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                     ? () => _restartProcess(allowInterrupt: false)
                     : null,
                 icon: const Icon(Icons.restart_alt),
-                label: const Text('重启'),
+                label: Text(l10n.adminProcessRestartButton),
               ),
             ],
           ),
@@ -668,7 +707,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                     TextButton(
                       key: const ValueKey('process-retry-action-button'),
                       onPressed: _actionBusy ? null : () => _lastRetry?.call(),
-                      child: const Text('重试'),
+                      child: Text(l10n.commonRetry),
                     ),
                 ],
               ),
@@ -679,9 +718,9 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
     );
   }
 
-  Widget _buildLogsCard(KimiTokens tokens) {
+  Widget _buildLogsCard(KimiTokens tokens, AppLocalizations l10n) {
     return AdminSectionCard(
-      title: '进程日志',
+      title: l10n.adminProcessLogsTitle,
       icon: Icons.article_outlined,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -697,10 +736,10 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                   key: const ValueKey('process-logs-tail-field'),
                   controller: _tailController,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Tail 行数',
+                  decoration: InputDecoration(
+                    labelText: l10n.adminLogsTailLabel,
                     isDense: true,
-                    border: OutlineInputBorder(),
+                    border: const OutlineInputBorder(),
                   ),
                 ),
               ),
@@ -708,7 +747,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                 key: const ValueKey('process-logs-refresh-button'),
                 onPressed: _logsLoading ? null : () => _loadLogs(),
                 icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('刷新日志'),
+                label: Text(l10n.adminRefreshLogs),
               ),
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -721,7 +760,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                       if (_autoScrollLogs) _scrollLogsToBottom();
                     },
                   ),
-                  const Text('自动滚动到底部'),
+                  Text(l10n.adminAutoScrollLogs),
                 ],
               ),
             ],
@@ -743,7 +782,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                 children: [
                   Expanded(
                     child: Text(
-                      '日志加载失败：$_logsError',
+                      l10n.adminLogsLoadFailed(_logsError!),
                       style: TextStyle(
                         fontSize: tokens.fontSm,
                         color: tokens.danger,
@@ -753,7 +792,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                   TextButton(
                     key: const ValueKey('process-logs-retry-button'),
                     onPressed: () => _loadLogs(),
-                    child: const Text('重试'),
+                    child: Text(l10n.commonRetry),
                   ),
                 ],
               ),
@@ -767,7 +806,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
                 borderRadius: BorderRadius.circular(tokens.radiusMd),
               ),
               child: Text(
-                '暂无日志',
+                l10n.adminNoLogs,
                 style: TextStyle(
                   fontSize: tokens.fontSm,
                   color: tokens.textTertiary,
@@ -880,15 +919,16 @@ class _StopProcessDialogState extends State<_StopProcessDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     final parsed = _parsed;
     return AlertDialog(
-      title: const Text('停止服务进程'),
+      title: Text(l10n.adminStopDialogTitle),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('将先发送优雅停止信号，超时后强制终止进程组。'),
+            Text(l10n.adminStopDialogBody),
             const SizedBox(height: 12),
             TextField(
               key: const ValueKey('process-grace-input'),
@@ -896,8 +936,8 @@ class _StopProcessDialogState extends State<_StopProcessDialog> {
               keyboardType: TextInputType.number,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                labelText: '优雅停止等待秒数（grace_period_sec）',
-                errorText: parsed == null ? '请输入有效的秒数' : null,
+                labelText: l10n.adminStopGraceLabel,
+                errorText: parsed == null ? l10n.adminStopGraceError : null,
                 border: const OutlineInputBorder(),
                 isDense: true,
               ),
@@ -909,14 +949,14 @@ class _StopProcessDialogState extends State<_StopProcessDialog> {
         TextButton(
           key: const ValueKey('process-stop-cancel-button'),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: const ValueKey('process-stop-confirm-button'),
           onPressed: parsed == null
               ? null
               : () => Navigator.of(context).pop(parsed),
-          child: const Text('确认停止'),
+          child: Text(l10n.adminStopConfirm),
         ),
       ],
     );

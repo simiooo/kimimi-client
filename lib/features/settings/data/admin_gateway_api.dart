@@ -2,6 +2,7 @@ import '../../../core/api/envelope.dart';
 import '../../../core/api/exceptions.dart';
 import '../../../core/api/host_api_client.dart';
 import '../../../core/api/models.dart';
+import '../../../l10n/l10n.dart';
 
 /// 诊断 ZIP 包保存/分享回调：由总装层注入系统分享或落盘实现。
 typedef SaveDiagnosticBytesCallback = Future<void> Function(
@@ -241,11 +242,12 @@ bool isRateLimitedError(Object error) {
 }
 
 String describeAdminError(Object error) {
+  final l10n = L10n.current;
   if (error is GatewayApiException) {
-    if (isAdminForbiddenError(error)) return '需要系统管理员权限（403）';
+    if (isAdminForbiddenError(error)) return l10n.adminForbiddenTitle;
     final msg = error.msg.trim();
     if (msg.isNotEmpty) return msg;
-    return '请求失败（code ${error.code}）';
+    return l10n.adminRequestFailedWithCode(error.code);
   }
   return error.toString();
 }

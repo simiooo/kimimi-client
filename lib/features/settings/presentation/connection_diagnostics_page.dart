@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
 import '../../../core/connection/connection_state.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/settings_formatters.dart';
 
 /// 弱网连接诊断页：展示连接阶段、弱网提示、RTT/重连指标与操作回调。
@@ -123,7 +124,9 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
     if (_refreshingProbes) return;
     final callback = widget.onRefreshProbes;
     if (callback == null) {
-      setState(() => _probeMessage = '当前不可刷新');
+      setState(
+        () => _probeMessage = L10n.of(context).settingsRefreshUnavailable,
+      );
       return;
     }
     setState(() {
@@ -133,10 +136,10 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
     try {
       await callback();
       if (!mounted) return;
-      setState(() => _probeMessage = '刷新完成');
+      setState(() => _probeMessage = L10n.of(context).settingsRefreshDone);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _probeMessage = '刷新失败，请稍后重试');
+      setState(() => _probeMessage = L10n.of(context).settingsRefreshFailed);
     } finally {
       if (mounted) setState(() => _refreshingProbes = false);
     }
@@ -156,24 +159,26 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
     }
   }
 
-  String _nextRetryText() {
+  String _nextRetryText(AppLocalizations l10n) {
     final nextRetryAtMs = _snapshot.nextRetryAtMs;
     if (nextRetryAtMs == null) return '--';
     final remainingMs = nextRetryAtMs - _nowMs;
-    if (remainingMs <= 0) return '立即重试';
+    if (remainingMs <= 0) return l10n.settingsRetryNow;
     final seconds = (remainingMs / 1000).ceil();
-    return '$seconds 秒后';
+    return l10n.settingsSecondsLater(seconds);
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final snapshot = _snapshot;
     final phaseColor = _phaseColor(tokens);
     final phaseLabel = connectionPhaseLabel(
       snapshot.phase,
       attempt: snapshot.attempt,
+      l10n: l10n,
     );
     final showWeakBanner = snapshot.isWeakNetwork || snapshot.upstreamDegraded;
     final rtt = snapshot.rttMs;
@@ -181,7 +186,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
     final connectedAt = snapshot.connectedSinceMs ?? snapshot.lastConnectedAtMs;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('连接状态')),
+      appBar: AppBar(title: Text(l10n.settingsConnectionStatusTitle)),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -194,7 +199,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
                 tokens.space6,
               ),
               children: [
-                _buildStatusCard(tokens, phaseColor, phaseLabel),
+                _buildStatusCard(tokens, l10n, phaseColor, phaseLabel),
                 if (showWeakBanner) ...[
                   SizedBox(height: tokens.space3),
                   Container(
@@ -218,7 +223,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
                         SizedBox(width: tokens.space2),
                         Expanded(
                           child: Text(
-                            '网络较弱或电脑端响应较慢，已自动改用更省流量的同步方式',
+                            l10n.settingsWeakNetworkBanner,
                             style: TextStyle(
                               fontSize: tokens.fontSm,
                               color: tokens.warning,
@@ -242,7 +247,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
                       ),
                       onPressed: widget.onReAuth,
                       icon: const Icon(Icons.lock_open_outlined),
-                      label: const Text('登录状态已失效 · 去重新登录'),
+                      label: Text(l10n.settingsReauthButton),
                     ),
                   ),
                 ],
@@ -250,12 +255,13 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
                 _buildMetricsCard(
                   tokens,
                   theme,
+                  l10n,
                   rtt: rtt,
                   rttHigh: rttHigh,
                   connectedAt: connectedAt,
                 ),
                 SizedBox(height: tokens.space4),
-                _buildRttHistoryCard(tokens),
+                _buildRttHistoryCard(tokens, l10n),
                 SizedBox(height: tokens.space5),
                 Row(
                   children: [
@@ -266,7 +272,11 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
                             ? null
                             : _handleReconnectNow,
                         icon: const Icon(Icons.refresh),
-                        label: Text(_reconnectCoolingDown ? '重连中…' : '立即重连'),
+                        label: Text(
+                          _reconnectCoolingDown
+                              ? l10n.settingsReconnectingNow
+                              : l10n.settingsReconnectNow,
+                        ),
                       ),
                     ),
                     SizedBox(width: tokens.space3),
@@ -285,7 +295,11 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
                                 ),
                               )
                             : const Icon(Icons.speed_outlined),
-                        label: Text(_refreshingProbes ? '刷新中…' : '刷新状态'),
+                        label: Text(
+                          _refreshingProbes
+                              ? l10n.settingsRefreshing
+                              : l10n.settingsRefreshStatus,
+                        ),
                       ),
                     ),
                   ],
@@ -312,6 +326,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
 
   Widget _buildStatusCard(
     KimiTokens tokens,
+    AppLocalizations l10n,
     Color phaseColor,
     String phaseLabel,
   ) {
@@ -369,7 +384,9 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
                 if (widget.gatewayInstanceId?.trim().isNotEmpty == true) ...[
                   SizedBox(height: tokens.space1),
                   Text(
-                    '设备标识 ${widget.gatewayInstanceId!.trim()}',
+                    l10n.settingsDeviceIdLabel(
+                      widget.gatewayInstanceId!.trim(),
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -388,7 +405,8 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
 
   Widget _buildMetricsCard(
     KimiTokens tokens,
-    ThemeData theme, {
+    ThemeData theme,
+    AppLocalizations l10n, {
     required int? rtt,
     required bool rttHigh,
     required int? connectedAt,
@@ -404,7 +422,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '连接详情',
+            l10n.settingsConnectionDetails,
             style: TextStyle(
               fontSize: tokens.fontLg,
               fontWeight: FontWeight.w600,
@@ -413,13 +431,13 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
           ),
           SizedBox(height: tokens.space2),
           _MetricRow(
-            label: '延迟',
+            label: l10n.settingsLatency,
             value: formatRtt(rtt),
             valueKey: const ValueKey('rtt-value'),
             valueColor: rttHigh ? tokens.warning : null,
             trailing: rttHigh
                 ? Text(
-                    '延迟偏高',
+                    l10n.settingsLatencyHigh,
                     style: TextStyle(
                       fontSize: tokens.fontXs,
                       color: tokens.warning,
@@ -428,41 +446,45 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
                 : null,
           ),
           _MetricRow(
-            label: '最近收到数据',
+            label: l10n.settingsLastDataReceived,
             value: formatClockMs(_snapshot.lastSeenAtMs),
             valueKey: const ValueKey('last-seen-value'),
           ),
           _MetricRow(
-            label: '重连次数',
+            label: l10n.settingsReconnectAttempts,
             value: '${_snapshot.attempt}',
             valueKey: const ValueKey('attempt-value'),
           ),
           _MetricRow(
-            label: '下次重试',
-            value: _nextRetryText(),
+            label: l10n.settingsNextRetry,
+            value: _nextRetryText(l10n),
             valueKey: const ValueKey('next-retry-value'),
           ),
           _MetricRow(
-            label: '连接时间',
+            label: l10n.settingsConnectedAt,
             value: formatDateTimeMs(connectedAt),
             valueKey: const ValueKey('connected-since-value'),
           ),
           _MetricRow(
-            label: '电脑端响应',
-            value: _snapshot.upstreamDegraded ? '响应较慢' : '正常',
+            label: l10n.settingsHostResponse,
+            value: _snapshot.upstreamDegraded
+                ? l10n.settingsResponseSlow
+                : l10n.settingsStatusNormal,
             valueKey: const ValueKey('upstream-state-value'),
             valueColor: _snapshot.upstreamDegraded ? tokens.warning : null,
           ),
           _MetricRow(
-            label: '登录状态',
-            value: _snapshot.authRequired ? '需要重新登录' : '正常',
+            label: l10n.settingsAuthStatus,
+            value: _snapshot.authRequired
+                ? l10n.settingsAuthRequired
+                : l10n.settingsStatusNormal,
             valueKey: const ValueKey('auth-state-value'),
             valueColor: _snapshot.authRequired ? tokens.danger : null,
           ),
           if (_snapshot.lastError != null &&
               _snapshot.lastError!.trim().isNotEmpty)
             _MetricRow(
-              label: '最近问题',
+              label: l10n.settingsLastIssue,
               value: _snapshot.lastError!.trim(),
               valueKey: const ValueKey('last-error-value'),
               valueColor: theme.colorScheme.error,
@@ -472,7 +494,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
     );
   }
 
-  Widget _buildRttHistoryCard(KimiTokens tokens) {
+  Widget _buildRttHistoryCard(KimiTokens tokens, AppLocalizations l10n) {
     return Container(
       padding: EdgeInsets.all(tokens.space4),
       decoration: BoxDecoration(
@@ -484,7 +506,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '最近延迟（最近 20 次）',
+            l10n.settingsRttHistoryTitle,
             style: TextStyle(
               fontSize: tokens.fontLg,
               fontWeight: FontWeight.w600,
@@ -494,7 +516,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
           SizedBox(height: tokens.space3),
           if (_rttHistory.isEmpty)
             Text(
-              '暂无延迟记录',
+              l10n.settingsNoRttHistory,
               style: TextStyle(
                 fontSize: tokens.fontSm,
                 color: tokens.textTertiary,
