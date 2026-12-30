@@ -352,8 +352,14 @@ Future<void> _completeAuthAndEnterProjects(
   }
   await ref.read(hostsNotifierProvider.notifier).load();
   ref.invalidate(hostAuthSummaryProvider(resolvedHostId));
+  if (resolvedHostId != hostId) {
+    ref.invalidate(hostAuthSummaryProvider(hostId));
+  }
   try {
     await ref.read(hostAuthSummaryProvider(resolvedHostId).future);
+  } catch (_) {}
+  try {
+    await ref.read(projectsListProvider.notifier).refresh();
   } catch (_) {}
   if (markOnboarding) {
     try {

@@ -7,6 +7,7 @@ import '../../../app/di/host_scoped_providers.dart';
 import '../../../core/api/exceptions.dart';
 import '../../../core/api/models.dart';
 import '../../hosts/hosts_feature.dart';
+import '../../hosts/state/host_auth_summary_provider.dart';
 import '../../sessions/application/sessions_providers.dart';
 import '../data/projects_data_source.dart';
 import '../data/projects_repository.dart';
@@ -199,24 +200,63 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
   Timer? _searchDebounce;
   List<ProjectItem> _allItems = const <ProjectItem>[];
   bool _started = false;
-  bool _disposed = false;
   int _loadSeq = 0;
+  String? _observedHostsSig;
+  final Map<String, String> _observedAuthSig = <String, String>{};
 
-  bool get _isMounted => !_disposed && ref.mounted;
+  bool get _isMounted => ref.mounted;
 
   @override
   ProjectsListState build() {
     ref.onDispose(() {
-      _disposed = true;
       _searchDebounce?.cancel();
       _searchDebounce = null;
     });
+
+    var gatewayHosts = const <AppHostProfile>[];
+    String hostsSig = '';
+    try {
+      gatewayHosts = ref
+          .watch(hostsNotifierProvider)
+          .hosts
+          .where((h) => h.enabled && h.mode == HostMode.gateway)
+          .toList(growable: false);
+      hostsSig = gatewayHosts
+          .map((h) => '${h.hostId}|${h.preferredBaseUrl}|${h.enabled}')
+          .join(',');
+    } catch (_) {}
+
+    var authChanged = false;
+    for (final host in gatewayHosts) {
+      try {
+        final summary = ref.watch(hostAuthSummaryProvider(host.hostId)).value;
+        if (summary == null) continue;
+        final next = '${summary.connectionState.name}|${summary.userId ?? ''}';
+        final previous = _observedAuthSig[host.hostId];
+        if (previous != null && previous != next) {
+          authChanged = true;
+        }
+        _observedAuthSig[host.hostId] = next;
+      } catch (_) {}
+    }
+
+    final firstObservation = _observedHostsSig == null;
+    final hostsChanged = _observedHostsSig != hostsSig;
+    _observedHostsSig = hostsSig;
+
+    if (_started && (authChanged || (!firstObservation && hostsChanged))) {
+      ++_loadSeq;
+      Future<void>.microtask(() {
+        if (_isMounted) unawaited(load());
+      });
+      return state;
+    }
     return const ProjectsListState();
   }
 
   /// 页面首次进入调用；只加载一次。
   Future<void> ensureLoaded() {
-    if (_started || _disposed) return Future<void>.value();
+    if (_started || !ref.mounted) return Future<void>.value();
     _started = true;
     return load();
   }
@@ -307,8 +347,11 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
       );
     } catch (error) {
       if (!_isMounted || seq != _loadSeq) return;
-      final cached = state.items.isNotEmpty;
+      final authFailed = _isAuthRequiredErrorObject(error);
+      if (authFailed) _allItems = const <ProjectItem>[];
+      final cached = !authFailed && state.items.isNotEmpty;
       state = state.copyWith(
+        items: authFailed ? const <ProjectItem>[] : state.items,
         isLoading: false,
         isRefreshing: false,
         errorMessage: projectsErrorText(error),
@@ -342,6 +385,9 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
         continue;
       }
       errors[result.hostId] = failedError;
+      if (_isAuthRequiredErrorObject(failedError)) {
+        continue;
+      }
       for (final cached in previous) {
         if (cached.hostId == result.hostId) merged.add(cached);
       }
