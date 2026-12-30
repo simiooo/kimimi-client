@@ -98,6 +98,16 @@ jobs:
   verify_tests:
     needs: prepare
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: group-1
+            paths: "test/features/chat test/app test/features/swarm test/features/attachments test/features/settings"
+          - label: group-2
+            paths: "test/features/hosts test/features/projects test/features/preview test/features/notifications test/features/session_acl test/features/onboarding test/features/drafts"
+          - label: group-3
+            paths: "test/core test/features/auth test/features/sessions test/features/composer test/features/queue test/features/collab test/l10n test/widget_test.dart"
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -123,8 +133,8 @@ jobs:
       - name: Pub get
         run: flutter pub get
 
-      - name: Run Flutter tests
-        run: flutter test --no-pub --concurrency=2
+      - name: Run Flutter tests (${{ matrix.label }})
+        run: flutter test --no-pub --concurrency=2 ${{ matrix.paths }}
 
   build-android:
     needs: prepare
