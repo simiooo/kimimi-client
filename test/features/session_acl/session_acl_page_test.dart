@@ -153,6 +153,7 @@ Widget wrapPage(
 void main() {
   group('SessionAclPage 渲染与编辑', () {
     testWidgets('渲染访问方式与成员列表；owner 只读不可删；改角色标脏并可放弃', (tester) async {
+      await setTallSurface(tester);
       final api = FakeSessionAclApi(acl: _membersAcl());
       await tester.pumpWidget(wrapPage(api));
       await pumpFrames(tester);

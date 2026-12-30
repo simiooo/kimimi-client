@@ -428,6 +428,11 @@
       }
     }
   },
+  "adminSegConnections": "Clients",
+  "adminSegDiagnostics": "Tools",
+  "adminSegEvents": "Queues",
+  "adminSegOverview": "Overview",
+  "adminSegProcess": "Process",
   "adminSessionCandidates": "Candidate sessions",
   "adminSessionIdHint": "Enter the session ID to recover",
   "adminSessionIdLabel": "Session ID",
@@ -1787,6 +1792,61 @@
   "onbSubtitle": "Connect to your computer anytime",
   "onbTitle": "Ideas, continued",
   "onbUnrecognizedInput": "Couldn't recognize this input",
+  "permConclusionLine": "You now: {outcome} · {source}",
+  "@permConclusionLine": {
+    "placeholders": {
+      "outcome": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "permConclusionUnknown": "Your role info is incomplete; the rules are below",
+  "permOutcomeAdminFull": "Full access as admin",
+  "permOutcomeManageOnly": "Can manage access, cannot post",
+  "permOutcomeNoAccess": "No access",
+  "permOutcomeReadOnly": "Read only",
+  "permOutcomeReadWrite": "Read and write",
+  "permOverviewCurrentAdmin": "Current: Admin",
+  "permOverviewCurrentMember": "Current: Member",
+  "permOverviewInstanceDesc": "Admins have full access to every project, session and member. Regular members follow the project and session rules below.",
+  "permOverviewInstanceTitle": "Instance (computer)",
+  "permOverviewProjectCurrent": "Current: {role}",
+  "@permOverviewProjectCurrent": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "permOverviewProjectDesc": "Viewers can only read; editors can read and write; owners can manage members and the permission list. If you have not joined a project you usually cannot access it until invited or claimed by an admin (admins can open it by default).",
+  "permOverviewProjectTitle": "Project permissions",
+  "permOverviewRoleEditor": "Editor",
+  "permOverviewRoleNone": "Not joined",
+  "permOverviewRoleOwner": "Owner",
+  "permOverviewRoleViewer": "Viewer",
+  "permOverviewSessionDesc": "Inherits project permissions by default. When set to selected members, the session list takes priority: anyone not on the list cannot read or write session content, and the project owner keeps management access only.",
+  "permOverviewSessionInList": "My role: {role}",
+  "@permOverviewSessionInList": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "permOverviewSessionInherited": "Current: inherits project",
+  "permOverviewSessionMembers": "Current: selected members",
+  "permOverviewSessionNotInList": "Not on the list",
+  "permOverviewSessionTitle": "Session permissions",
+  "permSheetTitle": "Permission rules",
+  "permSourceInstanceAdmin": "From instance admin",
+  "permSourceNotJoined": "Not joined to project",
+  "permSourceProjectRole": "From project role",
+  "permSourceSessionMembers": "From session member list",
+  "permSourceSessionRestricted": "Restricted by session member list",
+  "pickerErrorHint": "Try again, or enter the folder path manually",
   "prevCloseTab": "Close tab",
   "prevCollapseLine": "Collapse line",
   "prevConversionConverting": "Converting preview…",
@@ -2453,11 +2513,13 @@
   "sessAclCannotAddMember": "Cannot add this member",
   "sessAclDirty": "Unsaved changes",
   "sessAclDiscard": "Discard changes",
+  "sessAclErrorTitle": "Couldn't load permission settings",
   "sessAclInheritedHint": "Currently following project permissions; members are determined by the project",
   "sessAclInheritedSubtitle": "Inherit members and roles from the project",
   "sessAclInheritedTitle": "Follow project permissions",
   "sessAclInvalidResponse": "Invalid session permissions response",
   "sessAclLoadForbidden": "You don't have permission to view session permissions (requires session owner or project owner)",
+  "sessAclLoadingHint": "Loading session permissions…",
   "sessAclLocked": "Session permissions are currently locked by another operation. Try again later",
   "sessAclLockedBy": "Session permissions are currently locked by {holder}. Try again later",
   "@sessAclLockedBy": {

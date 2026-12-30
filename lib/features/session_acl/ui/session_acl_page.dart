@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_tokens.dart';
+import '../../../app/ui/muse_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../application/session_acl_controller.dart';
 import '../data/session_acl_api.dart';
 import '../domain/session_acl_models.dart';
+import 'permission_overview_card.dart';
 
 String _roleOptionLabel(String role, AppLocalizations l10n) {
   return role == SessionAclRoles.editor
@@ -31,6 +33,9 @@ class SessionAclPage extends StatefulWidget {
     this.userSearchLoader,
     this.popOnSave = true,
     this.isSheet = false,
+    this.systemRole,
+    this.projectRole,
+    this.currentUserId,
   });
 
   final SessionAclApi api;
@@ -38,6 +43,15 @@ class SessionAclPage extends StatefulWidget {
 
   /// 是否可管理；传 null 视为未知（尝试允许，保存返回 403 后自动切只读）。
   final bool? canManage;
+
+  /// 可选：当前用户在实例层的系统角色（`admin` / `member`）。
+  final String? systemRole;
+
+  /// 可选：当前用户在所属项目的角色（`owner` / `editor` / `viewer` / `none`）。
+  final String? projectRole;
+
+  /// 可选：当前用户 ID，用于在会话成员名单中定位自己的角色。
+  final String? currentUserId;
   final VoidCallback? onClose;
   final UserSearchLoader? userSearchLoader;
 
@@ -278,18 +292,78 @@ class _SessionAclPageState extends State<SessionAclPage> {
     );
   }
 
+  Widget _buildOverviewCard(SessionAclController controller) {
+    final acl = controller.acl;
+    final uid = widget.currentUserId?.trim() ?? '';
+    var inMembers = false;
+    String? memberRole;
+    if (acl != null && uid.isNotEmpty) {
+      for (final member in acl.members) {
+        if (member.userId == uid) {
+          inMembers = true;
+          memberRole = member.role;
+          break;
+        }
+      }
+    }
+    return PermissionOverviewCard(
+      systemRole: widget.systemRole,
+      projectRole: widget.projectRole,
+      sessionMode: acl?.visibility,
+      inSessionMembers: inMembers,
+      sessionMemberRole: memberRole,
+    );
+  }
+
   Widget _buildContent(BuildContext context) {
     final controller = _controller;
+    final l10n = L10n.of(context);
+    final tokens = KimiTokens.of(context);
     if (controller.isLoading && controller.acl == null) {
-      return const Center(
-        key: Key('session-acl-loading'),
-        child: CircularProgressIndicator(),
+      return SingleChildScrollView(
+        key: const Key('session-acl-loading'),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildOverviewCard(controller),
+                const SizedBox(height: 12),
+                MuseGroupCard(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 28,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n.sessAclLoadingHint,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: tokens.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
     if (controller.errorMessage != null && controller.acl == null) {
       return _buildErrorState(context, controller.errorMessage!);
     }
-    final tokens = KimiTokens.of(context);
     final canEdit = _canEdit;
     final isSaving = controller.isSaving;
     return Column(
@@ -303,6 +377,8 @@ class _SessionAclPageState extends State<SessionAclPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _buildOverviewCard(controller),
+                    const SizedBox(height: 12),
                     if (!canEdit && controller.saveError != null) ...[
                       _buildSaveErrorBanner(tokens, controller.saveError!),
                       const SizedBox(height: 12),
@@ -338,29 +414,75 @@ class _SessionAclPageState extends State<SessionAclPage> {
   }
 
   Widget _buildErrorState(BuildContext context, String message) {
+    final theme = Theme.of(context);
     final tokens = KimiTokens.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, size: 48, color: tokens.danger),
-            const SizedBox(height: 12),
-            Text(
-              message,
-              key: const Key('session-acl-error'),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              key: const Key('session-acl-retry'),
-              onPressed: () => unawaited(_controller.load(force: true)),
-              icon: const Icon(Icons.refresh),
-              label: Text(L10n.of(context).commonRetry),
-            ),
-          ],
+    final l10n = L10n.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 900),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildOverviewCard(_controller),
+              const SizedBox(height: 12),
+              MuseGroupCard(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            size: 20,
+                            color: tokens.textSecondary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              l10n.sessAclErrorTitle,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        message,
+                        key: const Key('session-acl-error'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: tokens.textSecondary,
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        key: const Key('session-acl-retry'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          elevation: 0,
+                          shape: RoundedSuperellipseBorder(
+                            borderRadius: BorderRadius.circular(22),
+                            side: BorderSide.none,
+                          ),
+                        ),
+                        onPressed: () =>
+                            unawaited(_controller.load(force: true)),
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: Text(l10n.commonRetry),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -422,15 +544,8 @@ class _SessionAclPageState extends State<SessionAclPage> {
     required bool canEdit,
     required bool isSaving,
   }) {
-    final tokens = KimiTokens.of(context);
     final enabled = canEdit && !isSaving;
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: tokens.bgElevated,
-      shape: RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.circular(tokens.radiusLg),
-      ),
+    return MuseGroupCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -509,13 +624,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
     final members = controller.draftMembers;
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: tokens.bgElevated,
-      shape: RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.circular(tokens.radiusLg),
-      ),
+    return MuseGroupCard(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
         child: Column(
@@ -906,6 +1015,22 @@ class _SessionAclPageState extends State<SessionAclPage> {
                       const SizedBox(width: 8),
                       FilledButton(
                         key: const Key('acl-save-button'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: tokens.brand,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: Color.alphaBlend(
+                            tokens.textPrimary.withValues(alpha: 0.06),
+                            tokens.bgCanvas,
+                          ),
+                          disabledForegroundColor: tokens.textTertiary,
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          elevation: 0,
+                          shape: RoundedSuperellipseBorder(
+                            borderRadius: BorderRadius.circular(22),
+                            side: BorderSide.none,
+                          ),
+                        ),
                         onPressed: (!controller.isDirty || controller.isSaving)
                             ? null
                             : _handleSave,
@@ -946,13 +1071,19 @@ Future<void> showSessionAclSheet(
   bool? canManage = true,
   VoidCallback? onClose,
   UserSearchLoader? userSearchLoader,
+  String? systemRole,
+  String? projectRole,
+  String? currentUserId,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    showDragHandle: false,
+    elevation: 0,
     backgroundColor: Theme.of(context).colorScheme.surface,
     shape: const RoundedSuperellipseBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      side: BorderSide.none,
     ),
     builder: (sheetContext) => SizedBox(
       height: MediaQuery.of(sheetContext).size.height * 0.9,
@@ -963,6 +1094,9 @@ Future<void> showSessionAclSheet(
         onClose: onClose,
         userSearchLoader: userSearchLoader,
         isSheet: true,
+        systemRole: systemRole,
+        projectRole: projectRole,
+        currentUserId: currentUserId,
       ),
     ),
   );

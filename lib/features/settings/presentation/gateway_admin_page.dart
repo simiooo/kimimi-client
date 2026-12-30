@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/spring_segmented.dart';
 import '../../../l10n/l10n.dart';
 import '../data/admin_gateway_api.dart';
 import 'admin_connections_tab.dart';
@@ -50,6 +52,7 @@ class _GatewayAdminPageState extends State<GatewayAdminPage>
   late final TabController _tabController;
   Timer? _autoRefreshTimer;
   int _refreshToken = 0;
+  int _tabIndex = 0;
 
   @override
   void initState() {
@@ -59,6 +62,8 @@ class _GatewayAdminPageState extends State<GatewayAdminPage>
       vsync: this,
       initialIndex: widget.initialTabIndex.clamp(0, 4),
     );
+    _tabIndex = _tabController.index;
+    _tabController.addListener(_onTabChanged);
     final interval = widget.autoRefreshInterval;
     if (interval != null && interval > Duration.zero) {
       _autoRefreshTimer = Timer.periodic(interval, (_) {
@@ -72,42 +77,72 @@ class _GatewayAdminPageState extends State<GatewayAdminPage>
   void dispose() {
     _autoRefreshTimer?.cancel();
     _autoRefreshTimer = null;
+    _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
     super.dispose();
+  }
+
+  void _onTabChanged() {
+    if (!mounted) return;
+    final next = _tabController.index;
+    if (next == _tabIndex) return;
+    setState(() => _tabIndex = next);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
+    final tokens = KimiTokens.of(context);
     return Scaffold(
+      backgroundColor: tokens.bgCanvas,
       appBar: AppBar(
+        backgroundColor: tokens.bgCanvas,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         title: Text(l10n.settingsMaintenanceTitle),
-        bottom: TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          tabs: [
-            Tab(
-              key: const ValueKey('admin-tab-overview'),
-              text: l10n.adminTabOverview,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(56),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: SpringSegmented<int>(
+              height: 44,
+              compact: true,
+              options: <SegmentOption<int>>[
+                SegmentOption<int>(
+                  value: 0,
+                  key: const ValueKey('admin-tab-overview'),
+                  label: l10n.adminSegOverview,
+                ),
+                SegmentOption<int>(
+                  value: 1,
+                  key: const ValueKey('admin-tab-process'),
+                  label: l10n.adminSegProcess,
+                ),
+                SegmentOption<int>(
+                  value: 2,
+                  key: const ValueKey('admin-tab-connections'),
+                  label: l10n.adminSegConnections,
+                ),
+                SegmentOption<int>(
+                  value: 3,
+                  key: const ValueKey('admin-tab-events'),
+                  label: l10n.adminSegEvents,
+                ),
+                SegmentOption<int>(
+                  value: 4,
+                  key: const ValueKey('admin-tab-diagnostics'),
+                  label: l10n.adminSegDiagnostics,
+                ),
+              ],
+              selected: _tabIndex,
+              onChanged: (index) {
+                if (_tabController.index != index) {
+                  _tabController.animateTo(index);
+                }
+              },
             ),
-            Tab(
-              key: const ValueKey('admin-tab-process'),
-              text: l10n.adminTabProcess,
-            ),
-            Tab(
-              key: const ValueKey('admin-tab-connections'),
-              text: l10n.adminTabConnections,
-            ),
-            Tab(
-              key: const ValueKey('admin-tab-events'),
-              text: l10n.adminTabEvents,
-            ),
-            Tab(
-              key: const ValueKey('admin-tab-diagnostics'),
-              text: l10n.adminTabDiagnostics,
-            ),
-          ],
+          ),
         ),
       ),
       body: TabBarView(

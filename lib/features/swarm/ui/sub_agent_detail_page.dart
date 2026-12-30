@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_tokens.dart';
+import '../../../app/ui/spring_segmented.dart';
 import '../../../l10n/l10n.dart';
 import '../application/swarm_controller.dart';
 import '../domain/swarm_output_utils.dart';
@@ -161,6 +162,7 @@ class _SubAgentDetailBody extends StatefulWidget {
 class _SubAgentDetailBodyState extends State<_SubAgentDetailBody>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
+  int _tabIndex = 0;
   bool _turnsRequested = false;
   bool _turnsLoading = false;
   bool _turnsFailed = false;
@@ -176,6 +178,7 @@ class _SubAgentDetailBodyState extends State<_SubAgentDetailBody>
           ? 0
           : (widget.initialTab > 2 ? 2 : widget.initialTab),
     );
+    _tabIndex = _tabController.index;
     _tabController.addListener(_onTabChanged);
     widget.controller.addListener(_onControllerChanged);
     scheduleMicrotask(() {
@@ -201,7 +204,12 @@ class _SubAgentDetailBodyState extends State<_SubAgentDetailBody>
   }
 
   void _onTabChanged() {
-    if (_tabController.index == 1) _maybeLoadTurns();
+    if (!mounted) return;
+    final next = _tabController.index;
+    if (next != _tabIndex) {
+      setState(() => _tabIndex = next);
+    }
+    if (next == 1) _maybeLoadTurns();
   }
 
   void _onControllerChanged() {
@@ -305,14 +313,23 @@ class _SubAgentDetailBodyState extends State<_SubAgentDetailBody>
                 color: tokens.textTertiary,
                 text: controller.watchError!,
               ),
-            TabBar(
-              key: const Key('swarm-detail-tab-bar'),
-              controller: _tabController,
-              tabs: [
-                Tab(text: l10n.swarmTabOutput),
-                Tab(text: l10n.swarmTabTurns),
-                Tab(text: l10n.swarmTabInfo),
-              ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: SpringSegmented<int>(
+                key: const Key('swarm-detail-tab-bar'),
+                height: 42,
+                options: <SegmentOption<int>>[
+                  SegmentOption<int>(value: 0, label: l10n.swarmTabOutput),
+                  SegmentOption<int>(value: 1, label: l10n.swarmTabTurns),
+                  SegmentOption<int>(value: 2, label: l10n.swarmTabInfo),
+                ],
+                selected: _tabIndex,
+                onChanged: (index) {
+                  if (_tabController.index != index) {
+                    _tabController.animateTo(index);
+                  }
+                },
+              ),
             ),
             Expanded(
               child: TabBarView(
