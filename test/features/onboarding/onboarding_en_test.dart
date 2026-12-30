@@ -5,7 +5,7 @@ import 'package:kimi_client/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('onboarding renders English copy across all three acts', (
+  testWidgets('onboarding renders English copy across both acts', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -39,16 +39,12 @@ void main() {
     expect(find.text('Scan QR code'), findsOneWidget);
     expect(find.text('Paste link'), findsOneWidget);
     expect(find.text('Enter manually'), findsOneWidget);
-    expect(find.text('Next'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('onboarding_next')));
-    await tester.pump(const Duration(milliseconds: 50));
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.text('Connect to your computer'), findsOneWidget);
-    expect(find.text('Scan'), findsOneWidget);
-    expect(find.text('Paste invite'), findsOneWidget);
-    expect(find.text('Enter manually'), findsOneWidget);
+    expect(find.text('Next'), findsNothing);
+    expect(find.text('Skip'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('onboarding_method_manual')),
+      findsOneWidget,
+    );
     expect(
       find.text('Computer address, e.g. 192.168.1.8:18800'),
       findsOneWidget,

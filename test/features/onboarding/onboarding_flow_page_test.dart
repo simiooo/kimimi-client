@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_client/app/theme/kimi_theme.dart';
+import 'package:kimi_client/app/ui/kimimi_ui_kit.dart';
 import 'package:kimi_client/features/onboarding/onboarding_feature.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,15 +35,27 @@ Future<void> _tapAndAdvance(
 
 Future<void> _goToConnectStep(WidgetTester tester) async {
   await _tapAndAdvance(tester, find.byKey(const ValueKey('onboarding_start')));
-  await _tapAndAdvance(tester, find.byKey(const ValueKey('onboarding_next')));
 }
+
+Finder _methodCard(String method) =>
+    find.byKey(ValueKey('onboarding_method_$method'));
+
+Future<void> _selectMethod(WidgetTester tester, String method) async {
+  await tester.tap(_methodCard(method));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+Finder _methodSegmented() => find.byWidgetPredicate(
+  (widget) => widget is SpringSegmented<OnboardingConnectMethod>,
+);
 
 const _addressKey = ValueKey('onboarding_address_field');
 
 void main() {
-  group('OnboardingFlowPage 三幕流程', () {
+  group('OnboardingFlowPage 两幕流程', () {
     testWidgets(
-      'navigates all acts, highlights capability, keeps input on back',
+      'navigates both acts, switches method inline, keeps input on back',
       (tester) async {
         await _setSize(tester, const Size(390, 844));
         final drafts = <OnboardingConnectDraft>[];
@@ -63,47 +76,44 @@ void main() {
         expect(find.text('开始'), findsOneWidget);
         expect(find.byKey(const ValueKey('onboarding_back')), findsNothing);
         expect(find.byKey(const ValueKey('onboarding_skip')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('onboarding_paste_entry')),
+          findsNothing,
+        );
 
-        // 第 2 幕
+        // 第 2 幕（合并后的连接页）
         await _tapAndAdvance(
           tester,
           find.byKey(const ValueKey('onboarding_start')),
         );
         expect(find.text('怎么连这台电脑？'), findsOneWidget);
-        expect(find.text('扫码连接'), findsOneWidget);
-        expect(find.text('粘贴链接'), findsOneWidget);
-        expect(find.text('手动输入'), findsOneWidget);
+        expect(_methodCard('scan'), findsOneWidget);
+        expect(_methodCard('paste'), findsOneWidget);
+        expect(_methodCard('manual'), findsOneWidget);
         expect(find.byKey(const ValueKey('onboarding_back')), findsOneWidget);
-        expect(find.byKey(const ValueKey('onboarding_skip')), findsOneWidget);
-        // 默认选中手动输入
+        expect(find.byKey(const ValueKey('onboarding_skip')), findsNothing);
+        expect(find.byKey(const ValueKey('onboarding_next')), findsNothing);
+        expect(_methodSegmented(), findsNothing);
+        // 默认选中手动输入，同屏直接展示地址输入框
         expect(find.byIcon(Icons.check_circle), findsOneWidget);
         expect(
           find.byKey(const ValueKey('onboarding_method_hint_manual')),
           findsOneWidget,
         );
+        expect(find.byKey(_addressKey), findsOneWidget);
 
-        await tester.tap(find.text('扫码连接'));
-        await tester.pump(const Duration(milliseconds: 200));
+        await _selectMethod(tester, 'scan');
         expect(find.byIcon(Icons.check_circle), findsOneWidget);
         expect(
           find.byKey(const ValueKey('onboarding_method_hint_scan')),
           findsOneWidget,
         );
+        expect(find.text('扫一扫'), findsOneWidget);
+        expect(find.byKey(_addressKey), findsNothing);
         expect(drafts, isEmpty);
 
-        await tester.tap(find.text('手动输入'));
-        await tester.pump(const Duration(milliseconds: 200));
-
-        // 第 3 幕
-        await _tapAndAdvance(
-          tester,
-          find.byKey(const ValueKey('onboarding_next')),
-        );
-        expect(find.text('连上电脑'), findsOneWidget);
-        expect(find.byKey(const ValueKey('onboarding_skip')), findsNothing);
-        expect(find.text('扫码'), findsOneWidget);
-        expect(find.text('粘贴邀请'), findsOneWidget);
-        expect(find.text('手动输入'), findsOneWidget);
+        await _selectMethod(tester, 'manual');
+        expect(find.byKey(_addressKey), findsOneWidget);
 
         await tester.enterText(find.byKey(_addressKey), '192.168.1.8:18800');
         await tester.pump(const Duration(milliseconds: 200));
@@ -118,30 +128,29 @@ void main() {
         );
         expect(drafts, isEmpty);
 
-        // 分段切换无网络调用、无数据写入
-        await tester.tap(find.text('扫码'));
-        await tester.pump(const Duration(milliseconds: 300));
+        // 同屏切换方式无网络调用、无数据写入，地址保留
+        await _selectMethod(tester, 'scan');
         expect(find.text('扫一扫'), findsOneWidget);
-        await tester.tap(find.text('粘贴邀请'));
-        await tester.pump(const Duration(milliseconds: 300));
+        await _selectMethod(tester, 'paste');
         expect(find.text('粘贴链接或邀请码'), findsOneWidget);
-        await tester.tap(find.text('手动输入'));
-        await tester.pump(const Duration(milliseconds: 300));
+        await _selectMethod(tester, 'manual');
         expect(
           tester.widget<TextField>(find.byKey(_addressKey)).controller!.text,
           '192.168.1.8:18800',
         );
+        expect(find.byKey(const ValueKey('onboarding_next')), findsNothing);
+        expect(_methodSegmented(), findsNothing);
         expect(drafts, isEmpty);
 
-        // 返回上一幕再前进，输入保留
+        // 返回第 1 幕再前进，输入保留
         await _tapAndAdvance(
           tester,
           find.byKey(const ValueKey('onboarding_back')),
         );
-        expect(find.text('怎么连这台电脑？'), findsOneWidget);
+        expect(find.text('灵感，接着聊'), findsOneWidget);
         await _tapAndAdvance(
           tester,
-          find.byKey(const ValueKey('onboarding_next')),
+          find.byKey(const ValueKey('onboarding_start')),
         );
         expect(
           tester.widget<TextField>(find.byKey(_addressKey)).controller!.text,
@@ -154,6 +163,26 @@ void main() {
         expect(drafts, isEmpty);
       },
     );
+
+    testWidgets('第 1 步底部不出现粘贴入口按钮', (tester) async {
+      await _setSize(tester, const Size(390, 844));
+      await tester.pumpWidget(
+        _app(OnboardingFlowPage(onConnect: (_) async => true)),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        find.byKey(const ValueKey('onboarding_paste_entry')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(Scaffold),
+          matching: find.byIcon(Icons.content_paste_rounded),
+        ),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('onboarding_start')), findsOneWidget);
+    });
 
     testWidgets('skip button calls onSkip', (tester) async {
       await _setSize(tester, const Size(390, 844));
@@ -436,11 +465,11 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 400));
-
-      await _tapAndAdvance(
-        tester,
-        find.byKey(const ValueKey('onboarding_paste_entry')),
-      );
+      await _goToConnectStep(tester);
+      await _selectMethod(tester, 'paste');
+      await tester.tap(find.byKey(const ValueKey('onboarding_paste_box')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(
         find.byKey(const ValueKey('onboarding_invite_preview')),
         findsOneWidget,
@@ -457,9 +486,7 @@ void main() {
       expect(await prefs.isCompleted(), isTrue);
     });
 
-    testWidgets('paste segment box reads clipboard and triggers invite', (
-      tester,
-    ) async {
+    testWidgets('粘贴链接卡片内粘贴框读取剪贴板并触发邀请', (tester) async {
       await _setSize(tester, const Size(390, 844));
       String? outBaseUrl;
       String? outCode;
@@ -478,8 +505,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await _goToConnectStep(tester);
 
-      await tester.tap(find.text('粘贴邀请'));
-      await tester.pump(const Duration(milliseconds: 300));
+      await _selectMethod(tester, 'paste');
       await tester.tap(find.byKey(const ValueKey('onboarding_paste_box')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -517,8 +543,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await _goToConnectStep(tester);
 
-      await tester.tap(find.text('扫码'));
-      await tester.pump(const Duration(milliseconds: 300));
+      await _selectMethod(tester, 'scan');
       expect(scanCalls, 0);
       await tester.tap(find.text('扫一扫'));
       await tester.pump();
@@ -574,7 +599,7 @@ void main() {
       }
     }
 
-    testWidgets('three acts contain zero technical jargon', (tester) async {
+    testWidgets('two acts contain zero technical jargon', (tester) async {
       await _setSize(tester, const Size(390, 844));
       await tester.pumpWidget(
         _app(
@@ -594,34 +619,26 @@ void main() {
       );
       expectNoJargon(tester, '第 2 幕');
 
-      await _tapAndAdvance(
-        tester,
-        find.byKey(const ValueKey('onboarding_next')),
-      );
-      expectNoJargon(tester, '第 3 幕');
-
       await tester.tap(
         find.byKey(const ValueKey('onboarding_advanced_toggle')),
       );
       await tester.pump(const Duration(milliseconds: 300));
-      expectNoJargon(tester, '第 3 幕高级选项');
+      expectNoJargon(tester, '第 2 幕高级选项');
 
       await tester.enterText(find.byKey(_addressKey), '192.168.1.8:18800');
       await tester.pump(const Duration(milliseconds: 200));
-      expectNoJargon(tester, '第 3 幕设备预览');
+      expectNoJargon(tester, '第 2 幕设备预览');
 
-      await tester.tap(find.text('粘贴邀请'));
-      await tester.pump(const Duration(milliseconds: 300));
-      expectNoJargon(tester, '第 3 幕粘贴邀请');
+      await _selectMethod(tester, 'paste');
+      expectNoJargon(tester, '第 2 幕粘贴链接');
 
       await tester.tap(find.byKey(const ValueKey('onboarding_paste_box')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expectNoJargon(tester, '第 3 幕邀请预览');
+      expectNoJargon(tester, '第 2 幕邀请预览');
 
-      await tester.tap(find.text('扫码'));
-      await tester.pump(const Duration(milliseconds: 300));
-      expectNoJargon(tester, '第 3 幕扫码');
+      await _selectMethod(tester, 'scan');
+      expectNoJargon(tester, '第 2 幕扫码');
     });
 
     for (final size in const [
@@ -651,12 +668,6 @@ void main() {
           );
           expect(tester.takeException(), isNull);
 
-          await _tapAndAdvance(
-            tester,
-            find.byKey(const ValueKey('onboarding_next')),
-          );
-          expect(tester.takeException(), isNull);
-
           await tester.enterText(find.byKey(_addressKey), '192.168.1.8:18800');
           await tester.pump(const Duration(milliseconds: 200));
           await tester.tap(
@@ -666,12 +677,10 @@ void main() {
           await tester.pump(const Duration(milliseconds: 300));
           expect(tester.takeException(), isNull);
 
-          await tester.tap(find.text('扫码'));
-          await tester.pump(const Duration(milliseconds: 300));
+          await _selectMethod(tester, 'scan');
           expect(tester.takeException(), isNull);
 
-          await tester.tap(find.text('粘贴邀请'));
-          await tester.pump(const Duration(milliseconds: 300));
+          await _selectMethod(tester, 'paste');
           await tester.tap(find.byKey(const ValueKey('onboarding_paste_box')));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
@@ -703,11 +712,6 @@ void main() {
       );
       expect(find.text('怎么连这台电脑？'), findsOneWidget);
 
-      await _tapAndAdvance(
-        tester,
-        find.byKey(const ValueKey('onboarding_next')),
-        duration: const Duration(milliseconds: 10),
-      );
       await tester.enterText(find.byKey(_addressKey), '192.168.1.8:18800');
       await tester.pump(const Duration(milliseconds: 50));
       expect(
@@ -722,22 +726,27 @@ void main() {
   });
 
   group('OnboardingFlowPage 手势与连接方式', () {
-    testWidgets('水平手势左右滑动切换三幕，圆点点击与底部按钮同步', (tester) async {
+    testWidgets('水平手势左右滑动切换两幕，圆点点击与底部按钮同步', (tester) async {
       await _setSize(tester, const Size(390, 844));
       await tester.pumpWidget(
         _app(OnboardingFlowPage(onConnect: (_) async => true)),
       );
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('灵感，接着聊'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('onboarding_progress_0')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('onboarding_progress_1')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('onboarding_progress_2')), findsNothing);
 
       await tester.fling(find.byType(PageView), const Offset(-320, 0), 1000);
       await tester.pumpAndSettle();
       expect(find.text('怎么连这台电脑？'), findsOneWidget);
-      expect(find.byKey(const ValueKey('onboarding_next')), findsOneWidget);
-
-      await tester.tap(find.byKey(const ValueKey('onboarding_progress_tap_2')));
-      await tester.pumpAndSettle();
-      expect(find.text('连上电脑'), findsOneWidget);
+      expect(find.byKey(const ValueKey('onboarding_next')), findsNothing);
       expect(
         find.byKey(const ValueKey('onboarding_primary_action')),
         findsOneWidget,
@@ -745,14 +754,18 @@ void main() {
 
       await tester.fling(find.byType(PageView), const Offset(320, 0), 1000);
       await tester.pumpAndSettle();
-      expect(find.text('怎么连这台电脑？'), findsOneWidget);
-
-      await tester.fling(find.byType(PageView), const Offset(320, 0), 1000);
-      await tester.pumpAndSettle();
       expect(find.text('灵感，接着聊'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('onboarding_progress_tap_1')));
+      await tester.pumpAndSettle();
+      expect(find.text('怎么连这台电脑？'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('onboarding_primary_action')),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('第 2 幕选连接方式卡后第 3 幕展示对应输入体', (tester) async {
+    testWidgets('第 2 幕连接页内点方式卡立即切换同屏输入体', (tester) async {
       await _setSize(tester, const Size(390, 844));
       await tester.pumpWidget(
         _app(OnboardingFlowPage(onConnect: (_) async => true)),
@@ -763,45 +776,31 @@ void main() {
         find.byKey(const ValueKey('onboarding_start')),
       );
 
-      // 扫码连接
-      await tester.tap(find.byKey(const ValueKey('onboarding_method_scan')));
-      await tester.pump(const Duration(milliseconds: 200));
-      await _tapAndAdvance(
-        tester,
-        find.byKey(const ValueKey('onboarding_next')),
-      );
+      // 扫码连接：方式卡与扫码输入体同屏，无下一步按钮、无重复方式分段
+      await _selectMethod(tester, 'scan');
+      expect(_methodCard('scan'), findsOneWidget);
       expect(find.text('扫一扫'), findsOneWidget);
       expect(find.byKey(_addressKey), findsNothing);
+      expect(find.byKey(const ValueKey('onboarding_next')), findsNothing);
+      expect(_methodSegmented(), findsNothing);
 
-      // 返回选择粘贴链接
-      await _tapAndAdvance(
-        tester,
-        find.byKey(const ValueKey('onboarding_back')),
-      );
-      await tester.tap(find.byKey(const ValueKey('onboarding_method_paste')));
-      await tester.pump(const Duration(milliseconds: 200));
-      await _tapAndAdvance(
-        tester,
-        find.byKey(const ValueKey('onboarding_next')),
-      );
+      // 粘贴链接：同屏展示粘贴框
+      await _selectMethod(tester, 'paste');
+      expect(_methodCard('paste'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('onboarding_paste_box')),
         findsOneWidget,
       );
       expect(find.byKey(_addressKey), findsNothing);
+      expect(find.byKey(const ValueKey('onboarding_next')), findsNothing);
+      expect(_methodSegmented(), findsNothing);
 
-      // 返回选择手动输入
-      await _tapAndAdvance(
-        tester,
-        find.byKey(const ValueKey('onboarding_back')),
-      );
-      await tester.tap(find.byKey(const ValueKey('onboarding_method_manual')));
-      await tester.pump(const Duration(milliseconds: 200));
-      await _tapAndAdvance(
-        tester,
-        find.byKey(const ValueKey('onboarding_next')),
-      );
+      // 手动输入：同屏展示地址输入框
+      await _selectMethod(tester, 'manual');
+      expect(_methodCard('manual'), findsOneWidget);
       expect(find.byKey(_addressKey), findsOneWidget);
+      expect(find.byKey(const ValueKey('onboarding_next')), findsNothing);
+      expect(_methodSegmented(), findsNothing);
     });
 
     testWidgets('手势滑页与手动切步不会丢失已选方式与输入地址', (tester) async {
@@ -818,22 +817,23 @@ void main() {
       await tester.fling(find.byType(PageView), const Offset(320, 0), 1000);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('怎么连这台电脑？'), findsOneWidget);
+      expect(find.text('灵感，接着聊'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('onboarding_method_hint_manual')),
-        findsOneWidget,
+        findsNothing,
       );
 
       await tester.fling(find.byType(PageView), const Offset(-320, 0), 1000);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('怎么连这台电脑？'), findsOneWidget);
       expect(
         tester.widget<TextField>(find.byKey(_addressKey)).controller!.text,
         '192.168.1.8',
       );
       expect(
         find.byKey(const ValueKey('onboarding_method_hint_manual')),
-        findsNothing,
+        findsOneWidget,
       );
     });
   });
@@ -857,10 +857,10 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 400));
-      await _tapAndAdvance(
-        tester,
-        find.byKey(const ValueKey('onboarding_paste_entry')),
-      );
+      await _goToConnectStep(tester);
+      await _selectMethod(tester, 'paste');
+      await tester.tap(find.byKey(const ValueKey('onboarding_paste_box')));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(calls, [('http://192.168.1.8:18800', 'K7M9-2Q4X')]);
     });
@@ -880,12 +880,12 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 400));
-      await _tapAndAdvance(
-        tester,
-        find.byKey(const ValueKey('onboarding_paste_entry')),
-      );
+      await _goToConnectStep(tester);
+      await _selectMethod(tester, 'paste');
+      await tester.tap(find.byKey(const ValueKey('onboarding_paste_box')));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('连上电脑'), findsOneWidget);
+      expect(find.text('怎么连这台电脑？'), findsOneWidget);
       expect(
         tester.widget<TextField>(find.byKey(_addressKey)).controller!.text,
         'http://192.168.1.8:18800',
@@ -915,8 +915,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
       await _goToConnectStep(tester);
-      await tester.tap(find.text('扫码'));
-      await tester.pump(const Duration(milliseconds: 300));
+      await _selectMethod(tester, 'scan');
       await tester.tap(find.text('扫一扫'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

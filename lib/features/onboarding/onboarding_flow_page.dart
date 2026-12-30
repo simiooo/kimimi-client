@@ -16,7 +16,7 @@ import 'onboarding_prefs_store.dart';
 
 enum OnboardingConnectMethod { scan, paste, manual }
 
-/// 三幕首次使用引导：本地自由探索预览，仅在最后一幕确认连接时写入一次。
+/// 两幕首次使用引导：欢迎探索与连接页，仅在确认连接时写入一次。
 class OnboardingFlowPage extends StatefulWidget {
   const OnboardingFlowPage({
     super.key,
@@ -147,7 +147,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   }
 
   void _goToStep(int next) {
-    if (next == _step || next < 0 || next > 2) return;
+    if (next == _step || next < 0 || next > 1) return;
     setState(() {
       _step = next;
       _errorMessage = null;
@@ -237,7 +237,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
         _errorMessage = null;
         _method = OnboardingConnectMethod.manual;
       });
-      _goToStep(2);
+      _goToStep(1);
       return;
     }
     if (_looksLikeInvite(trimmed)) {
@@ -257,7 +257,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
         _pendingBootstrapToken = null;
         _errorMessage = null;
       });
-      _goToStep(2);
+      _goToStep(1);
       return;
     }
     if (_normalizeRaw(trimmed) == null) {
@@ -274,7 +274,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
       _method = OnboardingConnectMethod.manual;
     });
     _addressController.text = trimmed;
-    _goToStep(2);
+    _goToStep(1);
   }
 
   Future<void> _pasteFromClipboard() async {
@@ -294,15 +294,6 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     }
     if (!mounted || raw == null || raw.trim().isEmpty) return;
     _applyRawInput(raw);
-  }
-
-  void _onMethodChanged(OnboardingConnectMethod method) {
-    if (method == _method) return;
-    setState(() {
-      _method = method;
-      _invite = null;
-      _errorMessage = null;
-    });
   }
 
   void _selectMethodFromStep(OnboardingConnectMethod method) {
@@ -409,7 +400,6 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                 },
                 children: [
                   _buildIntroStep(context),
-                  _buildCapabilitiesStep(context),
                   _buildConnectStep(context),
                 ],
               ),
@@ -440,7 +430,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
             else
               const SizedBox(width: 48),
             const Spacer(),
-            if (_step < 2)
+            if (_step == 0)
               TextButton(
                 key: const ValueKey('onboarding_skip'),
                 onPressed: _handleSkip,
@@ -462,7 +452,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          for (var i = 0; i < 3; i++)
+          for (var i = 0; i < 2; i++)
             GestureDetector(
               key: ValueKey('onboarding_progress_tap_$i'),
               behavior: HitTestBehavior.opaque,
@@ -490,17 +480,10 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    final l10n = L10n.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: switch (_step) {
         0 => _buildIntroActions(context),
-        1 => _primaryButton(
-          key: const ValueKey('onboarding_next'),
-          label: l10n.commonNext,
-          icon: Icons.arrow_forward_rounded,
-          onPressed: () => _goToStep(2),
-        ),
         _ => _buildConnectAction(context),
       },
     );
@@ -515,6 +498,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   }) {
     final tokens = KimiTokens.of(context);
     return SizedBox(
+      width: double.infinity,
       height: 52,
       child: FilledButton(
         key: key,
@@ -546,24 +530,11 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
 
   Widget _buildIntroActions(BuildContext context) {
     final l10n = L10n.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: _primaryButton(
-            key: const ValueKey('onboarding_start'),
-            label: l10n.onbStart,
-            icon: Icons.arrow_forward_rounded,
-            onPressed: () => _goToStep(1),
-          ),
-        ),
-        const SizedBox(width: 12),
-        IconPillAction(
-          key: const ValueKey('onboarding_paste_entry'),
-          icon: Icons.content_paste_rounded,
-          tooltip: L10n.of(context).onbPasteInviteTooltip,
-          onTap: _connecting ? null : _pasteFromClipboard,
-        ),
-      ],
+    return _primaryButton(
+      key: const ValueKey('onboarding_start'),
+      label: l10n.onbStart,
+      icon: Icons.arrow_forward_rounded,
+      onPressed: () => _goToStep(1),
     );
   }
 
@@ -683,7 +654,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     }
   }
 
-  Widget _buildCapabilitiesStep(BuildContext context) {
+  Widget _buildConnectStep(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
     const methods = <OnboardingConnectMethod>[
@@ -696,18 +667,13 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
       OnboardingConnectMethod.paste: l10n.onbMethodPasteTitle,
       OnboardingConnectMethod.manual: l10n.onbMethodManualTitle,
     };
-    final subtitles = <OnboardingConnectMethod, String>{
-      OnboardingConnectMethod.scan: l10n.onbMethodScanSubtitle,
-      OnboardingConnectMethod.paste: l10n.onbMethodPasteSubtitle,
-      OnboardingConnectMethod.manual: l10n.onbMethodManualSubtitle,
-    };
     const icons = <OnboardingConnectMethod, IconData>{
       OnboardingConnectMethod.scan: Icons.qr_code_scanner_rounded,
       OnboardingConnectMethod.paste: Icons.content_paste_rounded,
       OnboardingConnectMethod.manual: Icons.keyboard_alt_outlined,
     };
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -724,90 +690,41 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
               ),
             ),
           ),
-          for (var i = 0; i < methods.length; i++) ...[
-            StaggerIn(
-              index: i,
-              child: _MethodCard(
-                key: ValueKey('onboarding_method_${methods[i].name}'),
-                icon: icons[methods[i]]!,
-                title: titles[methods[i]]!,
-                subtitle: subtitles[methods[i]]!,
-                selected: _method == methods[i],
-                onTap: () => _selectMethodFromStep(methods[i]),
-              ),
-            ),
-            if (i != methods.length - 1) const SizedBox(height: 12),
-          ],
-          const SizedBox(height: 14),
-          FluidExpand(
-            expanded: true,
-            child: AnimatedSwitcher(
-              duration: _reduceMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 200),
-              child: Text(
-                _methodHint(l10n, _method),
-                key: ValueKey('onboarding_method_hint_${_method.name}'),
-                style: TextStyle(
-                  fontSize: tokens.fontSm,
-                  color: tokens.textSecondary,
-                  fontFamilyFallback: kimiFontFallback,
+          Row(
+            children: [
+              for (var i = 0; i < methods.length; i++) ...[
+                if (i > 0) const SizedBox(width: 10),
+                Expanded(
+                  child: StaggerIn(
+                    index: i,
+                    child: _MethodCard(
+                      key: ValueKey('onboarding_method_${methods[i].name}'),
+                      icon: icons[methods[i]]!,
+                      title: titles[methods[i]]!,
+                      selected: _method == methods[i],
+                      onTap: () => _selectMethodFromStep(methods[i]),
+                    ),
+                  ),
                 ),
-              ),
-            ),
+              ],
+            ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildConnectStep(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    final l10n = L10n.of(context);
-    final hasPreview =
-        _invite != null ||
-        (_method == OnboardingConnectMethod.manual &&
-            _normalizedAddress != null);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, top: 4, bottom: 14),
+          const SizedBox(height: 12),
+          AnimatedSwitcher(
+            duration: _reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
             child: Text(
-              l10n.onbConnectTitle,
+              _methodHint(l10n, _method),
+              key: ValueKey('onboarding_method_hint_${_method.name}'),
               style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                color: tokens.textPrimary,
+                fontSize: tokens.fontSm,
+                color: tokens.textSecondary,
                 fontFamilyFallback: kimiFontFallback,
               ),
             ),
           ),
-          SpringSegmented<OnboardingConnectMethod>(
-            selected: _method,
-            onChanged: _onMethodChanged,
-            compact: true,
-            options: [
-              SegmentOption(
-                value: OnboardingConnectMethod.scan,
-                label: l10n.onbSegmentScan,
-                icon: Icons.qr_code_scanner,
-              ),
-              SegmentOption(
-                value: OnboardingConnectMethod.paste,
-                label: l10n.onbSegmentPaste,
-                icon: Icons.content_paste_go,
-              ),
-              SegmentOption(
-                value: OnboardingConnectMethod.manual,
-                label: l10n.onbMethodManualTitle,
-                icon: Icons.keyboard_alt_outlined,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           AnimatedSwitcher(
             duration: _reduceMotion
                 ? Duration.zero
@@ -822,15 +739,15 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
           if (_invite != null) ...[
             const SizedBox(height: 16),
             _buildInvitePreviewCard(context),
-          ] else if (_method == OnboardingConnectMethod.manual &&
-              _normalizedAddress != null) ...[
+          ] else if (_normalizedAddress != null) ...[
             const SizedBox(height: 16),
             _buildDevicePreviewCard(context),
           ],
-          if (_errorMessage != null && !hasPreview) ...[
+          if (_errorMessage != null) ...[
             const SizedBox(height: 12),
             Text(
               _errorMessage!,
+              key: const ValueKey('onboarding_error'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: tokens.fontSm,
@@ -1063,23 +980,6 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     );
   }
 
-  Widget _previewError(BuildContext context) {
-    if (_errorMessage == null) return const SizedBox.shrink();
-    final tokens = KimiTokens.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Text(
-        _errorMessage!,
-        key: const ValueKey('onboarding_error'),
-        style: TextStyle(
-          fontSize: tokens.fontSm,
-          color: tokens.danger,
-          fontFamilyFallback: kimiFontFallback,
-        ),
-      ),
-    );
-  }
-
   Widget _buildDevicePreviewCard(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
@@ -1144,7 +1044,6 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
               const StatusBreathDot(),
             ],
           ),
-          _previewError(context),
         ],
       ),
     );
@@ -1215,7 +1114,6 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
               const StatusBreathDot(),
             ],
           ),
-          _previewError(context),
         ],
       ),
     );
@@ -1227,14 +1125,12 @@ class _MethodCard extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.subtitle,
     required this.selected,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
   final bool selected;
   final VoidCallback onTap;
 
@@ -1242,14 +1138,15 @@ class _MethodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(tokens.radiusXl + 4);
+    final radius = BorderRadius.circular(tokens.radiusXl + 2);
     return PressableScale(
       onTap: onTap,
       borderRadius: radius,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.all(16),
+        height: 92,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
         decoration: BoxDecoration(
           color: selected ? tokens.brandSoft : tokens.bgElevated,
           borderRadius: radius,
@@ -1259,64 +1156,43 @@ class _MethodCard extends StatelessWidget {
           ),
         ),
         child: Stack(
+          alignment: Alignment.topCenter,
           children: [
-            Row(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: selected ? scheme.primary : tokens.brandSoft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 22,
-                    color: selected ? Colors.white : scheme.primary,
+                Icon(
+                  icon,
+                  size: 26,
+                  color: selected ? scheme.primary : tokens.textSecondary,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.2,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    color: selected ? scheme.primary : tokens.textPrimary,
+                    fontFamilyFallback: kimiFontFallback,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: tokens.fontLg,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.textPrimary,
-                          fontFamilyFallback: kimiFontFallback,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: tokens.fontSm,
-                          color: tokens.textSecondary,
-                          fontFamilyFallback: kimiFontFallback,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (selected)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Icon(
-                      Icons.check_circle,
-                      size: 20,
-                      color: scheme.primary,
-                    ),
-                  ),
               ],
             ),
+            if (selected)
+              Positioned(
+                top: 0,
+                right: -2,
+                child: Icon(
+                  Icons.check_circle,
+                  size: 18,
+                  color: scheme.primary,
+                ),
+              ),
           ],
         ),
       ),
