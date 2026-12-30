@@ -1,29 +1,30 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
   <rect width="1024" height="1024" fill="#FFFFFF"/>
 
-  <!-- Headband: smooth arc over the mascot -->
-  <path d="M256 480 C256 150 768 150 768 480" stroke="#0B2545" stroke-width="70" stroke-linecap="round" fill="none"/>
+  <!-- 后景：完整头梁弧线，两端连续延伸到左右耳罩顶心 -->
+  <path d="M186 620 C186 122 838 122 838 620" stroke="#0B2545" stroke-width="68" stroke-linecap="round" fill="none"/>
+  <path d="M186 620 C186 122 838 122 838 620" stroke="#21446B" stroke-width="20" stroke-linecap="round" fill="none"/>
 
-  <!-- Blue rounded-square mascot -->
-  <rect x="222" y="330" width="580" height="580" rx="116" fill="url(#mascotGradient)"/>
+  <!-- 中景：蓝色圆角方块头（画在头梁内侧之上，头梁绕在头部外轮廓后方） -->
+  <rect x="232" y="292" width="560" height="560" rx="118" fill="url(#mascotGradient)"/>
 
-  <!-- Eyes: two white vertical pills, slightly tilted -->
-  <g transform="rotate(-4 430 590)">
-    <rect x="398" y="512" width="64" height="156" rx="32" fill="#FFFFFF"/>
+  <!-- 双眼：白色圆角竖条，清晰留在面部中央 -->
+  <g transform="rotate(-3 436 588)">
+    <rect x="405" y="510" width="62" height="156" rx="31" fill="#FFFFFF"/>
   </g>
-  <g transform="rotate(4 594 590)">
-    <rect x="562" y="512" width="64" height="156" rx="32" fill="#FFFFFF"/>
+  <g transform="rotate(3 588 588)">
+    <rect x="557" y="510" width="62" height="156" rx="31" fill="#FFFFFF"/>
   </g>
 
-  <!-- Ear cups -->
-  <rect x="197" y="442" width="118" height="236" rx="54" fill="#0B2545"/>
-  <rect x="277" y="476" width="38" height="168" rx="19" fill="#7FB8FF"/>
+  <!-- 前景：左右耳罩外壳夹在头部两侧轮廓上，顶部与头梁连续相接；装饰条在外壳中心 -->
+  <rect x="116" y="478" width="140" height="224" rx="60" fill="#0B2545"/>
+  <rect x="172" y="528" width="28" height="124" rx="14" fill="#7FB8FF"/>
 
-  <rect x="709" y="442" width="118" height="236" rx="54" fill="#0B2545"/>
-  <rect x="709" y="476" width="38" height="168" rx="19" fill="#7FB8FF"/>
+  <rect x="768" y="478" width="140" height="224" rx="60" fill="#0B2545"/>
+  <rect x="824" y="528" width="28" height="124" rx="14" fill="#7FB8FF"/>
 
   <defs>
-    <radialGradient id="mascotGradient" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(512 540) scale(340)">
+    <radialGradient id="mascotGradient" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(512 540) scale(360)">
       <stop stop-color="#117DFB"/>
       <stop offset="0.72" stop-color="#449BFF"/>
       <stop offset="1" stop-color="#77B6FF"/>

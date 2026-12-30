@@ -176,35 +176,42 @@ class _KimiMascotPainter extends CustomPainter {
     canvas.translate(0, floatOffset);
     canvas.scale(scale, scale);
 
-    final navyPaint = Paint()
+    // 后景：完整头梁弧线，两端连续接入左右耳罩中心（画在头与耳罩之后）。
+    final bandCurve = Path()
+      ..moveTo(186, 620)
+      ..cubicTo(186, 122, 838, 122, 838, 620);
+    final outerBandPaint = Paint()
       ..color = _headphoneNavy
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 70
+      ..strokeWidth = 68
       ..strokeCap = StrokeCap.round;
+    canvas.drawPath(bandCurve, outerBandPaint);
+    final innerBandPaint = Paint()
+      ..color = const Color(0xFF21446B)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 20
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(bandCurve, innerBandPaint);
 
-    final headband = Path()
-      ..moveTo(256, 480)
-      ..cubicTo(256, 150, 768, 150, 768, 480);
-    canvas.drawPath(headband, navyPaint);
-
+    // 中景：蓝方块头盖在头梁内侧之上，头梁绕在头部外轮廓周围。
     final squareRect = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(222, 330, 580, 580),
-      const Radius.circular(116),
+      const Rect.fromLTWH(232, 292, 560, 560),
+      const Radius.circular(118),
     );
     final bluePaint = Paint()
       ..shader = const RadialGradient(
         colors: <Color>[_mascotBlueDeep, _mascotBlueMid, _mascotBlueLight],
         stops: <double>[0, 0.72, 1],
-      ).createShader(const Rect.fromLTWH(222, 330, 580, 580));
+      ).createShader(const Rect.fromLTWH(232, 292, 560, 560));
     canvas.drawRRect(squareRect, bluePaint);
 
     final eyePaint = Paint()..color = Colors.white;
     final openness = eyeOpenness.clamp(0.08, 1.0);
-    final shiftX = eyeShift * 14;
-    for (final entry in const <(double, double)>[(430, -4), (594, 4)]) {
+    final shiftX = eyeShift * 12;
+    for (final entry in const <(double, double)>[(436, -3), (588, 3)]) {
       final centerX = entry.$1 + shiftX;
-      const centerY = 590.0;
-      const eyeWidth = 64.0;
+      const centerY = 588.0;
+      const eyeWidth = 62.0;
       const eyeHeight = 156.0;
       canvas.save();
       canvas.translate(centerX, centerY);
@@ -222,24 +229,25 @@ class _KimiMascotPainter extends CustomPainter {
       canvas.restore();
     }
 
+    // 前景：左右耳罩外壳夹在头部两侧轮廓上，装饰条在耳罩外壳中心。
     final cupPaint = Paint()..color = _headphoneNavy;
-    final padPaint = Paint()..color = _earPadBlue;
+    final accentPaint = Paint()..color = _earPadBlue;
     for (final left in const <bool>[true, false]) {
-      final cupX = left ? 197.0 : 709.0;
+      final cupX = left ? 116.0 : 768.0;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(cupX, 442, 118, 236),
-          const Radius.circular(54),
+          Rect.fromLTWH(cupX, 478, 140, 224),
+          const Radius.circular(60),
         ),
         cupPaint,
       );
-      final padX = left ? 277.0 : 709.0;
+      final accentX = left ? 172.0 : 824.0;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(padX, 476, 38, 168),
-          const Radius.circular(19),
+          Rect.fromLTWH(accentX, 528, 28, 124),
+          const Radius.circular(14),
         ),
-        padPaint,
+        accentPaint,
       );
     }
 
