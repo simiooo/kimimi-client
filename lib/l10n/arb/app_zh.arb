@@ -1339,8 +1339,62 @@
   },
   "compAddAttachmentTooltip": "添加附件",
   "compAttachCamera": "拍照",
+  "compAttachEmpty": "{name} 文件为空或无法读取，未添加",
+  "@compAttachEmpty": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "compAttachFile": "文件",
   "compAttachGallery": "相册图片",
+  "compAttachLimitImages": "图片一次最多选择 {max} 张，超出部分未添加",
+  "@compAttachLimitImages": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "compAttachLimitTotal": "最多同时添加 {max} 个附件，超出部分未添加",
+  "@compAttachLimitTotal": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "compAttachTooLarge": "{name} 超过 {limit} 大小限制，未添加",
+  "@compAttachTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compAttachTooLargeMany": "{count} 个文件超过 {limit} 大小限制，未添加",
+  "@compAttachTooLargeMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "compAttachUnreadable": "有 {count} 个文件无法读取，已跳过",
+  "@compAttachUnreadable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "compAttachmentPendingHint": "附件正在上传，请稍候",
   "compBuiltinCommandsTitle": "内置命令",
   "compCmdCompactArgHint": "可选的压缩指令",

@@ -1,17 +1,22 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:ulid/ulid.dart';
 
 import '../../../app/theme/kimi_theme.dart';
 import '../../../l10n/l10n.dart';
 import '../controller/composer_draft_controller.dart';
 import '../controller/mention_text_editing_controller.dart';
+import '../data/attachment_limits.dart';
 import '../data/attachment_pickers.dart';
+import '../data/image_compressor.dart';
 import '../data/mention_data_source.dart';
 import '../data/pro_image_editor_launcher.dart';
 import '../domain/composer_models.dart';
+import '../domain/model_display_label.dart';
 import 'attachment_preview_dialog.dart';
 import 'attachment_strip.dart';
 import 'command_panel.dart';
@@ -38,6 +43,7 @@ class ComposerBar extends StatefulWidget {
     this.mentionDataSource,
     this.imagePicker,
     this.filePicker,
+    this.imageCompressor,
     this.imageEditorLauncher,
     this.onRetryUploadAttachment,
     this.onPreviewAttachment,
@@ -60,6 +66,9 @@ class ComposerBar extends StatefulWidget {
   final MentionDataSource? mentionDataSource;
   final ImageSourcePicker? imagePicker;
   final FilePickerAdapter? filePicker;
+
+  /// 图片上传前压缩器；默认使用 [FlutterImageCompressor]。
+  final ComposerImageCompressor? imageCompressor;
 
   /// 图片编辑调起回调；默认使用 ProImageEditor。
   final ImageEditorLauncher? imageEditorLauncher;
@@ -88,6 +97,9 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
   bool _sending = false;
   String? _sendError;
   String? _retryPromptId;
+  bool _preparingAttachments = false;
+  final FlutterImageCompressor _defaultImageCompressor =
+      FlutterImageCompressor();
 
   bool _panelOpen = false;
   int? _mentionTriggerOffset;
@@ -438,36 +450,57 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
   Future<void> openCommandPicker() => _openCommandPanel();
 
   Future<void> _openAddSheet() async {
+    if (_preparingAttachments) return;
+    _focusNode.unfocus();
+    final tokens = KimiTokens.of(context);
     final source = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: KimiTokens.of(context).bgElevated,
+      backgroundColor: tokens.bgElevated,
       shape: const RoundedSuperellipseBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       builder: (sheetContext) {
+        final sheetTokens = KimiTokens.of(sheetContext);
+        final sheetL10n = L10n.of(sheetContext);
         return SafeArea(
           top: false,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
+              const SizedBox(height: 10),
+              Container(
+                key: const Key('composer-add-sheet-handle'),
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: sheetTokens.textTertiary.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
               const SizedBox(height: 8),
-              ListTile(
+              _buildAddSheetItem(
+                sheetContext,
+                sheetTokens,
                 key: const Key('composer-add-camera'),
-                leading: const Icon(Icons.camera_alt_outlined),
-                title: Text(L10n.of(sheetContext).compAttachCamera),
-                onTap: () => Navigator.of(sheetContext).pop('camera'),
+                icon: Icons.camera_alt_outlined,
+                label: sheetL10n.compAttachCamera,
+                value: 'camera',
               ),
-              ListTile(
+              _buildAddSheetItem(
+                sheetContext,
+                sheetTokens,
                 key: const Key('composer-add-gallery'),
-                leading: const Icon(Icons.photo_library_outlined),
-                title: Text(L10n.of(sheetContext).compAttachGallery),
-                onTap: () => Navigator.of(sheetContext).pop('gallery'),
+                icon: Icons.photo_library_outlined,
+                label: sheetL10n.compAttachGallery,
+                value: 'gallery',
               ),
-              ListTile(
+              _buildAddSheetItem(
+                sheetContext,
+                sheetTokens,
                 key: const Key('composer-add-file'),
-                leading: const Icon(Icons.attach_file),
-                title: Text(L10n.of(sheetContext).compAttachFile),
-                onTap: () => Navigator.of(sheetContext).pop('file'),
+                icon: Icons.attach_file_outlined,
+                label: sheetL10n.compAttachFile,
+                value: 'file',
               ),
               const SizedBox(height: 8),
             ],
@@ -476,28 +509,210 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       },
     );
     if (!mounted || source == null) return;
+    await _pickAndAddAttachments(source);
+  }
+
+  Widget _buildAddSheetItem(
+    BuildContext sheetContext,
+    KimiTokens tokens, {
+    required Key key,
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return ListTile(
+      key: key,
+      shape: RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide.none,
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+      iconColor: tokens.textSecondary,
+      textColor: tokens.textPrimary,
+      leading: Icon(icon, size: 22),
+      title: Text(
+        label,
+        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500),
+      ),
+      onTap: () => Navigator.of(sheetContext).pop(value),
+    );
+  }
+
+  Future<void> _pickAndAddAttachments(String source) async {
+    if (_preparingAttachments) return;
+    _preparingAttachments = true;
+    if (mounted) setState(() {});
+    final temporaryFiles = <String>[];
     try {
-      List<PickedAttachment> picked = const <PickedAttachment>[];
-      if (source == 'camera') {
-        final picker = widget.imagePicker ?? DefaultImageSourcePicker();
-        picked = await picker.pickImages(fromCamera: true);
-      } else if (source == 'gallery') {
-        final picker = widget.imagePicker ?? DefaultImageSourcePicker();
-        picked = await picker.pickImages();
-      } else {
-        final picker = widget.filePicker ?? DefaultFilePickerAdapter();
-        picked = await picker.pickFiles();
+      List<PickedAttachment> picked;
+      try {
+        if (source == 'camera') {
+          final picker = widget.imagePicker ?? DefaultImageSourcePicker();
+          picked = await picker.pickImages(fromCamera: true);
+        } else if (source == 'gallery') {
+          final picker = widget.imagePicker ?? DefaultImageSourcePicker();
+          picked = await picker.pickImages();
+        } else {
+          final picker = widget.filePicker ?? DefaultFilePickerAdapter();
+          picked = await picker.pickFiles();
+        }
+      } catch (error) {
+        if (mounted) {
+          _showAttachmentSnack(
+            L10n.of(context).compAddAttachmentFailed(_describeError(error)),
+          );
+        }
+        return;
       }
       if (!mounted || picked.isEmpty) return;
-      await widget.draftController.addPickedAttachments(picked);
-    } catch (error) {
-      if (!mounted) return;
-      setState(
-        () =>
-            _sendError = L10n.of(context)
-                .compAddAttachmentFailed(_describeError(error)),
+
+      final candidates = <AttachmentCandidate>[];
+      for (final item in picked) {
+        var exists = false;
+        var size = 0;
+        try {
+          final file = File(item.path);
+          exists = file.existsSync();
+          if (exists) size = file.lengthSync();
+        } catch (_) {
+          exists = false;
+        }
+        candidates.add(
+          AttachmentCandidate(
+            path: item.path,
+            name: item.name,
+            mimeType: item.mimeType,
+            sizeBytes: size,
+            exists: exists,
+          ),
+        );
+      }
+
+      final evaluation = evaluateAttachmentBatch(
+        candidates,
+        existingAttachmentCount: widget.draftController.attachments.length,
       );
+      final compressor = widget.imageCompressor ?? _defaultImageCompressor;
+      final prepared = <PickedAttachment>[];
+      for (final candidate in evaluation.accepted) {
+        final index = candidates.indexOf(candidate);
+        if (index < 0) continue;
+        final item = picked[index];
+        if (!candidate.isImage) {
+          prepared.add(item);
+          continue;
+        }
+        final originalName = (item.name?.trim().isNotEmpty ?? false)
+            ? item.name!.trim()
+            : p.basename(item.path);
+        try {
+          final compressed = await compressor.compressForUpload(
+            item.path,
+            fileName: originalName,
+            mimeType: item.mimeType,
+          );
+          if (compressed == null || compressed.path.isEmpty) {
+            prepared.add(item);
+            continue;
+          }
+          temporaryFiles.add(compressed.path);
+          prepared.add(
+            PickedAttachment(
+              path: compressed.path,
+              name: replaceFileExtension(originalName, compressed.extension),
+              mimeType: compressed.mimeType,
+              compressed: compressed.compressed,
+            ),
+          );
+        } catch (_) {
+          prepared.add(item);
+        }
+      }
+      if (!mounted) return;
+
+      if (prepared.isNotEmpty) {
+        try {
+          await widget.draftController.addPickedAttachments(prepared);
+        } catch (error) {
+          if (mounted) {
+            _showAttachmentSnack(
+              L10n.of(context).compAddAttachmentFailed(_describeError(error)),
+            );
+          }
+        }
+      }
+      if (!mounted) return;
+      final messages = _attachmentLimitMessages(L10n.of(context), evaluation);
+      if (messages.isNotEmpty) {
+        _showAttachmentSnack(messages.join('\n'));
+      }
+    } finally {
+      for (final path in temporaryFiles) {
+        try {
+          final file = File(path);
+          if (file.existsSync()) file.deleteSync();
+        } catch (_) {
+          // 临时压缩文件清理失败不影响主流程。
+        }
+      }
+      _preparingAttachments = false;
+      if (mounted) setState(() {});
     }
+  }
+
+  List<String> _attachmentLimitMessages(
+    AppLocalizations l10n,
+    AttachmentBatchResult result,
+  ) {
+    final messages = <String>[];
+    if (result.droppedForDraftLimit > 0) {
+      messages.add(l10n.compAttachLimitTotal(kMaxDraftAttachments));
+    }
+    if (result.droppedForImageBatchLimit > 0) {
+      messages.add(l10n.compAttachLimitImages(kMaxImageBatchCount));
+    }
+    void addTooLarge(List<String> names, int limitBytes) {
+      if (names.isEmpty) return;
+      final limit = '${limitBytes ~/ (1024 * 1024)} MB';
+      if (names.length <= 2) {
+        for (final name in names) {
+          messages.add(l10n.compAttachTooLarge(name, limit));
+        }
+      } else {
+        messages.add(l10n.compAttachTooLargeMany(names.length, limit));
+      }
+    }
+
+    addTooLarge(result.tooLargeFileNames, kMaxAttachmentFileBytes);
+    addTooLarge(result.tooLargeImageNames, kMaxRawImageBytes);
+    if (result.emptyNames.isNotEmpty) {
+      for (final name in result.emptyNames.take(2)) {
+        messages.add(l10n.compAttachEmpty(name));
+      }
+      if (result.emptyNames.length > 2) {
+        messages.add(l10n.compAttachUnreadable(result.emptyNames.length));
+      }
+    }
+    if (result.missingNames.isNotEmpty) {
+      messages.add(l10n.compAttachUnreadable(result.missingNames.length));
+    }
+    return messages;
+  }
+
+  void _showAttachmentSnack(String message) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            message,
+            key: const Key('composer-attach-snackbar-message'),
+          ),
+        ),
+      );
   }
 
   Future<void> _openModelSheet() async {
@@ -713,16 +928,15 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
   }
 
   String _modelPillLabel(AppLocalizations l10n) {
-    final model = (_selectedModel ?? widget.currentModel)?.trim() ?? '';
+    final rawId = (_selectedModel ?? widget.currentModel ?? '').trim();
+    if (rawId.isEmpty) return l10n.compSelectModel;
+    final display = resolveModelDisplayLabel(
+      modelId: rawId,
+      models: widget.models,
+    );
     final thinking =
         (_selectedThinking ?? widget.currentThinking)?.trim() ?? '';
-    if (model.isEmpty) return l10n.compSelectModel;
-    final short = model.contains('/')
-        ? model
-              .split('/')
-              .lastWhere((part) => part.isNotEmpty, orElse: () => model)
-        : model;
-    return thinking.isEmpty ? short : '$short · $thinking';
+    return thinking.isEmpty ? display : '$display · $thinking';
   }
 
   @override
@@ -807,18 +1021,6 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                                   ),
                                 ),
                               ),
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  left: 2,
-                                  right: 4,
-                                ),
-                                child: _RoundIconButton(
-                                  key: const Key('composer-add-button'),
-                                  icon: Icons.add,
-                                  tooltip: l10n.compAddAttachmentTooltip,
-                                  onTap: _openAddSheet,
-                                ),
-                              ),
                             ],
                           ),
                         ),
@@ -866,6 +1068,13 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                         padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
                         child: Row(
                           children: <Widget>[
+                            _ComposerAddButton(
+                              key: const Key('composer-add-button'),
+                              tooltip: l10n.compAddAttachmentTooltip,
+                              loading: _preparingAttachments,
+                              onTap: _openAddSheet,
+                            ),
+                            const SizedBox(width: 4),
                             Expanded(
                               child: Align(
                                 alignment: Alignment.centerLeft,
@@ -1161,16 +1370,16 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
   }
 }
 
-class _RoundIconButton extends StatelessWidget {
-  const _RoundIconButton({
+class _ComposerAddButton extends StatelessWidget {
+  const _ComposerAddButton({
     super.key,
-    required this.icon,
     required this.tooltip,
+    required this.loading,
     required this.onTap,
   });
 
-  final IconData icon;
   final String tooltip;
+  final bool loading;
   final VoidCallback onTap;
 
   @override
@@ -1179,16 +1388,27 @@ class _RoundIconButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: tokens.bgCanvas,
-        shape: const CircleBorder(),
+        color: tokens.bgSurface,
+        shape: const CircleBorder(side: BorderSide.none),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: onTap,
+          onTap: loading ? null : onTap,
           customBorder: const CircleBorder(),
           child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(icon, size: 20, color: tokens.textSecondary),
+            width: 38,
+            height: 38,
+            child: Center(
+              child: loading
+                  ? SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: tokens.textSecondary,
+                      ),
+                    )
+                  : Icon(Icons.add, size: 21, color: tokens.textSecondary),
+            ),
           ),
         ),
       ),

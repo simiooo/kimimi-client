@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/db/database.dart';
 import '../controller/composer_draft_controller.dart';
 import '../data/attachment_pickers.dart';
+import '../data/image_compressor.dart';
 import '../data/mention_data_source.dart';
 import '../domain/composer_models.dart';
 import '../domain/draft_scope.dart';
@@ -40,6 +41,7 @@ class ComposerWidget extends ConsumerStatefulWidget {
     this.mentionDataSource,
     this.imagePicker,
     this.filePicker,
+    this.imageCompressor,
     this.imageEditorLauncher,
     this.onRetryUploadAttachment,
     this.onPreviewAttachment,
@@ -64,6 +66,7 @@ class ComposerWidget extends ConsumerStatefulWidget {
   final MentionDataSource? mentionDataSource;
   final ImageSourcePicker? imagePicker;
   final FilePickerAdapter? filePicker;
+  final ComposerImageCompressor? imageCompressor;
   final ImageEditorLauncher? imageEditorLauncher;
   final ValueChanged<String>? onRetryUploadAttachment;
   final ValueChanged<ComposerAttachment>? onPreviewAttachment;
@@ -151,6 +154,7 @@ class _ComposerWidgetState extends ConsumerState<ComposerWidget> {
       mentionDataSource: widget.mentionDataSource,
       imagePicker: widget.imagePicker,
       filePicker: widget.filePicker,
+      imageCompressor: widget.imageCompressor,
       imageEditorLauncher: widget.imageEditorLauncher,
       onRetryUploadAttachment: widget.onRetryUploadAttachment,
       onPreviewAttachment: widget.onPreviewAttachment,

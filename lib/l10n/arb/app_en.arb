@@ -1339,8 +1339,62 @@
   },
   "compAddAttachmentTooltip": "Add attachment",
   "compAttachCamera": "Camera",
+  "compAttachEmpty": "{name} is empty or unreadable and was not added",
+  "@compAttachEmpty": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "compAttachFile": "File",
   "compAttachGallery": "Photo library",
+  "compAttachLimitImages": "You can pick up to {max} images at a time. Extra images were not added",
+  "@compAttachLimitImages": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "compAttachLimitTotal": "You can add up to {max} attachments at a time. Extra items were not added",
+  "@compAttachLimitTotal": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "compAttachTooLarge": "{name} exceeds the {limit} size limit and was not added",
+  "@compAttachTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compAttachTooLargeMany": "{count} files exceed the {limit} size limit and were not added",
+  "@compAttachTooLargeMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "compAttachUnreadable": "{count} files couldn't be read and were skipped",
+  "@compAttachUnreadable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "compAttachmentPendingHint": "Uploading attachments, please wait",
   "compBuiltinCommandsTitle": "Built-in commands",
   "compCmdCompactArgHint": "Optional compaction instructions",

@@ -2020,10 +2020,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compAttachCamera => 'Camera';
 
   @override
+  String compAttachEmpty(String name) {
+    return '$name is empty or unreadable and was not added';
+  }
+
+  @override
   String get compAttachFile => 'File';
 
   @override
   String get compAttachGallery => 'Photo library';
+
+  @override
+  String compAttachLimitImages(int max) {
+    return 'You can pick up to $max images at a time. Extra images were not added';
+  }
+
+  @override
+  String compAttachLimitTotal(int max) {
+    return 'You can add up to $max attachments at a time. Extra items were not added';
+  }
+
+  @override
+  String compAttachTooLarge(String limit, String name) {
+    return '$name exceeds the $limit size limit and was not added';
+  }
+
+  @override
+  String compAttachTooLargeMany(int count, String limit) {
+    return '$count files exceed the $limit size limit and were not added';
+  }
+
+  @override
+  String compAttachUnreadable(int count) {
+    return '$count files couldn\'t be read and were skipped';
+  }
 
   @override
   String get compAttachmentPendingHint => 'Uploading attachments, please wait';
