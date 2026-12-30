@@ -784,6 +784,35 @@
   "chatAssistantReplying": "Replying…",
   "chatAttachmentFallback": "Attachment",
   "chatBackToBottom": "Back to bottom",
+  "chatBgTaskCountOnly": "{count} more background tasks are running",
+  "@chatBgTaskCountOnly": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatBgTaskDuration": "Running for {duration}",
+  "@chatBgTaskDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "chatBgTaskRunning": "Running",
+  "chatBgTaskStop": "Stop",
+  "chatBgTaskStopping": "Stopping…",
+  "chatBgTasksEmpty": "No background tasks are running",
+  "chatBgTasksPill": "Tasks {count}",
+  "@chatBgTasksPill": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatBgTasksSheetTitle": "Background tasks",
   "chatCodeExpandLines": "Show all ({count} lines)",
   "@chatCodeExpandLines": {
     "placeholders": {
@@ -1183,6 +1212,14 @@
   },
   "chatStopSheetTitle": "Stop",
   "chatStopTooltip": "Stop",
+  "chatSwarmPill": "Subagents {count}",
+  "@chatSwarmPill": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "chatSyncing": "Connection unstable, syncing…",
   "chatThinkingDone": "Thought",
   "chatThinkingDuration": "Thought · {duration}",

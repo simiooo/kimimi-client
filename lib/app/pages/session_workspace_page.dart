@@ -605,6 +605,12 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
           : _buildComposer(context, controller, draft, state),
       scrollPositionStore: scrollStore,
       scrollPositionScopeKey: scrollScope,
+      swarmActiveCount: controller.swarmActiveCount,
+      swarmController: controller.swarmController,
+      onOpenSwarm: () => unawaited(_openSwarm(context, controller)),
+      onStopBackgroundTask: (taskId) async {
+        await controller.swarmController?.stopTask(taskId);
+      },
     );
   }
 

@@ -2249,6 +2249,54 @@ abstract class AppLocalizations {
   /// **'Back to bottom'**
   String get chatBackToBottom;
 
+  /// No description provided for @chatBgTaskCountOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more background tasks are running'**
+  String chatBgTaskCountOnly(int count);
+
+  /// No description provided for @chatBgTaskDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Running for {duration}'**
+  String chatBgTaskDuration(String duration);
+
+  /// No description provided for @chatBgTaskRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get chatBgTaskRunning;
+
+  /// No description provided for @chatBgTaskStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get chatBgTaskStop;
+
+  /// No description provided for @chatBgTaskStopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping…'**
+  String get chatBgTaskStopping;
+
+  /// No description provided for @chatBgTasksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No background tasks are running'**
+  String get chatBgTasksEmpty;
+
+  /// No description provided for @chatBgTasksPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks {count}'**
+  String chatBgTasksPill(int count);
+
+  /// No description provided for @chatBgTasksSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Background tasks'**
+  String get chatBgTasksSheetTitle;
+
   /// No description provided for @chatCodeExpandLines.
   ///
   /// In en, this message translates to:
@@ -3220,6 +3268,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stop'**
   String get chatStopTooltip;
+
+  /// No description provided for @chatSwarmPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Subagents {count}'**
+  String chatSwarmPill(int count);
 
   /// No description provided for @chatSyncing.
   ///

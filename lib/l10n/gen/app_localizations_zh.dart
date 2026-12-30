@@ -1208,6 +1208,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatBackToBottom => '回到底部';
 
   @override
+  String chatBgTaskCountOnly(int count) {
+    return '还有 $count 个后台任务在运行';
+  }
+
+  @override
+  String chatBgTaskDuration(String duration) {
+    return '已运行 $duration';
+  }
+
+  @override
+  String get chatBgTaskRunning => '运行中';
+
+  @override
+  String get chatBgTaskStop => '停止';
+
+  @override
+  String get chatBgTaskStopping => '停止中…';
+
+  @override
+  String get chatBgTasksEmpty => '当前没有运行中的后台任务';
+
+  @override
+  String chatBgTasksPill(int count) {
+    return '后台任务 $count';
+  }
+
+  @override
+  String get chatBgTasksSheetTitle => '后台任务';
+
+  @override
   String chatCodeExpandLines(int count) {
     return '展开全部（$count 行）';
   }
@@ -1758,6 +1788,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatStopTooltip => '停止';
+
+  @override
+  String chatSwarmPill(int count) {
+    return '子代理 $count';
+  }
 
   @override
   String get chatSyncing => '连接不稳定，正在同步状态…';

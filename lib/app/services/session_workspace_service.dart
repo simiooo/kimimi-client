@@ -974,10 +974,31 @@ class SessionWorkspaceController extends ChangeNotifier {
   // Swarm 与队列
   // ---------------------------------------------------------------------------
 
+  void _onSwarmControllerChanged() {
+    if (_disposed) return;
+    notifyListeners();
+  }
+
+  void _attachSwarmController(SwarmController? controller) {
+    controller?.addListener(_onSwarmControllerChanged);
+  }
+
+  void _detachSwarmController(SwarmController? controller) {
+    controller?.removeListener(_onSwarmControllerChanged);
+  }
+
+  void _replaceSwarmController(SwarmController? next) {
+    final previous = _swarmController;
+    if (identical(previous, next)) return;
+    _detachSwarmController(previous);
+    _swarmController = next;
+    _attachSwarmController(next);
+  }
+
   void _setupSwarm() {
     final factory = deps.createSwarmController;
     if (factory != null) {
-      _swarmController = factory();
+      _replaceSwarmController(factory());
       return;
     }
     final sid = _sessionId;
@@ -986,13 +1007,14 @@ class SessionWorkspaceController extends ChangeNotifier {
   }
 
   void _resetSwarmForSession(String sessionId) {
-    _swarmController?.dispose();
-    _swarmController = null;
+    final previous = _swarmController;
+    _replaceSwarmController(null);
+    previous?.dispose();
     _rpcBus?.dispose();
     _rpcBus = null;
     final factory = deps.createSwarmController;
     if (factory != null) {
-      _swarmController = factory();
+      _replaceSwarmController(factory());
       return;
     }
     final socket = deps.socket;
@@ -1038,15 +1060,17 @@ class SessionWorkspaceController extends ChangeNotifier {
           }
         },
       );
-      _swarmController = controller;
+      _replaceSwarmController(controller);
       unawaited(controller.loadInitial());
       return;
     }
-    _swarmController = SwarmController(
-      sessionId: sessionId,
-      agentId: _activeAgentId,
-      upstreamEvents: const Stream<Map<String, dynamic>>.empty(),
-      taskCommand: (type, payload) async => const <String, dynamic>{},
+    _replaceSwarmController(
+      SwarmController(
+        sessionId: sessionId,
+        agentId: _activeAgentId,
+        upstreamEvents: const Stream<Map<String, dynamic>>.empty(),
+        taskCommand: (type, payload) async => const <String, dynamic>{},
+      ),
     );
   }
 
@@ -1539,6 +1563,7 @@ class SessionWorkspaceController extends ChangeNotifier {
     _collabManager = null;
     _rpcBus?.dispose();
     _rpcBus = null;
+    _detachSwarmController(_swarmController);
     _swarmController?.dispose();
     _swarmController = null;
     _attachmentCoordinator?.cancelAll();

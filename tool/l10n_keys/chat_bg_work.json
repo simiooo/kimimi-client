@@ -1,0 +1,11 @@
+{
+  "chatBgTasksPill": { "zh": "后台任务 {count}", "en": "Tasks {count}", "types": { "count": "int" } },
+  "chatSwarmPill": { "zh": "子代理 {count}", "en": "Subagents {count}", "types": { "count": "int" } },
+  "chatBgTasksSheetTitle": { "zh": "后台任务", "en": "Background tasks" },
+  "chatBgTasksEmpty": { "zh": "当前没有运行中的后台任务", "en": "No background tasks are running" },
+  "chatBgTaskRunning": { "zh": "运行中", "en": "Running" },
+  "chatBgTaskStopping": { "zh": "停止中…", "en": "Stopping…" },
+  "chatBgTaskStop": { "zh": "停止", "en": "Stop" },
+  "chatBgTaskDuration": { "zh": "已运行 {duration}", "en": "Running for {duration}" },
+  "chatBgTaskCountOnly": { "zh": "还有 {count} 个后台任务在运行", "en": "{count} more background tasks are running", "types": { "count": "int" } }
+}

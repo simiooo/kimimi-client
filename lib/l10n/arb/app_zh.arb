@@ -784,6 +784,35 @@
   "chatAssistantReplying": "正在回复…",
   "chatAttachmentFallback": "附件",
   "chatBackToBottom": "回到底部",
+  "chatBgTaskCountOnly": "还有 {count} 个后台任务在运行",
+  "@chatBgTaskCountOnly": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatBgTaskDuration": "已运行 {duration}",
+  "@chatBgTaskDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "chatBgTaskRunning": "运行中",
+  "chatBgTaskStop": "停止",
+  "chatBgTaskStopping": "停止中…",
+  "chatBgTasksEmpty": "当前没有运行中的后台任务",
+  "chatBgTasksPill": "后台任务 {count}",
+  "@chatBgTasksPill": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatBgTasksSheetTitle": "后台任务",
   "chatCodeExpandLines": "展开全部（{count} 行）",
   "@chatCodeExpandLines": {
     "placeholders": {
@@ -1183,6 +1212,14 @@
   },
   "chatStopSheetTitle": "停止",
   "chatStopTooltip": "停止",
+  "chatSwarmPill": "子代理 {count}",
+  "@chatSwarmPill": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "chatSyncing": "连接不稳定，正在同步状态…",
   "chatThinkingDone": "思考过程",
   "chatThinkingDuration": "思考过程 · {duration}",
