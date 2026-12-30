@@ -67,7 +67,6 @@ void main() {
     await seedUserAssets();
 
     final themeChanges = <ThemeMode>[];
-    var logoutCalls = 0;
     var openAdminCalls = 0;
     var openCacheCalls = 0;
     var openArchivedCalls = 0;
@@ -89,7 +88,6 @@ void main() {
           onOpenArchived: () => openArchivedCalls++,
           onOpenGatewayAdmin: () => openAdminCalls++,
           onOpenCacheStorage: () => openCacheCalls++,
-          onLogout: () => logoutCalls++,
         ),
       ),
     );
@@ -146,24 +144,13 @@ void main() {
     );
     expect(openAdminCalls, 1);
 
-    await scrollToAndTap(tester, find.byKey(const ValueKey('logout-tile')));
-    await pumpFrames(tester);
-    expect(find.text('退出当前账号'), findsWidgets);
+    expect(find.byKey(const ValueKey('logout-tile')), findsNothing);
+    expect(find.byKey(const ValueKey('change-password-tile')), findsNothing);
+    expect(find.byKey(const ValueKey('account-management-tile')), findsNothing);
     expect(
-      find.textContaining('退出登录不会删除本机已保存的草稿与未发送消息，重新登录同一账号后会自动恢复'),
-      findsOneWidget,
+      find.byKey(const ValueKey('settings-permission-rules-tile')),
+      findsNothing,
     );
-
-    await tester.tap(find.byKey(const ValueKey('logout-cancel-button')));
-    await pumpFrames(tester, frames: 25);
-    expect(find.byKey(const ValueKey('logout-confirm-button')), findsNothing);
-    expect(logoutCalls, 0);
-
-    await scrollToAndTap(tester, find.byKey(const ValueKey('logout-tile')));
-    await pumpFrames(tester, frames: 25);
-    await tester.tap(find.byKey(const ValueKey('logout-confirm-button')));
-    await pumpFrames(tester, frames: 25);
-    expect(logoutCalls, 1);
 
     expect(await db.select(db.composerStates).get(), hasLength(1));
     expect(await db.select(db.localOutbox).get(), hasLength(1));
@@ -204,7 +191,10 @@ void main() {
         find.byKey(const ValueKey('connection-diagnostics-tile')),
       );
       await pumpFrames(tester, frames: 25);
-      expect(find.text('连接状态'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('connection-status-card')),
+        findsOneWidget,
+      );
       expect(
         tester
             .widget<Text>(find.byKey(const ValueKey('connection-phase-label')))
@@ -240,52 +230,42 @@ void main() {
     await disposeTree(tester);
   });
 
-  testWidgets('admin sees account management tile and triggers callback', (
-    tester,
-  ) async {
-    setTestSurface(tester, const Size(390, 844));
-    var openAccountCalls = 0;
-    await tester.pumpWidget(
-      buildTestApp(
-        SettingsPage(
-          userName: 'alice',
-          systemRole: 'admin',
-          isAdmin: true,
-          onOpenAccountManagement: () => openAccountCalls++,
+  testWidgets(
+    'per-host account controls live on computer detail, not global settings',
+    (tester) async {
+      setTestSurface(tester, const Size(390, 844));
+      var permCalls = 0;
+      var manageCalls = 0;
+      await tester.pumpWidget(
+        buildTestApp(
+          SettingsPage(
+            hostName: '办公电脑',
+            hostStatusLabel: '已连接 · 未认证',
+            onManageHost: () => manageCalls++,
+            onOpenPermissionRules: () => permCalls++,
+          ),
         ),
-      ),
-    );
-    await pumpFrames(tester);
+      );
+      await pumpFrames(tester);
 
-    final tile = find.byKey(const ValueKey('account-management-tile'));
-    await scrollToAndTap(tester, tile);
-    expect(openAccountCalls, 1);
-    expect(find.text('账号管理'), findsOneWidget);
-    expect(find.byKey(const ValueKey('change-password-tile')), findsOneWidget);
-    await disposeTree(tester);
-  });
+      expect(find.text('办公电脑'), findsOneWidget);
+      expect(find.text('已连接 · 未认证'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('account-management-tile')),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('change-password-tile')), findsNothing);
+      expect(find.byKey(const ValueKey('logout-tile')), findsNothing);
 
-  testWidgets('non-admin hides account management tile', (tester) async {
-    setTestSurface(tester, const Size(390, 844));
-    await tester.pumpWidget(
-      buildTestApp(
-        SettingsPage(
-          userName: 'bob',
-          systemRole: 'member',
-          showAdminEntry: true,
-        ),
-      ),
-    );
-    await pumpFrames(tester);
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('change-password-tile')),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await pumpFrames(tester);
-    expect(find.byKey(const ValueKey('account-management-tile')), findsNothing);
-    expect(find.text('账号管理'), findsNothing);
-    expect(find.byKey(const ValueKey('change-password-tile')), findsOneWidget);
-    await disposeTree(tester);
-  });
+      await tester.tap(find.byKey(const ValueKey('profile-connection-action')));
+      expect(manageCalls, 1);
+
+      await scrollToAndTap(
+        tester,
+        find.byKey(const ValueKey('settings-permission-rules-tile')),
+      );
+      expect(permCalls, 1);
+      await disposeTree(tester);
+    },
+  );
 }

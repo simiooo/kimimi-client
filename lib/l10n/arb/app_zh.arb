@@ -2831,6 +2831,7 @@
   "settingsLogoutTitle": "退出当前账号",
   "settingsMaintenanceSubtitle": "运行状态、连接记录与诊断",
   "settingsMaintenanceTitle": "连接与设备维护",
+  "settingsManageThisComputer": "管理这台电脑",
   "settingsNextRetry": "下次重试",
   "settingsNoHost": "未添加电脑",
   "settingsNoRttHistory": "暂无延迟记录",

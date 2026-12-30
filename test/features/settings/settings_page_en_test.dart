@@ -76,8 +76,8 @@ void main() {
     await expectVisible(find.text('Connection status'));
     await expectVisible(find.text('Connection & Device Maintenance'));
     await expectVisible(find.text('Storage & Cache').first);
-    await expectVisible(find.text('Change password'));
-    await expectVisible(find.text('Sign out of this account'));
+    expect(find.byKey(const ValueKey('change-password-tile')), findsNothing);
+    expect(find.byKey(const ValueKey('logout-tile')), findsNothing);
     await expectVisible(find.text('Version 1.0.0'));
 
     await disposeTree(tester);

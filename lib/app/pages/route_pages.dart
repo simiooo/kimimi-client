@@ -13,6 +13,8 @@ import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/drafts/drafts_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/notifications/notifications_feature.dart';
+import 'package:kimi_client/features/hosts/state/host_auth_summary_provider.dart';
+import 'package:kimi_client/features/session_acl/ui/permission_overview_card.dart';
 import 'package:kimi_client/features/onboarding/onboarding_feature.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/settings/settings_feature.dart';
@@ -592,24 +594,41 @@ Future<String> _resolveDefaultHostName(
 
 /// 管理员账号管理路由页（当前激活电脑上的账号、邀请码管理）。
 class AccountManagementRoutePage extends ConsumerWidget {
-  const AccountManagementRoutePage({super.key});
+  const AccountManagementRoutePage({super.key, this.hostId});
+
+  final String? hostId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final host = ref.watch(activeHostProvider);
+    final active = ref.watch(activeHostProvider);
+    final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
     final services = ref.watch(appServicesProvider);
-    if (host == null) {
+    final targetId = (hostId != null && hostId!.trim().isNotEmpty)
+        ? hostId!.trim()
+        : active?.hostId;
+    AppHostProfile? profile;
+    for (final item in hosts) {
+      if (item.hostId == targetId) {
+        profile = item;
+        break;
+      }
+    }
+    if (profile == null && active != null && active.hostId == targetId) {
+      profile = active;
+    }
+    if (targetId == null || profile == null) {
       return MuseScaffold(
         child: Center(child: Text(L10n.of(context).shellProjectsNoHost)),
       );
     }
-    services.configureHost(host);
-    final baseUrl = host.preferredBaseUrl ?? '';
-    final session = ref.watch(authSessionManagerProvider).session;
+    final resolvedHost = profile;
+    services.configureHost(resolvedHost);
+    final baseUrl = resolvedHost.preferredBaseUrl ?? '';
+    final session = services
+        .authManagerFor(hostId: targetId, baseUrl: baseUrl)
+        .session;
     return AccountManagementPage(
-      api: HttpAccountAdminApi(
-        client: services.hostHub.apiClientFor(host.hostId),
-      ),
+      api: HttpAccountAdminApi(client: services.hostHub.apiClientFor(targetId)),
       currentUserId: session?.userId ?? '',
       baseUrl: baseUrl,
     );
@@ -644,13 +663,47 @@ class NotificationsRoutePage extends ConsumerWidget {
 }
 
 /// 设备详情管理路由页（由电脑列表卡片点击进入）。
-class HostDetailRoutePage extends StatelessWidget {
+class HostDetailRoutePage extends ConsumerWidget {
   const HostDetailRoutePage({super.key, required this.hostId});
 
   final String hostId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
+    final active = ref.watch(activeHostProvider);
+    final services = ref.watch(appServicesProvider);
+    AppHostProfile? profile;
+    for (final item in hosts) {
+      if (item.hostId == hostId) {
+        profile = item;
+        break;
+      }
+    }
+    profile ??= (active != null && active.hostId == hostId ? active : null);
+    final baseUrl = profile?.preferredBaseUrl ?? '';
+
+    void openLogin() {
+      context.push(
+        Uri(
+          path: '/login',
+          queryParameters: <String, String>{
+            'hostId': hostId,
+            if (baseUrl.isNotEmpty) 'baseUrl': baseUrl,
+          },
+        ).toString(),
+      );
+    }
+
+    Future<void> logoutThisHost() async {
+      final manager = services.authManagerFor(hostId: hostId, baseUrl: baseUrl);
+      await manager.logout(hostId: hostId, baseUrl: baseUrl);
+      services.clearSession(hostId);
+      final rt = services.runtimeManager.runtimeFor(hostId);
+      rt?.socket?.disconnect();
+      ref.invalidate(hostAuthSummaryProvider(hostId));
+    }
+
     return HostDetailPage(
       hostId: hostId,
       onOpenEditor: (host) => context.push(
@@ -662,6 +715,46 @@ class HostDetailRoutePage extends StatelessWidget {
         } else {
           context.go('/hosts');
         }
+      },
+      onReconnectNow: () async {
+        final rt = services.runtimeManager.runtimeFor(hostId);
+        rt?.socket?.reconnectNow();
+        await ref.read(hostsNotifierProvider.notifier).probeHost(hostId);
+        ref.invalidate(hostAuthSummaryProvider(hostId));
+        try {
+          await ref.read(hostAuthSummaryProvider(hostId).future);
+        } catch (_) {}
+      },
+      onLoginRequested: openLogin,
+      onLogoutRequested: logoutThisHost,
+      onOpenAccountAdmin: () {
+        context.push(
+          Uri(
+            path: '/settings/accounts',
+            queryParameters: <String, String>{'hostId': hostId},
+          ).toString(),
+        );
+      },
+      onChangePasswordRequested: () async {
+        if (profile != null) services.configureHost(profile);
+        final api = HttpAccountAdminApi(
+          client: services.hostHub.apiClientFor(hostId),
+        );
+        final ok = await showChangePasswordSheet(context, api: api);
+        if (ok != true || !context.mounted) return;
+        await logoutThisHost();
+        if (!context.mounted) return;
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(L10n.of(context).changePasswordSuccessSnack)),
+        );
+        openLogin();
+      },
+      onOpenPermissionRules: () {
+        final role = ref
+            .read(hostAuthSummaryProvider(hostId))
+            .value
+            ?.systemRole;
+        unawaited(showPermissionOverviewSheet(context, systemRole: role));
       },
     );
   }

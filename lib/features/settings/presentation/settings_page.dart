@@ -48,6 +48,9 @@ class SettingsPage extends StatefulWidget {
     this.onChangePassword,
     this.onOpenAccountManagement,
     this.onLogout,
+    this.hostStatusLabel,
+    this.onManageHost,
+    this.onOpenPermissionRules,
   });
 
   final String localeMode;
@@ -91,6 +94,15 @@ class SettingsPage extends StatefulWidget {
   final VoidCallback? onChangePassword;
   final VoidCallback? onOpenAccountManagement;
   final VoidCallback? onLogout;
+
+  /// 合并连接与认证后的三态状态文案（由外层按实例计算传入）。
+  final String? hostStatusLabel;
+
+  /// 打开当前电脑详情（含账号与认证管理）的回调。
+  final VoidCallback? onManageHost;
+
+  /// 打开三级权限规则说明。
+  final VoidCallback? onOpenPermissionRules;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -172,6 +184,7 @@ class _SettingsPageState extends State<SettingsPage> {
           onReconnectNow: widget.onReconnectNow,
           onRefreshProbes: widget.onRefreshProbes,
           onReAuth: widget.onReAuth,
+          statusLabelOverride: widget.hostStatusLabel,
         ),
       ),
     );
@@ -220,54 +233,8 @@ class _SettingsPageState extends State<SettingsPage> {
     _showSnack(L10n.of(context).settingsAdminNotConfigured);
   }
 
-  void _handleChangePassword() {
-    if (widget.onChangePassword != null) {
-      widget.onChangePassword!.call();
-      return;
-    }
-    _showSnack(L10n.of(context).settingsChangePasswordOnLogin);
-  }
-
   void _openArchivedProjects() {
     widget.onOpenArchived?.call();
-  }
-
-  Future<void> _confirmLogout() async {
-    final l10n = L10n.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.settingsLogoutTitle),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.settingsLogoutConfirmBody),
-              const SizedBox(height: 8),
-              Text(
-                l10n.settingsLogoutCurrentAccount(_displayName),
-                style: Theme.of(dialogContext).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            key: const ValueKey('logout-cancel-button'),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            key: const ValueKey('logout-confirm-button'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.settingsLogoutAction),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || confirmed != true) return;
-    widget.onLogout?.call();
   }
 
   Widget _centered(Widget child) {
@@ -339,6 +306,15 @@ class _SettingsPageState extends State<SettingsPage> {
                     title: l10n.settingsConnectionStatusTitle,
                     onTap: _openConnectionDiagnostics,
                   ),
+                  if (widget.onOpenPermissionRules != null) ...[
+                    const MuseRowDivider(),
+                    MuseMenuRow(
+                      key: const ValueKey('settings-permission-rules-tile'),
+                      icon: Icons.shield_outlined,
+                      title: l10n.permissionRulesTitle,
+                      onTap: widget.onOpenPermissionRules,
+                    ),
+                  ],
                   if (showAdminEntry) ...[
                     const MuseRowDivider(),
                     MuseMenuRow(
@@ -365,40 +341,6 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ),
-          const SizedBox(height: kMuseSectionGap),
-          _centered(
-            MuseGroupCard(
-              child: Column(
-                children: [
-                  if (widget.isAdmin) ...[
-                    MuseMenuRow(
-                      key: const ValueKey('account-management-tile'),
-                      icon: Icons.manage_accounts_outlined,
-                      title: l10n.accountManagementTitle,
-                      onTap: widget.onOpenAccountManagement ?? () {},
-                    ),
-                    const MuseRowDivider(),
-                  ],
-                  MuseMenuRow(
-                    key: const ValueKey('change-password-tile'),
-                    icon: Icons.lock_outline,
-                    title: l10n.settingsChangePassword,
-                    onTap: _handleChangePassword,
-                  ),
-                  const MuseRowDivider(),
-                  MuseMenuRow(
-                    key: const ValueKey('logout-tile'),
-                    icon: Icons.logout,
-                    title: l10n.settingsLogoutTitle,
-                    subtitle: l10n.settingsLogoutSubtitle,
-                    iconColor: tokens.danger,
-                    textColor: tokens.danger,
-                    onTap: _confirmLogout,
-                  ),
-                ],
-              ),
-            ),
-          ),
           if (widget.appVersion != null) ...[
             const SizedBox(height: kMuseSectionGap),
             Center(
@@ -422,14 +364,17 @@ class _SettingsPageState extends State<SettingsPage> {
     ConnectionSnapshot snapshot,
   ) {
     final phaseColor = _phaseColor(tokens, snapshot.phase);
-    final phaseLabel = connectionPhaseLabel(
-      snapshot.phase,
-      attempt: snapshot.attempt,
-      l10n: l10n,
-    );
+    final statusText =
+        widget.hostStatusLabel ??
+        connectionPhaseLabel(
+          snapshot.phase,
+          attempt: snapshot.attempt,
+          l10n: l10n,
+        );
     final hostLabel = widget.hostName?.trim().isNotEmpty == true
         ? widget.hostName!.trim()
         : l10n.settingsNoHost;
+    final showManageLink = widget.onManageHost != null;
 
     return MuseGroupCard(
       key: const ValueKey('settings-profile-card'),
@@ -441,35 +386,41 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               Expanded(
                 child: Text(
-                  _displayName,
+                  hostLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 19,
+                    fontSize: 18,
                     fontWeight: FontWeight.w600,
                     color: tokens.textPrimary,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                _roleLabel,
-                style: TextStyle(
-                  fontSize: tokens.fontXs,
-                  fontWeight: FontWeight.w500,
-                  color: tokens.textTertiary,
+              if (widget.userName?.trim().isNotEmpty == true) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    _roleLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: tokens.fontXs,
+                      fontWeight: FontWeight.w500,
+                      color: tokens.textTertiary,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
-            hostLabel,
+            _displayName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 13.5, color: tokens.textSecondary),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 12,
             runSpacing: 4,
@@ -488,33 +439,39 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    phaseLabel,
+                    statusText,
                     key: const ValueKey('settings-connection-phase'),
                     style: TextStyle(
                       fontSize: tokens.fontSm,
-                      color: tokens.textSecondary,
+                      fontWeight: FontWeight.w500,
+                      color: tokens.textPrimary,
                     ),
                   ),
                 ],
               ),
-              if (widget.gatewayVersion?.trim().isNotEmpty == true)
-                Text(
-                  l10n.settingsVersionLabel(widget.gatewayVersion!.trim()),
-                  style: TextStyle(
-                    fontSize: tokens.fontXs,
-                    color: tokens.textTertiary,
-                  ),
-                ),
             ],
           ),
+          if (widget.gatewayVersion?.trim().isNotEmpty == true)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                l10n.settingsVersionLabel(widget.gatewayVersion!.trim()),
+                style: TextStyle(
+                  fontSize: tokens.fontXs,
+                  color: tokens.textTertiary,
+                ),
+              ),
+            ),
           Padding(
-            padding: const EdgeInsets.only(top: kMuseItemGap),
+            padding: const EdgeInsets.only(top: 8),
             child: Divider(height: 1, thickness: 1, color: tokens.borderSubtle),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           TextButton(
             key: const ValueKey('profile-connection-action'),
-            onPressed: _openConnectionDiagnostics,
+            onPressed: showManageLink
+                ? widget.onManageHost
+                : _openConnectionDiagnostics,
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 10),
               minimumSize: const Size(0, 44),
@@ -526,7 +483,11 @@ class _SettingsPageState extends State<SettingsPage> {
                 fontWeight: FontWeight.w500,
               ),
             ),
-            child: Text(l10n.settingsConnectionStatusSubtitle),
+            child: Text(
+              showManageLink
+                  ? l10n.settingsManageThisComputer
+                  : l10n.settingsConnectionStatusSubtitle,
+            ),
           ),
         ],
       ),

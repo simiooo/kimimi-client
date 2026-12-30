@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart' show Locale, ThemeMode;
 import 'package:kimi_protocol/kimi_protocol.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:kimi_client/app/services/app_services.dart';
 import 'package:kimi_client/app/services/direct_projects_data_source.dart';
@@ -407,3 +408,13 @@ List<Override> appProviderOverrides(
   ];
   return <Override>[...filtered, ...extra];
 }
+
+/// 真实应用版本号（读取平台 versionName；GitHub Release 构建以 tag 作为 build-name）。
+final appVersionProvider = FutureProvider<String>((ref) async {
+  try {
+    final info = await PackageInfo.fromPlatform();
+    return info.version.trim();
+  } catch (_) {
+    return '';
+  }
+});

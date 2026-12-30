@@ -4583,6 +4583,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsMaintenanceTitle => 'Connection & Device Maintenance';
 
   @override
+  String get settingsManageThisComputer => 'Manage computer';
+
+  @override
   String get settingsNextRetry => 'Next retry';
 
   @override

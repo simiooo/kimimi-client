@@ -8,6 +8,9 @@ import 'package:kimi_client/core/connection/connection_state.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/notifications/notifications_feature.dart';
+import 'package:kimi_client/features/hosts/domain/host_auth_connection_status.dart';
+import 'package:kimi_client/features/hosts/state/host_auth_summary_provider.dart';
+import 'package:kimi_client/features/session_acl/ui/permission_overview_card.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/settings/settings_feature.dart';
 import 'package:kimi_client/l10n/l10n.dart';
@@ -388,6 +391,7 @@ class ProjectsTabPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final host = ref.watch(activeHostProvider);
+    final services = ref.watch(appServicesProvider);
     if (host == null) {
       final l10n = L10n.of(context);
       return _SimpleHintScaffold(
@@ -408,6 +412,7 @@ class ProjectsTabPage extends ConsumerWidget {
         onAction: () => context.go('/hosts'),
       );
     }
+    final baseUrl = host.preferredBaseUrl ?? '';
     return KeyedSubtree(
       key: ValueKey('projects-${host.hostId}'),
       child: ProjectsListPage(
@@ -445,6 +450,39 @@ class ProjectsTabPage extends ConsumerWidget {
                 'draftUlid': draftUlid,
               },
             ).toString(),
+          );
+        },
+        onGoLogin: () {
+          context.push(
+            Uri(
+              path: '/login',
+              queryParameters: <String, String>{
+                'hostId': host.hostId,
+                if (baseUrl.isNotEmpty) 'baseUrl': baseUrl,
+              },
+            ).toString(),
+          );
+        },
+        onReconnectRequested: () async {
+          final rt = services.runtimeManager.runtimeFor(host.hostId);
+          rt?.socket?.reconnectNow();
+          await ref.read(hostsNotifierProvider.notifier).probeHost(host.hostId);
+          ref.invalidate(hostAuthSummaryProvider(host.hostId));
+        },
+        onOpenProjectPermissionRules: (project) {
+          final sysRole =
+              ref
+                  .read(hostAuthSummaryProvider(host.hostId))
+                  .value
+                  ?.systemRole ??
+              ref.read(authSessionManagerProvider).session?.systemRole;
+          unawaited(
+            showPermissionOverviewSheet(
+              context,
+              systemRole: sysRole,
+              projectRole: project.myRole,
+              projectName: project.displayName,
+            ),
           );
         },
       ),
@@ -488,19 +526,70 @@ class SettingsTabPage extends ConsumerWidget {
     final runtime = hostId == null
         ? null
         : services.runtimeManager.runtimeFor(hostId);
-    final connectionSnapshot =
+    final rawSnapshot =
         runtime?.currentConnection ?? const ConnectionSnapshot();
+    final summary = hostId == null
+        ? null
+        : ref.watch(hostAuthSummaryProvider(hostId)).value;
+    final appVersion = ref.watch(appVersionProvider).value ?? '';
+
+    HostAuthConnectionState effectiveState;
+    if (summary != null) {
+      effectiveState = summary.connectionState;
+    } else if (rawSnapshot.phase == ConnectionPhase.online) {
+      effectiveState = rawSnapshot.authRequired
+          ? HostAuthConnectionState.connectedUnauthenticated
+          : HostAuthConnectionState.connectedAuthenticated;
+    } else {
+      effectiveState = HostAuthConnectionState.disconnected;
+    }
+
+    ConnectionSnapshot buildSnapshotFor(
+      HostAuthConnectionState state,
+      HostRuntimeState? hostRt,
+    ) {
+      return ConnectionSnapshot(
+        phase: state == HostAuthConnectionState.disconnected
+            ? ConnectionPhase.offline
+            : ConnectionPhase.online,
+        rttMs: rawSnapshot.rttMs ?? hostRt?.latencyMs,
+        attempt: rawSnapshot.attempt,
+        lastSeenAtMs: rawSnapshot.lastSeenAtMs,
+        nextRetryAtMs: rawSnapshot.nextRetryAtMs,
+        isWeakNetwork: rawSnapshot.isWeakNetwork,
+        upstreamDegraded: rawSnapshot.upstreamDegraded,
+        lastError: rawSnapshot.lastError,
+        authRequired: state == HostAuthConnectionState.connectedUnauthenticated,
+      );
+    }
 
     return SettingsPage(
-      userName: session?.username,
-      systemRole: session?.systemRole,
-      userId: session?.userId,
+      userName: summary?.userName ?? session?.username,
+      systemRole: summary?.systemRole ?? session?.systemRole,
+      userId: summary?.userId ?? session?.userId,
       hostName: host?.name,
       gatewayUrl: host == null ? null : baseUrl,
-      appVersion: '1.0.0',
-      isAdmin: session?.isAdmin ?? false,
+      appVersion: appVersion.isEmpty ? null : appVersion,
+      isAdmin: summary?.systemRole == 'admin' || session?.isAdmin == true,
       themeMode: themeMode,
       localeMode: localeMode,
+      hostStatusLabel: host == null
+          ? null
+          : hostAuthConnectionLabel(effectiveState, L10n.of(context)),
+      onManageHost: host == null
+          ? () => context.go('/hosts')
+          : () => context.push(
+              Uri(pathSegments: <String>['hosts', 'detail', host.hostId])
+                  .toString(),
+            ),
+      onOpenPermissionRules: () {
+        unawaited(
+          showPermissionOverviewSheet(
+            context,
+            systemRole: summary?.systemRole ?? session?.systemRole,
+          ),
+        );
+      },
       onLocaleModeChanged: (modeName) {
         final mode = switch (modeName) {
           'zh' => AppLocaleMode.zh,
@@ -509,94 +598,120 @@ class SettingsTabPage extends ConsumerWidget {
         };
         unawaited(ref.read(appLocaleModeProvider.notifier).setMode(mode));
       },
-      connectionSnapshot: connectionSnapshot,
-      connectionStream: runtime?.connectionSnapshots,
+      connectionSnapshot: rawSnapshot,
       onThemeModeChanged: (mode) {
         unawaited(ref.read(themeModeProvider.notifier).setMode(mode));
       },
       onRefreshProbes: () async {
         await ref.read(hostsNotifierProvider.notifier).refreshAll();
       },
-      onReconnectNow: runtime?.onAppResumed,
-      onReAuth: host == null
+      onOpenConnectionDiagnostics: hostId == null
           ? null
-          : () => context.push(
-              Uri(
-                path: '/login',
-                queryParameters: <String, String>{
-                  'hostId': host.hostId,
-                  if (baseUrl.isNotEmpty) 'baseUrl': baseUrl,
-                },
-              ).toString(),
-            ),
+          : () {
+              final capturedEffectiveState = effectiveState;
+              Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => Consumer(
+                    builder: (ctx, r, _) {
+                      final s = r.watch(hostAuthSummaryProvider(hostId)).value;
+                      final hostRt = r.watch(
+                        hostsNotifierProvider.select(
+                          (st) => st.runtimeFor(hostId),
+                        ),
+                      );
+                      var state = capturedEffectiveState;
+                      if (s != null) {
+                        state = s.connectionState;
+                      } else if (hostRt.online == true) {
+                        state = rawSnapshot.authRequired
+                            ? HostAuthConnectionState.connectedUnauthenticated
+                            : HostAuthConnectionState.connectedAuthenticated;
+                      } else if (hostRt.online == false) {
+                        state = HostAuthConnectionState.disconnected;
+                      }
+                      final label = hostAuthConnectionLabel(
+                        state,
+                        L10n.of(ctx),
+                      );
+                      final needsLogin =
+                          state ==
+                          HostAuthConnectionState.connectedUnauthenticated;
+                      final snap = buildSnapshotFor(state, hostRt);
+                      Future<void> reconnect() async {
+                        final rtNow = services.runtimeManager.runtimeFor(
+                          hostId,
+                        );
+                        rtNow?.socket?.reconnectNow();
+                        await r
+                            .read(hostsNotifierProvider.notifier)
+                            .probeHost(hostId);
+                        r.invalidate(hostAuthSummaryProvider(hostId));
+                      }
+
+                      Future<void> refreshProbes() async {
+                        await r
+                            .read(hostsNotifierProvider.notifier)
+                            .probeHost(hostId);
+                        r.invalidate(hostAuthSummaryProvider(hostId));
+                        try {
+                          await r.read(hostAuthSummaryProvider(hostId).future);
+                        } catch (_) {}
+                      }
+
+                      return ConnectionDiagnosticsPage(
+                        initialSnapshot: snap,
+                        statusLabelOverride: label,
+                        needsLoginOverride: needsLogin,
+                        hostUrl: baseUrl.isNotEmpty ? baseUrl : null,
+                        onReconnectNow: () {
+                          unawaited(reconnect());
+                        },
+                        onRefreshProbes: refreshProbes,
+                        onRefreshSnapshot: () async {
+                          await r
+                              .read(hostsNotifierProvider.notifier)
+                              .probeHost(hostId);
+                          r.invalidate(hostAuthSummaryProvider(hostId));
+                          final latestRt = r
+                              .read(hostsNotifierProvider)
+                              .runtimeFor(hostId);
+                          final latestSummary = r
+                              .read(hostAuthSummaryProvider(hostId))
+                              .value;
+                          final nextState =
+                              latestSummary?.connectionState ??
+                              ((latestRt.online == true)
+                                  ? (needsLogin
+                                        ? HostAuthConnectionState
+                                              .connectedUnauthenticated
+                                        : HostAuthConnectionState
+                                              .connectedAuthenticated)
+                                  : HostAuthConnectionState.disconnected);
+                          return buildSnapshotFor(nextState, latestRt);
+                        },
+                        onReAuth: () {
+                          context.push(
+                            Uri(
+                              path: '/login',
+                              queryParameters: <String, String>{
+                                'hostId': hostId,
+                                if (baseUrl.isNotEmpty) 'baseUrl': baseUrl,
+                              },
+                            ).toString(),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              );
+            },
       onOpenCacheStorage: () => context.push('/settings/cache'),
-      onOpenAccountManagement: () => context.push('/settings/accounts'),
-      onChangePassword: host == null
-          ? null
-          : () => unawaited(_changeOwnPasswordFlow(context, ref, host)),
-      onOpenArchived: () async {
-        await context.push('/projects/archived');
-        if (!context.mounted) return;
-        try {
-          await ref.read(projectsListProvider.notifier).refresh();
-        } catch (_) {}
-      },
       onOpenGatewayAdmin: host == null || host.mode == HostMode.direct
           ? null
           : () => context.push('/settings/admin'),
-      onLogout: host == null
-          ? null
-          : () async {
-              final manager = services.authManagerFor(
-                hostId: host.hostId,
-                baseUrl: baseUrl,
-              );
-              await manager.logout(hostId: host.hostId, baseUrl: baseUrl);
-              services.clearSession(host.hostId);
-              if (context.mounted) {
-                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                  SnackBar(
-                    content: Text(L10n.of(context).shellLoggedOutDraftsKept),
-                  ),
-                );
-              }
-            },
     );
   }
-}
-
-Future<void> _changeOwnPasswordFlow(
-  BuildContext context,
-  WidgetRef ref,
-  AppHostProfile host,
-) async {
-  final services = ref.read(appServicesProvider);
-  final baseUrl = host.preferredBaseUrl ?? '';
-  services.configureHost(host);
-  final api = HttpAccountAdminApi(
-    client: services.hostHub.apiClientFor(host.hostId),
-  );
-  final ok = await showChangePasswordSheet(context, api: api);
-  if (ok != true || !context.mounted) return;
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  final message = L10n.of(context).changePasswordSuccessSnack;
-  final manager = services.authManagerFor(
-    hostId: host.hostId,
-    baseUrl: baseUrl,
-  );
-  await manager.logout(hostId: host.hostId, baseUrl: baseUrl);
-  services.clearSession(host.hostId);
-  if (!context.mounted) return;
-  messenger?.showSnackBar(SnackBar(content: Text(message)));
-  context.go(
-    Uri(
-      path: '/login',
-      queryParameters: <String, String>{
-        'hostId': host.hostId,
-        if (baseUrl.isNotEmpty) 'baseUrl': baseUrl,
-      },
-    ).toString(),
-  );
 }
 
 class _InlineNotificationBell extends StatelessWidget {

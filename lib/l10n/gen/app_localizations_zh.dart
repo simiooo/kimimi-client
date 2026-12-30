@@ -4405,6 +4405,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsMaintenanceTitle => '连接与设备维护';
 
   @override
+  String get settingsManageThisComputer => '管理这台电脑';
+
+  @override
   String get settingsNextRetry => '下次重试';
 
   @override

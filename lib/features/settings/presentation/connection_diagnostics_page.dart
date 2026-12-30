@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/muse_ui.dart';
 import '../../../core/connection/connection_state.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/settings_formatters.dart';
@@ -21,6 +22,9 @@ class ConnectionDiagnosticsPage extends StatefulWidget {
     this.onReAuth,
     this.rttHistory = const <int>[],
     this.nowMs,
+    this.statusLabelOverride,
+    this.needsLoginOverride,
+    this.onRefreshSnapshot,
   });
 
   final ConnectionSnapshot initialSnapshot;
@@ -32,6 +36,9 @@ class ConnectionDiagnosticsPage extends StatefulWidget {
   final VoidCallback? onReAuth;
   final List<int> rttHistory;
   final int Function()? nowMs;
+  final String? statusLabelOverride;
+  final bool? needsLoginOverride;
+  final Future<ConnectionSnapshot?> Function()? onRefreshSnapshot;
 
   @override
   State<ConnectionDiagnosticsPage> createState() =>
@@ -59,6 +66,15 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
     _nowMs = _readNow();
     _syncCountdownTimer();
     _subscription = widget.connectionStream?.listen(_onSnapshot);
+  }
+
+  @override
+  void didUpdateWidget(covariant ConnectionDiagnosticsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.connectionStream == null &&
+        widget.initialSnapshot != oldWidget.initialSnapshot) {
+      _snapshot = widget.initialSnapshot;
+    }
   }
 
   @override
@@ -107,10 +123,11 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
     }
   }
 
-  void _handleReconnectNow() {
+  Future<void> _handleReconnectNow() async {
     if (_reconnectCoolingDown) return;
     _reconnectCoolingDown = true;
     widget.onReconnectNow?.call();
+    await _applyFreshSnapshot();
     _reconnectTimer?.cancel();
     _reconnectTimer = Timer(const Duration(seconds: 2), () {
       _reconnectTimer = null;
@@ -135,6 +152,7 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
     });
     try {
       await callback();
+      await _applyFreshSnapshot();
       if (!mounted) return;
       setState(() => _probeMessage = L10n.of(context).settingsRefreshDone);
     } catch (error) {
@@ -144,6 +162,18 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
       if (mounted) setState(() => _refreshingProbes = false);
     }
   }
+
+  Future<void> _applyFreshSnapshot() async {
+    final cb = widget.onRefreshSnapshot;
+    if (cb == null) return;
+    try {
+      final next = await cb();
+      if (!mounted || next == null) return;
+      _onSnapshot(next);
+    } catch (_) {}
+  }
+
+  bool get _needsLogin => widget.needsLoginOverride ?? _snapshot.authRequired;
 
   Color _phaseColor(KimiTokens tokens) {
     switch (_snapshot.phase) {
@@ -175,146 +205,151 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
     final l10n = L10n.of(context);
     final snapshot = _snapshot;
     final phaseColor = _phaseColor(tokens);
-    final phaseLabel = connectionPhaseLabel(
-      snapshot.phase,
-      attempt: snapshot.attempt,
-      l10n: l10n,
-    );
+    final phaseLabel =
+        widget.statusLabelOverride ??
+        connectionPhaseLabel(
+          snapshot.phase,
+          attempt: snapshot.attempt,
+          l10n: l10n,
+        );
     final showWeakBanner = snapshot.isWeakNetwork || snapshot.upstreamDegraded;
     final rtt = snapshot.rttMs;
     final rttHigh = rtt != null && rtt >= 200;
     final connectedAt = snapshot.connectedSinceMs ?? snapshot.lastConnectedAtMs;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsConnectionStatusTitle)),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                tokens.space4,
-                tokens.space4,
-                tokens.space4,
-                tokens.space6,
-              ),
-              children: [
-                _buildStatusCard(tokens, l10n, phaseColor, phaseLabel),
-                if (showWeakBanner) ...[
-                  SizedBox(height: tokens.space3),
-                  Container(
-                    key: const ValueKey('weak-network-banner'),
-                    padding: EdgeInsets.all(tokens.space3),
-                    decoration: BoxDecoration(
-                      color: tokens.warning.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(tokens.radiusMd),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.signal_wifi_statusbar_connected_no_internet_4,
-                          size: 20,
-                          color: tokens.warning,
-                        ),
-                        SizedBox(width: tokens.space2),
-                        Expanded(
-                          child: Text(
-                            l10n.settingsWeakNetworkBanner,
-                            style: TextStyle(
-                              fontSize: tokens.fontSm,
-                              color: tokens.warning,
-                              fontWeight: FontWeight.w500,
-                            ),
+    return MuseScaffold(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            children: [
+              _buildStatusCard(tokens, l10n, phaseColor, phaseLabel),
+              if (showWeakBanner) ...[
+                SizedBox(height: tokens.space3),
+                Container(
+                  key: const ValueKey('weak-network-banner'),
+                  padding: EdgeInsets.all(tokens.space3),
+                  decoration: BoxDecoration(
+                    color: tokens.warning.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(tokens.radiusMd),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.signal_wifi_statusbar_connected_no_internet_4,
+                        size: 20,
+                        color: tokens.warning,
+                      ),
+                      SizedBox(width: tokens.space2),
+                      Expanded(
+                        child: Text(
+                          l10n.settingsWeakNetworkBanner,
+                          style: TextStyle(
+                            fontSize: tokens.fontSm,
+                            color: tokens.warning,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ],
-                if (snapshot.authRequired) ...[
-                  SizedBox(height: tokens.space3),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      key: const ValueKey('reauth-button'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: tokens.danger,
-                        foregroundColor: Colors.white,
                       ),
-                      onPressed: widget.onReAuth,
-                      icon: const Icon(Icons.lock_open_outlined),
-                      label: Text(l10n.settingsReauthButton),
-                    ),
+                    ],
                   ),
-                ],
-                SizedBox(height: tokens.space4),
-                _buildMetricsCard(
-                  tokens,
-                  theme,
-                  l10n,
-                  rtt: rtt,
-                  rttHigh: rttHigh,
-                  connectedAt: connectedAt,
                 ),
-                SizedBox(height: tokens.space4),
-                _buildRttHistoryCard(tokens, l10n),
-                SizedBox(height: tokens.space5),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        key: const ValueKey('reconnect-now-button'),
-                        onPressed: _reconnectCoolingDown
-                            ? null
-                            : _handleReconnectNow,
-                        icon: const Icon(Icons.refresh),
-                        label: Text(
-                          _reconnectCoolingDown
-                              ? l10n.settingsReconnectingNow
-                              : l10n.settingsReconnectNow,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: tokens.space3),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        key: const ValueKey('test-connection-button'),
-                        onPressed: _refreshingProbes
-                            ? null
-                            : _handleRefreshProbes,
-                        icon: _refreshingProbes
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.speed_outlined),
-                        label: Text(
-                          _refreshingProbes
-                              ? l10n.settingsRefreshing
-                              : l10n.settingsRefreshStatus,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (_probeMessage != null) ...[
-                  SizedBox(height: tokens.space3),
-                  Text(
-                    _probeMessage!,
-                    key: const ValueKey('probe-result-text'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: tokens.fontSm,
-                      color: tokens.textSecondary,
-                    ),
-                  ),
-                ],
               ],
-            ),
+              const SizedBox(height: 16),
+              _buildMetricsCard(
+                tokens,
+                theme,
+                l10n,
+                rtt: rtt,
+                rttHigh: rttHigh,
+                connectedAt: connectedAt,
+              ),
+              const SizedBox(height: 16),
+              _buildRttHistoryCard(tokens, l10n),
+              if (_needsLogin) ...[
+                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.icon(
+                    key: const ValueKey('reauth-button'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: tokens.brand,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(150, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(23),
+                      ),
+                    ),
+                    onPressed: widget.onReAuth,
+                    icon: const Icon(Icons.login_rounded, size: 18),
+                    label: Text(l10n.settingsReauthButton),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  FilledButton.icon(
+                    key: const ValueKey('reconnect-now-button'),
+                    onPressed: _reconnectCoolingDown
+                        ? null
+                        : _handleReconnectNow,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(132, 46),
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(23),
+                      ),
+                    ),
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: Text(
+                      _reconnectCoolingDown
+                          ? l10n.settingsReconnectingNow
+                          : l10n.settingsReconnectNow,
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('test-connection-button'),
+                    onPressed: _refreshingProbes ? null : _handleRefreshProbes,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(124, 46),
+                      side: BorderSide.none,
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(23),
+                      ),
+                    ),
+                    icon: _refreshingProbes
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.speed_outlined, size: 18),
+                    label: Text(
+                      _refreshingProbes
+                          ? l10n.settingsRefreshing
+                          : l10n.settingsRefreshStatus,
+                    ),
+                  ),
+                ],
+              ),
+              if (_probeMessage != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _probeMessage!,
+                  key: const ValueKey('probe-result-text'),
+                  textAlign: TextAlign.left,
+                  style: TextStyle(
+                    fontSize: tokens.fontSm,
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
@@ -327,28 +362,17 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
     Color phaseColor,
     String phaseLabel,
   ) {
-    return Container(
+    return MuseGroupCard(
       key: const ValueKey('connection-status-card'),
-      padding: EdgeInsets.all(tokens.space4),
-      decoration: BoxDecoration(
-        color: tokens.bgSurface,
-        borderRadius: BorderRadius.circular(tokens.radiusLg),
-      ),
+      padding: const EdgeInsets.all(20),
       child: Row(
         children: [
           Container(
-            width: 18,
-            height: 18,
+            width: 10,
+            height: 10,
             decoration: BoxDecoration(
-              color: phaseColor,
+              color: _needsLogin ? tokens.warning : phaseColor,
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: phaseColor.withValues(alpha: 0.35),
-                  blurRadius: 6,
-                  spreadRadius: 1,
-                ),
-              ],
             ),
           ),
           SizedBox(width: tokens.space3),
@@ -468,14 +492,15 @@ class _ConnectionDiagnosticsPageState extends State<ConnectionDiagnosticsPage> {
             valueKey: const ValueKey('upstream-state-value'),
             valueColor: _snapshot.upstreamDegraded ? tokens.warning : null,
           ),
-          _MetricRow(
-            label: l10n.settingsAuthStatus,
-            value: _snapshot.authRequired
-                ? l10n.settingsAuthRequired
-                : l10n.settingsStatusNormal,
-            valueKey: const ValueKey('auth-state-value'),
-            valueColor: _snapshot.authRequired ? tokens.danger : null,
-          ),
+          if (widget.statusLabelOverride == null)
+            _MetricRow(
+              label: l10n.settingsAuthStatus,
+              value: _snapshot.authRequired
+                  ? l10n.settingsAuthRequired
+                  : l10n.settingsStatusNormal,
+              valueKey: const ValueKey('auth-state-value'),
+              valueColor: _snapshot.authRequired ? tokens.danger : null,
+            ),
           if (_snapshot.lastError != null &&
               _snapshot.lastError!.trim().isNotEmpty)
             _MetricRow(

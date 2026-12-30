@@ -123,7 +123,9 @@ class AppRouter {
             ),
             GoRoute(
               path: '/settings/accounts',
-              builder: (context, state) => const AccountManagementRoutePage(),
+              builder: (context, state) => AccountManagementRoutePage(
+                hostId: state.uri.queryParameters['hostId'],
+              ),
             ),
             GoRoute(
               path: '/session/new',

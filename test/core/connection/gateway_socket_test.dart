@@ -298,6 +298,54 @@ void main() {
     socket.dispose();
   });
 
+  test('reconnectNow 突破鉴权冷却锁，在凭据恢复后立即重连成功', () async {
+    var tokenValid = false;
+    final factory = FakeChannelFactory(
+      builder: (_, _, _, _) {
+        final c = FakeWebSocketChannel(completeReady: false);
+        if (tokenValid) {
+          Future<void>.microtask(() => c.markReady());
+        } else {
+          Future<void>.microtask(
+            () => c.markReadyError(Exception('401 Unauthorized')),
+          );
+        }
+        return c;
+      },
+    );
+    final socket = GatewaySocket(
+      urlBuilder: () => Uri.parse('wss://example.test/api/v1/ws'),
+      tokenProvider: () async => tokenValid ? 'good-token' : 'expired-token',
+      channelFactory: factory.call,
+      pingInterval: const Duration(hours: 1),
+      staleTimeout: const Duration(hours: 1),
+      digestInterval: const Duration(hours: 1),
+      onAuthRequired: () async => true,
+      listenConnectivity: false,
+    );
+
+    unawaited(socket.connect());
+    await waitUntil(
+      () =>
+          socket.current.phase == ConnectionPhase.offline &&
+          socket.current.authRequired,
+    );
+    expect(factory.channels.length, greaterThanOrEqualTo(2));
+
+    final countAtLock = factory.channels.length;
+    socket.onAppResumed();
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(factory.channels.length, countAtLock);
+
+    tokenValid = true;
+    socket.reconnectNow();
+    await waitUntil(() => socket.current.phase == ConnectionPhase.online);
+    expect(factory.channels.length, greaterThan(countAtLock));
+    expect(socket.current.authRequired, isFalse);
+
+    socket.dispose();
+  });
+
   test('42901 上游冷却通知不影响本 WS 连接', () async {
     final factory = FakeChannelFactory();
     final socket = buildSocket(factory);

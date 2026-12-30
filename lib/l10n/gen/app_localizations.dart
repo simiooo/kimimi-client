@@ -8033,6 +8033,12 @@ abstract class AppLocalizations {
   /// **'Connection & Device Maintenance'**
   String get settingsMaintenanceTitle;
 
+  /// No description provided for @settingsManageThisComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage computer'**
+  String get settingsManageThisComputer;
+
   /// No description provided for @settingsNextRetry.
   ///
   /// In en, this message translates to:
