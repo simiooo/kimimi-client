@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_tokens.dart';
+import '../../../l10n/l10n.dart';
 import '../application/session_acl_controller.dart';
 import '../data/session_acl_api.dart';
 import '../domain/session_acl_models.dart';
 
-String _roleOptionLabel(String role) {
-  return role == SessionAclRoles.editor ? '编辑者（可发消息）' : '查看者（只读）';
+String _roleOptionLabel(String role, AppLocalizations l10n) {
+  return role == SessionAclRoles.editor
+      ? l10n.sessAclRoleEditor
+      : l10n.sessAclRoleViewer;
 }
 
 String _avatarInitial(String label) {
@@ -153,7 +156,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
     if (!_canEdit || _controller.isSaving) return;
     final userId = _addMemberController.text.trim();
     if (userId.isEmpty) {
-      setState(() => _addError = '请输入用户 ID');
+      setState(() => _addError = L10n.of(context).sessAclUserIdRequired);
       return;
     }
     final label = _selectedLabel;
@@ -166,7 +169,12 @@ class _SessionAclPageState extends State<SessionAclPage> {
     );
     if (!added) {
       final exists = _controller.draftMembers.any((m) => m.userId == userId);
-      setState(() => _addError = exists ? '该成员已在列表中' : '无法添加该成员');
+      final l10n = L10n.of(context);
+      setState(
+        () => _addError = exists
+            ? l10n.sessAclMemberExists
+            : l10n.sessAclCannotAddMember,
+      );
       return;
     }
     _addMemberController.clear();
@@ -189,7 +197,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
       return;
     }
     ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(const SnackBar(content: Text('权限已保存')));
+        ?.showSnackBar(SnackBar(content: Text(L10n.of(context).sessAclSaved)));
     widget.onClose?.call();
     if (widget.popOnSave && mounted) {
       final navigator = Navigator.of(context);
@@ -205,6 +213,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
         final content = _buildContent(context);
         if (widget.isSheet) {
           final theme = Theme.of(context);
+          final l10n = L10n.of(context);
           return Scaffold(
             backgroundColor: Colors.transparent,
             body: SafeArea(
@@ -230,13 +239,13 @@ class _SessionAclPageState extends State<SessionAclPage> {
                       children: [
                         Expanded(
                           child: Text(
-                            '会话权限',
+                            l10n.sessAclTitle,
                             style: theme.textTheme.titleLarge,
                           ),
                         ),
                         IconButton(
                           key: const Key('session-acl-close'),
-                          tooltip: '关闭',
+                          tooltip: l10n.commonClose,
                           onPressed:
                               widget.onClose ??
                               () => Navigator.of(context).maybePop(),
@@ -253,11 +262,11 @@ class _SessionAclPageState extends State<SessionAclPage> {
         }
         return Scaffold(
           appBar: AppBar(
-            title: const Text('会话权限'),
+            title: Text(L10n.of(context).sessAclTitle),
             leading: widget.onClose != null
                 ? IconButton(
                     key: const Key('session-acl-close'),
-                    tooltip: '关闭',
+                    tooltip: L10n.of(context).commonClose,
                     onPressed: widget.onClose,
                     icon: const Icon(Icons.close),
                   )
@@ -349,7 +358,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
               key: const Key('session-acl-retry'),
               onPressed: () => unawaited(_controller.load(force: true)),
               icon: const Icon(Icons.refresh),
-              label: const Text('重试'),
+              label: Text(L10n.of(context).commonRetry),
             ),
           ],
         ),
@@ -399,7 +408,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '仅会话所有者或项目管理员可修改会话权限',
+              L10n.of(context).sessAclReadOnlyHint,
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: tokens.textSecondary),
             ),
@@ -431,7 +440,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
             child: Text(
-              '访问方式',
+              L10n.of(context).sessAclVisibilityTitle,
               style: Theme.of(context).textTheme.titleSmall
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
@@ -448,16 +457,16 @@ class _SessionAclPageState extends State<SessionAclPage> {
                   key: const Key('acl-visibility-inherited'),
                   value: SessionAclVisibilities.inherited,
                   enabled: enabled,
-                  title: const Text('跟随项目权限'),
-                  subtitle: const Text('继承所属项目成员与角色'),
+                  title: Text(L10n.of(context).sessAclInheritedTitle),
+                  subtitle: Text(L10n.of(context).sessAclInheritedSubtitle),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
                 RadioListTile<String>(
                   key: const Key('acl-visibility-members'),
                   value: SessionAclVisibilities.members,
                   enabled: enabled,
-                  title: const Text('指定成员可见'),
-                  subtitle: const Text('仅添加的成员与管理员可访问此会话'),
+                  title: Text(L10n.of(context).sessAclMembersTitle),
+                  subtitle: Text(L10n.of(context).sessAclMembersSubtitle),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
               ],
@@ -485,7 +494,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '当前继承项目权限，成员由所属项目决定',
+              L10n.of(context).sessAclInheritedHint,
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: tokens.textSecondary),
             ),
@@ -520,7 +529,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                '会话成员',
+                L10n.of(context).sessAclMembersHeading,
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -531,7 +540,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                 child: Text(
-                  '还没有指定成员，仅添加的成员与管理员可访问此会话',
+                  L10n.of(context).sessAclMembersEmpty,
                   key: const Key('acl-members-empty'),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: tokens.textSecondary,
@@ -568,6 +577,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
   }) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final avatar = CircleAvatar(
       radius: 18,
       backgroundColor: tokens.brandSoft,
@@ -614,7 +624,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
           borderRadius: BorderRadius.circular(tokens.radiusPill),
         ),
         child: Text(
-          '会话所有者',
+          l10n.sessAclOwner,
           style: theme.textTheme.labelSmall?.copyWith(
             color: tokens.textSecondary,
           ),
@@ -631,7 +641,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
             DropdownMenuItem<String>(
               value: role,
               child: Text(
-                _roleOptionLabel(role),
+                _roleOptionLabel(role, l10n),
                 style: theme.textTheme.bodySmall,
               ),
             ),
@@ -646,7 +656,9 @@ class _SessionAclPageState extends State<SessionAclPage> {
       );
     } else {
       roleControl = Text(
-        member.isOwner ? '会话所有者' : _roleOptionLabel(member.role),
+        member.isOwner
+            ? l10n.sessAclOwner
+            : _roleOptionLabel(member.role, l10n),
         key: ValueKey('acl-member-role-readonly-${member.userId}'),
         style: theme.textTheme.bodySmall?.copyWith(color: tokens.textSecondary),
       );
@@ -654,7 +666,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
     final deleteButton = (!member.isOwner && canEdit)
         ? IconButton(
             key: ValueKey('acl-member-remove-${member.userId}'),
-            tooltip: '移除成员',
+            tooltip: l10n.sessAclRemoveMember,
             onPressed: isSaving
                 ? null
                 : () => controller.removeMember(member.userId),
@@ -708,12 +720,13 @@ class _SessionAclPageState extends State<SessionAclPage> {
   }) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final hasLoader = widget.userSearchLoader != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '添加成员',
+          l10n.sessAclAddMember,
           style: theme.textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.w600,
           ),
@@ -729,7 +742,9 @@ class _SessionAclPageState extends State<SessionAclPage> {
           decoration: InputDecoration(
             isDense: true,
             border: const OutlineInputBorder(),
-            hintText: hasLoader ? '搜索用户名或输入用户 ID' : '输入用户 ID',
+            hintText: hasLoader
+                ? l10n.sessAclSearchHint
+                : l10n.sessAclUserIdHint,
             prefixIcon: const Icon(Icons.search, size: 18),
           ),
         ),
@@ -737,7 +752,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              '搜索中…',
+              l10n.sessAclSearching,
               key: const Key('acl-search-loading'),
               style: theme.textTheme.labelSmall?.copyWith(
                 color: tokens.textTertiary,
@@ -764,7 +779,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
                       title: Text(member.displayLabel),
                       subtitle: Text(member.userId),
                       trailing: Text(
-                        _roleOptionLabel(member.role),
+                        _roleOptionLabel(member.role, l10n),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: tokens.textTertiary,
                         ),
@@ -789,7 +804,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
           children: [
             ChoiceChip(
               key: const Key('acl-add-role-editor'),
-              label: const Text('编辑者'),
+              label: Text(l10n.sessAclRoleEditorShort),
               selected: _addRole == SessionAclRoles.editor,
               onSelected: isSaving
                   ? null
@@ -798,7 +813,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
             const SizedBox(width: 8),
             ChoiceChip(
               key: const Key('acl-add-role-viewer'),
-              label: const Text('查看者'),
+              label: Text(l10n.sessAclRoleViewerShort),
               selected: _addRole == SessionAclRoles.viewer,
               onSelected: isSaving
                   ? null
@@ -809,7 +824,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
               key: const Key('acl-add-member-button'),
               onPressed: isSaving ? null : _handleAddMember,
               icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
-              label: const Text('添加'),
+              label: Text(l10n.sessAclAdd),
             ),
           ],
         ),
@@ -823,6 +838,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
   ) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return Container(
       key: const Key('acl-bottom-bar'),
       decoration: BoxDecoration(
@@ -878,7 +894,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          '有未保存更改',
+                          l10n.sessAclDirty,
                           key: const Key('acl-dirty-indicator'),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: tokens.warning,
@@ -891,7 +907,7 @@ class _SessionAclPageState extends State<SessionAclPage> {
                         onPressed: (controller.isDirty && !controller.isSaving)
                             ? controller.discardChanges
                             : null,
-                        child: const Text('放弃更改'),
+                        child: Text(l10n.sessAclDiscard),
                       ),
                       const SizedBox(width: 8),
                       FilledButton(
@@ -900,21 +916,21 @@ class _SessionAclPageState extends State<SessionAclPage> {
                             ? null
                             : _handleSave,
                         child: controller.isSaving
-                            ? const Row(
+                            ? Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  SizedBox(
+                                  const SizedBox(
                                     width: 14,
                                     height: 14,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
                                     ),
                                   ),
-                                  SizedBox(width: 8),
-                                  Text('保存中...'),
+                                  const SizedBox(width: 8),
+                                  Text(l10n.sessAclSaving),
                                 ],
                               )
-                            : const Text('保存权限'),
+                            : Text(l10n.sessAclSave),
                       ),
                     ],
                   ),

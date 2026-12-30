@@ -3,6 +3,7 @@ import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:kimi_client/features/sessions/sessions_feature.dart';
+import 'package:kimi_client/l10n/l10n.dart';
 
 import 'fakes.dart';
 
@@ -18,6 +19,9 @@ Widget _sheetWrap({
   required SessionOptionsCallbacks callbacks,
 }) {
   return MaterialApp(
+    locale: const Locale('en'),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
     home: Scaffold(
       body: SessionOptionsSheet(session: session, callbacks: callbacks),
     ),
@@ -73,7 +77,7 @@ void main() {
       ]);
     });
 
-    testWidgets('pinned=true 首项为 Unpin；archived=true 归档项为 Restore', (
+    testWidgets('pinned=true 首项为 Unpin；archived=true 归档项为 Unarchive', (
       tester,
     ) async {
       final counters = <String, int>{};
@@ -93,7 +97,7 @@ void main() {
         'Rename',
         'Fork session',
         'Side Chat',
-        'Restore',
+        'Unarchive',
         'Delete',
       ]);
     });
@@ -179,6 +183,9 @@ void main() {
       final counters = <String, int>{};
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(

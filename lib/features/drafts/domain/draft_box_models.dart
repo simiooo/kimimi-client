@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../../core/db/daos.dart';
+import '../../../l10n/l10n.dart';
 import '../../composer/domain/draft_scope.dart';
 
 /// `scope_key` 解析出的作用域类型。
@@ -250,14 +251,14 @@ String formatDraftUpdatedTime(int updatedAtMs, {DateTime? now}) {
   if (date.year == current.year &&
       date.month == current.month &&
       date.day == current.day) {
-    return '今天 $time';
+    return L10n.current.draftTimeToday(time);
   }
   final today = DateTime(current.year, current.month, current.day);
   final yesterday = today.subtract(const Duration(days: 1));
   if (date.year == yesterday.year &&
       date.month == yesterday.month &&
       date.day == yesterday.day) {
-    return '昨天 $time';
+    return L10n.current.draftTimeYesterday(time);
   }
   if (date.year == current.year) {
     return '${two(date.month)}-${two(date.day)} $time';

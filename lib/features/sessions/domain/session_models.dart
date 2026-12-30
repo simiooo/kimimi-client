@@ -1,6 +1,8 @@
 /// 会话列表行 UI 模型（兼容上游 `kap-server` 与 Gateway 聚合字段）。
 library;
 
+import '../../../l10n/l10n.dart';
+
 int _asInt(Object? raw, {int fallback = 0}) {
   if (raw is int) return raw;
   if (raw is num && raw.isFinite) return raw.toInt();
@@ -229,7 +231,7 @@ class SessionListItem {
 
   String get displayTitle {
     final trimmed = title.trim();
-    return trimmed.isEmpty ? '未命名会话' : trimmed;
+    return trimmed.isEmpty ? L10n.current.sessUntitledSession : trimmed;
   }
 
   SessionListItem copyWith({

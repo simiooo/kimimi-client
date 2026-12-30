@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_tokens.dart';
 import '../../../core/db/database.dart';
+import '../../../l10n/l10n.dart';
 import '../../composer/domain/draft_scope.dart';
 import '../application/draft_box_controller.dart';
 import '../data/draft_cloud_loader.dart';
@@ -18,6 +19,7 @@ String _shortId(String raw) {
 String _resolveDraftTitle(
   DraftBoxItem item,
   String? Function(String sessionId)? sessionTitleResolver,
+  AppLocalizations l10n,
 ) {
   final parts = item.parts;
   if (parts.kind == DraftScopeKind.session) {
@@ -26,20 +28,20 @@ String _resolveDraftTitle(
     if (resolved != null && resolved.trim().isNotEmpty) {
       return resolved.trim();
     }
-    return '会话草稿 · ${_shortId(sessionId)}';
+    return l10n.draftTitleSession(_shortId(sessionId));
   }
   if (parts.kind == DraftScopeKind.newSession) {
     final workspaceId = parts.workspaceId ?? '';
     if (workspaceId.isNotEmpty) {
-      return '新建会话草稿 · ${_shortId(workspaceId)}';
+      return l10n.draftTitleNewSession(_shortId(workspaceId));
     }
-    return '新建会话草稿';
+    return l10n.draftTitleNewSessionPlain;
   }
   final cloudTitle = item.cloudTitle;
   if (cloudTitle != null && cloudTitle.trim().isNotEmpty) {
     return cloudTitle.trim();
   }
-  return '草稿 · ${_shortId(item.scopeKey)}';
+  return l10n.draftTitleFallback(_shortId(item.scopeKey));
 }
 
 void _applyIncludeArchived(DraftBoxController controller, bool value) {
@@ -51,27 +53,32 @@ Future<void> _confirmAndDeleteDraft(
   DraftBoxController controller,
   DraftBoxItem item,
 ) async {
+  final l10n = L10n.of(context);
   final isSharedLocal = item.isShared && !item.isCloudOnly;
   final content = item.isCloudOnly
-      ? '该草稿仅在云端摘要中存在，本地删除不影响其他设备已同步内容。'
+      ? l10n.draftDeleteCloudOnlyBody
       : isSharedLocal
-      ? '仅从本机移除草稿记录，不影响共享协作者。删除后无法恢复。'
-      : '删除后无法恢复，确定删除这条草稿吗？';
+      ? l10n.draftDeleteSharedBody
+      : l10n.draftDeleteBody;
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: Text(isSharedLocal ? '移除共享草稿？' : '删除草稿？'),
+      title: Text(
+        isSharedLocal ? l10n.draftRemoveSharedTitle : l10n.draftDeleteTitle,
+      ),
       content: Text(content),
       actions: [
         TextButton(
           key: const Key('draft-delete-cancel'),
           onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('draft-delete-confirm'),
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(isSharedLocal ? '仅移除本机记录' : '删除'),
+          child: Text(
+            isSharedLocal ? l10n.draftRemoveLocalOnly : l10n.commonDelete,
+          ),
         ),
       ],
     ),
@@ -80,7 +87,8 @@ Future<void> _confirmAndDeleteDraft(
   final ok = await controller.deleteDraft(item);
   if (!context.mounted) return;
   if (!ok) {
-    final message = controller.lastDeleteError ?? '删除草稿失败';
+    final message =
+        controller.lastDeleteError ?? L10n.of(context).draftDeleteFailed;
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(SnackBar(content: Text(message)));
   }
@@ -173,15 +181,16 @@ class _DraftBoxPageState extends State<DraftBoxPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     return AnimatedBuilder(
       animation: widget.controller,
       builder: (context, _) => Scaffold(
         appBar: AppBar(
-          title: const Text('草稿箱'),
+          title: Text(l10n.navDrafts),
           actions: [
             IconButton(
               key: const Key('draft-box-refresh'),
-              tooltip: '刷新',
+              tooltip: l10n.draftRefresh,
               onPressed: widget.controller.isLoading
                   ? null
                   : () => unawaited(widget.controller.refresh()),
@@ -286,6 +295,7 @@ class _DraftBoxSheetState extends State<DraftBoxSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     return AnimatedBuilder(
       animation: widget.controller,
       builder: (context, _) => Column(
@@ -305,10 +315,15 @@ class _DraftBoxSheetState extends State<DraftBoxSheet> {
             padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
             child: Row(
               children: [
-                Expanded(child: Text('草稿箱', style: theme.textTheme.titleLarge)),
+                Expanded(
+                  child: Text(
+                    l10n.navDrafts,
+                    style: theme.textTheme.titleLarge,
+                  ),
+                ),
                 IconButton(
                   key: const Key('draft-box-refresh'),
-                  tooltip: '刷新',
+                  tooltip: l10n.draftRefresh,
                   onPressed: widget.controller.isLoading
                       ? null
                       : () => unawaited(widget.controller.refresh()),
@@ -317,7 +332,7 @@ class _DraftBoxSheetState extends State<DraftBoxSheet> {
                 if (widget.onClose != null)
                   IconButton(
                     key: const Key('draft-box-close'),
-                    tooltip: '关闭',
+                    tooltip: l10n.commonClose,
                     onPressed: widget.onClose,
                     icon: const Icon(Icons.close),
                   ),
@@ -411,7 +426,7 @@ class _DraftBoxContent extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              '显示已绑定记录',
+              L10n.of(context).draftShowBoundRecords,
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: tokens.textSecondary),
             ),
@@ -459,7 +474,11 @@ class _DraftBoxContent extends StatelessWidget {
     KimiTokens tokens,
     DraftBoxItem item,
   ) {
-    final title = _resolveDraftTitle(item, sessionTitleResolver);
+    final title = _resolveDraftTitle(
+      item,
+      sessionTitleResolver,
+      L10n.of(context),
+    );
     return Dismissible(
       key: ValueKey('draft-dismissible-${item.scopeKey}'),
       direction: DismissDirection.endToStart,
@@ -471,12 +490,15 @@ class _DraftBoxContent extends StatelessWidget {
           color: tokens.danger,
           borderRadius: BorderRadius.circular(tokens.radiusLg),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.delete_outline, color: Colors.white),
-            SizedBox(width: 4),
-            Text('删除', style: TextStyle(color: Colors.white)),
+            const Icon(Icons.delete_outline, color: Colors.white),
+            const SizedBox(width: 4),
+            Text(
+              L10n.of(context).commonDelete,
+              style: const TextStyle(color: Colors.white),
+            ),
           ],
         ),
       ),
@@ -510,7 +532,7 @@ class _DraftBoxContent extends StatelessWidget {
             Icon(Icons.error_outline, size: 48, color: tokens.danger),
             const SizedBox(height: 12),
             Text(
-              controller.loadError ?? '读取草稿失败',
+              controller.loadError ?? L10n.of(context).draftLoadError,
               key: const Key('draft-box-error'),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium,
@@ -520,7 +542,7 @@ class _DraftBoxContent extends StatelessWidget {
               key: const Key('draft-box-retry'),
               onPressed: () => unawaited(controller.load()),
               icon: const Icon(Icons.refresh),
-              label: const Text('重试'),
+              label: Text(L10n.of(context).commonRetry),
             ),
           ],
         ),
@@ -544,10 +566,13 @@ class _DraftBoxContent extends StatelessWidget {
               color: tokens.textTertiary,
             ),
             const SizedBox(height: 12),
-            Text('草稿箱空空如也', style: theme.textTheme.titleMedium),
+            Text(
+              L10n.of(context).draftEmptyTitle,
+              style: theme.textTheme.titleMedium,
+            ),
             const SizedBox(height: 6),
             Text(
-              '未发送的文字、图片与命令会自动保存在这里',
+              L10n.of(context).draftEmptySubtitle,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: tokens.textSecondary,
@@ -559,7 +584,7 @@ class _DraftBoxContent extends StatelessWidget {
                 key: const Key('draft-box-new-draft'),
                 onPressed: onNewDraft,
                 icon: const Icon(Icons.note_add_outlined),
-                label: const Text('返回会话新建草稿'),
+                label: Text(L10n.of(context).draftNewDraft),
               ),
             ],
           ],
@@ -588,6 +613,7 @@ class _DraftCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final parts = item.parts;
     final IconData leadingIcon;
     if (parts.kind == DraftScopeKind.newSession) {
@@ -603,35 +629,35 @@ class _DraftCard extends StatelessWidget {
     final chips = <Widget>[
       if (parts.kind == DraftScopeKind.newSession)
         _DraftTag(
-          label: '未发送',
+          label: l10n.draftTagUnsent,
           foreground: tokens.brand,
           background: tokens.brandSoft,
           key: ValueKey('draft-tag-unsent-${item.scopeKey}'),
         ),
       if (parts.isSideChat)
         _DraftTag(
-          label: '侧聊',
+          label: l10n.draftTagSideChat,
           foreground: tokens.textSecondary,
           background: tokens.bgSurface,
           key: ValueKey('draft-tag-sidechat-${item.scopeKey}'),
         ),
       if (item.isShared)
         _DraftTag(
-          label: '共享草稿',
+          label: l10n.draftTagShared,
           foreground: tokens.thinking,
           background: tokens.mentionSkillBg,
           key: ValueKey('draft-tag-shared-${item.scopeKey}'),
         ),
       if (item.isCloudOnly)
         _DraftTag(
-          label: '云端草稿',
+          label: l10n.draftTagCloud,
           foreground: tokens.brand,
           background: tokens.brandSoft,
           key: ValueKey('draft-tag-cloud-${item.scopeKey}'),
         ),
       if (item.isArchivedBound)
         _DraftTag(
-          label: '已绑定',
+          label: l10n.draftTagBound,
           foreground: tokens.textSecondary,
           background: tokens.bgSurface,
           key: ValueKey('draft-tag-archived-${item.scopeKey}'),
@@ -716,7 +742,7 @@ class _DraftCard extends StatelessWidget {
                       )
                     else
                       Text(
-                        '（空草稿 · 含附件或命令）',
+                        l10n.draftEmptyWithAttachments,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -742,7 +768,9 @@ class _DraftCard extends StatelessWidget {
               ),
               IconButton(
                 key: ValueKey('draft-delete-${item.scopeKey}'),
-                tooltip: item.isShared ? '仅从本机移除草稿记录，不影响共享协作者' : '删除草稿',
+                tooltip: item.isShared
+                    ? l10n.draftRemoveSharedTooltip
+                    : l10n.draftDeleteTooltip,
                 onPressed: onDelete,
                 icon: Icon(Icons.delete_outline, color: tokens.textSecondary),
               ),

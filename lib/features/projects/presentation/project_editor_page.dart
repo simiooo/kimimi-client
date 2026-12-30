@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../sessions/presentation/kimi_lucide_icons.dart';
 
+import '../../../l10n/l10n.dart';
 import '../application/projects_providers.dart';
 import '../data/projects_data_source.dart';
 import '../data/projects_repository.dart';
@@ -11,9 +12,10 @@ import 'host_directory_picker_sheet.dart';
 
 /// 项目保存错误文案（40006 重复目录 / 42007 越界等映射为中文提示）。
 String projectEditorErrorText(Object error) {
+  final l10n = L10n.current;
   if (error is ProjectsApiException) {
-    if (error.isDuplicateDir) return '存在重复目录';
-    if (error.isPathForbidden) return '目录不在允许范围内';
+    if (error.isDuplicateDir) return l10n.projErrorDuplicateDir;
+    if (error.isPathForbidden) return l10n.projErrorPathForbidden;
   }
   return projectsErrorText(error);
 }
@@ -107,7 +109,9 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
     if (duplicates) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('该目录已在列表中')));
+        ..showSnackBar(
+          SnackBar(content: Text(L10n.of(context).projDirAlreadyAdded)),
+        );
       return;
     }
     setState(() {
@@ -160,7 +164,7 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
     if (_saving) return;
     final root = _rootPath?.trim() ?? '';
     if (root.isEmpty) {
-      setState(() => _formError = '请选择默认文件夹');
+      setState(() => _formError = L10n.of(context).projChooseDefaultDir);
       return;
     }
     setState(() {
@@ -227,8 +231,11 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = L10n.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? '编辑项目' : '新建项目')),
+      appBar: AppBar(
+        title: Text(_isEdit ? l10n.projEditProject : l10n.projNewProject),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
@@ -240,16 +247,16 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                 TextField(
                   key: const Key('project-name-field'),
                   controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: '项目名称（可选）',
-                    hintText: '留空则使用文件夹名称',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: l10n.projNameLabel,
+                    hintText: l10n.projNameHint,
+                    border: const OutlineInputBorder(),
                   ),
                   onChanged: (_) => setState(_markChanged),
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  '默认文件夹',
+                  l10n.projDefaultFolder,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -274,7 +281,7 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                       Expanded(
                         child: Text(
                           _rootPath == null || _rootPath!.isEmpty
-                              ? '未选择文件夹'
+                              ? l10n.projNoFolderSelected
                               : _rootPath!,
                           key: const Key('project-root-path'),
                           maxLines: 2,
@@ -286,7 +293,7 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                       OutlinedButton(
                         key: const Key('pick-root-button'),
                         onPressed: _pickRoot,
-                        child: const Text('选择文件夹'),
+                        child: Text(l10n.projChooseFolder),
                       ),
                     ],
                   ),
@@ -296,7 +303,7 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                   children: [
                     Expanded(
                       child: Text(
-                        '其他文件夹（${_additionalDirs.length}）',
+                        l10n.projOtherFolders(_additionalDirs.length),
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -316,7 +323,7 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           child: Text(
-                            '暂无其他文件夹',
+                            l10n.projNoOtherFolders,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
@@ -350,11 +357,11 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                               TextButton(
                                 key: ValueKey('set-primary-$i'),
                                 onPressed: () => _promoteToPrimary(i),
-                                child: const Text('设默认'),
+                                child: Text(l10n.projSetDefault),
                               ),
                               IconButton(
                                 key: ValueKey('remove-additional-$i'),
-                                tooltip: '移除文件夹',
+                                tooltip: l10n.projRemoveFolder,
                                 icon: const Icon(KimiLucideIcons.x, size: 18),
                                 onPressed: () => _removeAdditionalDir(i),
                               ),
@@ -371,13 +378,13 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                     key: const Key('add-additional-dir-button'),
                     onPressed: _addAdditionalDir,
                     icon: const Icon(KimiLucideIcons.plus, size: 16),
-                    label: const Text('添加文件夹'),
+                    label: Text(l10n.projAddFolder),
                   ),
                 ),
                 if (_isEdit) ...[
                   const SizedBox(height: 16),
                   Text(
-                    '修改默认文件夹只影响新会话，已有会话的工作目录保持不变',
+                    l10n.projDefaultDirNotice,
                     key: const Key('primary-dir-notice'),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -416,7 +423,7 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('保存'),
+                : Text(l10n.commonSave),
           ),
         ),
       ),

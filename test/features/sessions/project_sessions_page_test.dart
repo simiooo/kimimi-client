@@ -294,7 +294,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('session-options-s1')));
       await tester.pumpAndSettle();
-      expect(find.text('Options'), findsOneWidget);
+      expect(find.text('会话选项'), findsOneWidget);
       await tester.tap(find.byKey(const Key('options-item-pin')));
       await tester.pumpAndSettle();
       expect(port.setPinCalls.single.sessionId, 's1');

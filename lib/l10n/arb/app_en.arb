@@ -940,6 +940,86 @@
   "commonOk": "OK",
   "commonRetry": "Retry",
   "commonSave": "Save",
+  "draftCloudUnavailable": "Cloud draft summaries are unavailable. Showing local drafts",
+  "draftDeleteBody": "This cannot be undone. Delete this draft?",
+  "draftDeleteCloudOnlyBody": "This draft only exists in the cloud summary; removing it locally does not affect content synced on other devices.",
+  "draftDeleteFailed": "Failed to delete draft",
+  "draftDeleteFailedWith": "Failed to delete draft: {error}",
+  "@draftDeleteFailedWith": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "draftDeleteSharedBody": "Removes the draft record from this device only and does not affect collaborators. This cannot be undone.",
+  "draftDeleteTitle": "Delete draft?",
+  "draftDeleteTooltip": "Delete draft",
+  "draftEmptySubtitle": "Unsent text, images, and commands are saved here automatically",
+  "draftEmptyTitle": "No drafts yet",
+  "draftEmptyWithAttachments": "(Empty draft · has attachments or commands)",
+  "draftLoadError": "Failed to load drafts",
+  "draftLoadFailed": "Failed to read local drafts",
+  "draftLoadFailedWith": "Failed to read local drafts: {error}",
+  "@draftLoadFailedWith": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "draftNewDraft": "Start a new draft",
+  "draftRefresh": "Refresh",
+  "draftRemoveLocalOnly": "Remove from this device",
+  "draftRemoveSharedTitle": "Remove shared draft?",
+  "draftRemoveSharedTooltip": "Remove the draft record from this device only; collaborators are unaffected",
+  "draftShowBoundRecords": "Show bound records",
+  "draftTagBound": "Bound",
+  "draftTagCloud": "Cloud",
+  "draftTagShared": "Shared",
+  "draftTagSideChat": "Side Chat",
+  "draftTagUnsent": "Unsent",
+  "draftTimeToday": "Today {time}",
+  "@draftTimeToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "draftTimeYesterday": "Yesterday {time}",
+  "@draftTimeYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "draftTitleFallback": "Draft · {id}",
+  "@draftTitleFallback": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "draftTitleNewSession": "New session draft · {id}",
+  "@draftTitleNewSession": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "draftTitleNewSessionPlain": "New session draft",
+  "draftTitleSession": "Session draft · {id}",
+  "@draftTitleSession": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "languageChinese": "Simplified Chinese",
   "languageEnglish": "English",
   "languageSystem": "System default",
@@ -949,6 +1029,372 @@
   "navInbox": "Inbox",
   "navProjects": "Projects",
   "navSettings": "Settings",
+  "projAdd": "Add",
+  "projAddFolder": "Add folder",
+  "projAddMember": "Add member",
+  "projAddMemberUserIdRequired": "Enter a user ID or username",
+  "projAdditionalFolders": "+{count} folders",
+  "@projAdditionalFolders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "projApprove": "Approve",
+  "projArchived": "Archived",
+  "projBackToStart": "Back to starting folder",
+  "projChooseDefaultDir": "Select a default folder",
+  "projChooseFolder": "Choose folder",
+  "projCreateFolderFailed": "Failed to create folder: {error}",
+  "@projCreateFolderFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "projDefaultDirNotice": "Changing the default folder only affects new sessions; existing sessions keep their working directory",
+  "projDefaultDirectory": "Default directory",
+  "projDefaultFolder": "Default folder",
+  "projDirAlreadyAdded": "This folder is already in the list",
+  "projDiscardChanges": "Discard changes",
+  "projEditProject": "Edit project",
+  "projEmpty": "No projects yet",
+  "projErrorDuplicateDir": "Duplicate directory",
+  "projErrorLastOwner": "At least one project owner is required",
+  "projErrorPathForbidden": "Directory is outside the allowed range",
+  "projErrorRequestFailed": "Request failed ({code})",
+  "@projErrorRequestFailed": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "projFolderEmpty": "This folder is empty",
+  "projFolderForbidden": "This folder is outside the accessible range",
+  "projFolderNameDots": "Folder name cannot contain ..",
+  "projFolderNameEmpty": "Folder name cannot be empty",
+  "projFolderNameHint": "Folder name",
+  "projFolderNameInvalid": "Invalid folder name",
+  "projFolderNameSlash": "Folder name cannot contain / or \\",
+  "projFolderNotFound": "Folder not found",
+  "projGo": "Go",
+  "projHasDraft": "Project has drafts",
+  "projHideArchived": "Hide archived",
+  "projInvalidBrowseResponse": "Invalid directory browse response",
+  "projInvalidCreateResponse": "Invalid create project response",
+  "projInvalidHomeResponse": "Invalid home directory response",
+  "projInvalidJoinRequestResponse": "Invalid join request response",
+  "projInvalidPrimaryDirResponse": "Invalid set primary directory response",
+  "projInvalidUpdateResponse": "Invalid update project response",
+  "projJoinRequestsNoPermission": "Only project owners can view join requests",
+  "projKeepEditing": "Keep editing",
+  "projLoadFailedRetry": "Load failed · Tap to retry",
+  "projLoadFailedRetryDetail": "Load failed · Tap to retry ({error})",
+  "@projLoadFailedRetryDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "projLoadFolderFailed": "Failed to load folders",
+  "projManualPath": "Enter path manually",
+  "projManualPathHint": "Enter full path",
+  "projMemberAdded": "Member added",
+  "projMembersSaved": "Changes saved",
+  "projMembersTitle": "Members",
+  "projMenuClaim": "Claim project",
+  "projMenuEdit": "Edit",
+  "projMenuJoinRequests": "Join requests",
+  "projMenuMembers": "Members",
+  "projMenuRequestJoin": "Request to join",
+  "projMenuRestore": "Restore",
+  "projMenuTooltip": "Project menu",
+  "projMenuViewMembers": "View members",
+  "projNameHint": "Leave blank to use the folder name",
+  "projNameLabel": "Project name (optional)",
+  "projNewFolder": "New folder",
+  "projNewProject": "New project",
+  "projNoFolderSelected": "No folder selected",
+  "projNoFolders": "No folders",
+  "projNoJoinRequests": "No pending join requests",
+  "projNoMatch": "No matching projects",
+  "projNoMembers": "No project members yet",
+  "projNoOtherFolders": "No other folders",
+  "projOtherFolders": "Other folders ({count})",
+  "@projOtherFolders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "projPendingRemove": "Pending removal: {name}",
+  "@projPendingRemove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "projProcessing": "Processing…",
+  "projProjectMembersTitle": "{name} · Members",
+  "@projProjectMembersTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "projRefreshFailed": "Refresh failed: {error}",
+  "@projRefreshFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "projReject": "Reject",
+  "projRemoveFolder": "Remove folder",
+  "projRemoveMember": "Remove member",
+  "projRequestApproved": "Join request approved",
+  "projRequestRejected": "Join request rejected",
+  "projRoleAdmin": "Admin",
+  "projRoleEditor": "Editor",
+  "projRoleLabel": "Role",
+  "projRoleMember": "Member",
+  "projRoleNone": "Not joined",
+  "projRoleOwner": "Owner",
+  "projRoleViewer": "Viewer",
+  "projSaveChanges": "Save {count} changes",
+  "@projSaveChanges": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "projSearchHint": "Search project names or folders",
+  "projSelectCurrentFolder": "Select this folder",
+  "projSessionCount": "{count} sessions",
+  "@projSessionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "projSetDefault": "Make default",
+  "projSnackArchiveFailed": "Archive failed: {error}",
+  "@projSnackArchiveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "projSnackArchived": "Project archived",
+  "projSnackClaimFailed": "Claim failed: {error}",
+  "@projSnackClaimFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "projSnackClaimed": "Project claimed",
+  "projSnackJoinFailed": "Request failed: {error}",
+  "@projSnackJoinFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "projSnackJoinRequested": "Join request submitted",
+  "projSnackRestoreFailed": "Restore failed: {error}",
+  "@projSnackRestoreFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "projSnackRestored": "Project restored",
+  "projUndo": "Undo",
+  "projUnsavedBody": "Your member changes will be lost if you leave.",
+  "projUnsavedTitle": "Unsaved changes",
+  "projUntitled": "Untitled project",
+  "projUserIdLabel": "User ID / Username",
+  "sessAclAdd": "Add",
+  "sessAclAddMember": "Add member",
+  "sessAclCannotAddMember": "Cannot add this member",
+  "sessAclDirty": "Unsaved changes",
+  "sessAclDiscard": "Discard changes",
+  "sessAclInheritedHint": "Currently following project permissions; members are determined by the project",
+  "sessAclInheritedSubtitle": "Inherit members and roles from the project",
+  "sessAclInheritedTitle": "Follow project permissions",
+  "sessAclInvalidResponse": "Invalid session permissions response",
+  "sessAclLoadForbidden": "You don't have permission to view session permissions (requires session owner or project owner)",
+  "sessAclLocked": "Session permissions are currently locked by another operation. Try again later",
+  "sessAclLockedBy": "Session permissions are currently locked by {holder}. Try again later",
+  "@sessAclLockedBy": {
+    "placeholders": {
+      "holder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessAclMemberExists": "This member is already in the list",
+  "sessAclMembersEmpty": "No specific members yet. Only added members and admins can access this session",
+  "sessAclMembersHeading": "Session members",
+  "sessAclMembersSubtitle": "Only added members and admins can access this session",
+  "sessAclMembersTitle": "Specific members",
+  "sessAclOwner": "Session owner",
+  "sessAclReadOnlyHint": "Only the session owner or project admin can change session permissions",
+  "sessAclRemoveMember": "Remove member",
+  "sessAclRequestFailed": "Request failed ({code})",
+  "@sessAclRequestFailed": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "sessAclRequestFailedPlain": "Request failed",
+  "sessAclRoleEditor": "Editor (can send messages)",
+  "sessAclRoleEditorShort": "Editor",
+  "sessAclRoleViewer": "Viewer (read-only)",
+  "sessAclRoleViewerShort": "Viewer",
+  "sessAclSave": "Save permissions",
+  "sessAclSaveForbidden": "You don't have permission to change session permissions (requires session owner or project owner)",
+  "sessAclSaved": "Permissions saved",
+  "sessAclSaving": "Saving...",
+  "sessAclSearchHint": "Search usernames or enter a user ID",
+  "sessAclSearching": "Searching…",
+  "sessAclStalePayload": "The request content has changed. Please save again",
+  "sessAclTitle": "Session permissions",
+  "sessAclUserIdHint": "Enter a user ID",
+  "sessAclUserIdRequired": "Enter a user ID",
+  "sessAclVisibilityTitle": "Access",
+  "sessArchiveFailed": "Archive failed: {error}",
+  "@sessArchiveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "sessArchived": "Archived",
+  "sessCloseSearch": "Close search",
+  "sessDeleteFailed": "Delete failed: {error}",
+  "@sessDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "sessDeleteMessage": "This removes the session record (files on disk are not deleted automatically). Delete session {title}?",
+  "@sessDeleteMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "sessDeleteTitle": "Delete session?",
+  "sessDeleted": "Session deleted",
+  "sessEmpty": "No sessions yet. Tap the button at the bottom right to start a new one",
+  "sessErrorRequestFailed": "Request failed ({code})",
+  "@sessErrorRequestFailed": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "sessFilterAll": "All",
+  "sessFilterDraft": "Draft",
+  "sessFilterRunning": "Running",
+  "sessForkAfterSubtitle": "Keep the complete history through the selected turn (including its reply), with an empty input box.",
+  "sessForkAfterTitle": "Keep up to this turn (then continue elsewhere)",
+  "sessForkCloneOnlyHint": "From here you can only clone the session. To fork by turn, choose a specific turn inside the session.",
+  "sessForkCloneSubtitle": "Copy the current progress in full; in-progress steps are marked stopped and will not re-run.",
+  "sessForkCloneTitle": "Clone current progress as a new session",
+  "sessForkConfirm": "Fork",
+  "sessForkEditSubtitle": "Remove the old Q&A for that turn and put the original question back in the new session's input box for editing.",
+  "sessForkEditTitle": "Edit this question and ask again (Recommended)",
+  "sessForkFailed": "Fork failed: {error}",
+  "@sessForkFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "sessForkNeedTurn": "Select a specific turn in the session to fork",
+  "sessForkTitleField": "New session title (optional)",
+  "sessLoadFailedRetry": "Load failed · Tap to retry",
+  "sessLoadMore": "Load more",
+  "sessNewSession": "New session",
+  "sessNoMatch": "No matching sessions",
+  "sessOptionsUnpin": "Unpin",
+  "sessPageTitle": "Sessions",
+  "sessPinFailed": "Failed to pin: {error}",
+  "@sessPinFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "sessRefreshFailed": "Refresh failed: {error}",
+  "@sessRefreshFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "sessRenameFailed": "Rename failed: {error}",
+  "@sessRenameFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "sessRenameHint": "Enter session title",
+  "sessRestoreFailed": "Restore failed: {error}",
+  "@sessRestoreFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "sessRestored": "Restored",
+  "sessRowDraftPrefix": "[Draft]",
+  "sessRowOptionsTooltip": "Options",
+  "sessRowOtherMember": "Another member",
+  "sessRowRestore": "Restore",
+  "sessRowTypingDrafting": "{name} is drafting…",
+  "@sessRowTypingDrafting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sessSearchHint": "Search session titles or drafts",
+  "sessSearchSessions": "Search sessions",
+  "sessSideChatTag": "Side Chat",
+  "sessUndo": "Undo",
+  "sessUntitledSession": "Untitled session",
   "sessionOptionsArchive": "Archive",
   "sessionOptionsDelete": "Delete",
   "sessionOptionsFork": "Fork session",

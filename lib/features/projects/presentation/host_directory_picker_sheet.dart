@@ -3,34 +3,37 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../sessions/presentation/kimi_lucide_icons.dart';
 
+import '../../../l10n/l10n.dart';
 import '../application/projects_providers.dart';
 import '../data/projects_data_source.dart';
 import '../domain/project_models.dart';
 
 /// 校验新建文件夹名称：非空、不含 `/`、`\`、`..`。返回错误文案；合法返回 null。
 String? validateDirectoryName(String raw) {
+  final l10n = L10n.current;
   final name = raw.trim();
-  if (name.isEmpty) return '文件夹名称不能为空';
-  if (name.contains('..')) return '文件夹名称不能包含 ..';
+  if (name.isEmpty) return l10n.projFolderNameEmpty;
+  if (name.contains('..')) return l10n.projFolderNameDots;
   if (name.contains('/') || name.contains('\\')) {
-    return '文件夹名称不能包含 / 或 \\';
+    return l10n.projFolderNameSlash;
   }
-  if (name == '.') return '文件夹名称不合法';
+  if (name == '.') return l10n.projFolderNameInvalid;
   return null;
 }
 
 /// 目录选择器错误文案。
 String pickerErrorText(Object error) {
+  final l10n = L10n.current;
   if (error is ProjectsApiException) {
     if (error.isPathForbidden || error.code == 42007) {
-      return '该文件夹不在可访问范围内';
+      return l10n.projFolderForbidden;
     }
-    if (error.isNotFound) return '文件夹不存在';
+    if (error.isNotFound) return l10n.projFolderNotFound;
     final msg = error.msg.trim();
-    return msg.isEmpty ? '加载文件夹失败' : msg;
+    return msg.isEmpty ? l10n.projLoadFolderFailed : msg;
   }
   final text = projectsErrorText(error);
-  return text.isEmpty ? '加载文件夹失败' : text;
+  return text.isEmpty ? l10n.projLoadFolderFailed : text;
 }
 
 /// 弹出宿主目录选择 BottomSheet，返回选中的绝对路径或 null（取消）。
@@ -181,7 +184,11 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
       if (!mounted) return;
       setState(() => _creatingFolder = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('新建文件夹失败：${pickerErrorText(error)}')),
+        SnackBar(
+          content: Text(
+            L10n.of(context).projCreateFolderFailed(pickerErrorText(error)),
+          ),
+        ),
       );
     }
   }
@@ -196,6 +203,7 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = L10n.of(context);
     final result = _result;
     return Column(
       children: [
@@ -216,14 +224,14 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
             children: [
               Expanded(
                 child: Text(
-                  '选择文件夹',
+                  l10n.projChooseFolder,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               IconButton(
-                tooltip: '关闭',
+                tooltip: l10n.commonClose,
                 icon: const Icon(KimiLucideIcons.x, size: 20),
                 onPressed: () => Navigator.of(context).pop(),
               ),
@@ -238,7 +246,10 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Text(
-                    result?.path ?? _failedPath ?? widget.initialPath ?? '默认目录',
+                    result?.path ??
+                        _failedPath ??
+                        widget.initialPath ??
+                        l10n.projDefaultDirectory,
                     key: const Key('picker-current-path'),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w500,
@@ -258,7 +269,7 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
                 key: const Key('picker-home-button'),
                 onPressed: () => _load(_homePath),
                 icon: const Icon(KimiLucideIcons.home, size: 16),
-                label: const Text('回到起始位置'),
+                label: Text(l10n.projBackToStart),
               ),
             ],
           ),
@@ -278,7 +289,7 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
                       ? null
                       : _createFolder,
                   icon: const Icon(KimiLucideIcons.folderPlus, size: 16),
-                  label: const Text('新建文件夹'),
+                  label: Text(l10n.projNewFolder),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -287,7 +298,7 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
                     onPressed: (_loading || result == null)
                         ? null
                         : _confirmSelection,
-                    child: const Text('选择当前文件夹'),
+                    child: Text(l10n.projSelectCurrentFolder),
                   ),
                 ),
               ],
@@ -309,7 +320,7 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
     }
     final result = _result;
     if (result == null) {
-      return const Center(child: Text('暂无文件夹'));
+      return Center(child: Text(L10n.of(context).projNoFolders));
     }
     final entries = result.entries;
     return ListView(
@@ -358,7 +369,7 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
             padding: const EdgeInsets.all(24),
             child: Center(
               child: Text(
-                '此文件夹为空',
+                L10n.of(context).projFolderEmpty,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -392,13 +403,13 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
               OutlinedButton(
                 key: const Key('picker-retry-button'),
                 onPressed: _retry,
-                child: const Text('重试'),
+                child: Text(L10n.of(context).commonRetry),
               ),
               TextButton(
                 key: const Key('picker-manual-toggle'),
                 onPressed: () =>
                     setState(() => _manualExpanded = !_manualExpanded),
-                child: const Text('手动输入路径'),
+                child: Text(L10n.of(context).projManualPath),
               ),
             ],
           ),
@@ -408,11 +419,11 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
               key: const Key('picker-manual-field'),
               controller: _manualController,
               decoration: InputDecoration(
-                hintText: '输入完整路径',
+                hintText: L10n.of(context).projManualPathHint,
                 border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
                   key: const Key('picker-manual-go'),
-                  tooltip: '前往',
+                  tooltip: L10n.of(context).projGo,
                   icon: const Icon(KimiLucideIcons.chevronRight, size: 18),
                   onPressed: () => _openManual(_manualController.text),
                 ),
@@ -454,8 +465,9 @@ class _CreateFolderDialogState extends State<_CreateFolderDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     return AlertDialog(
-      title: const Text('新建文件夹'),
+      title: Text(l10n.projNewFolder),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -464,9 +476,9 @@ class _CreateFolderDialogState extends State<_CreateFolderDialog> {
             key: const Key('new-folder-name-field'),
             controller: _controller,
             autofocus: true,
-            decoration: const InputDecoration(
-              hintText: '文件夹名称',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              hintText: l10n.projFolderNameHint,
+              border: const OutlineInputBorder(),
             ),
             onSubmitted: (_) => _confirm(),
           ),
@@ -485,12 +497,12 @@ class _CreateFolderDialogState extends State<_CreateFolderDialog> {
         TextButton(
           key: const Key('new-folder-cancel-button'),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: const Key('new-folder-confirm-button'),
           onPressed: _confirm,
-          child: const Text('确定'),
+          child: Text(l10n.commonConfirm),
         ),
       ],
     );

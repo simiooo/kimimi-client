@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../sessions/presentation/kimi_lucide_icons.dart';
 
+import '../../../l10n/l10n.dart';
 import '../application/projects_providers.dart';
 import '../data/projects_data_source.dart';
 import '../domain/project_models.dart';
@@ -98,10 +99,12 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
         .archiveProject(project.workspaceId);
     if (!mounted) return;
     if (ok) {
-      _showSnack('已归档项目');
+      _showSnack(L10n.of(context).projSnackArchived);
     } else {
       final error = ref.read(projectsListProvider).errorMessage;
-      if (error != null) _showSnack('归档失败：$error');
+      if (error != null) {
+        _showSnack(L10n.of(context).projSnackArchiveFailed(error));
+      }
     }
   }
 
@@ -111,10 +114,12 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
         .restoreProject(project.workspaceId);
     if (!mounted) return;
     if (ok) {
-      _showSnack('已恢复项目');
+      _showSnack(L10n.of(context).projSnackRestored);
     } else {
       final error = ref.read(projectsListProvider).errorMessage;
-      if (error != null) _showSnack('恢复失败：$error');
+      if (error != null) {
+        _showSnack(L10n.of(context).projSnackRestoreFailed(error));
+      }
     }
   }
 
@@ -124,10 +129,12 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
         .claimProject(project.workspaceId);
     if (!mounted) return;
     if (ok) {
-      _showSnack('已认领项目');
+      _showSnack(L10n.of(context).projSnackClaimed);
     } else {
       final error = ref.read(projectsListProvider).errorMessage;
-      if (error != null) _showSnack('认领失败：$error');
+      if (error != null) {
+        _showSnack(L10n.of(context).projSnackClaimFailed(error));
+      }
     }
   }
 
@@ -137,10 +144,12 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
           .read(projectsRepositoryProvider)
           .createJoinRequest(project.workspaceId, requestedRole: 'viewer');
       if (!mounted) return;
-      _showSnack('已提交加入申请');
+      _showSnack(L10n.of(context).projSnackJoinRequested);
     } catch (error) {
       if (!mounted) return;
-      _showSnack('申请失败：${projectsErrorText(error)}');
+      _showSnack(
+        L10n.of(context).projSnackJoinFailed(projectsErrorText(error)),
+      );
     }
   }
 
@@ -192,7 +201,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                   dense: true,
                   leading: Icon(_menuIcon(action), size: 20),
                   title: Text(
-                    _menuLabel(action, project),
+                    _menuLabel(action, project, L10n.of(sheetContext)),
                     style: action == _ProjectMenuAction.archive ? null : null,
                   ),
                   onTap: () => Navigator.of(sheetContext).pop(action),
@@ -241,22 +250,28 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
     }
   }
 
-  String _menuLabel(_ProjectMenuAction action, ProjectItem project) {
+  String _menuLabel(
+    _ProjectMenuAction action,
+    ProjectItem project,
+    AppLocalizations l10n,
+  ) {
     switch (action) {
       case _ProjectMenuAction.edit:
-        return '编辑';
+        return l10n.projMenuEdit;
       case _ProjectMenuAction.members:
-        return project.isOwnerOrAdmin ? '成员' : '查看成员';
+        return project.isOwnerOrAdmin
+            ? l10n.projMenuMembers
+            : l10n.projMenuViewMembers;
       case _ProjectMenuAction.joinRequests:
-        return '加入申请';
+        return l10n.projMenuJoinRequests;
       case _ProjectMenuAction.archive:
-        return '归档';
+        return l10n.sessionOptionsArchive;
       case _ProjectMenuAction.restore:
-        return '恢复';
+        return l10n.projMenuRestore;
       case _ProjectMenuAction.claim:
-        return '认领项目';
+        return l10n.projMenuClaim;
       case _ProjectMenuAction.requestJoin:
-        return '申请加入';
+        return l10n.projMenuRequestJoin;
     }
   }
 
@@ -264,9 +279,10 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(projectsListProvider);
     final notifier = ref.read(projectsListProvider.notifier);
+    final l10n = L10n.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('项目'),
+        title: Text(l10n.navProjects),
         actions: [
           TextButton.icon(
             key: const Key('toggle-archived-button'),
@@ -281,11 +297,13 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                   : KimiLucideIcons.archive,
               size: 16,
             ),
-            label: Text(state.showArchived ? '隐藏已归档' : '已归档'),
+            label: Text(
+              state.showArchived ? l10n.projHideArchived : l10n.projArchived,
+            ),
           ),
           IconButton(
             key: const Key('create-project-button'),
-            tooltip: '新建项目',
+            tooltip: l10n.projNewProject,
             onPressed: () => _openEditor(null),
             icon: const Icon(KimiLucideIcons.plus),
           ),
@@ -300,7 +318,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
               controller: _searchController,
               onChanged: notifier.setSearchQuery,
               decoration: InputDecoration(
-                hintText: '搜索项目名称或文件夹',
+                hintText: l10n.projSearchHint,
                 prefixIcon: const Icon(KimiLucideIcons.search, size: 18),
                 isDense: true,
                 border: OutlineInputBorder(
@@ -324,7 +342,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                 children: [
                   Expanded(
                     child: Text(
-                      '刷新失败：${state.errorMessage}',
+                      l10n.projRefreshFailed(state.errorMessage ?? ''),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12),
@@ -333,7 +351,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                   TextButton(
                     key: const Key('projects-stale-retry-button'),
                     onPressed: notifier.refresh,
-                    child: const Text('重试'),
+                    child: Text(l10n.commonRetry),
                   ),
                 ],
               ),
@@ -345,6 +363,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
   }
 
   Widget _buildBody(ProjectsListState state, ProjectsListNotifier notifier) {
+    final l10n = L10n.of(context);
     if (!state.hasLoadedOnce || (state.isLoading && state.items.isEmpty)) {
       return const _ProjectsSkeleton();
     }
@@ -353,7 +372,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
         child: TextButton(
           key: const Key('projects-retry-button'),
           onPressed: notifier.refresh,
-          child: const Text('加载失败 · 点击重试'),
+          child: Text(l10n.projLoadFailedRetry),
         ),
       );
     }
@@ -400,10 +419,11 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
   }
 
   Widget _buildEmpty(ProjectsListState state) {
+    final l10n = L10n.of(context);
     if (state.query.trim().isNotEmpty) {
       return Center(
         child: Text(
-          '没有匹配的项目',
+          l10n.projNoMatch,
           key: const Key('projects-no-match'),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
@@ -431,7 +451,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
             ),
             const SizedBox(height: 16),
             Text(
-              '还没有项目',
+              l10n.projEmpty,
               key: const Key('projects-empty'),
               style: Theme.of(context).textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w600),
@@ -441,7 +461,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
               key: const Key('empty-create-project-button'),
               onPressed: () => _openEditor(null),
               icon: const Icon(KimiLucideIcons.plus, size: 16),
-              label: const Text('新建项目'),
+              label: Text(l10n.projNewProject),
             ),
           ],
         ),
@@ -494,7 +514,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                       Padding(
                         padding: const EdgeInsets.only(left: 4),
                         child: Tooltip(
-                          message: '项目有草稿',
+                          message: L10n.of(context).projHasDraft,
                           child: Icon(
                             KimiLucideIcons.edit3,
                             key: ValueKey(
@@ -507,7 +527,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                       ),
                     IconButton(
                       key: ValueKey('project-menu-${project.workspaceId}'),
-                      tooltip: '项目菜单',
+                      tooltip: L10n.of(context).projMenuTooltip,
                       visualDensity: VisualDensity.compact,
                       icon: const Icon(
                         KimiLucideIcons.moreHorizontal,
@@ -540,19 +560,21 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                         key: ValueKey(
                           'project-archived-${project.workspaceId}',
                         ),
-                        label: '已归档',
+                        label: L10n.of(context).projArchived,
                       ),
                     if (project.additionalDirs.isNotEmpty)
                       _TagChip(
                         key: ValueKey(
                           'project-additional-${project.workspaceId}',
                         ),
-                        label: '+${project.additionalDirs.length} 个文件夹',
+                        label: L10n.of(
+                          context,
+                        ).projAdditionalFolders(project.additionalDirs.length),
                       ),
                     if (project.myRole.isNotEmpty && project.myRole != 'none')
                       _TagChip(
                         key: ValueKey('project-role-${project.workspaceId}'),
-                        label: roleLabelZh(project.myRole),
+                        label: roleLabel(project.myRole, L10n.of(context)),
                       ),
                     if (project.pendingInteractionCount > 0)
                       _ActivityCountChip(
@@ -574,7 +596,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                         project.pendingInteractionCount == 0 &&
                         project.busySessionCount == 0)
                       Text(
-                        '${project.sessionCount} 个会话',
+                        L10n.of(context).projSessionCount(project.sessionCount),
                         key: ValueKey(
                           'project-session-count-${project.workspaceId}',
                         ),

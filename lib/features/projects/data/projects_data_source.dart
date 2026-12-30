@@ -1,5 +1,6 @@
 import 'package:kimi_protocol/kimi_protocol.dart';
 
+import '../../../l10n/l10n.dart';
 import '../domain/project_models.dart';
 
 /// 项目模块统一异常，携带业务 `code`、`msg` 与 `details`。
@@ -43,20 +44,21 @@ class ProjectsApiException implements Exception {
       'httpStatus: $httpStatus, details: $details)';
 }
 
-/// 将任意异常转换为可直接展示的中文错误文案。
+/// 将任意异常转换为可直接展示的错误文案。
 String projectsErrorText(Object error) {
+  final l10n = L10n.current;
   if (error is ProjectsApiException) {
-    if (error.isDuplicateDir) return '存在重复目录';
-    if (error.isPathForbidden) return '目录不在允许范围内';
-    if (error.isLastOwner) return '至少需要保留一位项目所有者';
+    if (error.isDuplicateDir) return l10n.projErrorDuplicateDir;
+    if (error.isPathForbidden) return l10n.projErrorPathForbidden;
+    if (error.isLastOwner) return l10n.projErrorLastOwner;
     final msg = error.msg.trim();
     if (msg.isNotEmpty) return msg;
-    return '请求失败（${error.code}）';
+    return l10n.projErrorRequestFailed(error.code);
   }
   if (error is CommandException) {
     final msg = error.message.trim();
     if (msg.isNotEmpty) return msg;
-    return '请求失败（${error.code}）';
+    return l10n.projErrorRequestFailed(error.code);
   }
   final text = error.toString();
   if (text.startsWith('Exception: ')) {
@@ -279,7 +281,10 @@ class HttpProjectsDataSource implements ProjectsDataSource {
     );
     final map = _stringKeyedMap(data);
     if (map == null) {
-      throw const ProjectsApiException(code: -1, msg: '创建项目响应格式错误');
+      throw ProjectsApiException(
+        code: -1,
+        msg: L10n.current.projInvalidCreateResponse,
+      );
     }
     return ProjectItem.fromJson(map);
   }
@@ -305,7 +310,10 @@ class HttpProjectsDataSource implements ProjectsDataSource {
     );
     final map = _stringKeyedMap(data);
     if (map == null) {
-      throw const ProjectsApiException(code: -1, msg: '更新项目响应格式错误');
+      throw ProjectsApiException(
+        code: -1,
+        msg: L10n.current.projInvalidUpdateResponse,
+      );
     }
     return ProjectItem.fromJson(map);
   }
@@ -319,7 +327,10 @@ class HttpProjectsDataSource implements ProjectsDataSource {
     );
     final map = _stringKeyedMap(data);
     if (map == null) {
-      throw const ProjectsApiException(code: -1, msg: '更新主目录响应格式错误');
+      throw ProjectsApiException(
+        code: -1,
+        msg: L10n.current.projInvalidPrimaryDirResponse,
+      );
     }
     return ProjectItem.fromJson(map);
   }
@@ -423,7 +434,10 @@ class HttpProjectsDataSource implements ProjectsDataSource {
     );
     final map = _stringKeyedMap(data);
     if (map == null) {
-      throw const ProjectsApiException(code: -1, msg: '加入申请响应格式错误');
+      throw ProjectsApiException(
+        code: -1,
+        msg: L10n.current.projInvalidJoinRequestResponse,
+      );
     }
     return JoinRequestItem.fromJson(map);
   }
@@ -475,7 +489,10 @@ class HttpProjectsDataSource implements ProjectsDataSource {
     );
     final map = _stringKeyedMap(data);
     if (map == null) {
-      throw const ProjectsApiException(code: -1, msg: '加入申请响应格式错误');
+      throw ProjectsApiException(
+        code: -1,
+        msg: L10n.current.projInvalidJoinRequestResponse,
+      );
     }
     return JoinRequestItem.fromJson(map);
   }
@@ -492,7 +509,10 @@ class HttpProjectsDataSource implements ProjectsDataSource {
     );
     final map = _stringKeyedMap(data);
     if (map == null) {
-      throw const ProjectsApiException(code: -1, msg: '目录浏览响应格式错误');
+      throw ProjectsApiException(
+        code: -1,
+        msg: L10n.current.projInvalidBrowseResponse,
+      );
     }
     return DirectoryBrowseResult.fromJson(map);
   }
@@ -526,7 +546,10 @@ class HttpProjectsDataSource implements ProjectsDataSource {
     final data = await _send('GET', '$apiPrefix/fs::home');
     final map = _stringKeyedMap(data);
     if (map == null) {
-      throw const ProjectsApiException(code: -1, msg: '宿主目录响应格式错误');
+      throw ProjectsApiException(
+        code: -1,
+        msg: L10n.current.projInvalidHomeResponse,
+      );
     }
     return FsHomeResult.fromJson(map);
   }
