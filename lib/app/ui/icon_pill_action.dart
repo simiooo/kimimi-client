@@ -30,11 +30,10 @@ class IconPillAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final accent = color ?? scheme.primary;
     final foreground = selected
         ? scheme.primary
         : (color ?? tokens.textSecondary);
-    final background = selected ? tokens.brandSoft : tokens.bgSurface;
+    final background = selected ? tokens.brandSoft : tokens.bgElevated;
     final trimmedLabel = label?.trim();
     final hasLabel = trimmedLabel != null && trimmedLabel.isNotEmpty;
     final showBadge = badgeCount > 0;
@@ -45,13 +44,7 @@ class IconPillAction extends StatelessWidget {
       borderRadius: BorderRadius.circular(22),
       child: Material(
         color: background,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: selected
-                ? accent.withValues(alpha: 0.35)
-                : tokens.borderSubtle,
-          ),
-        ),
+        shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
@@ -107,7 +100,6 @@ class IconPillAction extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: scheme.error,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: tokens.bgCanvas, width: 1.5),
                       ),
                       child: Text(
                         badgeText,
@@ -126,7 +118,6 @@ class IconPillAction extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: scheme.error,
                         shape: BoxShape.circle,
-                        border: Border.all(color: tokens.bgCanvas, width: 1.5),
                       ),
                     ),
             ),

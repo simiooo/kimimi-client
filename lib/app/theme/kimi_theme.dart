@@ -42,15 +42,16 @@ abstract final class KimiTheme {
               onPrimary: Colors.white,
               secondary: t.brand,
               onSecondary: Colors.white,
-              surface: t.bgCanvas,
+              surface: t.bgElevated,
               onSurface: t.textPrimary,
-              surfaceContainer: t.bgSurface,
-              surfaceContainerHigh: t.bgElevated,
-              surfaceContainerLow: t.bgCanvas,
+              onSurfaceVariant: t.textSecondary,
+              surfaceContainer: t.bgElevated,
+              surfaceContainerHigh: t.bgSurface,
+              surfaceContainerLow: t.bgElevated,
               error: t.danger,
               onError: Colors.white,
-              outline: t.borderStrong,
-              outlineVariant: t.borderSubtle,
+              outline: Colors.transparent,
+              outlineVariant: Colors.transparent,
             );
 
     final baseTextTheme =
@@ -112,8 +113,8 @@ abstract final class KimiTheme {
           displayColor: t.textPrimary,
         );
 
-    final pillShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(t.radiusPill),
+    final pillShape = RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(26),
     );
     const buttonMinSize = Size(64, 44);
     final buttonPadding = EdgeInsets.symmetric(
@@ -152,48 +153,47 @@ abstract final class KimiTheme {
           color: t.textPrimary,
           fontFamilyFallback: kimiFontFallback,
         ),
-        shape: Border(bottom: BorderSide(color: t.borderSubtle, width: 1)),
+        shape: const Border(),
       ),
       cardTheme: CardThemeData(
         color: t.bgElevated,
         elevation: 0,
         margin: EdgeInsets.zero,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
+        shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(t.radiusLg),
-          side: BorderSide(color: t.borderSubtle, width: 1),
         ),
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: t.bgSurface,
+        fillColor: t.bgElevated,
         isDense: true,
         contentPadding: EdgeInsets.symmetric(
-          horizontal: t.space4,
-          vertical: t.space3 + 2,
+          horizontal: t.space5,
+          vertical: t.space3 + 4,
         ),
         hintStyle: TextStyle(color: t.textTertiary, fontSize: t.fontBase),
         labelStyle: TextStyle(color: t.textSecondary, fontSize: t.fontBase),
         errorStyle: TextStyle(color: t.danger, fontSize: t.fontSm),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(t.radiusMd),
-          borderSide: BorderSide(color: t.borderSubtle),
+          borderRadius: BorderRadius.circular(28),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(t.radiusMd),
-          borderSide: BorderSide(color: t.borderSubtle),
+          borderRadius: BorderRadius.circular(28),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(t.radiusMd),
-          borderSide: BorderSide(color: t.brand, width: 1.5),
+          borderRadius: BorderRadius.circular(28),
+          borderSide: BorderSide.none,
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(t.radiusMd),
-          borderSide: BorderSide(color: t.danger),
+          borderRadius: BorderRadius.circular(28),
+          borderSide: BorderSide.none,
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(t.radiusMd),
-          borderSide: BorderSide(color: t.danger, width: 1.5),
+          borderRadius: BorderRadius.circular(28),
+          borderSide: BorderSide.none,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -219,18 +219,19 @@ abstract final class KimiTheme {
           padding: buttonPadding,
           shape: pillShape,
           elevation: 0,
-          side: BorderSide(color: t.borderSubtle),
+          side: BorderSide.none,
           textStyle: buttonTextStyle.value,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          backgroundColor: t.bgElevated,
           foregroundColor: t.textPrimary,
           disabledForegroundColor: t.textTertiary,
           minimumSize: buttonMinSize,
           padding: buttonPadding,
           shape: pillShape,
-          side: BorderSide(color: t.borderStrong),
+          side: BorderSide.none,
           textStyle: buttonTextStyle.value,
         ),
       ),
@@ -260,8 +261,8 @@ abstract final class KimiTheme {
         elevation: 0,
         showDragHandle: true,
         dragHandleColor: t.borderStrong,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -270,9 +271,28 @@ abstract final class KimiTheme {
         elevation: 0,
         titleTextStyle: baseTextTheme.titleMedium,
         contentTextStyle: baseTextTheme.bodyMedium,
-        shape: RoundedRectangleBorder(
+        shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(t.radiusXl),
         ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: t.bgElevated,
+        surfaceTintColor: Colors.transparent,
+        elevation: 2,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: t.bgElevated,
+        selectedColor: t.brandSoft,
+        disabledColor: t.bgSurface,
+        side: BorderSide.none,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(22),
+        ),
+        showCheckmark: true,
+        checkmarkColor: t.brand,
       ),
       dividerTheme: DividerThemeData(
         color: t.borderSubtle,

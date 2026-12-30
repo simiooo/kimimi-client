@@ -501,6 +501,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Kimi';
 
   @override
+  String get archivedProjectsEmpty => 'No archived projects';
+
+  @override
   String get attAlignOffsetFailed =>
       'Could not align upload offset with server. Please try again later';
 
@@ -2400,6 +2403,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageTitle => 'Language';
 
   @override
+  String museTimeDaysAgo(int count) {
+    return '${count}d ago';
+  }
+
+  @override
+  String museTimeHoursAgo(int count) {
+    return '${count}h ago';
+  }
+
+  @override
+  String get museTimeJustNow => 'Just now';
+
+  @override
+  String museTimeMinutesAgo(int count) {
+    return '${count}m ago';
+  }
+
+  @override
+  String museTimeMonthDay(int day, int month) {
+    return '$month/$day';
+  }
+
+  @override
+  String get museTimeYesterday => 'Yesterday';
+
+  @override
   String get navDrafts => 'Drafts';
 
   @override
@@ -2993,6 +3022,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projMenuViewMembers => 'View members';
+
+  @override
+  String get projMenuViewSessions => 'All sessions';
 
   @override
   String get projNameHint => 'Leave blank to use the folder name';

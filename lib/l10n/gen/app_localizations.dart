@@ -917,6 +917,12 @@ abstract class AppLocalizations {
   /// **'Kimi'**
   String get appTitle;
 
+  /// No description provided for @archivedProjectsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No archived projects'**
+  String get archivedProjectsEmpty;
+
   /// No description provided for @attAlignOffsetFailed.
   ///
   /// In en, this message translates to:
@@ -4187,6 +4193,42 @@ abstract class AppLocalizations {
   /// **'Language'**
   String get languageTitle;
 
+  /// No description provided for @museTimeDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d ago'**
+  String museTimeDaysAgo(int count);
+
+  /// No description provided for @museTimeHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h ago'**
+  String museTimeHoursAgo(int count);
+
+  /// No description provided for @museTimeJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get museTimeJustNow;
+
+  /// No description provided for @museTimeMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m ago'**
+  String museTimeMinutesAgo(int count);
+
+  /// No description provided for @museTimeMonthDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}/{day}'**
+  String museTimeMonthDay(int day, int month);
+
+  /// No description provided for @museTimeYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get museTimeYesterday;
+
   /// No description provided for @navDrafts.
   ///
   /// In en, this message translates to:
@@ -5248,6 +5290,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View members'**
   String get projMenuViewMembers;
+
+  /// No description provided for @projMenuViewSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'All sessions'**
+  String get projMenuViewSessions;
 
   /// No description provided for @projNameHint.
   ///

@@ -6,8 +6,8 @@ void main() {
   group('KimiTokens', () {
     test('light tokens expose non-null distinct palette values', () {
       final tokens = KimiTokens.light();
-      expect(tokens.bgCanvas, const Color(0xFFFFFFFF));
-      expect(tokens.bgSurface, const Color(0xFFF5F5F5));
+      expect(tokens.bgCanvas, const Color(0xFFF2F3F5));
+      expect(tokens.bgSurface, const Color(0xFFF5F5F7));
       expect(tokens.brand, const Color(0xFF1783FF));
       expect(tokens.brandSoft, const Color(0xFFE8F3FF));
       expect(tokens.success, const Color(0xFF0E7A38));
@@ -18,7 +18,7 @@ void main() {
       expect(tokens.bgCanvas, isNot(tokens.bgSurface));
       expect(tokens.brand, isNot(tokens.danger));
       expect(tokens.textPrimary, isNot(tokens.textSecondary));
-      expect(tokens.radiusSm, 6);
+      expect(tokens.radiusSm, 12);
       expect(tokens.radiusPill, 999);
       expect(tokens.space1, 4);
       expect(tokens.space8, 32);
@@ -29,9 +29,9 @@ void main() {
     test('dark tokens map dark stylesheet variables and differ from light', () {
       final light = KimiTokens.light();
       final dark = KimiTokens.dark();
-      expect(dark.bgCanvas, const Color(0xFF121212));
-      expect(dark.bgSurface, const Color(0xFF1F1F1F));
-      expect(dark.bgElevated, const Color(0xFF292929));
+      expect(dark.bgCanvas, const Color(0xFF141416));
+      expect(dark.bgSurface, const Color(0xFF1E1E21));
+      expect(dark.bgElevated, const Color(0xFF262629));
       expect(dark.brand, const Color(0xFF1A88FF));
       expect(dark.danger, const Color(0xFFF85149));
       expect(dark.collaboratorColors.length, 8);
@@ -115,7 +115,7 @@ void main() {
         ),
       );
       expect(resolved.brand, const Color(0xFF1783FF));
-      expect(resolved.bgCanvas, const Color(0xFFFFFFFF));
+      expect(resolved.bgCanvas, const Color(0xFFF2F3F5));
     });
   });
 
@@ -131,10 +131,10 @@ void main() {
       expect(light.appBarTheme.scrolledUnderElevation, 0);
       expect(light.dividerTheme.thickness, 1);
       expect(light.bottomSheetTheme.showDragHandle, isTrue);
-      expect(light.bottomSheetTheme.shape, isA<RoundedRectangleBorder>());
+      expect(light.bottomSheetTheme.shape, isA<RoundedSuperellipseBorder>());
       final inputTheme = light.inputDecorationTheme;
       final focused = inputTheme.focusedBorder as OutlineInputBorder;
-      expect(focused.borderSide.color, KimiTokens.light().brand);
+      expect(focused.borderSide.style, BorderStyle.none);
       final filled = light.filledButtonTheme.style!;
       expect(filled.minimumSize!.resolve({})!.height, greaterThanOrEqualTo(40));
       expect(filled.backgroundColor!.resolve({}), KimiTokens.light().brand);
@@ -146,7 +146,7 @@ void main() {
       final dark = KimiTheme.dark();
       expect(dark.brightness, Brightness.dark);
       expect(dark.scaffoldBackgroundColor, KimiTokens.dark().bgCanvas);
-      expect(dark.colorScheme.surface, KimiTokens.dark().bgCanvas);
+      expect(dark.colorScheme.surface, KimiTokens.dark().bgElevated);
       expect(
         dark.extension<KimiTokens>()!.bgSurface,
         KimiTokens.dark().bgSurface,

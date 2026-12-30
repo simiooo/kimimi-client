@@ -381,6 +381,7 @@
     }
   },
   "appTitle": "Kimi",
+  "archivedProjectsEmpty": "No archived projects",
   "attAlignOffsetFailed": "Could not align upload offset with server. Please try again later",
   "attBusinessError": "Request failed ({code})",
   "@attBusinessError": {
@@ -1557,6 +1558,43 @@
   "languageEnglish": "English",
   "languageSystem": "System default",
   "languageTitle": "Language",
+  "museTimeDaysAgo": "{count}d ago",
+  "@museTimeDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "museTimeHoursAgo": "{count}h ago",
+  "@museTimeHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "museTimeJustNow": "Just now",
+  "museTimeMinutesAgo": "{count}m ago",
+  "@museTimeMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "museTimeMonthDay": "{month}/{day}",
+  "@museTimeMonthDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      }
+    }
+  },
+  "museTimeYesterday": "Yesterday",
   "navDrafts": "Drafts",
   "navHosts": "Devices",
   "navProjects": "Projects",
@@ -1891,6 +1929,7 @@
   "projMenuRestore": "Restore",
   "projMenuTooltip": "Project menu",
   "projMenuViewMembers": "View members",
+  "projMenuViewSessions": "All sessions",
   "projNameHint": "Leave blank to use the folder name",
   "projNameLabel": "Project name (optional)",
   "projNewFolder": "New folder",

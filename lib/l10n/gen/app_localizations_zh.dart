@@ -490,6 +490,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTitle => 'Kimi';
 
   @override
+  String get archivedProjectsEmpty => '没有已归档的项目';
+
+  @override
   String get attAlignOffsetFailed => '无法对齐服务端上传偏移，请稍后重试';
 
   @override
@@ -2304,6 +2307,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String get languageTitle => '语言';
 
   @override
+  String museTimeDaysAgo(int count) {
+    return '$count 天前';
+  }
+
+  @override
+  String museTimeHoursAgo(int count) {
+    return '$count 小时前';
+  }
+
+  @override
+  String get museTimeJustNow => '刚刚';
+
+  @override
+  String museTimeMinutesAgo(int count) {
+    return '$count 分钟前';
+  }
+
+  @override
+  String museTimeMonthDay(int day, int month) {
+    return '$month月$day日';
+  }
+
+  @override
+  String get museTimeYesterday => '昨天';
+
+  @override
   String get navDrafts => '草稿箱';
 
   @override
@@ -2877,6 +2906,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get projMenuViewMembers => '查看成员';
+
+  @override
+  String get projMenuViewSessions => '查看全部会话';
 
   @override
   String get projNameHint => '留空则使用文件夹名称';

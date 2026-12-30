@@ -1,0 +1,47 @@
+{
+  "museTimeJustNow": {
+    "zh": "刚刚",
+    "en": "Just now"
+  },
+  "museTimeMinutesAgo": {
+    "zh": "{count} 分钟前",
+    "en": "{count}m ago",
+    "types": {
+      "count": "int"
+    }
+  },
+  "museTimeHoursAgo": {
+    "zh": "{count} 小时前",
+    "en": "{count}h ago",
+    "types": {
+      "count": "int"
+    }
+  },
+  "museTimeYesterday": {
+    "zh": "昨天",
+    "en": "Yesterday"
+  },
+  "museTimeDaysAgo": {
+    "zh": "{count} 天前",
+    "en": "{count}d ago",
+    "types": {
+      "count": "int"
+    }
+  },
+  "museTimeMonthDay": {
+    "zh": "{month}月{day}日",
+    "en": "{month}/{day}",
+    "types": {
+      "month": "int",
+      "day": "int"
+    }
+  },
+  "projMenuViewSessions": {
+    "zh": "查看全部会话",
+    "en": "All sessions"
+  },
+  "archivedProjectsEmpty": {
+    "zh": "没有已归档的项目",
+    "en": "No archived projects"
+  }
+}

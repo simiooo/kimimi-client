@@ -2,9 +2,8 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 
-/// 官方 `ui/style.css` 设计令牌在 Flutter 端的一一映射。
+/// 全局设计令牌（浅色 Muse 风灰底白卡、深色对应色板，超大连续圆角令牌）。
 ///
-/// 色值、圆角、间距与字号均来自官方桌面端样式表（浅色 / 深色两套变量），
 /// 所有页面统一通过 [KimiTokens.of] 读取，避免散落硬编码颜色。
 @immutable
 class KimiTokens extends ThemeExtension<KimiTokens> {
@@ -51,15 +50,15 @@ class KimiTokens extends ThemeExtension<KimiTokens> {
 
   /// 浅色主题令牌（`ui/style.css` `:root` 语义色板）。
   factory KimiTokens.light() => const KimiTokens(
-    bgCanvas: Color(0xFFFFFFFF),
-    bgSurface: Color(0xFFF5F5F5),
+    bgCanvas: Color(0xFFF2F3F5),
+    bgSurface: Color(0xFFF5F5F7),
     bgElevated: Color(0xFFFFFFFF),
-    bgMuted: Color(0xFFF5F5F5),
+    bgMuted: Color(0xFFECEDF0),
     textPrimary: Color(0xE6000000),
     textSecondary: Color(0x99000000),
     textTertiary: Color(0x73000000),
-    borderSubtle: Color(0x21000000),
-    borderStrong: Color(0x3D000000),
+    borderSubtle: Color(0x12000000),
+    borderStrong: Color(0x24000000),
     brand: Color(0xFF1783FF),
     brandSoft: Color(0xFFE8F3FF),
     success: Color(0xFF0E7A38),
@@ -80,10 +79,10 @@ class KimiTokens extends ThemeExtension<KimiTokens> {
       Color(0xFFEA580C),
       Color(0xFF4F46E5),
     ],
-    radiusSm: 6,
-    radiusMd: 8,
-    radiusLg: 12,
-    radiusXl: 16,
+    radiusSm: 12,
+    radiusMd: 20,
+    radiusLg: 28,
+    radiusXl: 34,
     radiusPill: 999,
     space1: 4,
     space2: 8,
@@ -102,9 +101,9 @@ class KimiTokens extends ThemeExtension<KimiTokens> {
 
   /// 深色主题令牌（`ui/style.css` `html[data-color-scheme="dark"]`）。
   factory KimiTokens.dark() => const KimiTokens(
-    bgCanvas: Color(0xFF121212),
-    bgSurface: Color(0xFF1F1F1F),
-    bgElevated: Color(0xFF292929),
+    bgCanvas: Color(0xFF141416),
+    bgSurface: Color(0xFF1E1E21),
+    bgElevated: Color(0xFF262629),
     bgMuted: Color(0xFF121212),
     textPrimary: Color(0xD6FFFFFF),
     textSecondary: Color(0x8FFFFFFF),
@@ -131,10 +130,10 @@ class KimiTokens extends ThemeExtension<KimiTokens> {
       Color(0xFFF0883E),
       Color(0xFF818CF8),
     ],
-    radiusSm: 6,
-    radiusMd: 8,
-    radiusLg: 12,
-    radiusXl: 16,
+    radiusSm: 12,
+    radiusMd: 20,
+    radiusLg: 28,
+    radiusXl: 34,
     radiusPill: 999,
     space1: 4,
     space2: 8,

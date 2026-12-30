@@ -1,6 +1,7 @@
 export 'fluid_expand.dart';
 export 'gentle_sheet.dart';
 export 'icon_pill_action.dart';
+export 'muse_ui.dart';
 export 'pressable_scale.dart';
 export 'rhythm_bento_grid.dart';
 export 'spring_segmented.dart';

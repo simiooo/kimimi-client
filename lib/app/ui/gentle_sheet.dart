@@ -26,11 +26,12 @@ class GentleSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     return Material(
-      color: scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(tokens.radiusXl + 8),
+      color: tokens.bgElevated,
+      shape: RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(tokens.radiusXl + 8),
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: SafeArea(

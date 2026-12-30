@@ -381,6 +381,7 @@
     }
   },
   "appTitle": "Kimi",
+  "archivedProjectsEmpty": "没有已归档的项目",
   "attAlignOffsetFailed": "无法对齐服务端上传偏移，请稍后重试",
   "attBusinessError": "业务错误 {code}",
   "@attBusinessError": {
@@ -1557,6 +1558,43 @@
   "languageEnglish": "English",
   "languageSystem": "跟随系统",
   "languageTitle": "语言",
+  "museTimeDaysAgo": "{count} 天前",
+  "@museTimeDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "museTimeHoursAgo": "{count} 小时前",
+  "@museTimeHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "museTimeJustNow": "刚刚",
+  "museTimeMinutesAgo": "{count} 分钟前",
+  "@museTimeMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "museTimeMonthDay": "{month}月{day}日",
+  "@museTimeMonthDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      }
+    }
+  },
+  "museTimeYesterday": "昨天",
   "navDrafts": "草稿箱",
   "navHosts": "电脑",
   "navProjects": "项目",
@@ -1891,6 +1929,7 @@
   "projMenuRestore": "恢复",
   "projMenuTooltip": "项目菜单",
   "projMenuViewMembers": "查看成员",
+  "projMenuViewSessions": "查看全部会话",
   "projNameHint": "留空则使用文件夹名称",
   "projNameLabel": "项目名称（可选）",
   "projNewFolder": "新建文件夹",
