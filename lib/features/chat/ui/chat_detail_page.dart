@@ -19,6 +19,7 @@ import '../../swarm/domain/swarm_task_item.dart';
 import '../domain/conversation_domain.dart';
 import '../data/chat_scroll_position_store.dart';
 import '../domain/json_read.dart';
+import 'chat_anchor_scroll_controller.dart';
 import 'chat_context_usage_sheet.dart';
 import 'chat_fallback_composer.dart';
 import 'chat_interaction_cards.dart';
@@ -268,7 +269,7 @@ class ChatDetailPage extends StatefulWidget {
 
 class _ChatDetailPageState extends State<ChatDetailPage>
     with WidgetsBindingObserver {
-  late final ScrollController _scrollController;
+  late final ChatAnchorScrollController _scrollController;
   ChatViewController? _ownedController;
   ChatViewController? _boundController;
   bool _autoFollow = true;
@@ -320,7 +321,9 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     WidgetsBinding.instance.addObserver(this);
     _lifecycleState =
         WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
-    _scrollController = ScrollController();
+    _scrollController = ChatAnchorScrollController(
+      shouldCompensate: () => mounted && !_restoring,
+    );
     _scrollController.addListener(_handleScroll);
     if (widget.controller == null) {
       _ownedController = ChatViewController(
@@ -1247,22 +1250,11 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     }
 
     final banner = widget.connectionBanner;
-    if (!showSkeleton &&
+    final showConnectionBanner =
+        !showSkeleton &&
         !showHistoryError &&
         banner != null &&
-        banner.kind != ConnectionBannerKind.online) {
-      itemKeys.insert(0, 'banner');
-      items.insert(
-        0,
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: ConnectionBannerWidget(
-            data: banner,
-            onReconnect: widget.onReconnect,
-          ),
-        ),
-      );
-    }
+        banner.kind != ConnectionBannerKind.online;
 
     final safeTop = MediaQuery.paddingOf(context).top;
     final listTopPadding =
@@ -1315,76 +1307,84 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                           )
                         : showHistoryError
                         ? _buildHistoryErrorView(context)
-                        : Listener(
-                            key: _listViewportKey,
-                            onPointerDown: (_) {
-                              if (_restoring) {
-                                _userInterruptedRestore = true;
-                              }
-                            },
-                            child: NotificationListener<ScrollNotification>(
-                              onNotification: (notification) {
-                                if (notification is UserScrollNotification &&
-                                    notification.direction !=
-                                        ScrollDirection.idle) {
-                                  FocusManager.instance.primaryFocus?.unfocus();
-                                }
+                        : AnimatedOpacity(
+                            opacity: _restoring ? 0.0 : 1.0,
+                            duration: const Duration(milliseconds: 150),
+                            child: Listener(
+                              key: _listViewportKey,
+                              onPointerDown: (_) {
                                 if (_restoring) {
-                                  if (notification is ScrollStartNotification &&
-                                      notification.dragDetails != null) {
-                                    _userInterruptedRestore = true;
-                                  } else if (notification
-                                          is UserScrollNotification &&
+                                  _userInterruptedRestore = true;
+                                }
+                              },
+                              child: NotificationListener<ScrollNotification>(
+                                onNotification: (notification) {
+                                  if (notification is UserScrollNotification &&
                                       notification.direction !=
                                           ScrollDirection.idle) {
-                                    _userInterruptedRestore = true;
+                                    FocusManager.instance.primaryFocus
+                                        ?.unfocus();
                                   }
-                                }
-                                return false;
-                              },
-                              child: ListView.builder(
-                                key: const ValueKey('chat-history-list'),
-                                controller: _scrollController,
-                                keyboardDismissBehavior:
-                                    ScrollViewKeyboardDismissBehavior.onDrag,
-                                padding: EdgeInsets.fromLTRB(
-                                  16,
-                                  listTopPadding,
-                                  16,
-                                  bottomOverlayHeight + 8,
-                                ),
-                                itemCount: items.length,
-                                findChildIndexCallback: (key) {
-                                  if (key is ValueKey<String> &&
-                                      key.value.startsWith(
-                                        'chat-scroll-item-',
-                                      )) {
-                                    final itemKey = key.value.substring(
-                                      'chat-scroll-item-'.length,
+                                  if (_restoring) {
+                                    if (notification
+                                            is ScrollStartNotification &&
+                                        notification.dragDetails != null) {
+                                      _userInterruptedRestore = true;
+                                    } else if (notification
+                                            is UserScrollNotification &&
+                                        notification.direction !=
+                                            ScrollDirection.idle) {
+                                      _userInterruptedRestore = true;
+                                    }
+                                  }
+                                  return false;
+                                },
+                                child: ListView.builder(
+                                  key: const ValueKey('chat-history-list'),
+                                  controller: _scrollController,
+                                  keyboardDismissBehavior:
+                                      ScrollViewKeyboardDismissBehavior.onDrag,
+                                  padding: EdgeInsets.fromLTRB(
+                                    16,
+                                    listTopPadding,
+                                    16,
+                                    bottomOverlayHeight + 8,
+                                  ),
+                                  itemCount: items.length,
+                                  findChildIndexCallback: (key) {
+                                    if (key is ValueKey<String> &&
+                                        key.value.startsWith(
+                                          'chat-scroll-item-',
+                                        )) {
+                                      final itemKey = key.value.substring(
+                                        'chat-scroll-item-'.length,
+                                      );
+                                      final index = itemKeys.indexOf(itemKey);
+                                      return index >= 0 ? index : null;
+                                    }
+                                    return null;
+                                  },
+                                  itemBuilder: (context, index) {
+                                    final itemKey = itemKeys[index];
+                                    final globalKey = _itemGlobalKeys
+                                        .putIfAbsent(
+                                          itemKey,
+                                          () => GlobalKey(
+                                            debugLabel:
+                                                'chat-scroll-item-$itemKey',
+                                          ),
+                                        );
+                                    return KeyedSubtree(
+                                      key: ValueKey<String>(
+                                        'chat-scroll-item-$itemKey',
+                                      ),
+                                      child: KeyedSubtree(
+                                        key: globalKey,
+                                        child: items[index],
+                                      ),
                                     );
-                                    final index = itemKeys.indexOf(itemKey);
-                                    return index >= 0 ? index : null;
-                                  }
-                                  return null;
-                                },
-                                itemBuilder: (context, index) {
-                                  final itemKey = itemKeys[index];
-                                  final globalKey = _itemGlobalKeys.putIfAbsent(
-                                    itemKey,
-                                    () => GlobalKey(
-                                      debugLabel: 'chat-scroll-item-$itemKey',
-                                    ),
-                                  );
-                                  return KeyedSubtree(
-                                    key: ValueKey<String>(
-                                      'chat-scroll-item-$itemKey',
-                                    ),
-                                    child: KeyedSubtree(
-                                      key: globalKey,
-                                      child: items[index],
-                                    ),
-                                  );
-                                },
+                                  },
+                                ),
                               ),
                             ),
                           ),
@@ -1392,6 +1392,29 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                 ),
               ),
             ),
+            if (showConnectionBanner)
+              Positioned(
+                top: listTopPadding - 2,
+                left: 16,
+                right: 16,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: Material(
+                      elevation: 0,
+                      color: tokens.bgElevated,
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ConnectionBannerWidget(
+                        data: banner,
+                        onReconnect: widget.onReconnect,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (_showJumpToBottom && !showSkeleton && !showHistoryError)
               Positioned(
                 right: 16,
