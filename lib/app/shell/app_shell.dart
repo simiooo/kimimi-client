@@ -13,6 +13,8 @@ import 'package:kimi_client/features/inbox/inbox_feature.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/settings/settings_feature.dart';
 import 'package:kimi_client/l10n/l10n.dart';
+import 'package:m3_floating_toolbar/m3_floating_toolbar.dart';
+import 'package:m3_floating_toolbar/m3_floating_toolbar_action.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 主导航 4 个 Tab。
@@ -160,7 +162,7 @@ Future<void> openInboxIntent(
 }
 
 /// 响应式外壳：
-/// - 手机（< 840dp）：主 Tab 显示底部 `NavigationBar`，详情路由整页展示；
+/// - 手机（< 840dp）：主 Tab 显示底部悬浮 `M3FloatingToolbar` 胶囊，详情路由整页展示；
 /// - 平板（≥ 840dp）：左侧 `NavigationRail` + 左中列当前 Tab 列表 + 右侧详情区。
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.child, required this.location});
@@ -217,7 +219,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
   }
 
-  void _selectTab(ShellTab tab) {
+  void _selectTab(int index) {
+    final tab = ShellTab.values[index];
     ref.read(shellActiveTabProvider.notifier).select(tab);
     context.go(tab.location);
   }
@@ -293,46 +296,56 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     if (!isWide) {
       if (isDetail) return widget.child;
-      final theme = Theme.of(context);
       final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
-      final floatingBarReserve = 64.0 + 10.0 + bottomInset + 8.0;
+      final floatingBarReserve = 64.0 + 12.0 + bottomInset + 24.0;
       return Scaffold(
         backgroundColor: tokens.bgCanvas,
         extendBody: true,
-        body: Padding(
-          padding: EdgeInsets.only(bottom: floatingBarReserve),
-          child: _withDraftPill(widget.child, mainTab),
-        ),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: Material(
-              key: const ValueKey('shell-bottom-nav-surface'),
-              color: theme.colorScheme.surfaceContainerHigh,
-              elevation: 4,
-              shadowColor: theme.colorScheme.shadow.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(28),
-              clipBehavior: Clip.antiAlias,
-              child: NavigationBar(
-                key: const ValueKey('shell-bottom-nav'),
-                backgroundColor: Colors.transparent,
-                elevation: 0,
-                height: 64,
-                selectedIndex: mainTab.index,
-                onDestinationSelected: (index) =>
-                    _selectTab(ShellTab.values[index]),
-                destinations: [
-                  for (final tab in ShellTab.values)
-                    NavigationDestination(
-                      key: ValueKey('shell-tab-${tab.name}'),
-                      icon: Icon(tab.icon),
-                      label: tab.labelOf(l10n),
-                    ),
-                ],
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: floatingBarReserve),
+                child: _withDraftPill(widget.child, mainTab),
               ),
             ),
-          ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    bottom: 12,
+                  ),
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.bottomCenter,
+                    child: KeyedSubtree(
+                      key: const ValueKey('shell-bottom-nav'),
+                      child: M3FloatingToolbar(
+                        toolbarKey: const ValueKey('app-floating-toolbar'),
+                        elevation: 4,
+                        actions: [
+                          for (final tab in ShellTab.values)
+                            M3FloatingToolbarAction(
+                              icon: tab.icon,
+                              label: tab == mainTab ? tab.labelOf(l10n) : null,
+                              semanticLabel: tab.labelOf(l10n),
+                              tooltip: tab.labelOf(l10n),
+                              selected: tab == mainTab,
+                              onPressed: () => _selectTab(tab.index),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -354,8 +367,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             minWidth: 72,
             backgroundColor: tokens.bgCanvas,
             indicatorColor: tokens.brandSoft,
-            onDestinationSelected: (index) =>
-                _selectTab(ShellTab.values[index]),
+            onDestinationSelected: _selectTab,
             destinations: [
               for (final tab in ShellTab.values)
                 NavigationRailDestination(

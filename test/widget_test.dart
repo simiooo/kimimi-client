@@ -7,6 +7,7 @@ import 'package:kimi_client/features/inbox/inbox_feature.dart';
 import 'package:kimi_client/features/onboarding/onboarding_feature.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/main.dart';
+import 'package:m3_floating_toolbar/m3_floating_toolbar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/assembly/support/assembly_support.dart';
@@ -132,12 +133,12 @@ void main() {
       reason: 'Shell 可见',
     );
 
-    Finder navLabel(String label) => find.descendant(
-      of: find.byType(NavigationBar),
-      matching: find.text(label),
+    Finder navTab(String label) => find.descendant(
+      of: find.byType(M3FloatingToolbar),
+      matching: find.byTooltip(label),
     );
 
-    await tester.tap(navLabel('项目'));
+    await tester.tap(navTab('项目'));
     await pumpUntil(
       tester,
       () =>
@@ -146,7 +147,7 @@ void main() {
     );
     expect(find.text('Alpha 项目'), findsWidgets);
 
-    await tester.tap(navLabel('电脑'));
+    await tester.tap(navTab('电脑'));
     await pumpUntil(
       tester,
       () => find.text('我的电脑').evaluate().isNotEmpty,
@@ -154,7 +155,7 @@ void main() {
     );
     expect(find.text('家中电脑'), findsWidgets);
 
-    await tester.tap(navLabel('设置'));
+    await tester.tap(navTab('设置'));
     await pumpUntil(
       tester,
       () => find.text('未登录用户').evaluate().isNotEmpty,
@@ -218,10 +219,13 @@ void main() {
     expect(find.byKey(const ValueKey('shell-detail-empty')), findsOneWidget);
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(M3FloatingToolbar), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('手机端悬浮底栏为圆角 Material，4 个 Tab 可切换且 390x844 无溢出', (tester) async {
+  testWidgets('手机端悬浮底栏为 M3FloatingToolbar 胶囊，居中悬浮且 390x844 无溢出', (
+    tester,
+  ) async {
     await _setPhoneSize(tester);
     final harness = await createTestHarness(onboardingCompleted: true);
     addTearDown(harness.dispose);
@@ -240,32 +244,51 @@ void main() {
       reason: 'Shell 可见',
     );
     await tester.pump(const Duration(milliseconds: 500));
-    final surface = find.byKey(const ValueKey('shell-bottom-nav-surface'));
-    expect(surface, findsOneWidget);
-    final material = tester.widget<Material>(surface);
-    expect(material.borderRadius, BorderRadius.circular(28));
+
+    expect(find.byType(NavigationBar), findsNothing);
+    final toolbar = find.byType(M3FloatingToolbar);
+    expect(toolbar, findsOneWidget);
+    final capsule = find.byKey(const ValueKey('app-floating-toolbar'));
+    expect(capsule, findsOneWidget);
+    final material = tester.widget<Material>(capsule);
+    expect(material.shape, const StadiumBorder());
     expect(material.elevation, 4);
-    expect(material.clipBehavior, Clip.antiAlias);
     final scaffold = tester.widget<Scaffold>(
-      find.ancestor(of: surface, matching: find.byType(Scaffold)).first,
+      find.ancestor(of: capsule, matching: find.byType(Scaffold)).first,
     );
     expect(scaffold.extendBody, isTrue);
-    final navRect = tester.getRect(
-      find.byKey(const ValueKey('shell-bottom-nav')),
-    );
-    expect(navRect.left, greaterThanOrEqualTo(16.0));
-    expect(navRect.right, lessThanOrEqualTo(390.0 - 16.0 + 0.1));
-    expect(navRect.bottom, lessThanOrEqualTo(844.0 - 10.0 + 0.1));
+    expect(scaffold.bottomNavigationBar, isNull);
+    final rect = tester.getRect(capsule);
+    expect(rect.left, greaterThanOrEqualTo(16.0 - 0.01));
+    expect(rect.right, lessThanOrEqualTo(390.0 - 16.0 + 0.01));
+    expect(rect.bottom, lessThanOrEqualTo(844.0 - 12.0 + 0.01));
+    expect(rect.center.dx, closeTo(195.0, 0.5));
+    expect(rect.width, lessThan(390.0 - 32.0));
     expect(tester.takeException(), isNull);
 
-    Finder navLabel(String label) => find.descendant(
-      of: find.byType(NavigationBar),
-      matching: find.text(label),
+    Finder toolbarTab(String label) =>
+        find.descendant(of: toolbar, matching: find.byTooltip(label));
+    String selectedLabel() {
+      final actions = tester.widget<M3FloatingToolbar>(toolbar).actions;
+      final selected = actions.where((action) => action.selected).toList();
+      expect(selected, hasLength(1));
+      return selected.single.semanticLabel;
+    }
+
+    expect(
+      find.descendant(of: toolbar, matching: find.text('收件箱')),
+      findsOneWidget,
     );
     for (final label in const ['项目', '电脑', '设置', '收件箱']) {
-      await tester.tap(navLabel(label));
+      await tester.tap(toolbarTab(label));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pump(const Duration(milliseconds: 260));
+      expect(selectedLabel(), label, reason: '切换到 $label 选中态更新');
+      expect(
+        find.descendant(of: toolbar, matching: find.text(label)),
+        findsOneWidget,
+        reason: '仅选中项展开文字 $label',
+      );
       expect(tester.takeException(), isNull, reason: '切换到 $label 无溢出');
     }
   });
