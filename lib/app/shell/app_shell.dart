@@ -279,21 +279,46 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     if (!isWide) {
       if (isDetail) return widget.child;
+      final theme = Theme.of(context);
+      final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+      final floatingBarReserve = 64.0 + 10.0 + bottomInset + 8.0;
       return Scaffold(
         backgroundColor: tokens.bgCanvas,
-        body: _withDraftPill(widget.child, mainTab),
-        bottomNavigationBar: NavigationBar(
-          key: const ValueKey('shell-bottom-nav'),
-          selectedIndex: mainTab.index,
-          onDestinationSelected: (index) => _selectTab(ShellTab.values[index]),
-          destinations: [
-            for (final tab in ShellTab.values)
-              NavigationDestination(
-                key: ValueKey('shell-tab-${tab.name}'),
-                icon: Icon(tab.icon),
-                label: tab.label,
+        extendBody: true,
+        body: Padding(
+          padding: EdgeInsets.only(bottom: floatingBarReserve),
+          child: _withDraftPill(widget.child, mainTab),
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Material(
+              key: const ValueKey('shell-bottom-nav-surface'),
+              color: theme.colorScheme.surfaceContainerHigh,
+              elevation: 4,
+              shadowColor: theme.colorScheme.shadow.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(28),
+              clipBehavior: Clip.antiAlias,
+              child: NavigationBar(
+                key: const ValueKey('shell-bottom-nav'),
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                height: 64,
+                selectedIndex: mainTab.index,
+                onDestinationSelected: (index) =>
+                    _selectTab(ShellTab.values[index]),
+                destinations: [
+                  for (final tab in ShellTab.values)
+                    NavigationDestination(
+                      key: ValueKey('shell-tab-${tab.name}'),
+                      icon: Icon(tab.icon),
+                      label: tab.label,
+                    ),
+                ],
               ),
-          ],
+            ),
+          ),
         ),
       );
     }

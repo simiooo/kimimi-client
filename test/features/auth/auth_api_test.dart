@@ -327,9 +327,9 @@ void main() {
 
     test('maps network and timeout to connection hint', () {
       final error = networkException();
-      expect(friendlyAuthError(error), '无法连接服务器，请检查网关地址与网络');
+      expect(friendlyAuthError(error), '无法连接服务器，请检查连接地址与网络');
       final timeout = GatewayApiException(ApiError.timeout(msg: 'timed out'));
-      expect(friendlyAuthError(timeout), '无法连接服务器，请检查网关地址与网络');
+      expect(friendlyAuthError(timeout), '无法连接服务器，请检查连接地址与网络');
     });
 
     test('maps validation error to server message', () {

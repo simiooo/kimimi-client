@@ -12,6 +12,7 @@ class OnboardingConnectDraft {
     this.mode = 'gateway',
     this.isInvite = false,
     this.inviteCode,
+    this.bootstrapToken,
     this.accessKey,
   });
 
@@ -28,6 +29,9 @@ class OnboardingConnectDraft {
   final bool isInvite;
   final String? inviteCode;
 
+  /// 扫码/粘贴初始化链接时暂存的初始化码（无 [onBootstrapLink] 回调时带入认证页）。
+  final String? bootstrapToken;
+
   /// 高级选项里的连接密钥（可选）。
   final String? accessKey;
 
@@ -39,12 +43,20 @@ class OnboardingConnectDraft {
         other.mode == mode &&
         other.isInvite == isInvite &&
         other.inviteCode == inviteCode &&
+        other.bootstrapToken == bootstrapToken &&
         other.accessKey == accessKey;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(baseUrl, nickname, mode, isInvite, inviteCode, accessKey);
+  int get hashCode => Object.hash(
+    baseUrl,
+    nickname,
+    mode,
+    isInvite,
+    inviteCode,
+    bootstrapToken,
+    accessKey,
+  );
 
   @override
   String toString() =>

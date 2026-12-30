@@ -234,7 +234,7 @@ void main() {
     final error = tester.widget<Text>(
       find.byKey(const ValueKey('login-error-text')),
     );
-    expect(error.data, '无法连接服务器，请检查网关地址与网络');
+    expect(error.data, '无法连接服务器，请检查连接地址与网络');
   });
 
   testWidgets('secondary entries call callbacks', (tester) async {

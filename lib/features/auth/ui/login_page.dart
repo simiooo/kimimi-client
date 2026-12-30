@@ -6,7 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_client/app/theme/kimi_icons.dart';
 
 import '../../../app/theme/kimi_theme.dart';
-import '../../hosts/domain/host_import_parser.dart';
+import '../../hosts/domain/address_autofill.dart';
+import '../../hosts/ui/gateway_address_field.dart';
 import '../data/auth_providers.dart';
 import '../domain/auth_error_messages.dart';
 import '../domain/auth_models.dart';
@@ -14,7 +15,10 @@ import 'auth_form_widgets.dart';
 import 'bootstrap_admin_page.dart';
 import 'invite_register_page.dart';
 
-/// 登录页：品牌头部 + 网关地址（可预填/修改）+ 用户名密码 + 行内错误。
+/// 登录页：品牌头部 + 连接地址（可预填/修改）+ 用户名密码 + 行内错误。
+///
+/// [embedded] 为 true 时由统一认证页 [AuthFlowPage] 承载：不渲染外层
+/// Scaffold/品牌头部与跨页跳转按钮，只保留表单本身。
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({
     super.key,
@@ -25,6 +29,9 @@ class LoginPage extends ConsumerStatefulWidget {
     this.onAuthenticated,
     this.onOpenBootstrap,
     this.onOpenInvite,
+    this.embedded = false,
+    this.addressProbe,
+    this.onGatewayUrlChanged,
   });
 
   final String hostId;
@@ -36,6 +43,11 @@ class LoginPage extends ConsumerStatefulWidget {
   final ValueChanged<AuthSessionData>? onAuthenticated;
   final VoidCallback? onOpenBootstrap;
   final VoidCallback? onOpenInvite;
+  final bool embedded;
+
+  /// 地址输入防抖连通校验（为空时不发起网络探测）。
+  final Future<bool> Function(String normalizedBaseUrl)? addressProbe;
+  final ValueChanged<String>? onGatewayUrlChanged;
 
   @override
   ConsumerState<LoginPage> createState() => _LoginPageState();
@@ -61,15 +73,21 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   void initState() {
     super.initState();
     _gatewayController = TextEditingController(text: widget.initialGatewayUrl);
+    _gatewayController.addListener(_onGatewayChanged);
   }
 
   @override
   void dispose() {
     _cooldownTimer?.cancel();
+    _gatewayController.removeListener(_onGatewayChanged);
     _gatewayController.dispose();
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  void _onGatewayChanged() {
+    widget.onGatewayUrlChanged?.call(_gatewayController.text);
   }
 
   Future<void> _submit() async {
@@ -85,7 +103,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
     try {
       final rawUrl = _gatewayController.text.trim();
-      final baseUrl = rawUrl.isEmpty ? '' : normalizeBaseUrl(rawUrl);
+      final baseUrl = rawUrl.isEmpty
+          ? ''
+          : normalizeGatewayAddressInput(rawUrl);
       final session = await _manager.login(
         hostId: widget.hostId,
         baseUrl: baseUrl,
@@ -134,6 +154,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       callback();
       return;
     }
+    if (widget.embedded) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => BootstrapAdminPage(
@@ -152,6 +173,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       callback();
       return;
     }
+    if (widget.embedded) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => InviteRegisterPage(
@@ -168,99 +190,105 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final disabled = _submitting || _cooldownSeconds > 0;
-    return AuthPageShell(
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+    final content = Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!widget.embedded) ...[
             const AuthBrandHeader(
               title: 'Kimi 远程协同',
-              subtitle: '登录到你的 Kimi 网关，随时与远程 CLI 协同工作。',
+              subtitle: '登录你的账号，继续未完成的协作。',
             ),
             SizedBox(height: tokens.space6),
-            const AuthFieldLabel('网关地址'),
-            TextFormField(
-              key: const ValueKey('login-gateway-url-field'),
-              controller: _gatewayController,
-              readOnly: !widget.gatewayUrlEditable,
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              decoration: const InputDecoration(
-                hintText: 'http://192.168.31.47:18800',
-                prefixIcon: Icon(KimiIcons.globe, size: 18),
-              ),
-              validator: (value) {
-                final text = (value ?? '').trim();
-                if (text.isEmpty) return null;
-                try {
-                  normalizeBaseUrl(text);
-                  return null;
-                } on FormatException catch (error) {
-                  return error.message;
-                }
-              },
+          ],
+          const AuthFieldLabel('连接地址'),
+          GatewayAddressField(
+            asFormField: true,
+            fieldKey: const ValueKey('login-gateway-url-field'),
+            controller: _gatewayController,
+            enabled: !_submitting,
+            readOnly: !widget.gatewayUrlEditable,
+            textInputAction: TextInputAction.next,
+            addressProbe: widget.addressProbe,
+            previewKey: const ValueKey('login-gateway-url-preview'),
+            statusKey: const ValueKey('login-gateway-url-probe-status'),
+            decoration: const InputDecoration(
+              hintText: 'http://192.168.31.47:18800',
+              prefixIcon: Icon(KimiIcons.globe, size: 18),
             ),
-            SizedBox(height: tokens.space4),
-            const AuthFieldLabel('用户名'),
-            TextFormField(
-              key: const ValueKey('login-username-field'),
-              controller: _usernameController,
-              textInputAction: TextInputAction.next,
-              autocorrect: false,
-              decoration: const InputDecoration(
-                hintText: '输入用户名',
-                prefixIcon: Icon(KimiIcons.user, size: 18),
-              ),
-              validator: (value) {
-                if ((value ?? '').trim().isEmpty) return '请输入用户名';
+            validator: (value) {
+              final text = (value ?? '').trim();
+              if (text.isEmpty) return null;
+              try {
+                normalizeGatewayAddressInput(text);
                 return null;
-              },
+              } on FormatException catch (error) {
+                return error.message;
+              }
+            },
+          ),
+          SizedBox(height: tokens.space4),
+          const AuthFieldLabel('用户名'),
+          TextFormField(
+            key: const ValueKey('login-username-field'),
+            controller: _usernameController,
+            textInputAction: TextInputAction.next,
+            autocorrect: false,
+            decoration: const InputDecoration(
+              hintText: '输入用户名',
+              prefixIcon: Icon(KimiIcons.user, size: 18),
             ),
-            SizedBox(height: tokens.space4),
-            const AuthFieldLabel('密码'),
-            TextFormField(
-              key: const ValueKey('login-password-field'),
-              controller: _passwordController,
-              obscureText: _obscurePassword,
-              autocorrect: false,
-              enableSuggestions: false,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                hintText: '输入密码',
-                prefixIcon: const Icon(KimiIcons.lock, size: 18),
-                suffixIcon: IconButton(
-                  key: const ValueKey('login-password-visibility-toggle'),
-                  tooltip: _obscurePassword ? '显示密码' : '隐藏密码',
-                  onPressed: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
-                  icon: Icon(
-                    _obscurePassword ? KimiIcons.eye : KimiIcons.eyeOff,
-                    size: 18,
-                  ),
+            validator: (value) {
+              if ((value ?? '').trim().isEmpty) return '请输入用户名';
+              return null;
+            },
+          ),
+          SizedBox(height: tokens.space4),
+          const AuthFieldLabel('密码'),
+          TextFormField(
+            key: const ValueKey('login-password-field'),
+            controller: _passwordController,
+            obscureText: _obscurePassword,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) => _submit(),
+            decoration: InputDecoration(
+              hintText: '输入密码',
+              prefixIcon: const Icon(KimiIcons.lock, size: 18),
+              suffixIcon: IconButton(
+                key: const ValueKey('login-password-visibility-toggle'),
+                tooltip: _obscurePassword ? '显示密码' : '隐藏密码',
+                onPressed: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
+                icon: Icon(
+                  _obscurePassword ? KimiIcons.eye : KimiIcons.eyeOff,
+                  size: 18,
                 ),
               ),
-              validator: (value) {
-                if (value == null || value.isEmpty) return '请输入密码';
-                return null;
-              },
             ),
-            SizedBox(height: tokens.space4),
-            if (_errorMessage != null) ...[
-              AuthErrorBanner(
-                message: _errorMessage!,
-                textKey: const ValueKey('login-error-text'),
-              ),
-              SizedBox(height: tokens.space3),
-            ],
-            AuthSubmitButton(
-              buttonKey: const ValueKey('login-submit-button'),
-              label: _cooldownSeconds > 0 ? '请 $_cooldownSeconds 秒后重试' : '登录',
-              loadingLabel: '登录中…',
-              loading: _submitting,
-              onPressed: disabled ? null : _submit,
+            validator: (value) {
+              if (value == null || value.isEmpty) return '请输入密码';
+              return null;
+            },
+          ),
+          SizedBox(height: tokens.space4),
+          if (_errorMessage != null) ...[
+            AuthErrorBanner(
+              message: _errorMessage!,
+              textKey: const ValueKey('login-error-text'),
             ),
+            SizedBox(height: tokens.space3),
+          ],
+          AuthSubmitButton(
+            buttonKey: const ValueKey('login-submit-button'),
+            label: _cooldownSeconds > 0 ? '请 $_cooldownSeconds 秒后重试' : '登录',
+            loadingLabel: '登录中…',
+            loading: _submitting,
+            onPressed: disabled ? null : _submit,
+          ),
+          if (!widget.embedded) ...[
             SizedBox(height: tokens.space4),
             Row(
               children: [
@@ -282,8 +310,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               ],
             ),
           ],
-        ),
+        ],
       ),
     );
+    if (widget.embedded) return content;
+    return AuthPageShell(child: content);
   }
 }

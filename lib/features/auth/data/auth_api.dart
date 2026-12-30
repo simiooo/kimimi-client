@@ -441,3 +441,25 @@ TransportSender hostApiTransportSender(
     );
   };
 }
+
+/// 查询连接地址是否仍处于「尚未初始化管理员」状态：
+/// `GET /api/v1/auth/bootstrap-status`（公开接口，无需鉴权）。
+///
+/// 任何异常 / 超时 / 非 `needs_bootstrap: true` 响应都返回 false（走登录）。
+Future<bool> fetchNeedsBootstrapStatus(
+  HostApiClient client, {
+  Duration timeout = const Duration(seconds: 4),
+}) async {
+  try {
+    final response = await client
+        .get(
+          '/api/v1/auth/bootstrap-status',
+          extra: const <String, dynamic>{HostApiClient.extraSkipAuth: true},
+        )
+        .timeout(timeout);
+    final map = response.dataMap;
+    return map?['needs_bootstrap'] == true;
+  } catch (_) {
+    return false;
+  }
+}

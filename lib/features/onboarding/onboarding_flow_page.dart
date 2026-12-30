@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/kimi_theme.dart';
 import '../../app/ui/kimimi_ui_kit.dart';
+import '../auth/domain/bootstrap_link.dart';
 import '../auth/domain/invite_link.dart';
-import '../hosts/domain/host_import_parser.dart';
+import '../hosts/domain/address_autofill.dart';
+import '../hosts/ui/gateway_address_field.dart';
 import 'onboarding_models.dart';
 import 'onboarding_prefs_store.dart';
 
@@ -21,9 +23,12 @@ class OnboardingFlowPage extends StatefulWidget {
     this.onSkip,
     this.onDone,
     this.onInviteLink,
+    this.onBootstrapLink,
     this.readClipboard,
     this.onScanQr,
     this.probeConnection,
+    this.addressProbe,
+    this.onConnectFinished,
     this.prefsStore,
     this.pageTransitionDuration = const Duration(milliseconds: 360),
   });
@@ -32,9 +37,19 @@ class OnboardingFlowPage extends StatefulWidget {
   final VoidCallback? onSkip;
   final VoidCallback? onDone;
   final void Function(String baseUrl, String code)? onInviteLink;
+
+  /// 扫码/粘贴识别到 `kimiapp://bootstrap` 链接时直接进入统一认证初始化面板。
+  final Future<void> Function(String baseUrl, String bootstrapToken)?
+  onBootstrapLink;
   final Future<String?> Function()? readClipboard;
   final Future<String?> Function(BuildContext context)? onScanQr;
   final Future<bool> Function(OnboardingConnectDraft draft)? probeConnection;
+
+  /// 地址输入防抖连通校验（为空时不发起网络探测）。
+  final Future<bool> Function(String normalizedBaseUrl)? addressProbe;
+
+  /// 连接成功后带草稿回调（存在时替代 [onDone]，由路由决定进收件箱或认证页）。
+  final void Function(OnboardingConnectDraft draft)? onConnectFinished;
   final OnboardingPrefsStore? prefsStore;
   final Duration pageTransitionDuration;
 
@@ -53,7 +68,6 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   late final OnboardingPrefsStore _prefsStore;
 
   int _step = 0;
-  int? _selectedCapability;
   OnboardingConnectMethod _method = OnboardingConnectMethod.manual;
   String _mode = 'gateway';
   bool _showAdvanced = false;
@@ -62,6 +76,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   bool _completionWritten = false;
   String? _errorMessage;
   ParsedInviteLink? _invite;
+  String? _pendingBootstrapToken;
 
   @override
   void initState() {
@@ -92,20 +107,9 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
 
   String? _normalizeRaw(String raw) {
     final trimmed = raw.trim();
-    if (trimmed.isEmpty || trimmed.contains(' ')) return null;
-    if (trimmed.contains('://')) {
-      try {
-        return normalizeBaseUrl(trimmed);
-      } on FormatException {
-        return null;
-      }
-    }
-    if (trimmed.length < 4) return null;
-    try {
-      return normalizeBaseUrl('http://$trimmed');
-    } on FormatException {
-      return null;
-    }
+    if (trimmed.isEmpty) return null;
+    if (!trimmed.contains('://') && trimmed.length < 4) return null;
+    return tryNormalizeGatewayAddressInput(trimmed);
   }
 
   String? get _normalizedAddress => _normalizeRaw(_addressController.text);
@@ -139,6 +143,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
       nickname: _displayNickname,
       mode: _mode,
       isInvite: false,
+      bootstrapToken: _pendingBootstrapToken,
       accessKey: _trimmedOrNull(_keyController.text),
     );
   }
@@ -209,6 +214,34 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   void _applyRawInput(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return;
+    if (isBootstrapLink(trimmed)) {
+      ParsedBootstrapLink parsed;
+      try {
+        parsed = parseBootstrapLink(trimmed);
+      } on FormatException {
+        setState(() => _errorMessage = _unrecognizedHint);
+        return;
+      }
+      if (parsed.hasBaseUrl) {
+        _addressController.text = parsed.baseUrl!;
+      }
+      final callback = widget.onBootstrapLink;
+      if (callback != null) {
+        setState(() => _errorMessage = null);
+        unawaited(
+          callback(parsed.baseUrl ?? _normalizedAddress ?? '', parsed.token),
+        );
+        return;
+      }
+      setState(() {
+        _invite = null;
+        _pendingBootstrapToken = parsed.token;
+        _errorMessage = null;
+        _method = OnboardingConnectMethod.manual;
+      });
+      _goToStep(2);
+      return;
+    }
     if (_looksLikeInvite(trimmed)) {
       ParsedInviteLink parsed;
       try {
@@ -223,6 +256,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
       }
       setState(() {
         _invite = parsed;
+        _pendingBootstrapToken = null;
         _errorMessage = null;
       });
       _goToStep(2);
@@ -237,6 +271,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     }
     setState(() {
       _invite = null;
+      _pendingBootstrapToken = null;
       _errorMessage = null;
       _method = OnboardingConnectMethod.manual;
     });
@@ -272,9 +307,11 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     });
   }
 
-  void _toggleCapability(int index) {
+  void _selectMethodFromStep(OnboardingConnectMethod method) {
+    if (method == _method && _errorMessage == null) return;
     setState(() {
-      _selectedCapability = _selectedCapability == index ? null : index;
+      _method = method;
+      _errorMessage = null;
     });
   }
 
@@ -334,7 +371,12 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
       if (!mounted) return;
       _finished = true;
       setState(() => _connecting = false);
-      widget.onDone?.call();
+      final finished = widget.onConnectFinished;
+      if (finished != null) {
+        finished(draft);
+      } else {
+        widget.onDone?.call();
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -356,7 +398,16 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
             Expanded(
               child: PageView(
                 controller: _pageController,
-                physics: const NeverScrollableScrollPhysics(),
+                physics: const PageScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                onPageChanged: (index) {
+                  if (!mounted || index == _step) return;
+                  setState(() {
+                    _step = index;
+                    _errorMessage = null;
+                  });
+                },
                 children: [
                   _buildIntroStep(context),
                   _buildCapabilitiesStep(context),
@@ -412,18 +463,25 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           for (var i = 0; i < 3; i++)
-            AnimatedContainer(
-              key: ValueKey('onboarding_progress_$i'),
-              duration: _reduceMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 280),
-              curve: Curves.easeOutCubic,
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: i == _step ? 24 : 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: i == _step ? scheme.primary : tokens.borderStrong,
-                borderRadius: BorderRadius.circular(3),
+            GestureDetector(
+              key: ValueKey('onboarding_progress_tap_$i'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _connecting ? null : () => _goToStep(i),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 8),
+                child: AnimatedContainer(
+                  key: ValueKey('onboarding_progress_$i'),
+                  duration: _reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  width: i == _step ? 24 : 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: i == _step ? scheme.primary : tokens.borderStrong,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
               ),
             ),
         ],
@@ -438,7 +496,7 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
         0 => _buildIntroActions(context),
         1 => _primaryButton(
           key: const ValueKey('onboarding_next'),
-          label: '继续',
+          label: '下一步',
           icon: Icons.arrow_forward_rounded,
           onPressed: () => _goToStep(2),
         ),
@@ -608,40 +666,88 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     );
   }
 
+  String _methodHint(OnboardingConnectMethod method) {
+    switch (method) {
+      case OnboardingConnectMethod.scan:
+        return '对准电脑屏幕上的二维码';
+      case OnboardingConnectMethod.paste:
+        return '复制链接后点一下粘贴';
+      case OnboardingConnectMethod.manual:
+        return '输入地址，自动识别并补全';
+    }
+  }
+
   Widget _buildCapabilitiesStep(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    const methods = <OnboardingConnectMethod>[
+      OnboardingConnectMethod.scan,
+      OnboardingConnectMethod.paste,
+      OnboardingConnectMethod.manual,
+    ];
+    const titles = <OnboardingConnectMethod, String>{
+      OnboardingConnectMethod.scan: '扫码连接',
+      OnboardingConnectMethod.paste: '粘贴链接',
+      OnboardingConnectMethod.manual: '手动输入',
+    };
+    const subtitles = <OnboardingConnectMethod, String>{
+      OnboardingConnectMethod.scan: '扫电脑屏幕二维码',
+      OnboardingConnectMethod.paste: '粘贴邀请或连接链接',
+      OnboardingConnectMethod.manual: '输入地址，自动补全',
+    };
+    const icons = <OnboardingConnectMethod, IconData>{
+      OnboardingConnectMethod.scan: Icons.qr_code_scanner_rounded,
+      OnboardingConnectMethod.paste: Icons.content_paste_rounded,
+      OnboardingConnectMethod.manual: Icons.keyboard_alt_outlined,
+    };
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-      child: RhythmBentoGrid(
-        featuredIndices: const {0},
-        spacing: 12,
-        aspectRatio: 1.1,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _CapabilityCard(
-            key: const ValueKey('capability_0'),
-            icon: Icons.people_alt_outlined,
-            label: '一起写',
-            featured: true,
-            selected: _selectedCapability == 0,
-            onTap: () => _toggleCapability(0),
-            trailing: _AvatarDots(
-              colors: tokens.collaboratorColors.take(3).toList(),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, top: 4, bottom: 14),
+            child: Text(
+              '怎么连这台电脑？',
+              key: const ValueKey('onboarding_methods_title'),
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                color: tokens.textPrimary,
+                fontFamilyFallback: kimiFontFallback,
+              ),
             ),
           ),
-          _CapabilityCard(
-            key: const ValueKey('capability_1'),
-            icon: Icons.bolt_outlined,
-            label: '随手续',
-            selected: _selectedCapability == 1,
-            onTap: () => _toggleCapability(1),
-            trailing: const StatusBreathDot(animate: false),
-          ),
-          _CapabilityCard(
-            key: const ValueKey('capability_2'),
-            icon: Icons.photo_library_outlined,
-            label: '看图看稿',
-            selected: _selectedCapability == 2,
-            onTap: () => _toggleCapability(2),
+          for (var i = 0; i < methods.length; i++) ...[
+            StaggerIn(
+              index: i,
+              child: _MethodCard(
+                key: ValueKey('onboarding_method_${methods[i].name}'),
+                icon: icons[methods[i]]!,
+                title: titles[methods[i]]!,
+                subtitle: subtitles[methods[i]]!,
+                selected: _method == methods[i],
+                onTap: () => _selectMethodFromStep(methods[i]),
+              ),
+            ),
+            if (i != methods.length - 1) const SizedBox(height: 12),
+          ],
+          const SizedBox(height: 14),
+          FluidExpand(
+            expanded: true,
+            child: AnimatedSwitcher(
+              duration: _reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 200),
+              child: Text(
+                _methodHint(_method),
+                key: ValueKey('onboarding_method_hint_${_method.name}'),
+                style: TextStyle(
+                  fontSize: tokens.fontSm,
+                  color: tokens.textSecondary,
+                  fontFamilyFallback: kimiFontFallback,
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -849,12 +955,14 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          key: const ValueKey('onboarding_address_field'),
+        GatewayAddressField(
+          fieldKey: const ValueKey('onboarding_address_field'),
           controller: _addressController,
           enabled: !_connecting,
-          autocorrect: false,
           textInputAction: TextInputAction.done,
+          addressProbe: widget.addressProbe,
+          previewKey: const ValueKey('onboarding_address_preview'),
+          statusKey: const ValueKey('onboarding_address_probe_status'),
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.computer_outlined, size: 20),
             hintText: '电脑地址，例如 192.168.1.8:18800',
@@ -1095,82 +1203,34 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   }
 }
 
-class _CapabilityCard extends StatelessWidget {
-  const _CapabilityCard({
+class _MethodCard extends StatelessWidget {
+  const _MethodCard({
     super.key,
     required this.icon,
-    required this.label,
+    required this.title,
+    required this.subtitle,
     required this.selected,
     required this.onTap,
-    this.featured = false,
-    this.trailing,
   });
 
   final IconData icon;
-  final String label;
+  final String title;
+  final String subtitle;
   final bool selected;
   final VoidCallback onTap;
-  final bool featured;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final scheme = Theme.of(context).colorScheme;
     final radius = BorderRadius.circular(tokens.radiusXl + 4);
-    final iconBadge = Container(
-      width: featured ? 44 : 36,
-      height: featured ? 44 : 36,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: selected ? scheme.primary : tokens.brandSoft,
-        shape: BoxShape.circle,
-      ),
-      child: Icon(
-        icon,
-        size: featured ? 22 : 18,
-        color: selected ? Colors.white : scheme.primary,
-      ),
-    );
-    final title = Text(
-      label,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: featured ? 20 : tokens.fontLg,
-        fontWeight: FontWeight.w700,
-        color: tokens.textPrimary,
-        fontFamilyFallback: kimiFontFallback,
-      ),
-    );
-    final content = featured
-        ? Row(
-            children: [
-              iconBadge,
-              const SizedBox(width: 12),
-              Expanded(child: title),
-              ?trailing,
-              if (selected) const SizedBox(width: 22),
-            ],
-          )
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              iconBadge,
-              const Spacer(),
-              Row(
-                children: [
-                  Expanded(child: title),
-                  ?trailing,
-                ],
-              ),
-            ],
-          );
     return PressableScale(
       onTap: onTap,
       borderRadius: radius,
-      child: Container(
-        padding: EdgeInsets.all(featured ? 18 : 14),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: selected ? tokens.brandSoft : tokens.bgElevated,
           borderRadius: radius,
@@ -1181,55 +1241,65 @@ class _CapabilityCard extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            Positioned.fill(child: content),
-            if (selected)
-              Positioned(
-                top: 0,
-                right: 0,
-                child: Icon(
-                  Icons.check_circle_rounded,
-                  size: 20,
-                  color: scheme.primary,
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: selected ? scheme.primary : tokens.brandSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 22,
+                    color: selected ? Colors.white : scheme.primary,
+                  ),
                 ),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: tokens.fontLg,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.textPrimary,
+                          fontFamilyFallback: kimiFontFallback,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: tokens.fontSm,
+                          color: tokens.textSecondary,
+                          fontFamilyFallback: kimiFontFallback,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (selected)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Icon(
+                      Icons.check_circle,
+                      size: 20,
+                      color: scheme.primary,
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _AvatarDots extends StatelessWidget {
-  const _AvatarDots({required this.colors});
-
-  final List<Color> colors;
-
-  @override
-  Widget build(BuildContext context) {
-    const dotSize = 26.0;
-    const overlap = 12.0;
-    final width = colors.isEmpty
-        ? dotSize
-        : dotSize + overlap * (colors.length - 1);
-    return SizedBox(
-      width: width,
-      height: dotSize,
-      child: Stack(
-        children: [
-          for (var i = colors.length - 1; i >= 0; i--)
-            Positioned(
-              left: i * overlap,
-              child: Container(
-                width: dotSize,
-                height: dotSize,
-                decoration: BoxDecoration(
-                  color: colors[i],
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }
