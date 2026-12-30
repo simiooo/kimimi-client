@@ -8,9 +8,11 @@ import '../../../app/theme/kimi_theme.dart';
 import '../data/host_service.dart';
 import '../domain/host_address_selector.dart';
 import '../domain/host_import_parser.dart';
+import '../domain/address_autofill.dart';
 import '../domain/host_models.dart';
 import '../state/hosts_providers.dart';
 import 'host_copy.dart';
+import 'gateway_address_field.dart';
 import 'host_qr_scanner_page.dart';
 
 /// 新增 / 编辑电脑全屏页面。
@@ -26,6 +28,7 @@ class AddOrEditHostPage extends StatelessWidget {
     this.onInviteLink,
     this.readClipboard,
     this.scanQrCode,
+    this.addressProbe,
     this.service,
   });
 
@@ -37,6 +40,9 @@ class AddOrEditHostPage extends StatelessWidget {
   final void Function(String baseUrl, String code)? onInviteLink;
   final Future<String?> Function()? readClipboard;
   final Future<String?> Function(BuildContext context)? scanQrCode;
+
+  /// 地址输入防抖校验（为空时不发起网络探测）。
+  final Future<bool> Function(String normalizedBaseUrl)? addressProbe;
 
   /// 测试可注入自定义 HostService；生产走 Riverpod provider。
   final HostService? service;
@@ -53,6 +59,7 @@ class AddOrEditHostPage extends StatelessWidget {
           onInviteLink: onInviteLink,
           readClipboard: readClipboard,
           scanQrCode: scanQrCode,
+          addressProbe: addressProbe,
           service: service,
         ),
       ),
@@ -69,6 +76,7 @@ class AddHostSheet extends StatelessWidget {
     this.onInviteLink,
     this.readClipboard,
     this.scanQrCode,
+    this.addressProbe,
     this.service,
   });
 
@@ -77,6 +85,7 @@ class AddHostSheet extends StatelessWidget {
   final void Function(String baseUrl, String code)? onInviteLink;
   final Future<String?> Function()? readClipboard;
   final Future<String?> Function(BuildContext context)? scanQrCode;
+  final Future<bool> Function(String normalizedBaseUrl)? addressProbe;
   final HostService? service;
 
   @override
@@ -115,6 +124,7 @@ class AddHostSheet extends StatelessWidget {
                     onInviteLink: onInviteLink,
                     readClipboard: readClipboard,
                     scanQrCode: scanQrCode,
+                    addressProbe: addressProbe,
                     service: service,
                   ),
                 ),
@@ -132,6 +142,7 @@ Future<AppHostProfile?> showAddHostSheet(
   BuildContext context, {
   String? initialImportText,
   void Function(String baseUrl, String code)? onInviteLink,
+  Future<bool> Function(String normalizedBaseUrl)? addressProbe,
   HostService? service,
 }) {
   return showModalBottomSheet<AppHostProfile>(
@@ -141,6 +152,7 @@ Future<AppHostProfile?> showAddHostSheet(
     builder: (sheetContext) => AddHostSheet(
       initialImportText: initialImportText,
       onInviteLink: onInviteLink,
+      addressProbe: addressProbe,
       service: service,
       onSaved: (host) => Navigator.of(sheetContext).pop(host),
     ),
@@ -155,6 +167,7 @@ class _HostForm extends ConsumerStatefulWidget {
     this.onInviteLink,
     this.readClipboard,
     this.scanQrCode,
+    this.addressProbe,
     this.service,
   });
 
@@ -164,6 +177,7 @@ class _HostForm extends ConsumerStatefulWidget {
   final void Function(String baseUrl, String code)? onInviteLink;
   final Future<String?> Function()? readClipboard;
   final Future<String?> Function(BuildContext context)? scanQrCode;
+  final Future<bool> Function(String normalizedBaseUrl)? addressProbe;
   final HostService? service;
 
   @override
@@ -368,6 +382,11 @@ class _HostFormState extends ConsumerState<_HostForm> {
     }
   }
 
+  String _normalizeField(String raw) {
+    if (raw.trim().isEmpty) return '';
+    return normalizeGatewayAddressInput(raw);
+  }
+
   Future<void> _testConnection() async {
     if (_testing) return;
     _testing = true;
@@ -381,8 +400,8 @@ class _HostFormState extends ConsumerState<_HostForm> {
     try {
       final result = await _service.testConnection(
         mode: _mode,
-        lanBaseUrl: normalizeHostAddressInput(_lanController.text),
-        publicBaseUrl: normalizeHostAddressInput(_publicController.text),
+        lanBaseUrl: _normalizeField(_lanController.text),
+        publicBaseUrl: _normalizeField(_publicController.text),
         bearerToken: _mode == HostMode.direct ? _tokenController.text : null,
       );
       if (!mounted) return;
@@ -418,8 +437,8 @@ class _HostFormState extends ConsumerState<_HostForm> {
       });
     }
     try {
-      final lanText = normalizeHostAddressInput(_lanController.text);
-      final pubText = normalizeHostAddressInput(_publicController.text);
+      final lanText = _normalizeField(_lanController.text);
+      final pubText = _normalizeField(_publicController.text);
       if (lanText.isEmpty && pubText.isEmpty) {
         throw const FormatException('请填写连接地址');
       }
@@ -565,11 +584,14 @@ class _HostFormState extends ConsumerState<_HostForm> {
                         SizedBox(height: tokens.space4),
                         _label(tokens, '连接地址'),
                         SizedBox(height: tokens.space2),
-                        TextField(
-                          key: const ValueKey('host-lan-url-field'),
+                        GatewayAddressField(
+                          fieldKey: const ValueKey('host-lan-url-field'),
                           controller: _lanController,
-                          keyboardType: TextInputType.url,
-                          autocorrect: false,
+                          addressProbe: widget.addressProbe,
+                          previewKey: const ValueKey('host-lan-url-preview'),
+                          statusKey: const ValueKey(
+                            'host-lan-url-probe-status',
+                          ),
                           decoration: const InputDecoration(
                             hintText: '例如 192.168.1.8:18800',
                           ),
@@ -638,13 +660,18 @@ class _HostFormState extends ConsumerState<_HostForm> {
                                       ),
                                       _label(tokens, '其他网络地址（可选）'),
                                       SizedBox(height: tokens.space2),
-                                      TextField(
-                                        key: const ValueKey(
+                                      GatewayAddressField(
+                                        fieldKey: const ValueKey(
                                           'host-public-url-field',
                                         ),
                                         controller: _publicController,
-                                        keyboardType: TextInputType.url,
-                                        autocorrect: false,
+                                        addressProbe: widget.addressProbe,
+                                        previewKey: const ValueKey(
+                                          'host-public-url-preview',
+                                        ),
+                                        statusKey: const ValueKey(
+                                          'host-public-url-probe-status',
+                                        ),
                                         decoration: const InputDecoration(
                                           hintText: '例如 home.example.com',
                                         ),

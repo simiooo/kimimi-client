@@ -53,6 +53,19 @@ class _HostsPageState extends ConsumerState<HostsPage> {
     }
   }
 
+  Future<bool> _addressProbe(String normalizedBaseUrl) async {
+    try {
+      final probe = ref.read(hostProbeClientProvider);
+      final result = await probe.probe(
+        normalizedBaseUrl,
+        timeout: const Duration(seconds: 4),
+      );
+      return result.reachable;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _openAdd() async {
     final callback = widget.onAddHost;
     if (callback != null) {
@@ -61,7 +74,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
     }
     final saved = await Navigator.of(context).push<AppHostProfile>(
       MaterialPageRoute<AppHostProfile>(
-        builder: (_) => const AddOrEditHostPage(),
+        builder: (_) => AddOrEditHostPage(addressProbe: _addressProbe),
       ),
     );
     if (!mounted) return;
@@ -78,7 +91,8 @@ class _HostsPageState extends ConsumerState<HostsPage> {
     }
     final saved = await Navigator.of(context).push<AppHostProfile>(
       MaterialPageRoute<AppHostProfile>(
-        builder: (_) => AddOrEditHostPage(hostId: host.hostId),
+        builder: (_) =>
+            AddOrEditHostPage(hostId: host.hostId, addressProbe: _addressProbe),
       ),
     );
     if (!mounted) return;

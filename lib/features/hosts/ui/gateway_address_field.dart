@@ -1,0 +1,275 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme/kimi_theme.dart';
+import '../domain/address_autofill.dart';
+
+enum _AddressProbeState { idle, probing, ok, fail }
+
+/// 电脑连接地址输入框：本地实时补全预览 + 防抖自动连通校验。
+///
+/// [addressProbe] 为空时只显示本地补全预览、绝不发起网络探测（widget 单测与
+/// 未接生产 probe 的页面默认走这条路径）；生产装配处再传入真实探测实现。
+class GatewayAddressField extends StatefulWidget {
+  const GatewayAddressField({
+    super.key,
+    required this.fieldKey,
+    required this.controller,
+    this.asFormField = false,
+    this.decoration = const InputDecoration(),
+    this.validator,
+    this.enabled = true,
+    this.readOnly = false,
+    this.textInputAction,
+    this.onFieldSubmitted,
+    this.onChanged,
+    this.addressProbe,
+    this.previewKey,
+    this.statusKey,
+    this.probeDebounce = const Duration(milliseconds: 500),
+  });
+
+  final Key fieldKey;
+  final TextEditingController controller;
+  final bool asFormField;
+  final InputDecoration decoration;
+  final FormFieldValidator<String>? validator;
+  final bool enabled;
+  final bool readOnly;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onFieldSubmitted;
+  final ValueChanged<String>? onChanged;
+  final Future<bool> Function(String normalizedBaseUrl)? addressProbe;
+  final Key? previewKey;
+  final Key? statusKey;
+  final Duration probeDebounce;
+
+  @override
+  State<GatewayAddressField> createState() => _GatewayAddressFieldState();
+}
+
+class _GatewayAddressFieldState extends State<GatewayAddressField> {
+  Timer? _debounce;
+  int _probeSeq = 0;
+  String? _normalized;
+  String? _lastProbed;
+  _AddressProbeState _probeState = _AddressProbeState.idle;
+
+  @override
+  void initState() {
+    super.initState();
+    _normalized = tryNormalizeGatewayAddressInput(widget.controller.text);
+    widget.controller.addListener(_onControllerChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant GatewayAddressField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onControllerChanged);
+      widget.controller.addListener(_onControllerChanged);
+      _normalized = tryNormalizeGatewayAddressInput(widget.controller.text);
+    }
+    if (oldWidget.addressProbe != widget.addressProbe) {
+      _debounce?.cancel();
+      _probeSeq++;
+      _probeState = _AddressProbeState.idle;
+      _lastProbed = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _probeSeq++;
+    widget.controller.removeListener(_onControllerChanged);
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    if (!mounted) return;
+    final raw = widget.controller.text;
+    final normalized = tryNormalizeGatewayAddressInput(raw);
+    widget.onChanged?.call(raw);
+    _debounce?.cancel();
+    if (normalized == _normalized) {
+      if (mounted) setState(() {});
+      return;
+    }
+    if (widget.addressProbe == null) {
+      setState(() => _normalized = normalized);
+      return;
+    }
+    if (normalized == null) {
+      _probeSeq++;
+      setState(() {
+        _normalized = null;
+        _lastProbed = null;
+        _probeState = _AddressProbeState.idle;
+      });
+      return;
+    }
+    if (normalized == _lastProbed) {
+      setState(() => _normalized = normalized);
+      return;
+    }
+    setState(() {
+      _normalized = normalized;
+      _probeState = _AddressProbeState.idle;
+    });
+    final seqToken = ++_probeSeq;
+    _debounce = Timer(widget.probeDebounce, () {
+      if (!mounted || seqToken != _probeSeq) return;
+      unawaited(_runProbe(normalized));
+    });
+  }
+
+  Future<void> _runProbe(String normalized) async {
+    final probe = widget.addressProbe;
+    if (probe == null) return;
+    final seq = ++_probeSeq;
+    _lastProbed = normalized;
+    if (mounted) {
+      setState(() => _probeState = _AddressProbeState.probing);
+    }
+    bool ok;
+    try {
+      ok = await probe(normalized);
+    } catch (_) {
+      ok = false;
+    }
+    if (!mounted || seq != _probeSeq) return;
+    setState(() {
+      _probeState = ok ? _AddressProbeState.ok : _AddressProbeState.fail;
+    });
+  }
+
+  void _retryProbe() {
+    final normalized = _normalized;
+    if (normalized == null || widget.addressProbe == null) return;
+    _debounce?.cancel();
+    unawaited(_runProbe(normalized));
+  }
+
+  Widget? _buildSuffix(KimiTokens tokens) {
+    if (widget.addressProbe == null) return null;
+    if (_normalized == null) return null;
+    switch (_probeState) {
+      case _AddressProbeState.idle:
+        return null;
+      case _AddressProbeState.probing:
+        return Padding(
+          key: widget.statusKey,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        );
+      case _AddressProbeState.ok:
+        return Padding(
+          key: widget.statusKey,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Tooltip(
+            message: '连接正常',
+            child: Icon(
+              Icons.check_circle_outline,
+              size: 20,
+              color: tokens.success,
+            ),
+          ),
+        );
+      case _AddressProbeState.fail:
+        return IconButton(
+          key: widget.statusKey,
+          tooltip: '暂时连不上，点图标重试',
+          onPressed: _retryProbe,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          icon: Icon(Icons.error_outline, size: 20, color: tokens.warning),
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final suffix = _buildSuffix(tokens);
+    final decoration = widget.decoration.copyWith(
+      suffixIcon: suffix,
+      suffixIconConstraints: suffix == null
+          ? null
+          : const BoxConstraints(minWidth: 36, minHeight: 36),
+    );
+    final field = widget.asFormField
+        ? TextFormField(
+            key: widget.fieldKey,
+            controller: widget.controller,
+            enabled: widget.enabled,
+            readOnly: widget.readOnly,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: widget.textInputAction,
+            onFieldSubmitted: widget.onFieldSubmitted,
+            decoration: decoration,
+            validator: widget.validator,
+          )
+        : TextField(
+            key: widget.fieldKey,
+            controller: widget.controller,
+            enabled: widget.enabled,
+            readOnly: widget.readOnly,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: widget.textInputAction,
+            onSubmitted: widget.onFieldSubmitted,
+            decoration: decoration,
+          );
+
+    final raw = widget.controller.text.trim();
+    final normalized = _normalized;
+    final showPreview = normalized != null && normalized != raw;
+    final showFailHint =
+        _probeState == _AddressProbeState.fail && normalized != null;
+    if (!showPreview && !showFailHint) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        field,
+        Padding(
+          padding: const EdgeInsets.only(top: 6, left: 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (showPreview)
+                Text(
+                  '将连接到 $normalized',
+                  key: widget.previewKey,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: tokens.fontXs,
+                    color: tokens.textTertiary,
+                    fontFamilyFallback: kimiMonoFontFallback,
+                  ),
+                ),
+              if (showFailHint)
+                Text(
+                  '暂时连不上，点图标重试',
+                  style: TextStyle(
+                    fontSize: tokens.fontXs,
+                    color: tokens.warning,
+                    fontFamilyFallback: kimiFontFallback,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -598,4 +598,56 @@ void main() {
     await tester.pump(const Duration(milliseconds: 20));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('保存时自动补全协议与端口，写库地址完整', (tester) async {
+    await tester.pumpWidget(wrap(AddOrEditHostPage(service: service)));
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('host-lan-url-field')),
+      '192.168.31.47',
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('将连接到 http://192.168.31.47:18800'), findsOneWidget);
+    await tapVisible(tester, find.byKey(const ValueKey('save-host-button')));
+    await settle(tester);
+    final saved = await repo.listHosts();
+    expect(saved, hasLength(1));
+    expect(saved.single.lanBaseUrl, 'http://192.168.31.47:18800');
+    expect(saved.single.activeBaseUrl, 'http://192.168.31.47:18800');
+  });
+
+  testWidgets('添加页地址输入防抖校验：失败提示并可重试成功', (tester) async {
+    final probed = <String>[];
+    var ok = false;
+    await tester.pumpWidget(
+      wrap(
+        AddOrEditHostPage(
+          service: service,
+          addressProbe: (url) async {
+            probed.add(url);
+            return ok;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('host-lan-url-field')),
+      '192.168.31.47',
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(probed, ['http://192.168.31.47:18800']);
+    expect(find.byIcon(Icons.error_outline), findsOneWidget);
+    expect(find.text('暂时连不上，点图标重试'), findsOneWidget);
+
+    ok = true;
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('host-lan-url-probe-status')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+  });
 }

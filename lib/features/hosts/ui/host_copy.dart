@@ -1,3 +1,4 @@
+import '../domain/address_autofill.dart';
 import '../domain/host_models.dart';
 
 /// 面向用户的接入模式短标签（协同 / 直连）。
@@ -60,10 +61,7 @@ String friendlyHostError(String? raw, {String fallback = '请检查地址与网�
   return cleaned;
 }
 
-/// 表单地址输入容错：没写协议头时自动补 `http://`（完整地址保持原样）。
+/// 表单地址输入容错：走统一的连接地址自动补全（补协议、补默认端口并清洗）。
 String normalizeHostAddressInput(String raw) {
-  final trimmed = raw.trim();
-  if (trimmed.isEmpty) return '';
-  if (trimmed.contains('://')) return trimmed;
-  return 'http://$trimmed';
+  return normalizeGatewayAddressInput(raw);
 }
