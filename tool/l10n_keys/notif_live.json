@@ -1,0 +1,30 @@
+{
+  "notifLiveApprovalBody": {
+    "zh": "有个权限请求在等你确认",
+    "en": "A permission request is waiting for you"
+  },
+  "notifLiveQuestionBody": {
+    "zh": "AI 有个问题等你回复",
+    "en": "A question is waiting for your reply"
+  },
+  "notifLiveErrorBody": {
+    "zh": "任务出错中断了，点进来查看原因",
+    "en": "The task stopped with an error, tap to see what happened"
+  },
+  "notifLiveInterruptedBody": {
+    "zh": "运行中断了，点击查看详情",
+    "en": "The run was interrupted, tap to view details"
+  },
+  "notifLiveBgDoneBody": {
+    "zh": "后台任务已完成，点击查看结果",
+    "en": "Background task finished, tap to see the result"
+  },
+  "notifLiveTurnDoneBody": {
+    "zh": "这一轮任务已完成，点击查看回复",
+    "en": "This round is complete, tap to see the reply"
+  },
+  "notifLiveChannelName": {
+    "zh": "会话提醒",
+    "en": "Session alerts"
+  }
+}

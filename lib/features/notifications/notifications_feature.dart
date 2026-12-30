@@ -2,7 +2,10 @@
 library;
 
 export 'application/notifications_controller.dart';
+export 'application/notifications_live_bridge.dart';
 export 'data/notifications_data_source.dart';
+export 'data/system_notification_gateway.dart';
 export 'domain/app_notification.dart';
 export 'presentation/notifications_page.dart';
+export 'ui/notification_alert_host.dart';
 export 'ui/notifications_bell_fab.dart';

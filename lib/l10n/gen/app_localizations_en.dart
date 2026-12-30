@@ -2776,6 +2776,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifEmptyTitle => 'All quiet for now';
 
   @override
+  String get notifLiveApprovalBody => 'A permission request is waiting for you';
+
+  @override
+  String get notifLiveBgDoneBody =>
+      'Background task finished, tap to see the result';
+
+  @override
+  String get notifLiveChannelName => 'Session alerts';
+
+  @override
+  String get notifLiveErrorBody =>
+      'The task stopped with an error, tap to see what happened';
+
+  @override
+  String get notifLiveInterruptedBody =>
+      'The run was interrupted, tap to view details';
+
+  @override
+  String get notifLiveQuestionBody => 'A question is waiting for your reply';
+
+  @override
+  String get notifLiveTurnDoneBody =>
+      'This round is complete, tap to see the reply';
+
+  @override
   String get notifLoadFailed => 'Couldn\'t load notifications';
 
   @override
