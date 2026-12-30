@@ -946,5 +946,65 @@ void main() {
       expect(finished, hasLength(1));
       expect(finished.single.baseUrl, 'http://192.168.1.8:18800');
     });
+
+    testWidgets('扫码识别 HTTP /connect#b= 初始化二维码并回调地址与初始化码', (tester) async {
+      await _setSize(tester, const Size(390, 844));
+      final calls = <(String, String)>[];
+      await tester.pumpWidget(
+        _app(
+          OnboardingFlowPage(
+            onConnect: (_) async => true,
+            onScanQr: (context) async =>
+                'http://192.168.1.8:18800/connect#b=K7M9-2Q4X',
+            onBootstrapLink: (baseUrl, token) async {
+              calls.add((baseUrl, token));
+            },
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await _goToConnectStep(tester);
+      await _selectMethod(tester, 'scan');
+      await tester.tap(find.text('扫一扫'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(calls, [('http://192.168.1.8:18800', 'K7M9-2Q4X')]);
+    });
+
+    testWidgets('扫码识别 HTTP /connect#i= 邀请二维码并展示邀请预览', (tester) async {
+      await _setSize(tester, const Size(390, 844));
+      String? outBaseUrl;
+      String? outCode;
+      await tester.pumpWidget(
+        _app(
+          OnboardingFlowPage(
+            onConnect: (_) async => true,
+            onScanQr: (context) async =>
+                'http://192.168.1.8:18800/connect#i=ABCD1234efgh',
+            onInviteLink: (baseUrl, code) {
+              outBaseUrl = baseUrl;
+              outCode = code;
+            },
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await _goToConnectStep(tester);
+      await _selectMethod(tester, 'scan');
+      await tester.tap(find.text('扫一扫'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.byKey(const ValueKey('onboarding_invite_preview')),
+        findsOneWidget,
+      );
+      expect(find.text('收到一份邀请'), findsOneWidget);
+
+      await tester.tap(find.text('接受邀请'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(outBaseUrl, 'http://192.168.1.8:18800');
+      expect(outCode, 'ABCD1234efgh');
+    });
   });
 }

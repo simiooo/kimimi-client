@@ -7,9 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/kimi_theme.dart';
 import '../../app/ui/kimimi_ui_kit.dart';
 import '../../l10n/l10n.dart';
-import '../auth/domain/bootstrap_link.dart';
 import '../auth/domain/invite_link.dart';
 import '../hosts/domain/address_autofill.dart';
+import '../hosts/domain/connection_qr_parser.dart';
 import '../hosts/ui/gateway_address_field.dart';
 import 'onboarding_models.dart';
 import 'onboarding_prefs_store.dart';
@@ -212,33 +212,74 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   void _applyRawInput(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return;
-    if (isBootstrapLink(trimmed)) {
-      ParsedBootstrapLink parsed;
-      try {
-        parsed = parseBootstrapLink(trimmed);
-      } on FormatException {
-        setState(() => _errorMessage = L10n.of(context).onbUnrecognizedInput);
-        return;
+    final payload = parseConnectionQrPayload(trimmed);
+    if (payload != null) {
+      switch (payload.kind) {
+        case ConnectionQrKind.bootstrap:
+          final token = payload.token?.trim() ?? '';
+          if (token.isEmpty) {
+            setState(
+              () => _errorMessage = L10n.of(context).onbUnrecognizedInput,
+            );
+            return;
+          }
+          if (payload.baseUrl.isNotEmpty) {
+            _addressController.text = payload.baseUrl;
+          }
+          final callback = widget.onBootstrapLink;
+          if (callback != null) {
+            setState(() => _errorMessage = null);
+            unawaited(
+              callback(
+                payload.baseUrl.isNotEmpty
+                    ? payload.baseUrl
+                    : (_normalizedAddress ?? ''),
+                token,
+              ),
+            );
+            return;
+          }
+          setState(() {
+            _invite = null;
+            _pendingBootstrapToken = token;
+            _errorMessage = null;
+            _method = OnboardingConnectMethod.manual;
+          });
+          _goToStep(1);
+          return;
+        case ConnectionQrKind.invite:
+          final code = payload.inviteCode?.trim() ?? '';
+          if (code.isEmpty) {
+            setState(
+              () => _errorMessage = L10n.of(context).onbUnrecognizedInput,
+            );
+            return;
+          }
+          final baseUrl = payload.baseUrl;
+          if (baseUrl.isNotEmpty) {
+            _addressController.text = baseUrl;
+          }
+          setState(() {
+            _invite = ParsedInviteLink(
+              baseUrl: baseUrl.isEmpty ? null : baseUrl,
+              code: code,
+            );
+            _pendingBootstrapToken = null;
+            _errorMessage = null;
+          });
+          _goToStep(1);
+          return;
+        case ConnectionQrKind.address:
+          setState(() {
+            _invite = null;
+            _pendingBootstrapToken = null;
+            _errorMessage = null;
+            _method = OnboardingConnectMethod.manual;
+          });
+          _addressController.text = payload.baseUrl;
+          _goToStep(1);
+          return;
       }
-      if (parsed.hasBaseUrl) {
-        _addressController.text = parsed.baseUrl!;
-      }
-      final callback = widget.onBootstrapLink;
-      if (callback != null) {
-        setState(() => _errorMessage = null);
-        unawaited(
-          callback(parsed.baseUrl ?? _normalizedAddress ?? '', parsed.token),
-        );
-        return;
-      }
-      setState(() {
-        _invite = null;
-        _pendingBootstrapToken = parsed.token;
-        _errorMessage = null;
-        _method = OnboardingConnectMethod.manual;
-      });
-      _goToStep(1);
-      return;
     }
     if (_looksLikeInvite(trimmed)) {
       ParsedInviteLink parsed;

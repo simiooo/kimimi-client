@@ -7,6 +7,7 @@ import 'package:kimi_client/app/theme/kimi_icons.dart';
 import '../../../app/theme/kimi_theme.dart';
 import '../../../l10n/l10n.dart';
 import '../../hosts/domain/address_autofill.dart';
+import '../../hosts/domain/connection_qr_parser.dart';
 import '../../hosts/ui/gateway_address_field.dart';
 import '../data/auth_providers.dart';
 import '../domain/auth_error_messages.dart';
@@ -123,6 +124,17 @@ class _BootstrapAdminPageState extends ConsumerState<BootstrapAdminPage> {
       } on FormatException catch (error) {
         setState(() => _errorMessage = error.message);
       }
+      return;
+    }
+    final payload = parseConnectionQrPayload(trimmed);
+    if (payload != null && payload.isBootstrap) {
+      setState(() {
+        _tokenController.text = payload.token ?? '';
+        if (payload.baseUrl.isNotEmpty) {
+          _gatewayController.text = payload.baseUrl;
+        }
+        _errorMessage = null;
+      });
       return;
     }
     setState(() {

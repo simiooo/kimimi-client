@@ -6,6 +6,7 @@ import 'package:kimi_client/app/services/app_services.dart';
 import 'package:kimi_client/app/shell/app_shell.dart';
 import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
+import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/inbox/domain/inbox_deep_link.dart';
 import 'package:kimi_client/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
@@ -201,6 +202,31 @@ class AppRouter {
       } on FormatException {
         _showMessage(L10n.current.routeInvalidLink);
       }
+      return;
+    }
+    final qrPayload = parseConnectionQrPayload(trimmed);
+    if (qrPayload != null && qrPayload.isBootstrap) {
+      final uri = Uri(
+        path: '/login',
+        queryParameters: <String, String>{
+          'tab': 'bootstrap',
+          if (qrPayload.baseUrl.isNotEmpty) 'baseUrl': qrPayload.baseUrl,
+          'token': qrPayload.token ?? '',
+        },
+      );
+      router.push(uri.toString());
+      return;
+    }
+    if (qrPayload != null && qrPayload.isInvite) {
+      final uri = Uri(
+        path: '/login',
+        queryParameters: <String, String>{
+          'tab': 'invite',
+          if (qrPayload.baseUrl.isNotEmpty) 'baseUrl': qrPayload.baseUrl,
+          'code': qrPayload.inviteCode ?? '',
+        },
+      );
+      router.push(uri.toString());
       return;
     }
 
