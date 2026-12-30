@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/api/exceptions.dart';
+import '../../../l10n/l10n.dart';
 import '../data/preview_api_client.dart';
 import '../domain/preview_models.dart';
 import '../domain/preview_paths.dart';
@@ -47,7 +48,7 @@ PreviewErrorInfo mapPreviewError(Object error) {
         reason == 'PATH_FORBIDDEN_BY_POLICY' ||
         reason == 'PATH_FORBIDDEN') {
       return PreviewErrorInfo(
-        message: '无权限预览此文件或路径不在白名单内',
+        message: L10n.current.prevErrorForbidden,
         code: 'preview_forbidden',
         apiCode: code,
         httpStatus: status,
@@ -61,7 +62,7 @@ PreviewErrorInfo mapPreviewError(Object error) {
         reason == 'FS_PATH_NOT_FOUND' ||
         reason == 'FILE_NOT_FOUND') {
       return PreviewErrorInfo(
-        message: '文件不存在或已被移动',
+        message: L10n.current.prevErrorNotFound,
         code: 'preview_not_found',
         apiCode: code,
         httpStatus: status,
@@ -75,8 +76,8 @@ PreviewErrorInfo mapPreviewError(Object error) {
       message: msg.isNotEmpty
           ? msg
           : transient
-          ? '网络连接失败，请检查网络后重试'
-          : '加载预览失败（$code）',
+          ? L10n.current.prevErrorNetwork
+          : L10n.current.prevErrorLoadFailedCode('$code'),
       code: transient ? 'preview_network' : 'preview_api_error',
       apiCode: code,
       httpStatus: status,
@@ -87,7 +88,7 @@ PreviewErrorInfo mapPreviewError(Object error) {
   if (error is PreviewStreamException) {
     if (error.isTicketExpired) {
       return PreviewErrorInfo(
-        message: '预览票据已过期或无效，请重试',
+        message: L10n.current.prevErrorTicketExpired,
         code: 'preview_ticket_expired',
         httpStatus: 401,
         reason: error.reason,
@@ -96,7 +97,7 @@ PreviewErrorInfo mapPreviewError(Object error) {
     }
     if (error.statusCode == 416) {
       return PreviewErrorInfo(
-        message: '请求的文件范围无效',
+        message: L10n.current.prevErrorRangeInvalid,
         code: 'preview_range_invalid',
         httpStatus: 416,
         reason: error.reason,
@@ -106,7 +107,7 @@ PreviewErrorInfo mapPreviewError(Object error) {
     return PreviewErrorInfo(
       message: error.message.trim().isNotEmpty
           ? error.message
-          : '加载文件失败（${error.statusCode}）',
+          : L10n.current.prevErrorLoadFileFailed('${error.statusCode}'),
       code: 'preview_stream_error',
       httpStatus: error.statusCode == 0 ? null : error.statusCode,
       reason: error.reason,
@@ -115,7 +116,7 @@ PreviewErrorInfo mapPreviewError(Object error) {
   }
   if (error is PreviewUrlSecurityException) {
     return PreviewErrorInfo(
-      message: '预览资源地址不安全，已拒绝加载',
+      message: L10n.current.prevErrorUnsafeUrl,
       code: 'preview_url_rejected',
       retryable: false,
     );
@@ -129,7 +130,7 @@ PreviewErrorInfo mapPreviewError(Object error) {
   }
   final text = error.toString().replaceFirst('Exception: ', '').trim();
   return PreviewErrorInfo(
-    message: text.isEmpty ? '加载预览失败，请重试' : text,
+    message: text.isEmpty ? L10n.current.prevErrorLoadPreview : text,
     code: 'preview_unknown_error',
     retryable: true,
   );
@@ -196,7 +197,10 @@ class PreviewTab {
   Future<void>? contentInFlight;
   final PreviewViewState viewState = PreviewViewState();
 
-  String get displayName => previewFileNameForTarget(target);
+  String displayNameFor(AppLocalizations l10n) =>
+      previewFileNameForTarget(target, fallback: l10n.prevUntitledFile);
+
+  String get displayName => displayNameFor(L10n.current);
 }
 
 class _StalePreviewLoad implements Exception {
@@ -439,8 +443,8 @@ class PreviewSessionController extends ChangeNotifier {
     }
     if (artifact == null || (artifact.url ?? '').isEmpty) {
       vs.isLoadingContent = false;
-      tab.error = const PreviewErrorInfo(
-        message: '预览清单缺少文本资源',
+      tab.error = PreviewErrorInfo(
+        message: L10n.current.prevErrorMissingText,
         code: 'preview_missing_artifact',
         retryable: true,
       );
@@ -520,7 +524,7 @@ class PreviewSessionController extends ChangeNotifier {
     final artifact = manifest.artifacts.primaryImage;
     if (artifact == null || (artifact.url ?? '').isEmpty) {
       vs.isLoadingImage = false;
-      vs.imageError = '预览清单未提供图片资源';
+      vs.imageError = L10n.current.prevErrorMissingImage;
       _notify();
       return;
     }
@@ -581,7 +585,7 @@ class PreviewSessionController extends ChangeNotifier {
     Future<PreviewBytesResult> attempt() {
       final url = selectUrl(current);
       if (url.trim().isEmpty) {
-        throw const PreviewFormatException('预览资源地址为空');
+        throw PreviewFormatException(L10n.current.prevErrorResourceUrlEmpty);
       }
       return api.fetchBytes(
         url,
@@ -622,7 +626,7 @@ class PreviewSessionController extends ChangeNotifier {
     final start = vs.loadedBytes;
     if (start >= total) return;
     if (start >= previewHardLoadedBytesCap) {
-      vs.loadMoreError = '已达到最大预览大小（20 MB）';
+      vs.loadMoreError = L10n.current.prevErrorMaxSize;
       _notify();
       return;
     }
@@ -741,15 +745,15 @@ class PreviewSessionController extends ChangeNotifier {
   Future<Uint8List> downloadCurrentFile() async {
     final tab = activeTab;
     if (tab == null || _disposed) {
-      throw const PreviewFormatException('当前没有可下载的预览内容');
+      throw PreviewFormatException(L10n.current.prevErrorNothingToDownload);
     }
     final manifest = tab.manifest;
     if (manifest == null) {
-      throw const PreviewFormatException('当前没有可下载的预览内容');
+      throw PreviewFormatException(L10n.current.prevErrorNothingToDownload);
     }
     final url = manifest.artifacts.download?.url;
     if (url == null || url.trim().isEmpty) {
-      throw const PreviewFormatException('当前文件未提供下载资源');
+      throw PreviewFormatException(L10n.current.prevErrorNoDownloadResource);
     }
     final gen = tab.generation;
     final result = await _fetchWithTicketRetry(
@@ -794,11 +798,11 @@ class PreviewSessionController extends ChangeNotifier {
 
     var manifest = await requestManifest();
     if (manifest.shouldShowUnsupportedCard) {
-      throw const PreviewFormatException('该图片暂不支持在线预览');
+      throw PreviewFormatException(L10n.current.prevErrorImageUnsupported);
     }
     var artifact = manifest.artifacts.primaryImage;
     if (artifact == null || (artifact.url ?? '').trim().isEmpty) {
-      throw const PreviewFormatException('预览清单未提供图片资源');
+      throw PreviewFormatException(L10n.current.prevErrorMissingImage);
     }
     try {
       final result = await api.fetchBytes(artifact.url!);
@@ -808,7 +812,7 @@ class PreviewSessionController extends ChangeNotifier {
       manifest = await requestManifest();
       artifact = manifest.artifacts.primaryImage;
       if (artifact == null || (artifact.url ?? '').trim().isEmpty) {
-        throw const PreviewFormatException('预览清单未提供图片资源');
+        throw PreviewFormatException(L10n.current.prevErrorMissingImage);
       }
       final result = await api.fetchBytes(artifact.url!);
       return result.bytes;

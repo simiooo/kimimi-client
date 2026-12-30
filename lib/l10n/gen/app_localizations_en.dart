@@ -1609,6 +1609,116 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compUploadFailed => 'Upload failed';
 
   @override
+  String get inboxActionReview => 'Review';
+
+  @override
+  String get inboxActivityBackground => 'Background task running';
+
+  @override
+  String get inboxActivityRunning => 'Running';
+
+  @override
+  String get inboxActivityTurn => 'Turn running';
+
+  @override
+  String get inboxAllHostsUnreachable => 'Devices are unreachable right now';
+
+  @override
+  String get inboxAllQuiet => 'All quiet — no sessions need you or are running';
+
+  @override
+  String get inboxConnectionFailed => 'Connection failed';
+
+  @override
+  String get inboxConnectionTimeout => 'Connection timed out';
+
+  @override
+  String get inboxDeepLinkInvalid => 'Invalid or broken link';
+
+  @override
+  String get inboxDeepLinkUnknownHost =>
+      'That link points to a device that hasn\'t been added yet';
+
+  @override
+  String get inboxFilterAll => 'All';
+
+  @override
+  String get inboxFilterAllHosts => 'All devices';
+
+  @override
+  String get inboxFilterEmpty => 'No sessions match this filter';
+
+  @override
+  String inboxFilterPending(int count) {
+    return 'Pending ($count)';
+  }
+
+  @override
+  String inboxFilterRunning(int count) {
+    return 'Running ($count)';
+  }
+
+  @override
+  String inboxHostConnectFailed(String name) {
+    return '$name failed to connect; other devices were updated';
+  }
+
+  @override
+  String get inboxLoadingSummary => 'Checking device status…';
+
+  @override
+  String get inboxNoHosts => 'Add a Kimi CLI device on the Devices page first';
+
+  @override
+  String get inboxRefresh => 'Refresh';
+
+  @override
+  String inboxRelativeDate(int day, int month) {
+    return '$month/$day';
+  }
+
+  @override
+  String inboxRelativeDaysAgo(int count) {
+    return '$count d ago';
+  }
+
+  @override
+  String inboxRelativeHoursAgo(int count) {
+    return '$count h ago';
+  }
+
+  @override
+  String get inboxRelativeJustNow => 'Just now';
+
+  @override
+  String inboxRelativeMinutesAgo(int count) {
+    return '$count min ago';
+  }
+
+  @override
+  String get inboxRetryAll => 'Retry all';
+
+  @override
+  String get inboxSectionPending => 'Needs your review';
+
+  @override
+  String get inboxSectionRunning => 'Running';
+
+  @override
+  String inboxSubtaskCount(int count) {
+    return 'Subtasks: $count';
+  }
+
+  @override
+  String get inboxTagPendingApproval => 'Pending approval';
+
+  @override
+  String get inboxTagPendingQuestion => 'Awaiting reply';
+
+  @override
+  String get inboxUntitledSession => 'Untitled session';
+
+  @override
   String get languageChinese => 'Simplified Chinese';
 
   @override
@@ -1634,6 +1744,451 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navSettings => 'Settings';
+
+  @override
+  String get prevCloseTab => 'Close tab';
+
+  @override
+  String get prevCollapseLine => 'Collapse line';
+
+  @override
+  String get prevConversionConverting => 'Converting preview…';
+
+  @override
+  String prevConversionEngine(String engine) {
+    return 'Conversion engine: $engine';
+  }
+
+  @override
+  String get prevConversionFailed => 'Document conversion failed';
+
+  @override
+  String get prevConversionQueued => 'Queued, preparing conversion…';
+
+  @override
+  String get prevCopiedAll => 'Copied all content';
+
+  @override
+  String get prevCopy => 'Copy';
+
+  @override
+  String get prevDataImageNotLoaded =>
+      'Inline data image not loaded automatically';
+
+  @override
+  String prevDocumentLink(String url) {
+    return 'Link in document: $url';
+  }
+
+  @override
+  String get prevDownload => 'Download';
+
+  @override
+  String get prevDownloadOriginal => 'Download original';
+
+  @override
+  String prevDownloaded(String size) {
+    return 'Downloaded $size';
+  }
+
+  @override
+  String get prevDownloading => 'Downloading…';
+
+  @override
+  String get prevEmptyFile => 'Empty file (0 B)';
+
+  @override
+  String get prevErrorCrossOrigin =>
+      'Preview resource is not from the connected device; blocked';
+
+  @override
+  String get prevErrorForbidden =>
+      'You don\'t have permission to preview this file or its path isn\'t allowed';
+
+  @override
+  String get prevErrorImageUnsupported =>
+      'This image can\'t be previewed online yet';
+
+  @override
+  String prevErrorInvalidBaseUrl(String url) {
+    return 'Invalid preview service address: $url';
+  }
+
+  @override
+  String get prevErrorInvalidManifestFormat =>
+      'Invalid preview manifest response format';
+
+  @override
+  String prevErrorLoadFailedCode(String code) {
+    return 'Couldn\'t load preview ($code)';
+  }
+
+  @override
+  String prevErrorLoadFileFailed(String status) {
+    return 'Couldn\'t load file ($status)';
+  }
+
+  @override
+  String prevErrorLoadFileHttp(String status) {
+    return 'Couldn\'t load file (HTTP $status)';
+  }
+
+  @override
+  String get prevErrorLoadPreview => 'Couldn\'t load preview. Try again.';
+
+  @override
+  String get prevErrorMaxSize => 'Reached the maximum preview size (20 MB)';
+
+  @override
+  String get prevErrorMissingImage =>
+      'Preview manifest didn\'t provide an image resource';
+
+  @override
+  String get prevErrorMissingText =>
+      'Preview manifest is missing the text resource';
+
+  @override
+  String get prevErrorNetwork =>
+      'Network connection failed. Check your connection and try again.';
+
+  @override
+  String get prevErrorNetworkRequestFailed => 'Network request failed';
+
+  @override
+  String get prevErrorNoDownloadResource =>
+      'This file has no download available';
+
+  @override
+  String prevErrorNonHttpResource(String url) {
+    return 'Refused to load non-http(s) preview resource: $url';
+  }
+
+  @override
+  String get prevErrorNotFound => 'The file doesn\'t exist or has been moved';
+
+  @override
+  String get prevErrorNothingToDownload => 'Nothing to download right now';
+
+  @override
+  String prevErrorParseResourceUrl(String url) {
+    return 'Couldn\'t parse preview resource address: $url';
+  }
+
+  @override
+  String get prevErrorRangeInvalid => 'Invalid file range requested';
+
+  @override
+  String get prevErrorResourceUrlEmpty => 'Preview resource address is empty';
+
+  @override
+  String get prevErrorTicketExpired =>
+      'Preview link expired or is invalid. Try again.';
+
+  @override
+  String get prevErrorTicketInvalid => 'Preview ticket is expired or invalid';
+
+  @override
+  String get prevErrorUnsafeUrl => 'Unsafe preview resource address blocked';
+
+  @override
+  String get prevExpandLine => 'Expand line';
+
+  @override
+  String prevExternalImageNotLoaded(String url) {
+    return 'External image not loaded automatically: $url';
+  }
+
+  @override
+  String get prevFilePreview => 'File preview';
+
+  @override
+  String prevFileTooLargeLoaded(String size) {
+    return 'File too large — loaded $size';
+  }
+
+  @override
+  String prevFileTooLargeTruncated(String size) {
+    return 'File too large — showing the first $size (truncated)';
+  }
+
+  @override
+  String get prevHighlightOff => 'Highlight off';
+
+  @override
+  String get prevHighlightOn => 'Highlight on';
+
+  @override
+  String get prevIgnoredUnsafeLink => 'Ignored unsafe link';
+
+  @override
+  String get prevImageDecodeFailed => 'Couldn\'t decode image data';
+
+  @override
+  String get prevImageLoadFailed => 'Couldn\'t load image';
+
+  @override
+  String get prevJump => 'Go';
+
+  @override
+  String get prevLineNumberHint => 'Line';
+
+  @override
+  String get prevLoadMore => 'Load more';
+
+  @override
+  String prevLoadMoreError(String error) {
+    return 'Couldn\'t load the rest: $error';
+  }
+
+  @override
+  String prevLoadedOfTotal(String loaded, String total) {
+    return 'Loaded $loaded / $total';
+  }
+
+  @override
+  String prevLoadedSize(String size) {
+    return 'Loaded $size';
+  }
+
+  @override
+  String get prevLoadingImage => 'Loading image…';
+
+  @override
+  String get prevLoadingMarkdown => 'Loading Markdown…';
+
+  @override
+  String get prevLoadingPreview => 'Loading preview…';
+
+  @override
+  String get prevLoadingSource => 'Loading source…';
+
+  @override
+  String get prevLongLineExpanded => 'Long line expanded';
+
+  @override
+  String get prevLongLineExpandedTruncated =>
+      'Long line expanded (first 50000 chars only)';
+
+  @override
+  String get prevLongLineTruncated =>
+      'Line is too long, truncated — tap to expand';
+
+  @override
+  String get prevModeRendered => 'Rendered';
+
+  @override
+  String get prevModeSource => 'Source';
+
+  @override
+  String get prevNextImage => 'Next';
+
+  @override
+  String get prevNoDownloadable => 'Nothing available to download';
+
+  @override
+  String get prevNoFileOpen => 'No file open';
+
+  @override
+  String get prevOpenInBrowser => 'Open in browser';
+
+  @override
+  String get prevOpenInOtherApp => 'Open in another app';
+
+  @override
+  String prevOpenLinkExternally(String url) {
+    return 'Opening link externally: $url';
+  }
+
+  @override
+  String prevPluginMissing(String renderer) {
+    return 'Preview plugin not installed ($renderer)';
+  }
+
+  @override
+  String get prevPreviousImage => 'Previous';
+
+  @override
+  String get prevReadyInOtherApp => 'Ready to open in another app';
+
+  @override
+  String get prevRefresh => 'Refresh';
+
+  @override
+  String get prevRefreshStatus => 'Refresh status';
+
+  @override
+  String prevRelativeImageFailed(String path) {
+    return 'Couldn\'t load relative image: $path';
+  }
+
+  @override
+  String get prevUnsupportedOnline =>
+      'This file type can\'t be previewed online yet';
+
+  @override
+  String get prevUntitledFile => 'Untitled file';
+
+  @override
+  String get prevWrapOff => 'Wrap off';
+
+  @override
+  String get prevWrapOn => 'Wrap on';
+
+  @override
+  String get queueDismissTooltip => 'Dismiss';
+
+  @override
+  String get queueEmptySubtitle => 'No messages are queued';
+
+  @override
+  String get queueEmptyText => '(No text content)';
+
+  @override
+  String get queueEmptyTitle => 'Queue is empty';
+
+  @override
+  String get queueErrorNoCommandPort =>
+      'Queue controls aren\'t configured, so the order can\'t change';
+
+  @override
+  String get queueErrorReloadFailed =>
+      'Couldn\'t refresh the queue. Try again later.';
+
+  @override
+  String get queueErrorReorderFailed =>
+      'Couldn\'t reorder queue. Check your connection and try again.';
+
+  @override
+  String queueErrorReorderFailedWithReason(String message) {
+    return 'Couldn\'t reorder queue: $message';
+  }
+
+  @override
+  String get queueErrorReorderNotApplied =>
+      'Queue order change didn\'t take effect';
+
+  @override
+  String queueErrorReorderNotAppliedWithReason(String reason) {
+    return 'Queue order change didn\'t take effect ($reason)';
+  }
+
+  @override
+  String get queueErrorSteerFailed => 'Couldn\'t steer. Try again later.';
+
+  @override
+  String get queueErrorSteerUnavailable => 'Can\'t steer right now';
+
+  @override
+  String get queueErrorWithdrawFailed => 'Couldn\'t withdraw. Try again.';
+
+  @override
+  String queueErrorWithdrawSomeFailed(int count) {
+    return '$count messages couldn\'t be withdrawn. Try again.';
+  }
+
+  @override
+  String queueErrorWithdrawSomeFailedOne(int count) {
+    return '$count message couldn\'t be withdrawn. Try again.';
+  }
+
+  @override
+  String get queueMoveDown => 'Move down';
+
+  @override
+  String get queueMoveToBottom => 'Move to bottom';
+
+  @override
+  String get queueMoveToTop => 'Move to top';
+
+  @override
+  String get queueMoveUp => 'Move up';
+
+  @override
+  String get queueNoticeAlreadyStartedOrEnded =>
+      'That message already started or ended';
+
+  @override
+  String get queueNoticeReorderMerged =>
+      'Merged new messages and updated the order';
+
+  @override
+  String get queueNoticeReorderPromptGone =>
+      'Some messages started or left the queue; order refreshed';
+
+  @override
+  String get queueNoticeReorderStaleRev =>
+      'Someone else updated the queue; latest order loaded';
+
+  @override
+  String get queueNoticeWithdrawn => 'Queued message withdrawn';
+
+  @override
+  String get queueNoticeWithdrawnAll => 'All queued messages withdrawn';
+
+  @override
+  String get queueRefresh => 'Refresh queue';
+
+  @override
+  String queueStaleTooltip(int minutes) {
+    return 'Queued for over $minutes min';
+  }
+
+  @override
+  String get queueSteer => 'Steer';
+
+  @override
+  String get queueSteerChecking => 'Checking steer…';
+
+  @override
+  String get queueSteerRefused => 'Steer declined · Back in queue';
+
+  @override
+  String get queueSteering => 'Steering…';
+
+  @override
+  String queueTitle(int count) {
+    return 'Message queue ($count)';
+  }
+
+  @override
+  String queueWaitHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String queueWaitHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String queueWaitMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get queueWaitUnderMinute => 'under 1 min';
+
+  @override
+  String queueWaiting(String duration) {
+    return 'Waiting $duration';
+  }
+
+  @override
+  String get queueWithdraw => 'Withdraw';
+
+  @override
+  String get queueWithdrawAll => 'Withdraw all';
+
+  @override
+  String queueWithdrawAllBody(int count) {
+    return 'This withdraws all $count queued messages one by one. The running turn won\'t stop.';
+  }
+
+  @override
+  String get queueWithdrawAllConfirm => 'Withdraw all';
+
+  @override
+  String get queueWithdrawAllTitle => 'Withdraw all queued messages?';
 
   @override
   String routeActionFailed(String error) {
@@ -2245,4 +2800,200 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shellProjectsSwitch => 'Switch';
+
+  @override
+  String get swarmCloseSideChatBody =>
+      'Closing the side chat ends that session (history stays in the session log)';
+
+  @override
+  String get swarmCloseSideChatTitle => 'Close side chat?';
+
+  @override
+  String get swarmDetailTitle => 'Subagent details';
+
+  @override
+  String get swarmDetails => 'Details';
+
+  @override
+  String swarmDurationChip(String duration) {
+    return 'Duration $duration';
+  }
+
+  @override
+  String get swarmEmptySubtitle =>
+      'Subtasks will show up here once Swarm mode is on';
+
+  @override
+  String get swarmEmptyTitle => 'No subagent tasks yet';
+
+  @override
+  String swarmEndedChip(String time) {
+    return 'Ended $time';
+  }
+
+  @override
+  String swarmErrorBackgroundCode(int code) {
+    return 'Couldn\'t move to background (code $code)';
+  }
+
+  @override
+  String get swarmErrorBackgroundFailed =>
+      'Couldn\'t move to background. Try again later.';
+
+  @override
+  String swarmErrorBackgroundMessage(String message) {
+    return 'Couldn\'t move to background: $message';
+  }
+
+  @override
+  String get swarmErrorStopFailed =>
+      'Couldn\'t stop the subagent. Try again later.';
+
+  @override
+  String get swarmKindSubagent => 'Subagent';
+
+  @override
+  String get swarmMainChat => 'Main chat';
+
+  @override
+  String get swarmNoOutput => 'No output yet';
+
+  @override
+  String get swarmNoticeStopFailedFallback =>
+      'Stop request failed; trying to cancel directly…';
+
+  @override
+  String get swarmNoticeStopUnconfirmed =>
+      'Stop not confirmed; trying to cancel directly…';
+
+  @override
+  String get swarmOutcomeCompleted => 'Completed';
+
+  @override
+  String get swarmOutcomeEnded => 'Ended';
+
+  @override
+  String get swarmOutcomeFailed => 'Failed';
+
+  @override
+  String get swarmOutcomeKilled => 'Terminated';
+
+  @override
+  String get swarmOutcomeLost => 'Lost';
+
+  @override
+  String get swarmOutcomeTimedOut => 'Timed out';
+
+  @override
+  String swarmPhaseChip(String phase) {
+    return 'Phase: $phase';
+  }
+
+  @override
+  String get swarmPhaseSuspended => 'Suspended';
+
+  @override
+  String get swarmPhaseWorking => 'Working';
+
+  @override
+  String swarmReadOffset(int offset) {
+    return 'Read offset: $offset bytes';
+  }
+
+  @override
+  String swarmResultSummaryTitle(String outcome) {
+    return 'Result summary ($outcome)';
+  }
+
+  @override
+  String get swarmRoleAssistant => 'Assistant';
+
+  @override
+  String get swarmRoleUser => 'User';
+
+  @override
+  String get swarmRunInBackground => 'Run in background';
+
+  @override
+  String get swarmSideChat => 'Side chat';
+
+  @override
+  String swarmStartedChip(String time) {
+    return 'Started $time';
+  }
+
+  @override
+  String get swarmStatusRunning => 'Running';
+
+  @override
+  String get swarmStatusSuspended => 'Suspended';
+
+  @override
+  String get swarmStop => 'Stop';
+
+  @override
+  String get swarmStopDialogBody =>
+      'Stop this subagent? We\'ll try a graceful stop, and cancel its remaining tasks if it doesn\'t respond within 3 seconds.';
+
+  @override
+  String get swarmStopDialogConfirm => 'Confirm stop';
+
+  @override
+  String get swarmStopDialogTitle => 'Stop subagent?';
+
+  @override
+  String swarmStopDialogTitleWithName(String title) {
+    return 'Stop subagent \"$title\"?';
+  }
+
+  @override
+  String get swarmStopSubagent => 'Stop subagent';
+
+  @override
+  String get swarmStopping => 'Stopping…';
+
+  @override
+  String get swarmStoppingShort => 'Stopping…';
+
+  @override
+  String swarmSubagentIdChip(String id) {
+    return 'Subagent $id';
+  }
+
+  @override
+  String swarmSummary(int running, int total) {
+    return 'Subagents: $total · Running: $running';
+  }
+
+  @override
+  String get swarmTabInfo => 'Task info';
+
+  @override
+  String get swarmTabOutput => 'Output log';
+
+  @override
+  String get swarmTabTurns => 'Turns';
+
+  @override
+  String get swarmTaskMissing => 'Task not found or not loaded yet';
+
+  @override
+  String get swarmTurnEmpty => '(Empty turn)';
+
+  @override
+  String swarmTurnHeader(String status, int turn) {
+    return 'Turn $turn$status';
+  }
+
+  @override
+  String get swarmTurnsEmpty => 'No conversation yet';
+
+  @override
+  String get swarmTurnsLoading => 'Loading conversation…';
+
+  @override
+  String get swarmWatchFailed => 'Couldn\'t subscribe to task output';
+
+  @override
+  String get swarmWatchTaskMissing => 'Task not found or already ended';
 }

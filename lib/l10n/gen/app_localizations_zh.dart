@@ -1578,6 +1578,115 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compUploadFailed => '上传失败';
 
   @override
+  String get inboxActionReview => '去处理';
+
+  @override
+  String get inboxActivityBackground => '后台任务运行中';
+
+  @override
+  String get inboxActivityRunning => '运行中';
+
+  @override
+  String get inboxActivityTurn => '对话执行中';
+
+  @override
+  String get inboxAllHostsUnreachable => '所有主机暂时不可达';
+
+  @override
+  String get inboxAllQuiet => '全部安静，没有待处理或运行中的会话';
+
+  @override
+  String get inboxConnectionFailed => '连接失败';
+
+  @override
+  String get inboxConnectionTimeout => '连接超时';
+
+  @override
+  String get inboxDeepLinkInvalid => '链接无效或已损坏';
+
+  @override
+  String get inboxDeepLinkUnknownHost => '该链接指向的主机尚未在本机添加';
+
+  @override
+  String get inboxFilterAll => '全部';
+
+  @override
+  String get inboxFilterAllHosts => '全部主机';
+
+  @override
+  String get inboxFilterEmpty => '当前筛选条件下没有会话';
+
+  @override
+  String inboxFilterPending(int count) {
+    return '待处理 ($count)';
+  }
+
+  @override
+  String inboxFilterRunning(int count) {
+    return '运行中 ($count)';
+  }
+
+  @override
+  String inboxHostConnectFailed(String name) {
+    return '$name 连接失败，其余主机已更新';
+  }
+
+  @override
+  String get inboxLoadingSummary => '正在汇总各主机状态…';
+
+  @override
+  String get inboxNoHosts => '请先在「主机」页面添加 Kimi CLI 主机';
+
+  @override
+  String get inboxRefresh => '刷新';
+
+  @override
+  String inboxRelativeDate(int day, int month) {
+    return '$month月$day日';
+  }
+
+  @override
+  String inboxRelativeDaysAgo(int count) {
+    return '$count 天前';
+  }
+
+  @override
+  String inboxRelativeHoursAgo(int count) {
+    return '$count 小时前';
+  }
+
+  @override
+  String get inboxRelativeJustNow => '刚刚';
+
+  @override
+  String inboxRelativeMinutesAgo(int count) {
+    return '$count 分钟前';
+  }
+
+  @override
+  String get inboxRetryAll => '全部重试';
+
+  @override
+  String get inboxSectionPending => '待你处理';
+
+  @override
+  String get inboxSectionRunning => '正在运行';
+
+  @override
+  String inboxSubtaskCount(int count) {
+    return '$count 个子任务';
+  }
+
+  @override
+  String get inboxTagPendingApproval => '待审批';
+
+  @override
+  String get inboxTagPendingQuestion => '待回答';
+
+  @override
+  String get inboxUntitledSession => '未命名会话';
+
+  @override
   String get languageChinese => '简体中文';
 
   @override
@@ -1603,6 +1712,430 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get navSettings => '设置';
+
+  @override
+  String get prevCloseTab => '关闭标签';
+
+  @override
+  String get prevCollapseLine => '收起该行';
+
+  @override
+  String get prevConversionConverting => '正在转换预览…';
+
+  @override
+  String prevConversionEngine(String engine) {
+    return '转换引擎：$engine';
+  }
+
+  @override
+  String get prevConversionFailed => '文档转换失败';
+
+  @override
+  String get prevConversionQueued => '已排队，正在准备转换…';
+
+  @override
+  String get prevCopiedAll => '已复制全部内容';
+
+  @override
+  String get prevCopy => '复制';
+
+  @override
+  String get prevDataImageNotLoaded => '内联 data 图片未自动加载';
+
+  @override
+  String prevDocumentLink(String url) {
+    return '文档内链接：$url';
+  }
+
+  @override
+  String get prevDownload => '下载';
+
+  @override
+  String get prevDownloadOriginal => '下载原文件';
+
+  @override
+  String prevDownloaded(String size) {
+    return '已下载 $size';
+  }
+
+  @override
+  String get prevDownloading => '正在下载…';
+
+  @override
+  String get prevEmptyFile => '空文件（0 B）';
+
+  @override
+  String get prevErrorCrossOrigin => '预览资源地址与当前连接 Host 不同源，已拒绝加载';
+
+  @override
+  String get prevErrorForbidden => '无权限预览此文件或路径不在白名单内';
+
+  @override
+  String get prevErrorImageUnsupported => '该图片暂不支持在线预览';
+
+  @override
+  String prevErrorInvalidBaseUrl(String url) {
+    return '无效的预览服务地址：$url';
+  }
+
+  @override
+  String get prevErrorInvalidManifestFormat => '预览清单响应格式无效';
+
+  @override
+  String prevErrorLoadFailedCode(String code) {
+    return '加载预览失败（$code）';
+  }
+
+  @override
+  String prevErrorLoadFileFailed(String status) {
+    return '加载文件失败（$status）';
+  }
+
+  @override
+  String prevErrorLoadFileHttp(String status) {
+    return '加载文件失败（HTTP $status）';
+  }
+
+  @override
+  String get prevErrorLoadPreview => '加载预览失败，请重试';
+
+  @override
+  String get prevErrorMaxSize => '已达到最大预览大小（20 MB）';
+
+  @override
+  String get prevErrorMissingImage => '预览清单未提供图片资源';
+
+  @override
+  String get prevErrorMissingText => '预览清单缺少文本资源';
+
+  @override
+  String get prevErrorNetwork => '网络连接失败，请检查网络后重试';
+
+  @override
+  String get prevErrorNetworkRequestFailed => '网络请求失败';
+
+  @override
+  String get prevErrorNoDownloadResource => '当前文件未提供下载资源';
+
+  @override
+  String prevErrorNonHttpResource(String url) {
+    return '拒绝加载非 http(s) 预览资源：$url';
+  }
+
+  @override
+  String get prevErrorNotFound => '文件不存在或已被移动';
+
+  @override
+  String get prevErrorNothingToDownload => '当前没有可下载的预览内容';
+
+  @override
+  String prevErrorParseResourceUrl(String url) {
+    return '无法解析预览资源地址：$url';
+  }
+
+  @override
+  String get prevErrorRangeInvalid => '请求的文件范围无效';
+
+  @override
+  String get prevErrorResourceUrlEmpty => '预览资源地址为空';
+
+  @override
+  String get prevErrorTicketExpired => '预览票据已过期或无效，请重试';
+
+  @override
+  String get prevErrorTicketInvalid => '预览票据已过期或无效';
+
+  @override
+  String get prevErrorUnsafeUrl => '预览资源地址不安全，已拒绝加载';
+
+  @override
+  String get prevExpandLine => '展开该行';
+
+  @override
+  String prevExternalImageNotLoaded(String url) {
+    return '外部图片未自动加载：$url';
+  }
+
+  @override
+  String get prevFilePreview => '文件预览';
+
+  @override
+  String prevFileTooLargeLoaded(String size) {
+    return '文件过大，已加载 $size';
+  }
+
+  @override
+  String prevFileTooLargeTruncated(String size) {
+    return '文件过大，仅显示前 $size（已截断）';
+  }
+
+  @override
+  String get prevHighlightOff => '高亮 关';
+
+  @override
+  String get prevHighlightOn => '高亮 开';
+
+  @override
+  String get prevIgnoredUnsafeLink => '已忽略不安全的链接';
+
+  @override
+  String get prevImageDecodeFailed => '图片数据无法解码';
+
+  @override
+  String get prevImageLoadFailed => '图片加载失败';
+
+  @override
+  String get prevJump => '跳转';
+
+  @override
+  String get prevLineNumberHint => '行号';
+
+  @override
+  String get prevLoadMore => '加载更多';
+
+  @override
+  String prevLoadMoreError(String error) {
+    return '后续内容加载失败：$error';
+  }
+
+  @override
+  String prevLoadedOfTotal(String loaded, String total) {
+    return '已加载 $loaded / $total';
+  }
+
+  @override
+  String prevLoadedSize(String size) {
+    return '已加载 $size';
+  }
+
+  @override
+  String get prevLoadingImage => '正在加载图片…';
+
+  @override
+  String get prevLoadingMarkdown => '正在加载 Markdown…';
+
+  @override
+  String get prevLoadingPreview => '正在加载预览…';
+
+  @override
+  String get prevLoadingSource => '正在加载源码…';
+
+  @override
+  String get prevLongLineExpanded => '长行已展开';
+
+  @override
+  String get prevLongLineExpandedTruncated => '长行已展开（仅前 50000 字符）';
+
+  @override
+  String get prevLongLineTruncated => '此行过长已截断，点击展开';
+
+  @override
+  String get prevModeRendered => '渲染';
+
+  @override
+  String get prevModeSource => '源码';
+
+  @override
+  String get prevNextImage => '下一张';
+
+  @override
+  String get prevNoDownloadable => '暂无可下载的资源';
+
+  @override
+  String get prevNoFileOpen => '未打开任何文件';
+
+  @override
+  String get prevOpenInBrowser => '在浏览器打开';
+
+  @override
+  String get prevOpenInOtherApp => '用其他应用打开';
+
+  @override
+  String prevOpenLinkExternally(String url) {
+    return '将在外部打开链接：$url';
+  }
+
+  @override
+  String prevPluginMissing(String renderer) {
+    return '未安装对应的预览插件（$renderer）';
+  }
+
+  @override
+  String get prevPreviousImage => '上一张';
+
+  @override
+  String get prevReadyInOtherApp => '已准备用其他应用打开';
+
+  @override
+  String get prevRefresh => '刷新';
+
+  @override
+  String get prevRefreshStatus => '刷新状态';
+
+  @override
+  String prevRelativeImageFailed(String path) {
+    return '相对图片加载失败：$path';
+  }
+
+  @override
+  String get prevUnsupportedOnline => '当前版本暂未支持此类文件的在线预览';
+
+  @override
+  String get prevUntitledFile => '未命名文件';
+
+  @override
+  String get prevWrapOff => '换行 关';
+
+  @override
+  String get prevWrapOn => '换行 开';
+
+  @override
+  String get queueDismissTooltip => '关闭提示';
+
+  @override
+  String get queueEmptySubtitle => '当前没有排队中的消息';
+
+  @override
+  String get queueEmptyText => '（无文本内容）';
+
+  @override
+  String get queueEmptyTitle => '队列为空';
+
+  @override
+  String get queueErrorNoCommandPort => '未配置命令端口，无法调整队列顺序';
+
+  @override
+  String get queueErrorReloadFailed => '刷新队列失败，请稍后重试';
+
+  @override
+  String get queueErrorReorderFailed => '队列排序失败，请检查网络后重试';
+
+  @override
+  String queueErrorReorderFailedWithReason(String message) {
+    return '队列排序失败：$message';
+  }
+
+  @override
+  String get queueErrorReorderNotApplied => '队列顺序调整未生效';
+
+  @override
+  String queueErrorReorderNotAppliedWithReason(String reason) {
+    return '队列顺序调整未生效（$reason）';
+  }
+
+  @override
+  String get queueErrorSteerFailed => '插队失败，请稍后重试';
+
+  @override
+  String get queueErrorSteerUnavailable => '当前无法插队';
+
+  @override
+  String get queueErrorWithdrawFailed => '撤回失败，请重试';
+
+  @override
+  String queueErrorWithdrawSomeFailed(int count) {
+    return '有 $count 条消息撤回失败，请重试';
+  }
+
+  @override
+  String queueErrorWithdrawSomeFailedOne(int count) {
+    return '有 $count 条消息撤回失败，请重试';
+  }
+
+  @override
+  String get queueMoveDown => '下移';
+
+  @override
+  String get queueMoveToBottom => '移到队尾';
+
+  @override
+  String get queueMoveToTop => '移到队首';
+
+  @override
+  String get queueMoveUp => '上移';
+
+  @override
+  String get queueNoticeAlreadyStartedOrEnded => '该消息已开始或已结束';
+
+  @override
+  String get queueNoticeReorderMerged => '已合并队列中的新消息并调整顺序';
+
+  @override
+  String get queueNoticeReorderPromptGone => '部分消息已开始执行或已不在队列中，已为你刷新顺序';
+
+  @override
+  String get queueNoticeReorderStaleRev => '队列已被其他成员更新，已为你刷新最新顺序';
+
+  @override
+  String get queueNoticeWithdrawn => '已撤回该排队消息';
+
+  @override
+  String get queueNoticeWithdrawnAll => '已撤回全部排队消息';
+
+  @override
+  String get queueRefresh => '刷新队列';
+
+  @override
+  String queueStaleTooltip(int minutes) {
+    return '已排队超过 $minutes 分钟';
+  }
+
+  @override
+  String get queueSteer => '插队';
+
+  @override
+  String get queueSteerChecking => '插队评估中…';
+
+  @override
+  String get queueSteerRefused => '插队未通过 · 已回退排队';
+
+  @override
+  String get queueSteering => '插队中…';
+
+  @override
+  String queueTitle(int count) {
+    return '消息队列（$count）';
+  }
+
+  @override
+  String queueWaitHours(int hours) {
+    return '$hours 小时';
+  }
+
+  @override
+  String queueWaitHoursMinutes(int hours, int minutes) {
+    return '$hours 小时 $minutes 分钟';
+  }
+
+  @override
+  String queueWaitMinutes(int count) {
+    return '$count 分钟';
+  }
+
+  @override
+  String get queueWaitUnderMinute => '不到 1 分钟';
+
+  @override
+  String queueWaiting(String duration) {
+    return '等待 $duration';
+  }
+
+  @override
+  String get queueWithdraw => '撤回';
+
+  @override
+  String get queueWithdrawAll => '撤回全部';
+
+  @override
+  String queueWithdrawAllBody(int count) {
+    return '将依次撤回队列中的 $count 条消息，当前正在执行的轮次不会停止。';
+  }
+
+  @override
+  String get queueWithdrawAllConfirm => '确认撤回';
+
+  @override
+  String get queueWithdrawAllTitle => '撤回全部排队消息？';
 
   @override
   String routeActionFailed(String error) {
@@ -2191,4 +2724,194 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get shellProjectsSwitch => '去切换';
+
+  @override
+  String get swarmCloseSideChatBody => '关闭侧聊将结束该侧聊会话（历史记录保留在会话记录中）';
+
+  @override
+  String get swarmCloseSideChatTitle => '关闭侧聊？';
+
+  @override
+  String get swarmDetailTitle => '子 agent 详情';
+
+  @override
+  String get swarmDetails => '详情';
+
+  @override
+  String swarmDurationChip(String duration) {
+    return '耗时 $duration';
+  }
+
+  @override
+  String get swarmEmptySubtitle => '开启 Swarm 模式后，子任务将在这里显示';
+
+  @override
+  String get swarmEmptyTitle => '当前暂无子 agent 任务';
+
+  @override
+  String swarmEndedChip(String time) {
+    return '结束 $time';
+  }
+
+  @override
+  String swarmErrorBackgroundCode(int code) {
+    return '后台运行请求失败（code $code）';
+  }
+
+  @override
+  String get swarmErrorBackgroundFailed => '后台运行请求失败，请稍后重试';
+
+  @override
+  String swarmErrorBackgroundMessage(String message) {
+    return '后台运行请求失败：$message';
+  }
+
+  @override
+  String get swarmErrorStopFailed => '停止子 agent 失败，请稍后重试';
+
+  @override
+  String get swarmKindSubagent => '子 Agent';
+
+  @override
+  String get swarmMainChat => '主对话';
+
+  @override
+  String get swarmNoOutput => '暂无输出';
+
+  @override
+  String get swarmNoticeStopFailedFallback => '停止请求失败，正在尝试兜底取消…';
+
+  @override
+  String get swarmNoticeStopUnconfirmed => '停止请求未确认，正在尝试兜底取消…';
+
+  @override
+  String get swarmOutcomeCompleted => '已完成';
+
+  @override
+  String get swarmOutcomeEnded => '已结束';
+
+  @override
+  String get swarmOutcomeFailed => '失败';
+
+  @override
+  String get swarmOutcomeKilled => '已终止';
+
+  @override
+  String get swarmOutcomeLost => '已丢失';
+
+  @override
+  String get swarmOutcomeTimedOut => '已超时';
+
+  @override
+  String swarmPhaseChip(String phase) {
+    return '阶段：$phase';
+  }
+
+  @override
+  String get swarmPhaseSuspended => '已挂起';
+
+  @override
+  String get swarmPhaseWorking => '工作中';
+
+  @override
+  String swarmReadOffset(int offset) {
+    return '已读偏移 $offset 字节';
+  }
+
+  @override
+  String swarmResultSummaryTitle(String outcome) {
+    return '结果摘要（$outcome）';
+  }
+
+  @override
+  String get swarmRoleAssistant => '助手';
+
+  @override
+  String get swarmRoleUser => '用户';
+
+  @override
+  String get swarmRunInBackground => '后台运行';
+
+  @override
+  String get swarmSideChat => '侧聊';
+
+  @override
+  String swarmStartedChip(String time) {
+    return '开始 $time';
+  }
+
+  @override
+  String get swarmStatusRunning => '运行中';
+
+  @override
+  String get swarmStatusSuspended => '挂起中';
+
+  @override
+  String get swarmStop => '停止';
+
+  @override
+  String get swarmStopDialogBody =>
+      '确认停止该子 agent？将尝试优雅停止，若 3 秒内未响应将取消该子 agent 的后续任务。';
+
+  @override
+  String get swarmStopDialogConfirm => '确认停止';
+
+  @override
+  String get swarmStopDialogTitle => '停止子 agent？';
+
+  @override
+  String swarmStopDialogTitleWithName(String title) {
+    return '停止子 agent「$title」？';
+  }
+
+  @override
+  String get swarmStopSubagent => '停止子 agent';
+
+  @override
+  String get swarmStopping => '正在停止…';
+
+  @override
+  String get swarmStoppingShort => '停止中…';
+
+  @override
+  String swarmSubagentIdChip(String id) {
+    return '子 agent $id';
+  }
+
+  @override
+  String swarmSummary(int running, int total) {
+    return '共 $total 个子 agent · 运行中 $running';
+  }
+
+  @override
+  String get swarmTabInfo => '任务信息';
+
+  @override
+  String get swarmTabOutput => '输出日志';
+
+  @override
+  String get swarmTabTurns => '对话轮次';
+
+  @override
+  String get swarmTaskMissing => '任务不存在或尚未加载';
+
+  @override
+  String get swarmTurnEmpty => '（空轮次）';
+
+  @override
+  String swarmTurnHeader(String status, int turn) {
+    return '第 $turn 轮$status';
+  }
+
+  @override
+  String get swarmTurnsEmpty => '暂无对话记录';
+
+  @override
+  String get swarmTurnsLoading => '加载对话记录…';
+
+  @override
+  String get swarmWatchFailed => '订阅任务输出失败';
+
+  @override
+  String get swarmWatchTaskMissing => '任务不存在或已结束';
 }

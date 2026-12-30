@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../domain/swarm_task_item.dart';
 
 /// 停止子 agent 二次确认对话框。
@@ -10,31 +11,36 @@ Future<bool> showSwarmStopConfirmDialog(
   final title = taskTitle?.trim();
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(
-        title != null && title.isNotEmpty ? '停止子 agent「$title」？' : '停止子 agent？',
-      ),
-      content: const Text(
-        '确认停止该子 agent？将尝试优雅停止，若 3 秒内未响应将取消该子 agent 的后续任务。',
-        key: Key('swarm-stop-confirm-message'),
-      ),
-      actions: [
-        TextButton(
-          key: const Key('swarm-stop-cancel-button'),
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('取消'),
+    builder: (dialogContext) {
+      final l10n = L10n.of(dialogContext);
+      return AlertDialog(
+        title: Text(
+          title != null && title.isNotEmpty
+              ? l10n.swarmStopDialogTitleWithName(title)
+              : l10n.swarmStopDialogTitle,
         ),
-        FilledButton(
-          key: const Key('swarm-stop-confirm-button'),
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(dialogContext).colorScheme.error,
-            foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+        content: Text(
+          l10n.swarmStopDialogBody,
+          key: const Key('swarm-stop-confirm-message'),
+        ),
+        actions: [
+          TextButton(
+            key: const Key('swarm-stop-cancel-button'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.commonCancel),
           ),
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('确认停止'),
-        ),
-      ],
-    ),
+          FilledButton(
+            key: const Key('swarm-stop-confirm-button'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.swarmStopDialogConfirm),
+          ),
+        ],
+      );
+    },
   );
   return confirmed == true;
 }

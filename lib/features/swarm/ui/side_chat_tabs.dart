@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_tokens.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/side_chat_tab_item.dart';
 
 /// 侧聊关闭回调：可返回 `Future<bool>` 或同步 `void`（若返回 `false` 视为未关闭）。
@@ -17,7 +18,7 @@ class SideChatTabs extends StatelessWidget {
     required this.onSelectAgent,
     this.onCloseAgent,
     this.onNewSideChat,
-    this.mainTitle = '主对话',
+    this.mainTitle,
     this.mainAgentId = 'main',
   });
 
@@ -26,31 +27,34 @@ class SideChatTabs extends StatelessWidget {
   final ValueChanged<String> onSelectAgent;
   final SideChatCloseCallback? onCloseAgent;
   final VoidCallback? onNewSideChat;
-  final String mainTitle;
+  final String? mainTitle;
   final String mainAgentId;
 
   Future<void> _confirmClose(BuildContext context, SideChatTabItem item) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('关闭侧聊？'),
-        content: const Text(
-          '关闭侧聊将结束该侧聊会话（历史记录保留在会话记录中）',
-          key: Key('side-chat-close-message'),
-        ),
-        actions: [
-          TextButton(
-            key: const Key('side-chat-close-cancel'),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
+      builder: (dialogContext) {
+        final l10n = L10n.of(dialogContext);
+        return AlertDialog(
+          title: Text(l10n.swarmCloseSideChatTitle),
+          content: Text(
+            l10n.swarmCloseSideChatBody,
+            key: const Key('side-chat-close-message'),
           ),
-          FilledButton(
-            key: const Key('side-chat-close-confirm'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('关闭'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              key: const Key('side-chat-close-cancel'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              key: const Key('side-chat-close-confirm'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.commonClose),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true) return;
     final callback = onCloseAgent;
@@ -62,6 +66,7 @@ class SideChatTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final mainActive = activeAgentId == mainAgentId;
     return SizedBox(
       height: 44,
@@ -72,7 +77,7 @@ class SideChatTabs extends StatelessWidget {
         children: [
           _ChatTab(
             key: const Key('side-chat-tab-main'),
-            title: mainTitle,
+            title: mainTitle ?? l10n.swarmMainChat,
             active: mainActive,
             onTap: () => onSelectAgent(mainAgentId),
           ),
@@ -110,7 +115,7 @@ class SideChatTabs extends StatelessWidget {
                         Icon(Icons.add, size: 14, color: tokens.textSecondary),
                         const SizedBox(width: 2),
                         Text(
-                          '侧聊',
+                          l10n.swarmSideChat,
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: tokens.textSecondary,
                           ),
@@ -233,10 +238,11 @@ class _SideChatTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 200),
       child: _ChatTab(
-        title: item.title.isEmpty ? '侧聊' : item.title,
+        title: item.title.isEmpty ? l10n.swarmSideChat : item.title,
         active: active,
         onTap: onSelect,
         busy: item.busy,

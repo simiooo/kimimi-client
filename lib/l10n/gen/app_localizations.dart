@@ -2813,6 +2813,192 @@ abstract class AppLocalizations {
   /// **'Upload failed'**
   String get compUploadFailed;
 
+  /// No description provided for @inboxActionReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get inboxActionReview;
+
+  /// No description provided for @inboxActivityBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background task running'**
+  String get inboxActivityBackground;
+
+  /// No description provided for @inboxActivityRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get inboxActivityRunning;
+
+  /// No description provided for @inboxActivityTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn running'**
+  String get inboxActivityTurn;
+
+  /// No description provided for @inboxAllHostsUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices are unreachable right now'**
+  String get inboxAllHostsUnreachable;
+
+  /// No description provided for @inboxAllQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'All quiet — no sessions need you or are running'**
+  String get inboxAllQuiet;
+
+  /// No description provided for @inboxConnectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed'**
+  String get inboxConnectionFailed;
+
+  /// No description provided for @inboxConnectionTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection timed out'**
+  String get inboxConnectionTimeout;
+
+  /// No description provided for @inboxDeepLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid or broken link'**
+  String get inboxDeepLinkInvalid;
+
+  /// No description provided for @inboxDeepLinkUnknownHost.
+  ///
+  /// In en, this message translates to:
+  /// **'That link points to a device that hasn\'t been added yet'**
+  String get inboxDeepLinkUnknownHost;
+
+  /// No description provided for @inboxFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get inboxFilterAll;
+
+  /// No description provided for @inboxFilterAllHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'All devices'**
+  String get inboxFilterAllHosts;
+
+  /// No description provided for @inboxFilterEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions match this filter'**
+  String get inboxFilterEmpty;
+
+  /// No description provided for @inboxFilterPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending ({count})'**
+  String inboxFilterPending(int count);
+
+  /// No description provided for @inboxFilterRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running ({count})'**
+  String inboxFilterRunning(int count);
+
+  /// No description provided for @inboxHostConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} failed to connect; other devices were updated'**
+  String inboxHostConnectFailed(String name);
+
+  /// No description provided for @inboxLoadingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking device status…'**
+  String get inboxLoadingSummary;
+
+  /// No description provided for @inboxNoHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a Kimi CLI device on the Devices page first'**
+  String get inboxNoHosts;
+
+  /// No description provided for @inboxRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get inboxRefresh;
+
+  /// No description provided for @inboxRelativeDate.
+  ///
+  /// In en, this message translates to:
+  /// **'{month}/{day}'**
+  String inboxRelativeDate(int day, int month);
+
+  /// No description provided for @inboxRelativeDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} d ago'**
+  String inboxRelativeDaysAgo(int count);
+
+  /// No description provided for @inboxRelativeHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} h ago'**
+  String inboxRelativeHoursAgo(int count);
+
+  /// No description provided for @inboxRelativeJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get inboxRelativeJustNow;
+
+  /// No description provided for @inboxRelativeMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min ago'**
+  String inboxRelativeMinutesAgo(int count);
+
+  /// No description provided for @inboxRetryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry all'**
+  String get inboxRetryAll;
+
+  /// No description provided for @inboxSectionPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs your review'**
+  String get inboxSectionPending;
+
+  /// No description provided for @inboxSectionRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get inboxSectionRunning;
+
+  /// No description provided for @inboxSubtaskCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtasks: {count}'**
+  String inboxSubtaskCount(int count);
+
+  /// No description provided for @inboxTagPendingApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending approval'**
+  String get inboxTagPendingApproval;
+
+  /// No description provided for @inboxTagPendingQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting reply'**
+  String get inboxTagPendingQuestion;
+
+  /// No description provided for @inboxUntitledSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled session'**
+  String get inboxUntitledSession;
+
   /// No description provided for @languageChinese.
   ///
   /// In en, this message translates to:
@@ -2866,6 +3052,738 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get navSettings;
+
+  /// No description provided for @prevCloseTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Close tab'**
+  String get prevCloseTab;
+
+  /// No description provided for @prevCollapseLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse line'**
+  String get prevCollapseLine;
+
+  /// No description provided for @prevConversionConverting.
+  ///
+  /// In en, this message translates to:
+  /// **'Converting preview…'**
+  String get prevConversionConverting;
+
+  /// No description provided for @prevConversionEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion engine: {engine}'**
+  String prevConversionEngine(String engine);
+
+  /// No description provided for @prevConversionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Document conversion failed'**
+  String get prevConversionFailed;
+
+  /// No description provided for @prevConversionQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued, preparing conversion…'**
+  String get prevConversionQueued;
+
+  /// No description provided for @prevCopiedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied all content'**
+  String get prevCopiedAll;
+
+  /// No description provided for @prevCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get prevCopy;
+
+  /// No description provided for @prevDataImageNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Inline data image not loaded automatically'**
+  String get prevDataImageNotLoaded;
+
+  /// No description provided for @prevDocumentLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link in document: {url}'**
+  String prevDocumentLink(String url);
+
+  /// No description provided for @prevDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get prevDownload;
+
+  /// No description provided for @prevDownloadOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Download original'**
+  String get prevDownloadOriginal;
+
+  /// No description provided for @prevDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded {size}'**
+  String prevDownloaded(String size);
+
+  /// No description provided for @prevDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading…'**
+  String get prevDownloading;
+
+  /// No description provided for @prevEmptyFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty file (0 B)'**
+  String get prevEmptyFile;
+
+  /// No description provided for @prevErrorCrossOrigin.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview resource is not from the connected device; blocked'**
+  String get prevErrorCrossOrigin;
+
+  /// No description provided for @prevErrorForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have permission to preview this file or its path isn\'t allowed'**
+  String get prevErrorForbidden;
+
+  /// No description provided for @prevErrorImageUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This image can\'t be previewed online yet'**
+  String get prevErrorImageUnsupported;
+
+  /// No description provided for @prevErrorInvalidBaseUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid preview service address: {url}'**
+  String prevErrorInvalidBaseUrl(String url);
+
+  /// No description provided for @prevErrorInvalidManifestFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid preview manifest response format'**
+  String get prevErrorInvalidManifestFormat;
+
+  /// No description provided for @prevErrorLoadFailedCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load preview ({code})'**
+  String prevErrorLoadFailedCode(String code);
+
+  /// No description provided for @prevErrorLoadFileFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load file ({status})'**
+  String prevErrorLoadFileFailed(String status);
+
+  /// No description provided for @prevErrorLoadFileHttp.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load file (HTTP {status})'**
+  String prevErrorLoadFileHttp(String status);
+
+  /// No description provided for @prevErrorLoadPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load preview. Try again.'**
+  String get prevErrorLoadPreview;
+
+  /// No description provided for @prevErrorMaxSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Reached the maximum preview size (20 MB)'**
+  String get prevErrorMaxSize;
+
+  /// No description provided for @prevErrorMissingImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview manifest didn\'t provide an image resource'**
+  String get prevErrorMissingImage;
+
+  /// No description provided for @prevErrorMissingText.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview manifest is missing the text resource'**
+  String get prevErrorMissingText;
+
+  /// No description provided for @prevErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network connection failed. Check your connection and try again.'**
+  String get prevErrorNetwork;
+
+  /// No description provided for @prevErrorNetworkRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Network request failed'**
+  String get prevErrorNetworkRequestFailed;
+
+  /// No description provided for @prevErrorNoDownloadResource.
+  ///
+  /// In en, this message translates to:
+  /// **'This file has no download available'**
+  String get prevErrorNoDownloadResource;
+
+  /// No description provided for @prevErrorNonHttpResource.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused to load non-http(s) preview resource: {url}'**
+  String prevErrorNonHttpResource(String url);
+
+  /// No description provided for @prevErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The file doesn\'t exist or has been moved'**
+  String get prevErrorNotFound;
+
+  /// No description provided for @prevErrorNothingToDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to download right now'**
+  String get prevErrorNothingToDownload;
+
+  /// No description provided for @prevErrorParseResourceUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t parse preview resource address: {url}'**
+  String prevErrorParseResourceUrl(String url);
+
+  /// No description provided for @prevErrorRangeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid file range requested'**
+  String get prevErrorRangeInvalid;
+
+  /// No description provided for @prevErrorResourceUrlEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview resource address is empty'**
+  String get prevErrorResourceUrlEmpty;
+
+  /// No description provided for @prevErrorTicketExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview link expired or is invalid. Try again.'**
+  String get prevErrorTicketExpired;
+
+  /// No description provided for @prevErrorTicketInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview ticket is expired or invalid'**
+  String get prevErrorTicketInvalid;
+
+  /// No description provided for @prevErrorUnsafeUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsafe preview resource address blocked'**
+  String get prevErrorUnsafeUrl;
+
+  /// No description provided for @prevExpandLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand line'**
+  String get prevExpandLine;
+
+  /// No description provided for @prevExternalImageNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'External image not loaded automatically: {url}'**
+  String prevExternalImageNotLoaded(String url);
+
+  /// No description provided for @prevFilePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'File preview'**
+  String get prevFilePreview;
+
+  /// No description provided for @prevFileTooLargeLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'File too large — loaded {size}'**
+  String prevFileTooLargeLoaded(String size);
+
+  /// No description provided for @prevFileTooLargeTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'File too large — showing the first {size} (truncated)'**
+  String prevFileTooLargeTruncated(String size);
+
+  /// No description provided for @prevHighlightOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight off'**
+  String get prevHighlightOff;
+
+  /// No description provided for @prevHighlightOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight on'**
+  String get prevHighlightOn;
+
+  /// No description provided for @prevIgnoredUnsafeLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignored unsafe link'**
+  String get prevIgnoredUnsafeLink;
+
+  /// No description provided for @prevImageDecodeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t decode image data'**
+  String get prevImageDecodeFailed;
+
+  /// No description provided for @prevImageLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load image'**
+  String get prevImageLoadFailed;
+
+  /// No description provided for @prevJump.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get prevJump;
+
+  /// No description provided for @prevLineNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get prevLineNumberHint;
+
+  /// No description provided for @prevLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get prevLoadMore;
+
+  /// No description provided for @prevLoadMoreError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the rest: {error}'**
+  String prevLoadMoreError(String error);
+
+  /// No description provided for @prevLoadedOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded {loaded} / {total}'**
+  String prevLoadedOfTotal(String loaded, String total);
+
+  /// No description provided for @prevLoadedSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded {size}'**
+  String prevLoadedSize(String size);
+
+  /// No description provided for @prevLoadingImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading image…'**
+  String get prevLoadingImage;
+
+  /// No description provided for @prevLoadingMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading Markdown…'**
+  String get prevLoadingMarkdown;
+
+  /// No description provided for @prevLoadingPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading preview…'**
+  String get prevLoadingPreview;
+
+  /// No description provided for @prevLoadingSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading source…'**
+  String get prevLoadingSource;
+
+  /// No description provided for @prevLongLineExpanded.
+  ///
+  /// In en, this message translates to:
+  /// **'Long line expanded'**
+  String get prevLongLineExpanded;
+
+  /// No description provided for @prevLongLineExpandedTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Long line expanded (first 50000 chars only)'**
+  String get prevLongLineExpandedTruncated;
+
+  /// No description provided for @prevLongLineTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Line is too long, truncated — tap to expand'**
+  String get prevLongLineTruncated;
+
+  /// No description provided for @prevModeRendered.
+  ///
+  /// In en, this message translates to:
+  /// **'Rendered'**
+  String get prevModeRendered;
+
+  /// No description provided for @prevModeSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get prevModeSource;
+
+  /// No description provided for @prevNextImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get prevNextImage;
+
+  /// No description provided for @prevNoDownloadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing available to download'**
+  String get prevNoDownloadable;
+
+  /// No description provided for @prevNoFileOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'No file open'**
+  String get prevNoFileOpen;
+
+  /// No description provided for @prevOpenInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get prevOpenInBrowser;
+
+  /// No description provided for @prevOpenInOtherApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in another app'**
+  String get prevOpenInOtherApp;
+
+  /// No description provided for @prevOpenLinkExternally.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening link externally: {url}'**
+  String prevOpenLinkExternally(String url);
+
+  /// No description provided for @prevPluginMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview plugin not installed ({renderer})'**
+  String prevPluginMissing(String renderer);
+
+  /// No description provided for @prevPreviousImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get prevPreviousImage;
+
+  /// No description provided for @prevReadyInOtherApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to open in another app'**
+  String get prevReadyInOtherApp;
+
+  /// No description provided for @prevRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get prevRefresh;
+
+  /// No description provided for @prevRefreshStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh status'**
+  String get prevRefreshStatus;
+
+  /// No description provided for @prevRelativeImageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load relative image: {path}'**
+  String prevRelativeImageFailed(String path);
+
+  /// No description provided for @prevUnsupportedOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'This file type can\'t be previewed online yet'**
+  String get prevUnsupportedOnline;
+
+  /// No description provided for @prevUntitledFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled file'**
+  String get prevUntitledFile;
+
+  /// No description provided for @prevWrapOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrap off'**
+  String get prevWrapOff;
+
+  /// No description provided for @prevWrapOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrap on'**
+  String get prevWrapOn;
+
+  /// No description provided for @queueDismissTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get queueDismissTooltip;
+
+  /// No description provided for @queueEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages are queued'**
+  String get queueEmptySubtitle;
+
+  /// No description provided for @queueEmptyText.
+  ///
+  /// In en, this message translates to:
+  /// **'(No text content)'**
+  String get queueEmptyText;
+
+  /// No description provided for @queueEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue is empty'**
+  String get queueEmptyTitle;
+
+  /// No description provided for @queueErrorNoCommandPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue controls aren\'t configured, so the order can\'t change'**
+  String get queueErrorNoCommandPort;
+
+  /// No description provided for @queueErrorReloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t refresh the queue. Try again later.'**
+  String get queueErrorReloadFailed;
+
+  /// No description provided for @queueErrorReorderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reorder queue. Check your connection and try again.'**
+  String get queueErrorReorderFailed;
+
+  /// No description provided for @queueErrorReorderFailedWithReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reorder queue: {message}'**
+  String queueErrorReorderFailedWithReason(String message);
+
+  /// No description provided for @queueErrorReorderNotApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue order change didn\'t take effect'**
+  String get queueErrorReorderNotApplied;
+
+  /// No description provided for @queueErrorReorderNotAppliedWithReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue order change didn\'t take effect ({reason})'**
+  String queueErrorReorderNotAppliedWithReason(String reason);
+
+  /// No description provided for @queueErrorSteerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t steer. Try again later.'**
+  String get queueErrorSteerFailed;
+
+  /// No description provided for @queueErrorSteerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t steer right now'**
+  String get queueErrorSteerUnavailable;
+
+  /// No description provided for @queueErrorWithdrawFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t withdraw. Try again.'**
+  String get queueErrorWithdrawFailed;
+
+  /// No description provided for @queueErrorWithdrawSomeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} messages couldn\'t be withdrawn. Try again.'**
+  String queueErrorWithdrawSomeFailed(int count);
+
+  /// No description provided for @queueErrorWithdrawSomeFailedOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} message couldn\'t be withdrawn. Try again.'**
+  String queueErrorWithdrawSomeFailedOne(int count);
+
+  /// No description provided for @queueMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get queueMoveDown;
+
+  /// No description provided for @queueMoveToBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to bottom'**
+  String get queueMoveToBottom;
+
+  /// No description provided for @queueMoveToTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to top'**
+  String get queueMoveToTop;
+
+  /// No description provided for @queueMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get queueMoveUp;
+
+  /// No description provided for @queueNoticeAlreadyStartedOrEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'That message already started or ended'**
+  String get queueNoticeAlreadyStartedOrEnded;
+
+  /// No description provided for @queueNoticeReorderMerged.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged new messages and updated the order'**
+  String get queueNoticeReorderMerged;
+
+  /// No description provided for @queueNoticeReorderPromptGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Some messages started or left the queue; order refreshed'**
+  String get queueNoticeReorderPromptGone;
+
+  /// No description provided for @queueNoticeReorderStaleRev.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone else updated the queue; latest order loaded'**
+  String get queueNoticeReorderStaleRev;
+
+  /// No description provided for @queueNoticeWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued message withdrawn'**
+  String get queueNoticeWithdrawn;
+
+  /// No description provided for @queueNoticeWithdrawnAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All queued messages withdrawn'**
+  String get queueNoticeWithdrawnAll;
+
+  /// No description provided for @queueRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh queue'**
+  String get queueRefresh;
+
+  /// No description provided for @queueStaleTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued for over {minutes} min'**
+  String queueStaleTooltip(int minutes);
+
+  /// No description provided for @queueSteer.
+  ///
+  /// In en, this message translates to:
+  /// **'Steer'**
+  String get queueSteer;
+
+  /// No description provided for @queueSteerChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking steer…'**
+  String get queueSteerChecking;
+
+  /// No description provided for @queueSteerRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Steer declined · Back in queue'**
+  String get queueSteerRefused;
+
+  /// No description provided for @queueSteering.
+  ///
+  /// In en, this message translates to:
+  /// **'Steering…'**
+  String get queueSteering;
+
+  /// No description provided for @queueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Message queue ({count})'**
+  String queueTitle(int count);
+
+  /// No description provided for @queueWaitHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String queueWaitHours(int hours);
+
+  /// No description provided for @queueWaitHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String queueWaitHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @queueWaitMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String queueWaitMinutes(int count);
+
+  /// No description provided for @queueWaitUnderMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'under 1 min'**
+  String get queueWaitUnderMinute;
+
+  /// No description provided for @queueWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting {duration}'**
+  String queueWaiting(String duration);
+
+  /// No description provided for @queueWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get queueWithdraw;
+
+  /// No description provided for @queueWithdrawAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw all'**
+  String get queueWithdrawAll;
+
+  /// No description provided for @queueWithdrawAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This withdraws all {count} queued messages one by one. The running turn won\'t stop.'**
+  String queueWithdrawAllBody(int count);
+
+  /// No description provided for @queueWithdrawAllConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw all'**
+  String get queueWithdrawAllConfirm;
+
+  /// No description provided for @queueWithdrawAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw all queued messages?'**
+  String get queueWithdrawAllTitle;
 
   /// No description provided for @routeActionFailed.
   ///
@@ -3946,6 +4864,336 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switch'**
   String get shellProjectsSwitch;
+
+  /// No description provided for @swarmCloseSideChatBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing the side chat ends that session (history stays in the session log)'**
+  String get swarmCloseSideChatBody;
+
+  /// No description provided for @swarmCloseSideChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close side chat?'**
+  String get swarmCloseSideChatTitle;
+
+  /// No description provided for @swarmDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subagent details'**
+  String get swarmDetailTitle;
+
+  /// No description provided for @swarmDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get swarmDetails;
+
+  /// No description provided for @swarmDurationChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration {duration}'**
+  String swarmDurationChip(String duration);
+
+  /// No description provided for @swarmEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtasks will show up here once Swarm mode is on'**
+  String get swarmEmptySubtitle;
+
+  /// No description provided for @swarmEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No subagent tasks yet'**
+  String get swarmEmptyTitle;
+
+  /// No description provided for @swarmEndedChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended {time}'**
+  String swarmEndedChip(String time);
+
+  /// No description provided for @swarmErrorBackgroundCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t move to background (code {code})'**
+  String swarmErrorBackgroundCode(int code);
+
+  /// No description provided for @swarmErrorBackgroundFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t move to background. Try again later.'**
+  String get swarmErrorBackgroundFailed;
+
+  /// No description provided for @swarmErrorBackgroundMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t move to background: {message}'**
+  String swarmErrorBackgroundMessage(String message);
+
+  /// No description provided for @swarmErrorStopFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t stop the subagent. Try again later.'**
+  String get swarmErrorStopFailed;
+
+  /// No description provided for @swarmKindSubagent.
+  ///
+  /// In en, this message translates to:
+  /// **'Subagent'**
+  String get swarmKindSubagent;
+
+  /// No description provided for @swarmMainChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Main chat'**
+  String get swarmMainChat;
+
+  /// No description provided for @swarmNoOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'No output yet'**
+  String get swarmNoOutput;
+
+  /// No description provided for @swarmNoticeStopFailedFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop request failed; trying to cancel directly…'**
+  String get swarmNoticeStopFailedFallback;
+
+  /// No description provided for @swarmNoticeStopUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop not confirmed; trying to cancel directly…'**
+  String get swarmNoticeStopUnconfirmed;
+
+  /// No description provided for @swarmOutcomeCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get swarmOutcomeCompleted;
+
+  /// No description provided for @swarmOutcomeEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get swarmOutcomeEnded;
+
+  /// No description provided for @swarmOutcomeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get swarmOutcomeFailed;
+
+  /// No description provided for @swarmOutcomeKilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminated'**
+  String get swarmOutcomeKilled;
+
+  /// No description provided for @swarmOutcomeLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost'**
+  String get swarmOutcomeLost;
+
+  /// No description provided for @swarmOutcomeTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Timed out'**
+  String get swarmOutcomeTimedOut;
+
+  /// No description provided for @swarmPhaseChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Phase: {phase}'**
+  String swarmPhaseChip(String phase);
+
+  /// No description provided for @swarmPhaseSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get swarmPhaseSuspended;
+
+  /// No description provided for @swarmPhaseWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get swarmPhaseWorking;
+
+  /// No description provided for @swarmReadOffset.
+  ///
+  /// In en, this message translates to:
+  /// **'Read offset: {offset} bytes'**
+  String swarmReadOffset(int offset);
+
+  /// No description provided for @swarmResultSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Result summary ({outcome})'**
+  String swarmResultSummaryTitle(String outcome);
+
+  /// No description provided for @swarmRoleAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get swarmRoleAssistant;
+
+  /// No description provided for @swarmRoleUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get swarmRoleUser;
+
+  /// No description provided for @swarmRunInBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Run in background'**
+  String get swarmRunInBackground;
+
+  /// No description provided for @swarmSideChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Side chat'**
+  String get swarmSideChat;
+
+  /// No description provided for @swarmStartedChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Started {time}'**
+  String swarmStartedChip(String time);
+
+  /// No description provided for @swarmStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get swarmStatusRunning;
+
+  /// No description provided for @swarmStatusSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get swarmStatusSuspended;
+
+  /// No description provided for @swarmStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get swarmStop;
+
+  /// No description provided for @swarmStopDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop this subagent? We\'ll try a graceful stop, and cancel its remaining tasks if it doesn\'t respond within 3 seconds.'**
+  String get swarmStopDialogBody;
+
+  /// No description provided for @swarmStopDialogConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm stop'**
+  String get swarmStopDialogConfirm;
+
+  /// No description provided for @swarmStopDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop subagent?'**
+  String get swarmStopDialogTitle;
+
+  /// No description provided for @swarmStopDialogTitleWithName.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop subagent \"{title}\"?'**
+  String swarmStopDialogTitleWithName(String title);
+
+  /// No description provided for @swarmStopSubagent.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop subagent'**
+  String get swarmStopSubagent;
+
+  /// No description provided for @swarmStopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping…'**
+  String get swarmStopping;
+
+  /// No description provided for @swarmStoppingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping…'**
+  String get swarmStoppingShort;
+
+  /// No description provided for @swarmSubagentIdChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Subagent {id}'**
+  String swarmSubagentIdChip(String id);
+
+  /// No description provided for @swarmSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Subagents: {total} · Running: {running}'**
+  String swarmSummary(int running, int total);
+
+  /// No description provided for @swarmTabInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Task info'**
+  String get swarmTabInfo;
+
+  /// No description provided for @swarmTabOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Output log'**
+  String get swarmTabOutput;
+
+  /// No description provided for @swarmTabTurns.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns'**
+  String get swarmTabTurns;
+
+  /// No description provided for @swarmTaskMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Task not found or not loaded yet'**
+  String get swarmTaskMissing;
+
+  /// No description provided for @swarmTurnEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'(Empty turn)'**
+  String get swarmTurnEmpty;
+
+  /// No description provided for @swarmTurnHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn {turn}{status}'**
+  String swarmTurnHeader(String status, int turn);
+
+  /// No description provided for @swarmTurnsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversation yet'**
+  String get swarmTurnsEmpty;
+
+  /// No description provided for @swarmTurnsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading conversation…'**
+  String get swarmTurnsLoading;
+
+  /// No description provided for @swarmWatchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t subscribe to task output'**
+  String get swarmWatchFailed;
+
+  /// No description provided for @swarmWatchTaskMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Task not found or already ended'**
+  String get swarmWatchTaskMissing;
 }
 
 class _AppLocalizationsDelegate

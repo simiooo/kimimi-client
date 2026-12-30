@@ -1202,6 +1202,96 @@
   "compThinkingLevelTitle": "Thinking level",
   "compTyping": "Typing…",
   "compUploadFailed": "Upload failed",
+  "inboxActionReview": "Review",
+  "inboxActivityBackground": "Background task running",
+  "inboxActivityRunning": "Running",
+  "inboxActivityTurn": "Turn running",
+  "inboxAllHostsUnreachable": "Devices are unreachable right now",
+  "inboxAllQuiet": "All quiet — no sessions need you or are running",
+  "inboxConnectionFailed": "Connection failed",
+  "inboxConnectionTimeout": "Connection timed out",
+  "inboxDeepLinkInvalid": "Invalid or broken link",
+  "inboxDeepLinkUnknownHost": "That link points to a device that hasn't been added yet",
+  "inboxFilterAll": "All",
+  "inboxFilterAllHosts": "All devices",
+  "inboxFilterEmpty": "No sessions match this filter",
+  "inboxFilterPending": "Pending ({count})",
+  "@inboxFilterPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxFilterRunning": "Running ({count})",
+  "@inboxFilterRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxHostConnectFailed": "{name} failed to connect; other devices were updated",
+  "@inboxHostConnectFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxLoadingSummary": "Checking device status…",
+  "inboxNoHosts": "Add a Kimi CLI device on the Devices page first",
+  "inboxRefresh": "Refresh",
+  "inboxRelativeDate": "{month}/{day}",
+  "@inboxRelativeDate": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxRelativeDaysAgo": "{count} d ago",
+  "@inboxRelativeDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxRelativeHoursAgo": "{count} h ago",
+  "@inboxRelativeHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxRelativeJustNow": "Just now",
+  "inboxRelativeMinutesAgo": "{count} min ago",
+  "@inboxRelativeMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxRetryAll": "Retry all",
+  "inboxSectionPending": "Needs your review",
+  "inboxSectionRunning": "Running",
+  "inboxSubtaskCount": "Subtasks: {count}",
+  "@inboxSubtaskCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxTagPendingApproval": "Pending approval",
+  "inboxTagPendingQuestion": "Awaiting reply",
+  "inboxUntitledSession": "Untitled session",
   "languageChinese": "Simplified Chinese",
   "languageEnglish": "English",
   "languageSystem": "System default",
@@ -1211,6 +1301,337 @@
   "navInbox": "Inbox",
   "navProjects": "Projects",
   "navSettings": "Settings",
+  "prevCloseTab": "Close tab",
+  "prevCollapseLine": "Collapse line",
+  "prevConversionConverting": "Converting preview…",
+  "prevConversionEngine": "Conversion engine: {engine}",
+  "@prevConversionEngine": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      }
+    }
+  },
+  "prevConversionFailed": "Document conversion failed",
+  "prevConversionQueued": "Queued, preparing conversion…",
+  "prevCopiedAll": "Copied all content",
+  "prevCopy": "Copy",
+  "prevDataImageNotLoaded": "Inline data image not loaded automatically",
+  "prevDocumentLink": "Link in document: {url}",
+  "@prevDocumentLink": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "prevDownload": "Download",
+  "prevDownloadOriginal": "Download original",
+  "prevDownloaded": "Downloaded {size}",
+  "@prevDownloaded": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "prevDownloading": "Downloading…",
+  "prevEmptyFile": "Empty file (0 B)",
+  "prevErrorCrossOrigin": "Preview resource is not from the connected device; blocked",
+  "prevErrorForbidden": "You don't have permission to preview this file or its path isn't allowed",
+  "prevErrorImageUnsupported": "This image can't be previewed online yet",
+  "prevErrorInvalidBaseUrl": "Invalid preview service address: {url}",
+  "@prevErrorInvalidBaseUrl": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "prevErrorInvalidManifestFormat": "Invalid preview manifest response format",
+  "prevErrorLoadFailedCode": "Couldn't load preview ({code})",
+  "@prevErrorLoadFailedCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "prevErrorLoadFileFailed": "Couldn't load file ({status})",
+  "@prevErrorLoadFileFailed": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "prevErrorLoadFileHttp": "Couldn't load file (HTTP {status})",
+  "@prevErrorLoadFileHttp": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "prevErrorLoadPreview": "Couldn't load preview. Try again.",
+  "prevErrorMaxSize": "Reached the maximum preview size (20 MB)",
+  "prevErrorMissingImage": "Preview manifest didn't provide an image resource",
+  "prevErrorMissingText": "Preview manifest is missing the text resource",
+  "prevErrorNetwork": "Network connection failed. Check your connection and try again.",
+  "prevErrorNetworkRequestFailed": "Network request failed",
+  "prevErrorNoDownloadResource": "This file has no download available",
+  "prevErrorNonHttpResource": "Refused to load non-http(s) preview resource: {url}",
+  "@prevErrorNonHttpResource": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "prevErrorNotFound": "The file doesn't exist or has been moved",
+  "prevErrorNothingToDownload": "Nothing to download right now",
+  "prevErrorParseResourceUrl": "Couldn't parse preview resource address: {url}",
+  "@prevErrorParseResourceUrl": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "prevErrorRangeInvalid": "Invalid file range requested",
+  "prevErrorResourceUrlEmpty": "Preview resource address is empty",
+  "prevErrorTicketExpired": "Preview link expired or is invalid. Try again.",
+  "prevErrorTicketInvalid": "Preview ticket is expired or invalid",
+  "prevErrorUnsafeUrl": "Unsafe preview resource address blocked",
+  "prevExpandLine": "Expand line",
+  "prevExternalImageNotLoaded": "External image not loaded automatically: {url}",
+  "@prevExternalImageNotLoaded": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "prevFilePreview": "File preview",
+  "prevFileTooLargeLoaded": "File too large — loaded {size}",
+  "@prevFileTooLargeLoaded": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "prevFileTooLargeTruncated": "File too large — showing the first {size} (truncated)",
+  "@prevFileTooLargeTruncated": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "prevHighlightOff": "Highlight off",
+  "prevHighlightOn": "Highlight on",
+  "prevIgnoredUnsafeLink": "Ignored unsafe link",
+  "prevImageDecodeFailed": "Couldn't decode image data",
+  "prevImageLoadFailed": "Couldn't load image",
+  "prevJump": "Go",
+  "prevLineNumberHint": "Line",
+  "prevLoadMore": "Load more",
+  "prevLoadMoreError": "Couldn't load the rest: {error}",
+  "@prevLoadMoreError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "prevLoadedOfTotal": "Loaded {loaded} / {total}",
+  "@prevLoadedOfTotal": {
+    "placeholders": {
+      "loaded": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "prevLoadedSize": "Loaded {size}",
+  "@prevLoadedSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "prevLoadingImage": "Loading image…",
+  "prevLoadingMarkdown": "Loading Markdown…",
+  "prevLoadingPreview": "Loading preview…",
+  "prevLoadingSource": "Loading source…",
+  "prevLongLineExpanded": "Long line expanded",
+  "prevLongLineExpandedTruncated": "Long line expanded (first 50000 chars only)",
+  "prevLongLineTruncated": "Line is too long, truncated — tap to expand",
+  "prevModeRendered": "Rendered",
+  "prevModeSource": "Source",
+  "prevNextImage": "Next",
+  "prevNoDownloadable": "Nothing available to download",
+  "prevNoFileOpen": "No file open",
+  "prevOpenInBrowser": "Open in browser",
+  "prevOpenInOtherApp": "Open in another app",
+  "prevOpenLinkExternally": "Opening link externally: {url}",
+  "@prevOpenLinkExternally": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "prevPluginMissing": "Preview plugin not installed ({renderer})",
+  "@prevPluginMissing": {
+    "placeholders": {
+      "renderer": {
+        "type": "String"
+      }
+    }
+  },
+  "prevPreviousImage": "Previous",
+  "prevReadyInOtherApp": "Ready to open in another app",
+  "prevRefresh": "Refresh",
+  "prevRefreshStatus": "Refresh status",
+  "prevRelativeImageFailed": "Couldn't load relative image: {path}",
+  "@prevRelativeImageFailed": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "prevUnsupportedOnline": "This file type can't be previewed online yet",
+  "prevUntitledFile": "Untitled file",
+  "prevWrapOff": "Wrap off",
+  "prevWrapOn": "Wrap on",
+  "queueDismissTooltip": "Dismiss",
+  "queueEmptySubtitle": "No messages are queued",
+  "queueEmptyText": "(No text content)",
+  "queueEmptyTitle": "Queue is empty",
+  "queueErrorNoCommandPort": "Queue controls aren't configured, so the order can't change",
+  "queueErrorReloadFailed": "Couldn't refresh the queue. Try again later.",
+  "queueErrorReorderFailed": "Couldn't reorder queue. Check your connection and try again.",
+  "queueErrorReorderFailedWithReason": "Couldn't reorder queue: {message}",
+  "@queueErrorReorderFailedWithReason": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "queueErrorReorderNotApplied": "Queue order change didn't take effect",
+  "queueErrorReorderNotAppliedWithReason": "Queue order change didn't take effect ({reason})",
+  "@queueErrorReorderNotAppliedWithReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "queueErrorSteerFailed": "Couldn't steer. Try again later.",
+  "queueErrorSteerUnavailable": "Can't steer right now",
+  "queueErrorWithdrawFailed": "Couldn't withdraw. Try again.",
+  "queueErrorWithdrawSomeFailed": "{count} messages couldn't be withdrawn. Try again.",
+  "@queueErrorWithdrawSomeFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueErrorWithdrawSomeFailedOne": "{count} message couldn't be withdrawn. Try again.",
+  "@queueErrorWithdrawSomeFailedOne": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueMoveDown": "Move down",
+  "queueMoveToBottom": "Move to bottom",
+  "queueMoveToTop": "Move to top",
+  "queueMoveUp": "Move up",
+  "queueNoticeAlreadyStartedOrEnded": "That message already started or ended",
+  "queueNoticeReorderMerged": "Merged new messages and updated the order",
+  "queueNoticeReorderPromptGone": "Some messages started or left the queue; order refreshed",
+  "queueNoticeReorderStaleRev": "Someone else updated the queue; latest order loaded",
+  "queueNoticeWithdrawn": "Queued message withdrawn",
+  "queueNoticeWithdrawnAll": "All queued messages withdrawn",
+  "queueRefresh": "Refresh queue",
+  "queueStaleTooltip": "Queued for over {minutes} min",
+  "@queueStaleTooltip": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "queueSteer": "Steer",
+  "queueSteerChecking": "Checking steer…",
+  "queueSteerRefused": "Steer declined · Back in queue",
+  "queueSteering": "Steering…",
+  "queueTitle": "Message queue ({count})",
+  "@queueTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueWaitHours": "{hours} h",
+  "@queueWaitHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "queueWaitHoursMinutes": "{hours} h {minutes} min",
+  "@queueWaitHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "queueWaitMinutes": "{count} min",
+  "@queueWaitMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueWaitUnderMinute": "under 1 min",
+  "queueWaiting": "Waiting {duration}",
+  "@queueWaiting": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "queueWithdraw": "Withdraw",
+  "queueWithdrawAll": "Withdraw all",
+  "queueWithdrawAllBody": "This withdraws all {count} queued messages one by one. The running turn won't stop.",
+  "@queueWithdrawAllBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueWithdrawAllConfirm": "Withdraw all",
+  "queueWithdrawAllTitle": "Withdraw all queued messages?",
   "routeActionFailed": "Action failed: {error}",
   "@routeActionFailed": {
     "placeholders": {
@@ -1560,5 +1981,150 @@
   "shellProjectsAddHost": "Add device",
   "shellProjectsCollabHint": "Team projects are available in collab mode",
   "shellProjectsNoHost": "Add a device under Devices first",
-  "shellProjectsSwitch": "Switch"
+  "shellProjectsSwitch": "Switch",
+  "swarmCloseSideChatBody": "Closing the side chat ends that session (history stays in the session log)",
+  "swarmCloseSideChatTitle": "Close side chat?",
+  "swarmDetailTitle": "Subagent details",
+  "swarmDetails": "Details",
+  "swarmDurationChip": "Duration {duration}",
+  "@swarmDurationChip": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmEmptySubtitle": "Subtasks will show up here once Swarm mode is on",
+  "swarmEmptyTitle": "No subagent tasks yet",
+  "swarmEndedChip": "Ended {time}",
+  "@swarmEndedChip": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmErrorBackgroundCode": "Couldn't move to background (code {code})",
+  "@swarmErrorBackgroundCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "swarmErrorBackgroundFailed": "Couldn't move to background. Try again later.",
+  "swarmErrorBackgroundMessage": "Couldn't move to background: {message}",
+  "@swarmErrorBackgroundMessage": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmErrorStopFailed": "Couldn't stop the subagent. Try again later.",
+  "swarmKindSubagent": "Subagent",
+  "swarmMainChat": "Main chat",
+  "swarmNoOutput": "No output yet",
+  "swarmNoticeStopFailedFallback": "Stop request failed; trying to cancel directly…",
+  "swarmNoticeStopUnconfirmed": "Stop not confirmed; trying to cancel directly…",
+  "swarmOutcomeCompleted": "Completed",
+  "swarmOutcomeEnded": "Ended",
+  "swarmOutcomeFailed": "Failed",
+  "swarmOutcomeKilled": "Terminated",
+  "swarmOutcomeLost": "Lost",
+  "swarmOutcomeTimedOut": "Timed out",
+  "swarmPhaseChip": "Phase: {phase}",
+  "@swarmPhaseChip": {
+    "placeholders": {
+      "phase": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmPhaseSuspended": "Suspended",
+  "swarmPhaseWorking": "Working",
+  "swarmReadOffset": "Read offset: {offset} bytes",
+  "@swarmReadOffset": {
+    "placeholders": {
+      "offset": {
+        "type": "int"
+      }
+    }
+  },
+  "swarmResultSummaryTitle": "Result summary ({outcome})",
+  "@swarmResultSummaryTitle": {
+    "placeholders": {
+      "outcome": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmRoleAssistant": "Assistant",
+  "swarmRoleUser": "User",
+  "swarmRunInBackground": "Run in background",
+  "swarmSideChat": "Side chat",
+  "swarmStartedChip": "Started {time}",
+  "@swarmStartedChip": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmStatusRunning": "Running",
+  "swarmStatusSuspended": "Suspended",
+  "swarmStop": "Stop",
+  "swarmStopDialogBody": "Stop this subagent? We'll try a graceful stop, and cancel its remaining tasks if it doesn't respond within 3 seconds.",
+  "swarmStopDialogConfirm": "Confirm stop",
+  "swarmStopDialogTitle": "Stop subagent?",
+  "swarmStopDialogTitleWithName": "Stop subagent \"{title}\"?",
+  "@swarmStopDialogTitleWithName": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmStopSubagent": "Stop subagent",
+  "swarmStopping": "Stopping…",
+  "swarmStoppingShort": "Stopping…",
+  "swarmSubagentIdChip": "Subagent {id}",
+  "@swarmSubagentIdChip": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "swarmSummary": "Subagents: {total} · Running: {running}",
+  "@swarmSummary": {
+    "placeholders": {
+      "running": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "swarmTabInfo": "Task info",
+  "swarmTabOutput": "Output log",
+  "swarmTabTurns": "Turns",
+  "swarmTaskMissing": "Task not found or not loaded yet",
+  "swarmTurnEmpty": "(Empty turn)",
+  "swarmTurnHeader": "Turn {turn}{status}",
+  "@swarmTurnHeader": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "turn": {
+        "type": "int"
+      }
+    }
+  },
+  "swarmTurnsEmpty": "No conversation yet",
+  "swarmTurnsLoading": "Loading conversation…",
+  "swarmWatchFailed": "Couldn't subscribe to task output",
+  "swarmWatchTaskMissing": "Task not found or already ended"
 }

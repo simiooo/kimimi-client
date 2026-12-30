@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_tokens.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/swarm_output_utils.dart';
 import '../domain/swarm_task_item.dart';
 import 'swarm_dialogs.dart';
@@ -15,6 +16,7 @@ class SwarmStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final style = swarmStatusStyle(task, tokens);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8, vertical: 3),
@@ -38,7 +40,7 @@ class SwarmStatusBadge extends StatelessWidget {
             Icon(style.icon, size: 12, color: style.color),
           const SizedBox(width: 4),
           Text(
-            task.statusLabel,
+            task.statusLabelFor(l10n),
             style: TextStyle(
               fontSize: compact ? 11 : 12,
               fontWeight: FontWeight.w600,
@@ -121,6 +123,7 @@ class SwarmCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
     final colorScheme = tokens.collaboratorColors;
     final colorSeed = (task.swarmIndex ?? task.taskId.hashCode).abs();
     final accent = colorScheme.isEmpty
@@ -197,7 +200,7 @@ class SwarmCard extends StatelessWidget {
                             children: [
                               _MetaChip(
                                 key: Key('swarm-kind-${task.taskId}'),
-                                label: task.kindLabel,
+                                label: task.kindLabelFor(l10n),
                                 color: accent,
                               ),
                               if (task.model != null)
@@ -217,9 +220,9 @@ class SwarmCard extends StatelessWidget {
                               if (task.isSuspended)
                                 _MetaChip(
                                   key: Key('swarm-phase-${task.taskId}'),
-                                  label: task.phaseLabel.isEmpty
-                                      ? '已挂起'
-                                      : task.phaseLabel,
+                                  label: task.phaseLabelFor(l10n).isEmpty
+                                      ? l10n.swarmPhaseSuspended
+                                      : task.phaseLabelFor(l10n),
                                   color: tokens.warning,
                                 ),
                             ],
@@ -240,7 +243,7 @@ class SwarmCard extends StatelessWidget {
                         if (isStopping && !task.isEnded) ...[
                           const SizedBox(height: 4),
                           Text(
-                            '停止中…',
+                            l10n.swarmStoppingShort,
                             key: Key('swarm-stopping-${task.taskId}'),
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: tokens.warning,
@@ -289,7 +292,9 @@ class SwarmCard extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                         ),
                         icon: const Icon(Icons.stop_circle_outlined, size: 16),
-                        label: Text(isStopping ? '正在停止…' : '停止'),
+                        label: Text(
+                          isStopping ? l10n.swarmStopping : l10n.swarmStop,
+                        ),
                         onPressed: isStopping || onStop == null
                             ? null
                             : () async {
@@ -315,7 +320,7 @@ class SwarmCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            '详情',
+                            l10n.swarmDetails,
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: tokens.textSecondary,
                             ),

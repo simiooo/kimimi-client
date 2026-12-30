@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_tokens.dart';
 import '../domain/preview_models.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/preview_paths.dart';
 import '../state/preview_session_controller.dart';
 import 'preview_source_view.dart';
@@ -150,8 +151,11 @@ class _PreviewMarkdownViewState extends State<PreviewMarkdownView> {
       if (callback != null) {
         callback(trimmed);
       } else if (mounted) {
-        ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(SnackBar(content: Text('将在外部打开链接：$trimmed')));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text(L10n.of(context).prevOpenLinkExternally(trimmed)),
+          ),
+        );
       }
       return;
     }
@@ -160,14 +164,16 @@ class _PreviewMarkdownViewState extends State<PreviewMarkdownView> {
         lower.startsWith('data:') ||
         lower.startsWith('file:')) {
       if (mounted) {
-        ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(const SnackBar(content: Text('已忽略不安全的链接')));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(L10n.of(context).prevIgnoredUnsafeLink)),
+        );
       }
       return;
     }
     if (mounted) {
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text('文档内链接：$trimmed')));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(L10n.of(context).prevDocumentLink(trimmed))),
+      );
     }
   }
 
@@ -223,6 +229,7 @@ class _PreviewMarkdownViewState extends State<PreviewMarkdownView> {
     bool allowRendered,
     bool allowSource,
   ) {
+    final l10n = L10n.of(context);
     Widget button({
       required Key key,
       required String label,
@@ -262,14 +269,14 @@ class _PreviewMarkdownViewState extends State<PreviewMarkdownView> {
           if (allowRendered)
             button(
               key: const ValueKey('preview-markdown-rendered-tab'),
-              label: '渲染',
+              label: l10n.prevModeRendered,
               selected: mode == PreviewMarkdownMode.rendered,
               targetMode: PreviewMarkdownMode.rendered,
             ),
           if (allowSource)
             button(
               key: const ValueKey('preview-markdown-source-tab'),
-              label: '源码',
+              label: l10n.prevModeSource,
               selected: mode == PreviewMarkdownMode.source,
               targetMode: PreviewMarkdownMode.source,
             ),
@@ -353,6 +360,7 @@ class _MarkdownImageBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     final rawUrl = (segment.url ?? '').trim();
     final lower = rawUrl.toLowerCase();
     if (lower.startsWith('http://') ||
@@ -362,12 +370,12 @@ class _MarkdownImageBlock extends StatelessWidget {
         context,
         key: const ValueKey('preview-markdown-external-image'),
         icon: Icons.image_outlined,
-        message: '外部图片未自动加载：$rawUrl',
+        message: l10n.prevExternalImageNotLoaded(rawUrl),
         action: onOpenExternalUrl == null
             ? null
             : TextButton(
                 onPressed: () => onOpenExternalUrl!(rawUrl),
-                child: const Text('在浏览器打开'),
+                child: Text(l10n.prevOpenInBrowser),
               ),
       );
     }
@@ -376,7 +384,7 @@ class _MarkdownImageBlock extends StatelessWidget {
         context,
         key: const ValueKey('preview-markdown-data-image'),
         icon: Icons.image_outlined,
-        message: '内联 data 图片未自动加载',
+        message: l10n.prevDataImageNotLoaded,
       );
     }
     final resolvedPath = resolveRelativePath(
@@ -486,6 +494,7 @@ class _RelativeMarkdownImageState extends State<_RelativeMarkdownImage> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     return Container(
       key: ValueKey('preview-markdown-image-${widget.resolvedPath}'),
       width: double.infinity,
@@ -518,7 +527,7 @@ class _RelativeMarkdownImageState extends State<_RelativeMarkdownImage> {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    '正在加载图片…',
+                    l10n.prevLoadingImage,
                     style: TextStyle(
                       color: tokens.textSecondary,
                       fontSize: tokens.fontXs,
@@ -530,7 +539,11 @@ class _RelativeMarkdownImageState extends State<_RelativeMarkdownImage> {
           }
           final data = snapshot.data;
           if (snapshot.hasError || data == null || data.isEmpty) {
-            return _errorBox(tokens, '相对图片加载失败：${widget.resolvedPath}');
+            return _errorBox(
+              context,
+              tokens,
+              l10n.prevRelativeImageFailed(widget.resolvedPath),
+            );
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -546,7 +559,11 @@ class _RelativeMarkdownImageState extends State<_RelativeMarkdownImage> {
                   gaplessPlayback: true,
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) {
-                    return _errorBox(tokens, '图片数据无法解码');
+                    return _errorBox(
+                      context,
+                      tokens,
+                      l10n.prevImageDecodeFailed,
+                    );
                   },
                 ),
               ),
@@ -567,7 +584,7 @@ class _RelativeMarkdownImageState extends State<_RelativeMarkdownImage> {
     );
   }
 
-  Widget _errorBox(KimiTokens tokens, String message) {
+  Widget _errorBox(BuildContext context, KimiTokens tokens, String message) {
     return Row(
       key: const ValueKey('preview-markdown-image-error'),
       children: <Widget>[
@@ -585,7 +602,7 @@ class _RelativeMarkdownImageState extends State<_RelativeMarkdownImage> {
         TextButton(
           key: const ValueKey('preview-markdown-image-retry'),
           onPressed: _retry,
-          child: const Text('重试'),
+          child: Text(L10n.of(context).commonRetry),
         ),
       ],
     );

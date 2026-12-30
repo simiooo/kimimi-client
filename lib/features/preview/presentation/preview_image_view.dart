@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_tokens.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/preview_paths.dart';
 import '../state/preview_session_controller.dart';
 import 'preview_widgets.dart';
@@ -42,6 +43,7 @@ class _PreviewImageViewState extends State<PreviewImageView> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final manifest = widget.tab.manifest;
     if (manifest == null) return const PreviewLoadingSkeleton();
     final vs = widget.tab.viewState;
@@ -72,7 +74,7 @@ class _PreviewImageViewState extends State<PreviewImageView> {
               ),
               SizedBox(height: tokens.space2),
               Text(
-                '正在加载图片…',
+                l10n.prevLoadingImage,
                 style: TextStyle(
                   color: tokens.textSecondary,
                   fontSize: tokens.fontSm,
@@ -85,7 +87,7 @@ class _PreviewImageViewState extends State<PreviewImageView> {
     }
 
     if (bytes == null || bytes.isEmpty) {
-      final message = vs.imageError ?? '图片加载失败';
+      final message = vs.imageError ?? l10n.prevImageLoadFailed;
       return Center(
         key: const ValueKey('preview-image-error'),
         child: Padding(
@@ -110,7 +112,7 @@ class _PreviewImageViewState extends State<PreviewImageView> {
                   widget.controller.retryContent();
                 },
                 icon: const Icon(Icons.refresh, size: 16),
-                label: const Text('重试'),
+                label: Text(l10n.commonRetry),
               ),
             ],
           ),
@@ -220,6 +222,7 @@ class _PreviewImageViewState extends State<PreviewImageView> {
   }
 
   Widget _decodeErrorBox(BuildContext context, KimiTokens tokens) {
+    final l10n = L10n.of(context);
     return Container(
       key: const ValueKey('preview-image-decode-error'),
       padding: EdgeInsets.all(tokens.space4),
@@ -229,7 +232,7 @@ class _PreviewImageViewState extends State<PreviewImageView> {
           Icon(Icons.broken_image_outlined, size: 42, color: tokens.danger),
           SizedBox(height: tokens.space2),
           Text(
-            '图片数据无法解码',
+            l10n.prevImageDecodeFailed,
             style: TextStyle(
               color: tokens.textSecondary,
               fontSize: tokens.fontSm,
@@ -241,7 +244,7 @@ class _PreviewImageViewState extends State<PreviewImageView> {
             onPressed: () {
               widget.controller.retryContent();
             },
-            child: const Text('重试'),
+            child: Text(l10n.commonRetry),
           ),
         ],
       ),
