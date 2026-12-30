@@ -117,7 +117,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
         options.add(
           ComposerModelOption(
             modelId: modelId,
-            label: map['display_name']?.toString(),
+            label: (map['display_name'] ?? map['name'])?.toString(),
             provider: map['provider']?.toString(),
             thinkingLevels: levels.isEmpty
                 ? const <String>['off', 'low', 'medium', 'high']
