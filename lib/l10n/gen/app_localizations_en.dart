@@ -4553,6 +4553,71 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessUntitledSession => 'Untitled session';
 
   @override
+  String get sessionChangesBinary => 'Binary';
+
+  @override
+  String get sessionChangesCollapse => 'Collapse';
+
+  @override
+  String sessionChangesExpandAll(int count) {
+    return 'Show all $count';
+  }
+
+  @override
+  String sessionChangesFileCount(int count) {
+    return '$count files';
+  }
+
+  @override
+  String get sessionChangesNoContent => 'No file content for this stage';
+
+  @override
+  String get sessionChangesOversize => 'Too large';
+
+  @override
+  String get sessionChangesStatusAdded => 'Added';
+
+  @override
+  String get sessionChangesStatusDeleted => 'Deleted';
+
+  @override
+  String get sessionChangesStatusModified => 'Modified';
+
+  @override
+  String get sessionChangesTitle => 'File changes';
+
+  @override
+  String get sessionDiffAfter => 'After';
+
+  @override
+  String get sessionDiffBefore => 'Before';
+
+  @override
+  String get sessionDiffBinaryNotice =>
+      'Text diff is not available for binary files';
+
+  @override
+  String get sessionDiffLoadFailed => 'Couldn\'t load version content';
+
+  @override
+  String get sessionDiffLoading => 'Loading versions…';
+
+  @override
+  String get sessionDiffOversizeNotice =>
+      'File is too large to show a text diff';
+
+  @override
+  String get sessionDiffTitle => 'Changes';
+
+  @override
+  String sessionDiffTruncated(int count) {
+    return '… Content is long; showing the first $count diff lines';
+  }
+
+  @override
+  String get sessionDiffViewCurrent => 'View current file';
+
+  @override
   String get sessionLoadAuthExpired =>
       'Your sign-in has expired. Sign in again to view this conversation.';
 
@@ -4562,6 +4627,61 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sessionLoadTimeout =>
       'Loading this conversation timed out. Check your connection and try again.';
+
+  @override
+  String get sessionLockBannerNoHolder =>
+      'In use by another client · sending is paused';
+
+  @override
+  String sessionLockBannerWithHolder(String holder) {
+    return 'In use by $holder · view only';
+  }
+
+  @override
+  String get sessionLockHolderOther => 'Another client';
+
+  @override
+  String get sessionLockHolderTerminal => 'Computer terminal';
+
+  @override
+  String get sessionLockSendBlocked =>
+      'This session is in use by another client. Take over first, then try again.';
+
+  @override
+  String get sessionLockStrongerBody =>
+      'Taking over will interrupt what the other client is doing. Choose how to proceed.';
+
+  @override
+  String get sessionLockStrongerDismiss => 'Not now';
+
+  @override
+  String get sessionLockStrongerTitle => 'The other client is still active';
+
+  @override
+  String get sessionLockTakenOver => 'Session taken over';
+
+  @override
+  String get sessionLockTakeoverAction => 'Take over';
+
+  @override
+  String get sessionLockTakeoverCancelMode =>
+      'Cancel their current action and take over';
+
+  @override
+  String get sessionLockTakeoverDeclined =>
+      'The other client hasn\'t yielded yet. Choose another way to take over.';
+
+  @override
+  String get sessionLockTakeoverFailed =>
+      'Couldn\'t take over. Try again later.';
+
+  @override
+  String get sessionLockTakeoverKillBackgroundMode =>
+      'Stop background tasks and take over';
+
+  @override
+  String get sessionLockTakeoverTimeout =>
+      'Timed out waiting for the other client. Try again later.';
 
   @override
   String get sessionOptionsArchive => 'Archive';

@@ -7961,6 +7961,120 @@ abstract class AppLocalizations {
   /// **'Untitled session'**
   String get sessUntitledSession;
 
+  /// No description provided for @sessionChangesBinary.
+  ///
+  /// In en, this message translates to:
+  /// **'Binary'**
+  String get sessionChangesBinary;
+
+  /// No description provided for @sessionChangesCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get sessionChangesCollapse;
+
+  /// No description provided for @sessionChangesExpandAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String sessionChangesExpandAll(int count);
+
+  /// No description provided for @sessionChangesFileCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files'**
+  String sessionChangesFileCount(int count);
+
+  /// No description provided for @sessionChangesNoContent.
+  ///
+  /// In en, this message translates to:
+  /// **'No file content for this stage'**
+  String get sessionChangesNoContent;
+
+  /// No description provided for @sessionChangesOversize.
+  ///
+  /// In en, this message translates to:
+  /// **'Too large'**
+  String get sessionChangesOversize;
+
+  /// No description provided for @sessionChangesStatusAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get sessionChangesStatusAdded;
+
+  /// No description provided for @sessionChangesStatusDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get sessionChangesStatusDeleted;
+
+  /// No description provided for @sessionChangesStatusModified.
+  ///
+  /// In en, this message translates to:
+  /// **'Modified'**
+  String get sessionChangesStatusModified;
+
+  /// No description provided for @sessionChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'File changes'**
+  String get sessionChangesTitle;
+
+  /// No description provided for @sessionDiffAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get sessionDiffAfter;
+
+  /// No description provided for @sessionDiffBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get sessionDiffBefore;
+
+  /// No description provided for @sessionDiffBinaryNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Text diff is not available for binary files'**
+  String get sessionDiffBinaryNotice;
+
+  /// No description provided for @sessionDiffLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load version content'**
+  String get sessionDiffLoadFailed;
+
+  /// No description provided for @sessionDiffLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading versions…'**
+  String get sessionDiffLoading;
+
+  /// No description provided for @sessionDiffOversizeNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'File is too large to show a text diff'**
+  String get sessionDiffOversizeNotice;
+
+  /// No description provided for @sessionDiffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes'**
+  String get sessionDiffTitle;
+
+  /// No description provided for @sessionDiffTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'… Content is long; showing the first {count} diff lines'**
+  String sessionDiffTruncated(int count);
+
+  /// No description provided for @sessionDiffViewCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'View current file'**
+  String get sessionDiffViewCurrent;
+
   /// No description provided for @sessionLoadAuthExpired.
   ///
   /// In en, this message translates to:
@@ -7978,6 +8092,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading this conversation timed out. Check your connection and try again.'**
   String get sessionLoadTimeout;
+
+  /// No description provided for @sessionLockBannerNoHolder.
+  ///
+  /// In en, this message translates to:
+  /// **'In use by another client · sending is paused'**
+  String get sessionLockBannerNoHolder;
+
+  /// No description provided for @sessionLockBannerWithHolder.
+  ///
+  /// In en, this message translates to:
+  /// **'In use by {holder} · view only'**
+  String sessionLockBannerWithHolder(String holder);
+
+  /// No description provided for @sessionLockHolderOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Another client'**
+  String get sessionLockHolderOther;
+
+  /// No description provided for @sessionLockHolderTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer terminal'**
+  String get sessionLockHolderTerminal;
+
+  /// No description provided for @sessionLockSendBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This session is in use by another client. Take over first, then try again.'**
+  String get sessionLockSendBlocked;
+
+  /// No description provided for @sessionLockStrongerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Taking over will interrupt what the other client is doing. Choose how to proceed.'**
+  String get sessionLockStrongerBody;
+
+  /// No description provided for @sessionLockStrongerDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get sessionLockStrongerDismiss;
+
+  /// No description provided for @sessionLockStrongerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The other client is still active'**
+  String get sessionLockStrongerTitle;
+
+  /// No description provided for @sessionLockTakenOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Session taken over'**
+  String get sessionLockTakenOver;
+
+  /// No description provided for @sessionLockTakeoverAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Take over'**
+  String get sessionLockTakeoverAction;
+
+  /// No description provided for @sessionLockTakeoverCancelMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel their current action and take over'**
+  String get sessionLockTakeoverCancelMode;
+
+  /// No description provided for @sessionLockTakeoverDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'The other client hasn\'t yielded yet. Choose another way to take over.'**
+  String get sessionLockTakeoverDeclined;
+
+  /// No description provided for @sessionLockTakeoverFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t take over. Try again later.'**
+  String get sessionLockTakeoverFailed;
+
+  /// No description provided for @sessionLockTakeoverKillBackgroundMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop background tasks and take over'**
+  String get sessionLockTakeoverKillBackgroundMode;
+
+  /// No description provided for @sessionLockTakeoverTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Timed out waiting for the other client. Try again later.'**
+  String get sessionLockTakeoverTimeout;
 
   /// No description provided for @sessionOptionsArchive.
   ///

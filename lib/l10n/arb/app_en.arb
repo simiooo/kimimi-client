@@ -2854,9 +2854,71 @@
   "sessSideChatTag": "Side Chat",
   "sessUndo": "Undo",
   "sessUntitledSession": "Untitled session",
+  "sessionChangesBinary": "Binary",
+  "sessionChangesCollapse": "Collapse",
+  "sessionChangesExpandAll": "Show all {count}",
+  "@sessionChangesExpandAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionChangesFileCount": "{count} files",
+  "@sessionChangesFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionChangesNoContent": "No file content for this stage",
+  "sessionChangesOversize": "Too large",
+  "sessionChangesStatusAdded": "Added",
+  "sessionChangesStatusDeleted": "Deleted",
+  "sessionChangesStatusModified": "Modified",
+  "sessionChangesTitle": "File changes",
+  "sessionDiffAfter": "After",
+  "sessionDiffBefore": "Before",
+  "sessionDiffBinaryNotice": "Text diff is not available for binary files",
+  "sessionDiffLoadFailed": "Couldn't load version content",
+  "sessionDiffLoading": "Loading versions…",
+  "sessionDiffOversizeNotice": "File is too large to show a text diff",
+  "sessionDiffTitle": "Changes",
+  "sessionDiffTruncated": "… Content is long; showing the first {count} diff lines",
+  "@sessionDiffTruncated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionDiffViewCurrent": "View current file",
   "sessionLoadAuthExpired": "Your sign-in has expired. Sign in again to view this conversation.",
   "sessionLoadLoginAction": "Sign in",
   "sessionLoadTimeout": "Loading this conversation timed out. Check your connection and try again.",
+  "sessionLockBannerNoHolder": "In use by another client · sending is paused",
+  "sessionLockBannerWithHolder": "In use by {holder} · view only",
+  "@sessionLockBannerWithHolder": {
+    "placeholders": {
+      "holder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionLockHolderOther": "Another client",
+  "sessionLockHolderTerminal": "Computer terminal",
+  "sessionLockSendBlocked": "This session is in use by another client. Take over first, then try again.",
+  "sessionLockStrongerBody": "Taking over will interrupt what the other client is doing. Choose how to proceed.",
+  "sessionLockStrongerDismiss": "Not now",
+  "sessionLockStrongerTitle": "The other client is still active",
+  "sessionLockTakenOver": "Session taken over",
+  "sessionLockTakeoverAction": "Take over",
+  "sessionLockTakeoverCancelMode": "Cancel their current action and take over",
+  "sessionLockTakeoverDeclined": "The other client hasn't yielded yet. Choose another way to take over.",
+  "sessionLockTakeoverFailed": "Couldn't take over. Try again later.",
+  "sessionLockTakeoverKillBackgroundMode": "Stop background tasks and take over",
+  "sessionLockTakeoverTimeout": "Timed out waiting for the other client. Try again later.",
   "sessionOptionsArchive": "Archive",
   "sessionOptionsDelete": "Delete",
   "sessionOptionsFork": "Fork session",

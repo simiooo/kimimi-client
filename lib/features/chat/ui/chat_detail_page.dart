@@ -22,9 +22,11 @@ import 'chat_interaction_cards.dart';
 import 'chat_model_picker_sheet.dart';
 import 'chat_models.dart';
 import 'chat_status_widgets.dart';
+import 'session_access_banner.dart';
 import 'chat_timeline.dart';
 import 'chat_view_controller.dart';
 import 'chat_work_activity.dart';
+import 'turn_file_changes_card.dart';
 
 /// 停止会话回调：返回 `StopResult`（可为 null）以驱动 outbox 未投递提示。
 typedef ChatStopCallback = Future<StopResult?> Function(
@@ -99,6 +101,10 @@ class ChatDetailPage extends StatefulWidget {
     this.backgroundBashTasks = const <BackgroundBashTaskInfo>[],
     this.onOpenSwarm,
     this.onStopBackgroundTask,
+    this.sessionWritable = true,
+    this.sessionLockHolderName,
+    this.onTakeoverSession,
+    this.onRefreshSessionAccess,
   });
 
   /// 显式绑定的电脑实例 ID（图片等按该实例鉴权加载）。
@@ -240,6 +246,18 @@ class ChatDetailPage extends StatefulWidget {
 
   /// 停止单个后台任务回调；为空时只做信息查看。
   final Future<void> Function(String taskId)? onStopBackgroundTask;
+
+  /// 当前会话是否可写（被其他客户端占用时为 false，仅展示只读提示）。
+  final bool sessionWritable;
+
+  /// 占锁客户端的友好名称；为空时回退通用占用文案。
+  final String? sessionLockHolderName;
+
+  /// 接管会话回调：传 `graceful` / `cancel` / `kill_background`。
+  final SessionTakeoverHandler? onTakeoverSession;
+
+  /// 接管后刷新会话写锁状态的回调。
+  final VoidCallback? onRefreshSessionAccess;
 
   @override
   State<ChatDetailPage> createState() => _ChatDetailPageState();
@@ -970,7 +988,20 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         ),
       );
     }
-    for (final entry in entries) {
+    final turnById = <String, ChatTurn>{
+      for (final turn in state.turns) turn.turnId: turn,
+    };
+    final lastEntryIndexByTurnId = <String, int>{};
+    for (var i = 0; i < entries.length; i++) {
+      final turnId = _timelineEntryTurnId(entries[i]);
+      if (turnId != null && turnId.isNotEmpty) {
+        lastEntryIndexByTurnId[turnId] = i;
+      }
+    }
+    final fileHistoryHostId = widget.hostId?.trim() ?? '';
+    final canShowFileChanges = fileHistoryHostId.isNotEmpty;
+    for (var i = 0; i < entries.length; i++) {
+      final entry = entries[i];
       addItem(
         'entry:${entry.key}',
         Padding(
@@ -999,6 +1030,29 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           ),
         ),
       );
+      if (canShowFileChanges) {
+        final turnId = _timelineEntryTurnId(entry);
+        if (turnId != null &&
+            turnId.isNotEmpty &&
+            lastEntryIndexByTurnId[turnId] == i) {
+          final turn = turnById[turnId];
+          if (turn != null && turn.isEnded) {
+            final turnNumber = turn.turnNumber ?? turn.ordinal;
+            addItem(
+              'file-changes-${turn.turnId}',
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: TurnFileChangesCard(
+                  hostId: fileHistoryHostId,
+                  sessionId: widget.sessionId,
+                  turnNumber: turnNumber,
+                  turnKey: turn.turnId,
+                ),
+              ),
+            );
+          }
+        }
+      }
     }
     for (final entry in pendingInteractions) {
       addItem(
@@ -1242,6 +1296,17 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                         key: _bottomOverlayKey,
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (!widget.sessionWritable &&
+                              !showSkeleton &&
+                              !showHistoryError)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                              child: SessionAccessBanner(
+                                holderLabel: widget.sessionLockHolderName,
+                                onTakeover: widget.onTakeoverSession,
+                                onRefresh: widget.onRefreshSessionAccess,
+                              ),
+                            ),
                           ConversationStatusBar(
                             status: status,
                             state: state,
@@ -1296,6 +1361,19 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         ),
       ),
     );
+  }
+
+  String? _timelineEntryTurnId(UiTimelineEntry entry) {
+    return switch (entry) {
+      TurnMessageEntry e => e.turnId,
+      ThinkingFoldEntry e => e.turnId,
+      ToolFoldEntry e => e.turnId,
+      ActivityRunGroupEntry e => e.turnId,
+      CompactionDividerEntry e => e.turnId,
+      SystemNoticeEntry e => e.turnId,
+      OptimisticBubbleEntry _ => null,
+      QueueInlineEntry _ => null,
+    };
   }
 
   Widget _buildHistoryErrorView(BuildContext context) {
