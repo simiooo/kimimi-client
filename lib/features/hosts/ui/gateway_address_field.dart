@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/address_autofill.dart';
 
 enum _AddressProbeState { idle, probing, ok, fail }
@@ -152,7 +153,7 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
     unawaited(_runProbe(normalized));
   }
 
-  Widget? _buildSuffix(KimiTokens tokens) {
+  Widget? _buildSuffix(KimiTokens tokens, AppLocalizations l10n) {
     if (widget.addressProbe == null) return null;
     if (_normalized == null) return null;
     switch (_probeState) {
@@ -173,7 +174,7 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
           key: widget.statusKey,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Tooltip(
-            message: '连接正常',
+            message: l10n.hostAddressProbeOk,
             child: Icon(
               Icons.check_circle_outline,
               size: 20,
@@ -184,7 +185,7 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
       case _AddressProbeState.fail:
         return IconButton(
           key: widget.statusKey,
-          tooltip: '暂时连不上，点图标重试',
+          tooltip: l10n.hostAddressProbeFailRetry,
           onPressed: _retryProbe,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
@@ -196,7 +197,8 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
-    final suffix = _buildSuffix(tokens);
+    final l10n = L10n.of(context);
+    final suffix = _buildSuffix(tokens, l10n);
     final decoration = widget.decoration.copyWith(
       suffixIcon: suffix,
       suffixIconConstraints: suffix == null
@@ -247,7 +249,7 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
             children: [
               if (showPreview)
                 Text(
-                  '将连接到 $normalized',
+                  l10n.hostAddressPreview(normalized),
                   key: widget.previewKey,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -259,7 +261,7 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
                 ),
               if (showFailHint)
                 Text(
-                  '暂时连不上，点图标重试',
+                  l10n.hostAddressProbeFailRetry,
                   style: TextStyle(
                     fontSize: tokens.fontXs,
                     color: tokens.warning,

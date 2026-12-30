@@ -629,6 +629,287 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get authAddressLabel => 'Address';
+
+  @override
+  String get authAdminUsernameHint => 'e.g. admin';
+
+  @override
+  String get authAdminUsernameLabel => 'Admin username';
+
+  @override
+  String get authAdminUsernameRequired => 'Enter an admin username';
+
+  @override
+  String get authApiLoginFormatError => 'Unexpected sign-in response';
+
+  @override
+  String get authApiLoginMissingFields =>
+      'Sign-in response is missing required fields';
+
+  @override
+  String get authApiMeFormatError =>
+      'Unexpected response when loading user info';
+
+  @override
+  String get authApiRequestFailed => 'Request failed';
+
+  @override
+  String get authApiUserMissingFields => 'User info is missing required fields';
+
+  @override
+  String get authBootstrapCodeHelp =>
+      'You can also scan or paste it; case doesn\'t matter';
+
+  @override
+  String get authBootstrapCodeHint =>
+      '8-character code on your computer screen, e.g. K7M9-2Q4X';
+
+  @override
+  String get authBootstrapCodeInvalid => 'Setup code is wrong or expired';
+
+  @override
+  String get authBootstrapCodeLabel => 'Setup code';
+
+  @override
+  String get authBootstrapCodeRequired => 'Enter the setup code';
+
+  @override
+  String get authBootstrapCodeTooShort =>
+      'Setup code must be at least 6 characters';
+
+  @override
+  String get authBootstrapHideCode => 'Hide setup code';
+
+  @override
+  String get authBootstrapLinkInvalidFormat => 'Invalid setup link';
+
+  @override
+  String get authBootstrapLinkMissingCode =>
+      'Setup link is missing the setup code';
+
+  @override
+  String get authBootstrapLinkUnsupported =>
+      'Unsupported link. Use a kimiapp://bootstrap link.';
+
+  @override
+  String get authBootstrapLinkUnsupportedScheme =>
+      'Only kimiapp://bootstrap links are supported';
+
+  @override
+  String get authBootstrapPasteTooltip => 'Paste from clipboard';
+
+  @override
+  String get authBootstrapScanTooltip => 'Scan to fill the setup code';
+
+  @override
+  String get authBootstrapShowCode => 'Show setup code';
+
+  @override
+  String get authBootstrapSubmit => 'Finish setup';
+
+  @override
+  String get authBootstrapSubmitting => 'Setting up…';
+
+  @override
+  String get authClipboardEmpty => 'Nothing to paste from the clipboard';
+
+  @override
+  String get authConfirmPasswordHint => 'Re-enter password';
+
+  @override
+  String get authConfirmPasswordLabel => 'Confirm password';
+
+  @override
+  String get authConfirmPasswordRequired => 'Re-enter your password';
+
+  @override
+  String get authErrorCancelled => 'Request cancelled';
+
+  @override
+  String get authErrorFallback =>
+      'Something went wrong. Please try again later.';
+
+  @override
+  String get authErrorForbidden => 'You don\'t have permission to do this';
+
+  @override
+  String get authErrorInvalidCredentials => 'Wrong username or password';
+
+  @override
+  String get authErrorNetwork =>
+      'Can\'t reach the server. Check the address and network.';
+
+  @override
+  String get authErrorNotFound =>
+      'Server endpoint not found. Check that the address is correct.';
+
+  @override
+  String authErrorRateLimited(int seconds) {
+    return 'Too many attempts. Try again in ${seconds}s.';
+  }
+
+  @override
+  String get authErrorValidation =>
+      'Some details are incorrect. Check and try again.';
+
+  @override
+  String get authFlowProbing => 'Checking this computer…';
+
+  @override
+  String get authFlowSubtitleBootstrap =>
+      'Create an admin account for first-time use.';
+
+  @override
+  String get authFlowSubtitleInvite =>
+      'Join with an invite code and set up your account.';
+
+  @override
+  String get authFlowSubtitleLogin => 'Sign in to continue where you left off.';
+
+  @override
+  String get authFlowTabBootstrap => 'Set up';
+
+  @override
+  String get authFlowTabInvite => 'Invite';
+
+  @override
+  String get authFlowTabLogin => 'Sign in';
+
+  @override
+  String get authFlowTitleBootstrap => 'Set up this computer';
+
+  @override
+  String get authFlowTitleInvite => 'Register with an invite code';
+
+  @override
+  String get authFlowTitleLogin => 'Kimi Remote';
+
+  @override
+  String get authHidePassword => 'Hide password';
+
+  @override
+  String get authInviteCodeEmpty => 'Invite code can\'t be empty';
+
+  @override
+  String get authInviteCodeHint => 'Invite code or paste an invite link';
+
+  @override
+  String get authInviteCodeLabel => 'Invite code';
+
+  @override
+  String get authInviteCodeOrLinkInvalid =>
+      'Enter a valid invite code or invite link';
+
+  @override
+  String get authInviteCodeRequired => 'Enter the invite code';
+
+  @override
+  String get authInviteInvalid => 'Invite code is invalid or expired';
+
+  @override
+  String get authInviteLinkEmptyInput =>
+      'Enter an invite code or paste an invite link';
+
+  @override
+  String get authInviteLinkInvalidFormat => 'Invalid invite link';
+
+  @override
+  String get authInviteLinkMissingCode =>
+      'Invite link is missing the invite code';
+
+  @override
+  String authInviteLinkParseFailed(String message) {
+    return 'Couldn\'t read the invite link: $message';
+  }
+
+  @override
+  String get authInviteLinkQrMissingCode =>
+      'The QR code is missing an invite code';
+
+  @override
+  String get authInviteLinkUnsupported =>
+      'Unsupported invite link. Use a kimiapp://invite link.';
+
+  @override
+  String get authInviteLinkUnsupportedScheme =>
+      'Only kimiapp://invite links are supported';
+
+  @override
+  String get authInvitePrefillCode => 'Filled in the invite code';
+
+  @override
+  String get authInvitePrefillLink =>
+      'Filled in the address and invite code from the link';
+
+  @override
+  String get authInviteRegisterFailed =>
+      'Registration failed. Check that the invite code is valid.';
+
+  @override
+  String get authInviteSubmit => 'Register and sign in';
+
+  @override
+  String get authInviteSubmitting => 'Registering…';
+
+  @override
+  String get authInviteSubtitle =>
+      'Ask an admin for an invite code, or paste an invite link to fill in the address and code.';
+
+  @override
+  String get authInviteUsernameHint => 'Choose your username';
+
+  @override
+  String get authLoginOpenBootstrap => 'Set up admin account';
+
+  @override
+  String get authLoginOpenInvite => 'Register with invite code';
+
+  @override
+  String get authLoginSubmit => 'Sign in';
+
+  @override
+  String get authLoginSubmitting => 'Signing in…';
+
+  @override
+  String get authPasswordAtLeast8Hint => 'At least 8 characters';
+
+  @override
+  String get authPasswordAtLeast8Label => 'Password (8+ characters)';
+
+  @override
+  String get authPasswordHint => 'Enter password';
+
+  @override
+  String get authPasswordLabel => 'Password';
+
+  @override
+  String get authPasswordMismatch => 'Passwords don\'t match';
+
+  @override
+  String get authPasswordRequired => 'Enter your password';
+
+  @override
+  String get authPasswordTooShort => 'Password must be at least 8 characters';
+
+  @override
+  String authRetryCountdown(int seconds) {
+    return 'Try again in ${seconds}s';
+  }
+
+  @override
+  String get authShowPassword => 'Show password';
+
+  @override
+  String get authUsernameHint => 'Enter username';
+
+  @override
+  String get authUsernameLabel => 'Username';
+
+  @override
+  String get authUsernameRequired => 'Enter your username';
+
+  @override
   String chatActivityRanCommand(int count) {
     return 'Ran $count command';
   }
@@ -1609,6 +1890,384 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compUploadFailed => 'Upload failed';
 
   @override
+  String get hostAddComputer => 'Add computer';
+
+  @override
+  String get hostAddressHint => 'e.g. 192.168.1.8:18800';
+
+  @override
+  String get hostAddressInvalidFormat =>
+      'Invalid address format. Check and try again.';
+
+  @override
+  String get hostAddressKindLan => ' · Local network';
+
+  @override
+  String get hostAddressKindPublic => ' · Internet';
+
+  @override
+  String get hostAddressLabel => 'Address';
+
+  @override
+  String get hostAddressMissingHost => 'Address is missing a host name or IP';
+
+  @override
+  String get hostAddressNotSet => 'No address set';
+
+  @override
+  String hostAddressPreview(String address) {
+    return 'Will connect to $address';
+  }
+
+  @override
+  String get hostAddressProbeFailRetry =>
+      'Can\'t connect now. Tap the icon to retry.';
+
+  @override
+  String get hostAddressProbeOk => 'Connected';
+
+  @override
+  String get hostAllAddressesUnreachable => 'No address is reachable';
+
+  @override
+  String get hostCameraUnavailable =>
+      'Can\'t open the camera. Use \"Paste import\" or enter details manually.';
+
+  @override
+  String get hostCheckConnection => 'Test';
+
+  @override
+  String get hostChecking => 'Checking…';
+
+  @override
+  String get hostClipboardNoImport => 'Nothing to import from the clipboard';
+
+  @override
+  String get hostConnect => 'Connect';
+
+  @override
+  String get hostConnected => 'Connected';
+
+  @override
+  String get hostConnectionKeyLabel => 'Connection key (optional)';
+
+  @override
+  String get hostConnectionModeLabel => 'Connection type';
+
+  @override
+  String get hostDeleteComputer => 'Delete computer';
+
+  @override
+  String get hostDeleteDialogBody =>
+      'Unsent drafts on this device are kept by default. You can add this computer again anytime.';
+
+  @override
+  String hostDeleteDialogTitle(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String get hostDeletePurgeDrafts =>
+      'Also delete local drafts for this computer';
+
+  @override
+  String get hostDeleteWithDrafts => 'Delete computer and drafts';
+
+  @override
+  String get hostDeletedKeptDrafts =>
+      'Deleted the computer. Local drafts were kept.';
+
+  @override
+  String get hostDeletedWithDrafts => 'Deleted the computer and local drafts';
+
+  @override
+  String hostDeviceId(String id) {
+    return 'Device ID $id';
+  }
+
+  @override
+  String get hostDualAddressMismatch =>
+      'Both addresses point to different server instances and can\'t be two routes for the same computer';
+
+  @override
+  String get hostEditComputer => 'Edit computer';
+
+  @override
+  String get hostEmptyTitle => 'No computers yet';
+
+  @override
+  String get hostErrorAddressUnreachable =>
+      'Address can\'t be reached. Check that it\'s correct.';
+
+  @override
+  String get hostErrorCannotConnect =>
+      'Can\'t connect to this computer. Check the address and network.';
+
+  @override
+  String get hostErrorDifferentDevices =>
+      'These addresses belong to different computers and can\'t be saved as one device';
+
+  @override
+  String get hostErrorFallback =>
+      'Check the address and network, then try again';
+
+  @override
+  String get hostErrorForbidden => 'The computer refused this connection';
+
+  @override
+  String get hostErrorInvalidKey =>
+      'Incorrect connection key. Check and try again.';
+
+  @override
+  String get hostErrorMissingAddress => 'Enter an address';
+
+  @override
+  String get hostErrorMissingKey => 'Enter the connection key';
+
+  @override
+  String get hostErrorTimeout =>
+      'Connection timed out. Check the address or network.';
+
+  @override
+  String get hostHideKey => 'Hide key';
+
+  @override
+  String get hostImportEmpty =>
+      'Paste a computer address, invite link or pairing text';
+
+  @override
+  String get hostImportEmptyInput => 'Paste the connection text first';
+
+  @override
+  String get hostImportFilled => 'Connection details filled in';
+
+  @override
+  String get hostImportHint => 'Paste a link or pairing text';
+
+  @override
+  String hostImportInviteCode(String code) {
+    return 'Invite link detected (code: $code)';
+  }
+
+  @override
+  String get hostImportInviteLinkLabel => 'Invite link';
+
+  @override
+  String get hostImportInviteMissingCode =>
+      'Invite link is missing the invite code';
+
+  @override
+  String get hostImportInviteRedirect =>
+      'Invite link detected. Opening invite sign-up…';
+
+  @override
+  String get hostImportInviteUnsupported =>
+      'Unsupported invite link. Use a kimiapp://invite link.';
+
+  @override
+  String get hostImportQrInvalidJson =>
+      'Couldn\'t read the QR code. Check the content format.';
+
+  @override
+  String get hostImportQrMissingUrl => 'QR code is missing the address field';
+
+  @override
+  String get hostImportQrNotObject => 'QR code content must be a JSON object';
+
+  @override
+  String get hostImportSchemeRequired =>
+      'Address must start with http:// or https://';
+
+  @override
+  String get hostImportServerAddressRequired => 'Enter the server address';
+
+  @override
+  String get hostImportUnrecognized =>
+      'Couldn\'t recognize this content. Check the link format.';
+
+  @override
+  String get hostImportUnsupportedScheme =>
+      'Only http:// or https:// addresses are supported';
+
+  @override
+  String get hostImportUnsupportedSchemeOrInvite =>
+      'Only http:// or https:// addresses or invite links are supported';
+
+  @override
+  String get hostKeyHint => 'Paste or enter the connection key';
+
+  @override
+  String get hostKeySavedHint => 'Key saved. Leave blank to keep it.';
+
+  @override
+  String get hostKeyStorageHint =>
+      'The connection key is only stored in the system\'s secure storage.';
+
+  @override
+  String get hostListLoadFailed =>
+      'Couldn\'t load the device list. Try again later.';
+
+  @override
+  String get hostLoadFailed => 'Couldn\'t load device info. Try again later.';
+
+  @override
+  String get hostModeDirectHint => 'Quick single-device link';
+
+  @override
+  String get hostModeDirectLabel => 'Direct';
+
+  @override
+  String get hostModeGatewayHint => 'Multi-user / Remote';
+
+  @override
+  String get hostModeGatewayLabel => 'Shared';
+
+  @override
+  String get hostMoreOptions => 'More options';
+
+  @override
+  String get hostMyComputers => 'My computers';
+
+  @override
+  String get hostNameHint => 'e.g. My computer';
+
+  @override
+  String get hostNameLabel => 'Device name (optional)';
+
+  @override
+  String get hostOffline => 'Offline';
+
+  @override
+  String get hostOtherAddressHint => 'e.g. home.example.com';
+
+  @override
+  String get hostOtherAddressLabel => 'Other network address (optional)';
+
+  @override
+  String get hostParseAction => 'Parse';
+
+  @override
+  String get hostProbeCancelled => 'Cancelled';
+
+  @override
+  String get hostProbeFailed => 'Connection failed';
+
+  @override
+  String get hostProbeFailedFallback =>
+      'Can\'t connect. Check the address and network.';
+
+  @override
+  String get hostProbeFailedState =>
+      'Check failed. Check the network and address.';
+
+  @override
+  String get hostProbeForbidden => 'Server denied access (403)';
+
+  @override
+  String get hostProbeNotFound =>
+      'This address isn\'t a valid Kimi service (404)';
+
+  @override
+  String hostProbeOkLatency(int latency) {
+    return 'Connected · $latency ms latency';
+  }
+
+  @override
+  String hostProbeTimeout(String detail) {
+    return 'Connection timed out ($detail)';
+  }
+
+  @override
+  String get hostProbeUnauthorized =>
+      'Authentication failed (401). Check the connection key.';
+
+  @override
+  String hostProbeUnavailable(String status) {
+    return 'Server temporarily unavailable ($status)';
+  }
+
+  @override
+  String get hostProbeUnreachable =>
+      'Can\'t reach this address. Check the network and address.';
+
+  @override
+  String get hostQrHint =>
+      'Point at the pairing or invite QR code on your computer screen';
+
+  @override
+  String get hostQrManualButton => 'Paste or enter manually';
+
+  @override
+  String get hostQrPermissionDenied =>
+      'No camera permission. Use \"Paste link import\" or enter the address manually.';
+
+  @override
+  String get hostQrStartFailed =>
+      'Can\'t start the camera. Use \"Paste link import\" or enter the address manually.';
+
+  @override
+  String get hostQrTitle => 'Scan to add a computer';
+
+  @override
+  String get hostQrUnsupported =>
+      'This device has no camera. Enter details manually instead.';
+
+  @override
+  String get hostQuickPasteImport => 'Paste import';
+
+  @override
+  String get hostQuickScan => 'Scan';
+
+  @override
+  String get hostQuickTextImport => 'Text import';
+
+  @override
+  String get hostRefreshTooltip => 'Refresh device status';
+
+  @override
+  String get hostSaveFailed =>
+      'Save failed. Check the address and network and try again.';
+
+  @override
+  String get hostSaving => 'Saving…';
+
+  @override
+  String get hostScanCancelledManual =>
+      'Couldn\'t scan. Switched to manual input.';
+
+  @override
+  String get hostServiceCannotConnect => 'Can\'t connect to the server';
+
+  @override
+  String get hostServiceNoAddress =>
+      'Please fill in at least one server address';
+
+  @override
+  String get hostServiceNoAddressConfigured => 'No server address configured';
+
+  @override
+  String get hostServiceNoAddressFirst =>
+      'Please fill in at least one server address first';
+
+  @override
+  String hostServiceTestOk(int latency) {
+    return 'Connected · $latency ms latency';
+  }
+
+  @override
+  String get hostServiceUnnamed => 'Unnamed computer';
+
+  @override
+  String get hostShowKey => 'Show key';
+
+  @override
+  String get hostTagActive => 'Active';
+
+  @override
+  String get hostTestConnectionFailed =>
+      'Connection check failed. Check the network and address.';
+
+  @override
   String get languageChinese => 'Simplified Chinese';
 
   @override
@@ -1634,6 +2293,105 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navSettings => 'Settings';
+
+  @override
+  String get onbAcceptInvite => 'Accept invite';
+
+  @override
+  String get onbAddressHint => 'Computer address, e.g. 192.168.1.8:18800';
+
+  @override
+  String get onbConnect => 'Connect';
+
+  @override
+  String get onbConnectFailed =>
+      'Can\'t connect right now. Check your network and try again.';
+
+  @override
+  String get onbConnectTitle => 'Connect to your computer';
+
+  @override
+  String get onbConnecting => 'Connecting…';
+
+  @override
+  String get onbDefaultComputerName => 'My computer';
+
+  @override
+  String get onbInviteReceived => 'You\'ve got an invite';
+
+  @override
+  String get onbKeyHint => 'Connection key (optional)';
+
+  @override
+  String get onbMethodHintManual =>
+      'Enter an address; the rest fills in automatically';
+
+  @override
+  String get onbMethodHintPaste => 'Copy the link and tap to paste';
+
+  @override
+  String get onbMethodHintScan =>
+      'Point at the QR code on your computer screen';
+
+  @override
+  String get onbMethodManualSubtitle => 'Enter an address to autocomplete';
+
+  @override
+  String get onbMethodManualTitle => 'Enter manually';
+
+  @override
+  String get onbMethodPasteSubtitle => 'Paste an invite or connection link';
+
+  @override
+  String get onbMethodPasteTitle => 'Paste link';
+
+  @override
+  String get onbMethodScanSubtitle => 'Scan the QR code on your computer';
+
+  @override
+  String get onbMethodScanTitle => 'Scan QR code';
+
+  @override
+  String get onbMethodsTitle => 'How do you want to connect?';
+
+  @override
+  String get onbMoreLabel => 'More';
+
+  @override
+  String get onbMoreTooltip => 'More options';
+
+  @override
+  String get onbNicknameHint => 'Nickname (optional)';
+
+  @override
+  String get onbPasteBoxLabel => 'Paste a link or invite code';
+
+  @override
+  String get onbPasteInviteTooltip => 'Paste invite link';
+
+  @override
+  String get onbScanButton => 'Scan';
+
+  @override
+  String get onbSegmentPaste => 'Paste invite';
+
+  @override
+  String get onbSegmentScan => 'Scan';
+
+  @override
+  String get onbSkip => 'Skip';
+
+  @override
+  String get onbStart => 'Start';
+
+  @override
+  String get onbSubtitle => 'Connect to your computer anytime';
+
+  @override
+  String get onbTitle => 'Ideas, continued';
+
+  @override
+  String get onbUnrecognizedInput => 'Couldn\'t recognize this input';
 
   @override
   String routeActionFailed(String error) {

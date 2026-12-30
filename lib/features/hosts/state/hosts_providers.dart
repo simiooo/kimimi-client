@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/database.dart';
+import '../../../l10n/l10n.dart';
 import '../data/host_probe_client.dart';
 import '../data/host_service.dart';
 import '../data/secure_credential_store.dart';
@@ -78,7 +79,12 @@ class HostsNotifier extends Notifier<HostsState> {
         ),
       );
     } catch (error) {
-      _safeSet(state.copyWith(loading: false, errorMessage: '加载主机列表失败，请稍后重试'));
+      _safeSet(
+        state.copyWith(
+          loading: false,
+          errorMessage: L10n.current.hostListLoadFailed,
+        ),
+      );
     }
   }
 
@@ -123,10 +129,10 @@ class HostsNotifier extends Notifier<HostsState> {
     } catch (error) {
       if (_disposed) return;
       final nextMap = Map<String, HostRuntimeState>.of(state.runtime);
-      nextMap[hostId] = const HostRuntimeState(
+      nextMap[hostId] = HostRuntimeState(
         probing: false,
         online: false,
-        errorMessage: '探测失败，请检查网络与地址',
+        errorMessage: L10n.current.hostProbeFailedState,
       );
       _safeSet(state.copyWith(runtime: nextMap));
     }

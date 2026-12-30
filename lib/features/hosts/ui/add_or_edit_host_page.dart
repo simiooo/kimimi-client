@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_client/app/theme/kimi_icons.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../data/host_service.dart';
 import '../domain/host_address_selector.dart';
 import '../domain/host_import_parser.dart';
@@ -49,8 +50,13 @@ class AddOrEditHostPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(hostId == null ? '添加电脑' : '编辑电脑')),
+      appBar: AppBar(
+        title: Text(
+          hostId == null ? l10n.hostAddComputer : l10n.hostEditComputer,
+        ),
+      ),
       body: SafeArea(
         child: _HostForm(
           hostId: hostId,
@@ -91,6 +97,7 @@ class AddHostSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     return Material(
       color: tokens.bgElevated,
       child: SafeArea(
@@ -108,7 +115,7 @@ class AddHostSheet extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: tokens.space4),
                   child: Text(
-                    '添加电脑',
+                    l10n.hostAddComputer,
                     style: TextStyle(
                       fontSize: tokens.fontLg,
                       fontWeight: FontWeight.w600,
@@ -256,7 +263,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
       if (!mounted) return;
       setState(() {
         _loadingExisting = false;
-        _errorMessage = '加载设备信息失败，请稍后重试';
+        _errorMessage = L10n.of(context).hostLoadFailed;
       });
     }
   }
@@ -277,6 +284,8 @@ class _HostFormState extends ConsumerState<_HostForm> {
   }
 
   void _applyImportText(String raw) {
+    if (!mounted) return;
+    final l10n = L10n.of(context);
     try {
       final result = parseHostImportText(raw);
       if (result.isInvite) {
@@ -285,13 +294,13 @@ class _HostFormState extends ConsumerState<_HostForm> {
         if (widget.onInviteLink != null) {
           setState(() {
             _errorMessage = null;
-            _importNotice = '已识别邀请链接，正在前往邀请码注册';
+            _importNotice = l10n.hostImportInviteRedirect;
           });
           widget.onInviteLink!(url, code);
         } else {
           setState(() {
             _errorMessage = null;
-            _importNotice = '已识别邀请链接（邀请码：$code）';
+            _importNotice = l10n.hostImportInviteCode(code);
           });
         }
         return;
@@ -314,7 +323,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
             _nameController.text.trim().isEmpty) {
           _nameController.text = name;
         }
-        _importNotice = '已填入连接信息';
+        _importNotice = l10n.hostImportFilled;
       });
     } on FormatException catch (error) {
       setState(() {
@@ -327,7 +336,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
   void _parseImportField() {
     final raw = _importController.text;
     if (raw.trim().isEmpty) {
-      setState(() => _errorMessage = '请先粘贴连接文本');
+      setState(() => _errorMessage = L10n.of(context).hostImportEmptyInput);
       return;
     }
     _applyImportText(raw);
@@ -343,7 +352,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
     }
     if (!mounted) return;
     if (text == null || text.trim().isEmpty) {
-      setState(() => _errorMessage = '剪贴板里没有可导入的内容');
+      setState(() => _errorMessage = L10n.of(context).hostClipboardNoImport);
       return;
     }
     _importController.text = text;
@@ -366,7 +375,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
       if (raw == null || raw.trim().isEmpty) {
         setState(() {
           _errorMessage = null;
-          _importNotice = '未能扫码，已切换为手动输入';
+          _importNotice = L10n.of(context).hostScanCancelledManual;
         });
         return;
       }
@@ -375,7 +384,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _importNotice = '无法打开相机，请改用「粘贴导入」或手动输入';
+        _importNotice = L10n.of(context).hostCameraUnavailable;
       });
     } finally {
       _scanning = false;
@@ -414,7 +423,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
       setState(() => _errorMessage = error.message);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _errorMessage = '检查连接失败，请检查网络与地址');
+      setState(() => _errorMessage = L10n.of(context).hostTestConnectionFailed);
     } finally {
       _testing = false;
       if (mounted) {
@@ -429,6 +438,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
     // 同步闩锁：必须在第一个 await 之前设置，防止连点重复保存。
     if (_saving) return;
     _saving = true;
+    final l10n = L10n.of(context);
     if (mounted) {
       setState(() {
         _saving = true;
@@ -440,11 +450,11 @@ class _HostFormState extends ConsumerState<_HostForm> {
       final lanText = _normalizeField(_lanController.text);
       final pubText = _normalizeField(_publicController.text);
       if (lanText.isEmpty && pubText.isEmpty) {
-        throw const FormatException('请填写连接地址');
+        throw FormatException(l10n.hostErrorMissingAddress);
       }
       final tokenText = _tokenController.text.trim();
       if (_mode == HostMode.direct && tokenText.isEmpty && _existing == null) {
-        throw const FormatException('请输入连接密钥');
+        throw FormatException(l10n.hostErrorMissingKey);
       }
 
       final AppHostProfile saved;
@@ -492,7 +502,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _errorMessage = '保存失败，请检查地址与网络后重试');
+        setState(() => _errorMessage = l10n.hostSaveFailed);
       }
     } finally {
       _saving = false;
@@ -504,12 +514,18 @@ class _HostFormState extends ConsumerState<_HostForm> {
     }
   }
 
-  String _probeDisplayText(HostConnectionTestResult result) {
+  String _probeDisplayText(
+    HostConnectionTestResult result,
+    AppLocalizations l10n,
+  ) {
     if (result.ok) {
       final latency = result.latencyMs ?? result.preferredProbe?.latencyMs ?? 0;
-      return '连接正常 · 延迟 $latency ms';
+      return l10n.hostProbeOkLatency(latency);
     }
-    return friendlyHostError(result.message, fallback: '无法连接，请检查地址与网络');
+    return friendlyHostError(
+      result.message,
+      fallback: l10n.hostProbeFailedFallback,
+    );
   }
 
   void _setMode(HostMode mode) {
@@ -523,6 +539,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth >= 840 ? 640.0 : 560.0;
@@ -567,22 +584,22 @@ class _HostFormState extends ConsumerState<_HostForm> {
                           ),
                         ],
                         SizedBox(height: tokens.space4),
-                        _label(tokens, '设备名称（可选）'),
+                        _label(tokens, l10n.hostNameLabel),
                         SizedBox(height: tokens.space2),
                         TextField(
                           key: const ValueKey('host-name-field'),
                           controller: _nameController,
                           textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            hintText: '例如：我的电脑',
+                          decoration: InputDecoration(
+                            hintText: l10n.hostNameHint,
                           ),
                         ),
                         SizedBox(height: tokens.space4),
-                        _label(tokens, '连接方式'),
+                        _label(tokens, l10n.hostConnectionModeLabel),
                         SizedBox(height: tokens.space2),
                         _ModeSelector(mode: _mode, onChanged: _setMode),
                         SizedBox(height: tokens.space4),
-                        _label(tokens, '连接地址'),
+                        _label(tokens, l10n.hostAddressLabel),
                         SizedBox(height: tokens.space2),
                         GatewayAddressField(
                           fieldKey: const ValueKey('host-lan-url-field'),
@@ -592,8 +609,8 @@ class _HostFormState extends ConsumerState<_HostForm> {
                           statusKey: const ValueKey(
                             'host-lan-url-probe-status',
                           ),
-                          decoration: const InputDecoration(
-                            hintText: '例如 192.168.1.8:18800',
+                          decoration: InputDecoration(
+                            hintText: l10n.hostAddressHint,
                           ),
                         ),
                         SizedBox(height: tokens.space3),
@@ -636,9 +653,9 @@ class _HostFormState extends ConsumerState<_HostForm> {
                                                         minLines: 1,
                                                         maxLines: 2,
                                                         decoration:
-                                                            const InputDecoration(
-                                                              hintText:
-                                                                  '粘贴链接或配对文本',
+                                                            InputDecoration(
+                                                              hintText: l10n
+                                                                  .hostImportHint,
                                                             ),
                                                       ),
                                                     ),
@@ -651,14 +668,19 @@ class _HostFormState extends ConsumerState<_HostForm> {
                                                       ),
                                                       onPressed:
                                                           _parseImportField,
-                                                      child: const Text('解析'),
+                                                      child: Text(
+                                                        l10n.hostParseAction,
+                                                      ),
                                                     ),
                                                   ],
                                                 ),
                                               )
                                             : const SizedBox.shrink(),
                                       ),
-                                      _label(tokens, '其他网络地址（可选）'),
+                                      _label(
+                                        tokens,
+                                        l10n.hostOtherAddressLabel,
+                                      ),
                                       SizedBox(height: tokens.space2),
                                       GatewayAddressField(
                                         fieldKey: const ValueKey(
@@ -672,13 +694,16 @@ class _HostFormState extends ConsumerState<_HostForm> {
                                         statusKey: const ValueKey(
                                           'host-public-url-probe-status',
                                         ),
-                                        decoration: const InputDecoration(
-                                          hintText: '例如 home.example.com',
+                                        decoration: InputDecoration(
+                                          hintText: l10n.hostOtherAddressHint,
                                         ),
                                       ),
                                       if (_mode == HostMode.direct) ...[
                                         SizedBox(height: tokens.space4),
-                                        _label(tokens, '连接密钥（可选）'),
+                                        _label(
+                                          tokens,
+                                          l10n.hostConnectionKeyLabel,
+                                        ),
                                         SizedBox(height: tokens.space2),
                                         TextField(
                                           key: const ValueKey(
@@ -690,15 +715,15 @@ class _HostFormState extends ConsumerState<_HostForm> {
                                           enableSuggestions: false,
                                           decoration: InputDecoration(
                                             hintText: _existing != null
-                                                ? '已保存密钥，留空表示保留'
-                                                : '粘贴或填写连接密钥',
+                                                ? l10n.hostKeySavedHint
+                                                : l10n.hostKeyHint,
                                             suffixIcon: IconButton(
                                               key: const ValueKey(
                                                 'host-token-visibility-toggle',
                                               ),
                                               tooltip: _obscureToken
-                                                  ? '显示密钥'
-                                                  : '隐藏密钥',
+                                                  ? l10n.hostShowKey
+                                                  : l10n.hostHideKey,
                                               onPressed: () => setState(
                                                 () => _obscureToken =
                                                     !_obscureToken,
@@ -751,7 +776,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
                                 SizedBox(width: tokens.space2),
                                 Expanded(
                                   child: Text(
-                                    _probeDisplayText(_probeResult!),
+                                    _probeDisplayText(_probeResult!, l10n),
                                     key: const ValueKey(
                                       'host-probe-result-text',
                                     ),
@@ -804,7 +829,11 @@ class _HostFormState extends ConsumerState<_HostForm> {
                                         color: tokens.textSecondary,
                                       ),
                                     SizedBox(width: tokens.space2),
-                                    Text(_testing ? '检查中…' : '检查连接'),
+                                    Text(
+                                      _testing
+                                          ? l10n.hostChecking
+                                          : l10n.hostCheckConnection,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -830,7 +859,11 @@ class _HostFormState extends ConsumerState<_HostForm> {
                                     else
                                       const Icon(KimiIcons.check, size: 18),
                                     SizedBox(width: tokens.space2),
-                                    Text(_saving ? '保存中…' : '保存'),
+                                    Text(
+                                      _saving
+                                          ? l10n.hostSaving
+                                          : l10n.commonSave,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -848,7 +881,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
                             SizedBox(width: tokens.space2),
                             Expanded(
                               child: Text(
-                                '连接密钥只保存在系统安全存储中',
+                                l10n.hostKeyStorageHint,
                                 style: TextStyle(
                                   color: tokens.textTertiary,
                                   fontSize: tokens.fontXs,
@@ -894,6 +927,7 @@ class _QuickImportRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     return Wrap(
       spacing: tokens.space2,
       runSpacing: tokens.space2,
@@ -901,19 +935,19 @@ class _QuickImportRow extends StatelessWidget {
         _ImportPill(
           key: const ValueKey('host-scan-qr-button'),
           icon: KimiIcons.scanLine,
-          label: '扫码',
+          label: l10n.hostQuickScan,
           onTap: scanning ? null : onScan,
         ),
         _ImportPill(
           key: const ValueKey('host-import-clipboard-button'),
           icon: KimiIcons.clipboard,
-          label: '粘贴导入',
+          label: l10n.hostQuickPasteImport,
           onTap: onPaste,
         ),
         _ImportPill(
           key: const ValueKey('host-import-text-toggle'),
           icon: Icons.keyboard_alt_outlined,
-          label: '文本导入',
+          label: l10n.hostQuickTextImport,
           onTap: onTextImport,
         ),
       ],
@@ -994,7 +1028,7 @@ class _MoreOptionsToggle extends StatelessWidget {
               SizedBox(width: tokens.space2),
               Expanded(
                 child: Text(
-                  '更多选项',
+                  L10n.of(context).hostMoreOptions,
                   style: TextStyle(
                     fontSize: tokens.fontSm,
                     fontWeight: FontWeight.w600,
@@ -1028,6 +1062,7 @@ class _ModeSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     return Container(
       padding: EdgeInsets.all(tokens.space1),
       decoration: BoxDecoration(
@@ -1040,8 +1075,8 @@ class _ModeSelector extends StatelessWidget {
             child: SizedBox(
               key: const ValueKey('host-mode-gateway'),
               child: _ModeChip(
-                label: hostModeLabelZh(HostMode.gateway),
-                hint: hostModeHintZh(HostMode.gateway),
+                label: hostModeLabel(HostMode.gateway, l10n),
+                hint: hostModeHint(HostMode.gateway, l10n),
                 icon: Icons.hub_outlined,
                 selected: mode == HostMode.gateway,
                 onTap: () => onChanged(HostMode.gateway),
@@ -1053,8 +1088,8 @@ class _ModeSelector extends StatelessWidget {
             child: SizedBox(
               key: const ValueKey('host-mode-direct'),
               child: _ModeChip(
-                label: hostModeLabelZh(HostMode.direct),
-                hint: hostModeHintZh(HostMode.direct),
+                label: hostModeLabel(HostMode.direct, l10n),
+                hint: hostModeHint(HostMode.direct, l10n),
                 icon: Icons.bolt_outlined,
                 selected: mode == HostMode.direct,
                 onTap: () => onChanged(HostMode.direct),

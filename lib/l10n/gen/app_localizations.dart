@@ -1109,6 +1109,510 @@ abstract class AppLocalizations {
   /// **'Upload scheduling error: {error}'**
   String attUploadSchedulingFailed(String error);
 
+  /// No description provided for @authAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get authAddressLabel;
+
+  /// No description provided for @authAdminUsernameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. admin'**
+  String get authAdminUsernameHint;
+
+  /// No description provided for @authAdminUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin username'**
+  String get authAdminUsernameLabel;
+
+  /// No description provided for @authAdminUsernameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an admin username'**
+  String get authAdminUsernameRequired;
+
+  /// No description provided for @authApiLoginFormatError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected sign-in response'**
+  String get authApiLoginFormatError;
+
+  /// No description provided for @authApiLoginMissingFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in response is missing required fields'**
+  String get authApiLoginMissingFields;
+
+  /// No description provided for @authApiMeFormatError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected response when loading user info'**
+  String get authApiMeFormatError;
+
+  /// No description provided for @authApiRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed'**
+  String get authApiRequestFailed;
+
+  /// No description provided for @authApiUserMissingFields.
+  ///
+  /// In en, this message translates to:
+  /// **'User info is missing required fields'**
+  String get authApiUserMissingFields;
+
+  /// No description provided for @authBootstrapCodeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also scan or paste it; case doesn\'t matter'**
+  String get authBootstrapCodeHelp;
+
+  /// No description provided for @authBootstrapCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'8-character code on your computer screen, e.g. K7M9-2Q4X'**
+  String get authBootstrapCodeHint;
+
+  /// No description provided for @authBootstrapCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup code is wrong or expired'**
+  String get authBootstrapCodeInvalid;
+
+  /// No description provided for @authBootstrapCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup code'**
+  String get authBootstrapCodeLabel;
+
+  /// No description provided for @authBootstrapCodeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the setup code'**
+  String get authBootstrapCodeRequired;
+
+  /// No description provided for @authBootstrapCodeTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup code must be at least 6 characters'**
+  String get authBootstrapCodeTooShort;
+
+  /// No description provided for @authBootstrapHideCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide setup code'**
+  String get authBootstrapHideCode;
+
+  /// No description provided for @authBootstrapLinkInvalidFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid setup link'**
+  String get authBootstrapLinkInvalidFormat;
+
+  /// No description provided for @authBootstrapLinkMissingCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup link is missing the setup code'**
+  String get authBootstrapLinkMissingCode;
+
+  /// No description provided for @authBootstrapLinkUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported link. Use a kimiapp://bootstrap link.'**
+  String get authBootstrapLinkUnsupported;
+
+  /// No description provided for @authBootstrapLinkUnsupportedScheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Only kimiapp://bootstrap links are supported'**
+  String get authBootstrapLinkUnsupportedScheme;
+
+  /// No description provided for @authBootstrapPasteTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste from clipboard'**
+  String get authBootstrapPasteTooltip;
+
+  /// No description provided for @authBootstrapScanTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to fill the setup code'**
+  String get authBootstrapScanTooltip;
+
+  /// No description provided for @authBootstrapShowCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Show setup code'**
+  String get authBootstrapShowCode;
+
+  /// No description provided for @authBootstrapSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish setup'**
+  String get authBootstrapSubmit;
+
+  /// No description provided for @authBootstrapSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up…'**
+  String get authBootstrapSubmitting;
+
+  /// No description provided for @authClipboardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to paste from the clipboard'**
+  String get authClipboardEmpty;
+
+  /// No description provided for @authConfirmPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-enter password'**
+  String get authConfirmPasswordHint;
+
+  /// No description provided for @authConfirmPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get authConfirmPasswordLabel;
+
+  /// No description provided for @authConfirmPasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-enter your password'**
+  String get authConfirmPasswordRequired;
+
+  /// No description provided for @authErrorCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Request cancelled'**
+  String get authErrorCancelled;
+
+  /// No description provided for @authErrorFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again later.'**
+  String get authErrorFallback;
+
+  /// No description provided for @authErrorForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have permission to do this'**
+  String get authErrorForbidden;
+
+  /// No description provided for @authErrorInvalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong username or password'**
+  String get authErrorInvalidCredentials;
+
+  /// No description provided for @authErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server. Check the address and network.'**
+  String get authErrorNetwork;
+
+  /// No description provided for @authErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Server endpoint not found. Check that the address is correct.'**
+  String get authErrorNotFound;
+
+  /// No description provided for @authErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {seconds}s.'**
+  String authErrorRateLimited(int seconds);
+
+  /// No description provided for @authErrorValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Some details are incorrect. Check and try again.'**
+  String get authErrorValidation;
+
+  /// No description provided for @authFlowProbing.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking this computer…'**
+  String get authFlowProbing;
+
+  /// No description provided for @authFlowSubtitleBootstrap.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an admin account for first-time use.'**
+  String get authFlowSubtitleBootstrap;
+
+  /// No description provided for @authFlowSubtitleInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Join with an invite code and set up your account.'**
+  String get authFlowSubtitleInvite;
+
+  /// No description provided for @authFlowSubtitleLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to continue where you left off.'**
+  String get authFlowSubtitleLogin;
+
+  /// No description provided for @authFlowTabBootstrap.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get authFlowTabBootstrap;
+
+  /// No description provided for @authFlowTabInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get authFlowTabInvite;
+
+  /// No description provided for @authFlowTabLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get authFlowTabLogin;
+
+  /// No description provided for @authFlowTitleBootstrap.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up this computer'**
+  String get authFlowTitleBootstrap;
+
+  /// No description provided for @authFlowTitleInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Register with an invite code'**
+  String get authFlowTitleInvite;
+
+  /// No description provided for @authFlowTitleLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Kimi Remote'**
+  String get authFlowTitleLogin;
+
+  /// No description provided for @authHidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get authHidePassword;
+
+  /// No description provided for @authInviteCodeEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code can\'t be empty'**
+  String get authInviteCodeEmpty;
+
+  /// No description provided for @authInviteCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code or paste an invite link'**
+  String get authInviteCodeHint;
+
+  /// No description provided for @authInviteCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get authInviteCodeLabel;
+
+  /// No description provided for @authInviteCodeOrLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid invite code or invite link'**
+  String get authInviteCodeOrLinkInvalid;
+
+  /// No description provided for @authInviteCodeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the invite code'**
+  String get authInviteCodeRequired;
+
+  /// No description provided for @authInviteInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code is invalid or expired'**
+  String get authInviteInvalid;
+
+  /// No description provided for @authInviteLinkEmptyInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an invite code or paste an invite link'**
+  String get authInviteLinkEmptyInput;
+
+  /// No description provided for @authInviteLinkInvalidFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid invite link'**
+  String get authInviteLinkInvalidFormat;
+
+  /// No description provided for @authInviteLinkMissingCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link is missing the invite code'**
+  String get authInviteLinkMissingCode;
+
+  /// No description provided for @authInviteLinkParseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read the invite link: {message}'**
+  String authInviteLinkParseFailed(String message);
+
+  /// No description provided for @authInviteLinkQrMissingCode.
+  ///
+  /// In en, this message translates to:
+  /// **'The QR code is missing an invite code'**
+  String get authInviteLinkQrMissingCode;
+
+  /// No description provided for @authInviteLinkUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported invite link. Use a kimiapp://invite link.'**
+  String get authInviteLinkUnsupported;
+
+  /// No description provided for @authInviteLinkUnsupportedScheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Only kimiapp://invite links are supported'**
+  String get authInviteLinkUnsupportedScheme;
+
+  /// No description provided for @authInvitePrefillCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled in the invite code'**
+  String get authInvitePrefillCode;
+
+  /// No description provided for @authInvitePrefillLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled in the address and invite code from the link'**
+  String get authInvitePrefillLink;
+
+  /// No description provided for @authInviteRegisterFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration failed. Check that the invite code is valid.'**
+  String get authInviteRegisterFailed;
+
+  /// No description provided for @authInviteSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Register and sign in'**
+  String get authInviteSubmit;
+
+  /// No description provided for @authInviteSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Registering…'**
+  String get authInviteSubmitting;
+
+  /// No description provided for @authInviteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask an admin for an invite code, or paste an invite link to fill in the address and code.'**
+  String get authInviteSubtitle;
+
+  /// No description provided for @authInviteUsernameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your username'**
+  String get authInviteUsernameHint;
+
+  /// No description provided for @authLoginOpenBootstrap.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up admin account'**
+  String get authLoginOpenBootstrap;
+
+  /// No description provided for @authLoginOpenInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Register with invite code'**
+  String get authLoginOpenInvite;
+
+  /// No description provided for @authLoginSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get authLoginSubmit;
+
+  /// No description provided for @authLoginSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get authLoginSubmitting;
+
+  /// No description provided for @authPasswordAtLeast8Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters'**
+  String get authPasswordAtLeast8Hint;
+
+  /// No description provided for @authPasswordAtLeast8Label.
+  ///
+  /// In en, this message translates to:
+  /// **'Password (8+ characters)'**
+  String get authPasswordAtLeast8Label;
+
+  /// No description provided for @authPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter password'**
+  String get authPasswordHint;
+
+  /// No description provided for @authPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authPasswordLabel;
+
+  /// No description provided for @authPasswordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords don\'t match'**
+  String get authPasswordMismatch;
+
+  /// No description provided for @authPasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get authPasswordRequired;
+
+  /// No description provided for @authPasswordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 8 characters'**
+  String get authPasswordTooShort;
+
+  /// No description provided for @authRetryCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in {seconds}s'**
+  String authRetryCountdown(int seconds);
+
+  /// No description provided for @authShowPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get authShowPassword;
+
+  /// No description provided for @authUsernameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter username'**
+  String get authUsernameHint;
+
+  /// No description provided for @authUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get authUsernameLabel;
+
+  /// No description provided for @authUsernameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your username'**
+  String get authUsernameRequired;
+
   /// No description provided for @chatActivityRanCommand.
   ///
   /// In en, this message translates to:
@@ -2813,6 +3317,654 @@ abstract class AppLocalizations {
   /// **'Upload failed'**
   String get compUploadFailed;
 
+  /// No description provided for @hostAddComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add computer'**
+  String get hostAddComputer;
+
+  /// No description provided for @hostAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 192.168.1.8:18800'**
+  String get hostAddressHint;
+
+  /// No description provided for @hostAddressInvalidFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid address format. Check and try again.'**
+  String get hostAddressInvalidFormat;
+
+  /// No description provided for @hostAddressKindLan.
+  ///
+  /// In en, this message translates to:
+  /// **' · Local network'**
+  String get hostAddressKindLan;
+
+  /// No description provided for @hostAddressKindPublic.
+  ///
+  /// In en, this message translates to:
+  /// **' · Internet'**
+  String get hostAddressKindPublic;
+
+  /// No description provided for @hostAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get hostAddressLabel;
+
+  /// No description provided for @hostAddressMissingHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Address is missing a host name or IP'**
+  String get hostAddressMissingHost;
+
+  /// No description provided for @hostAddressNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'No address set'**
+  String get hostAddressNotSet;
+
+  /// No description provided for @hostAddressPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Will connect to {address}'**
+  String hostAddressPreview(String address);
+
+  /// No description provided for @hostAddressProbeFailRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t connect now. Tap the icon to retry.'**
+  String get hostAddressProbeFailRetry;
+
+  /// No description provided for @hostAddressProbeOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get hostAddressProbeOk;
+
+  /// No description provided for @hostAllAddressesUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'No address is reachable'**
+  String get hostAllAddressesUnreachable;
+
+  /// No description provided for @hostCameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t open the camera. Use \"Paste import\" or enter details manually.'**
+  String get hostCameraUnavailable;
+
+  /// No description provided for @hostCheckConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get hostCheckConnection;
+
+  /// No description provided for @hostChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get hostChecking;
+
+  /// No description provided for @hostClipboardNoImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to import from the clipboard'**
+  String get hostClipboardNoImport;
+
+  /// No description provided for @hostConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get hostConnect;
+
+  /// No description provided for @hostConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get hostConnected;
+
+  /// No description provided for @hostConnectionKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection key (optional)'**
+  String get hostConnectionKeyLabel;
+
+  /// No description provided for @hostConnectionModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection type'**
+  String get hostConnectionModeLabel;
+
+  /// No description provided for @hostDeleteComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete computer'**
+  String get hostDeleteComputer;
+
+  /// No description provided for @hostDeleteDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsent drafts on this device are kept by default. You can add this computer again anytime.'**
+  String get hostDeleteDialogBody;
+
+  /// No description provided for @hostDeleteDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String hostDeleteDialogTitle(String name);
+
+  /// No description provided for @hostDeletePurgeDrafts.
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete local drafts for this computer'**
+  String get hostDeletePurgeDrafts;
+
+  /// No description provided for @hostDeleteWithDrafts.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete computer and drafts'**
+  String get hostDeleteWithDrafts;
+
+  /// No description provided for @hostDeletedKeptDrafts.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted the computer. Local drafts were kept.'**
+  String get hostDeletedKeptDrafts;
+
+  /// No description provided for @hostDeletedWithDrafts.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted the computer and local drafts'**
+  String get hostDeletedWithDrafts;
+
+  /// No description provided for @hostDeviceId.
+  ///
+  /// In en, this message translates to:
+  /// **'Device ID {id}'**
+  String hostDeviceId(String id);
+
+  /// No description provided for @hostDualAddressMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Both addresses point to different server instances and can\'t be two routes for the same computer'**
+  String get hostDualAddressMismatch;
+
+  /// No description provided for @hostEditComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit computer'**
+  String get hostEditComputer;
+
+  /// No description provided for @hostEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No computers yet'**
+  String get hostEmptyTitle;
+
+  /// No description provided for @hostErrorAddressUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Address can\'t be reached. Check that it\'s correct.'**
+  String get hostErrorAddressUnreachable;
+
+  /// No description provided for @hostErrorCannotConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t connect to this computer. Check the address and network.'**
+  String get hostErrorCannotConnect;
+
+  /// No description provided for @hostErrorDifferentDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'These addresses belong to different computers and can\'t be saved as one device'**
+  String get hostErrorDifferentDevices;
+
+  /// No description provided for @hostErrorFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the address and network, then try again'**
+  String get hostErrorFallback;
+
+  /// No description provided for @hostErrorForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The computer refused this connection'**
+  String get hostErrorForbidden;
+
+  /// No description provided for @hostErrorInvalidKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect connection key. Check and try again.'**
+  String get hostErrorInvalidKey;
+
+  /// No description provided for @hostErrorMissingAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an address'**
+  String get hostErrorMissingAddress;
+
+  /// No description provided for @hostErrorMissingKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the connection key'**
+  String get hostErrorMissingKey;
+
+  /// No description provided for @hostErrorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection timed out. Check the address or network.'**
+  String get hostErrorTimeout;
+
+  /// No description provided for @hostHideKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide key'**
+  String get hostHideKey;
+
+  /// No description provided for @hostImportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a computer address, invite link or pairing text'**
+  String get hostImportEmpty;
+
+  /// No description provided for @hostImportEmptyInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the connection text first'**
+  String get hostImportEmptyInput;
+
+  /// No description provided for @hostImportFilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection details filled in'**
+  String get hostImportFilled;
+
+  /// No description provided for @hostImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a link or pairing text'**
+  String get hostImportHint;
+
+  /// No description provided for @hostImportInviteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link detected (code: {code})'**
+  String hostImportInviteCode(String code);
+
+  /// No description provided for @hostImportInviteLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link'**
+  String get hostImportInviteLinkLabel;
+
+  /// No description provided for @hostImportInviteMissingCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link is missing the invite code'**
+  String get hostImportInviteMissingCode;
+
+  /// No description provided for @hostImportInviteRedirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link detected. Opening invite sign-up…'**
+  String get hostImportInviteRedirect;
+
+  /// No description provided for @hostImportInviteUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported invite link. Use a kimiapp://invite link.'**
+  String get hostImportInviteUnsupported;
+
+  /// No description provided for @hostImportQrInvalidJson.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read the QR code. Check the content format.'**
+  String get hostImportQrInvalidJson;
+
+  /// No description provided for @hostImportQrMissingUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code is missing the address field'**
+  String get hostImportQrMissingUrl;
+
+  /// No description provided for @hostImportQrNotObject.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code content must be a JSON object'**
+  String get hostImportQrNotObject;
+
+  /// No description provided for @hostImportSchemeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Address must start with http:// or https://'**
+  String get hostImportSchemeRequired;
+
+  /// No description provided for @hostImportServerAddressRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the server address'**
+  String get hostImportServerAddressRequired;
+
+  /// No description provided for @hostImportUnrecognized.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t recognize this content. Check the link format.'**
+  String get hostImportUnrecognized;
+
+  /// No description provided for @hostImportUnsupportedScheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Only http:// or https:// addresses are supported'**
+  String get hostImportUnsupportedScheme;
+
+  /// No description provided for @hostImportUnsupportedSchemeOrInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Only http:// or https:// addresses or invite links are supported'**
+  String get hostImportUnsupportedSchemeOrInvite;
+
+  /// No description provided for @hostKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste or enter the connection key'**
+  String get hostKeyHint;
+
+  /// No description provided for @hostKeySavedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Key saved. Leave blank to keep it.'**
+  String get hostKeySavedHint;
+
+  /// No description provided for @hostKeyStorageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection key is only stored in the system\'s secure storage.'**
+  String get hostKeyStorageHint;
+
+  /// No description provided for @hostListLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the device list. Try again later.'**
+  String get hostListLoadFailed;
+
+  /// No description provided for @hostLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load device info. Try again later.'**
+  String get hostLoadFailed;
+
+  /// No description provided for @hostModeDirectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick single-device link'**
+  String get hostModeDirectHint;
+
+  /// No description provided for @hostModeDirectLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct'**
+  String get hostModeDirectLabel;
+
+  /// No description provided for @hostModeGatewayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-user / Remote'**
+  String get hostModeGatewayHint;
+
+  /// No description provided for @hostModeGatewayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared'**
+  String get hostModeGatewayLabel;
+
+  /// No description provided for @hostMoreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get hostMoreOptions;
+
+  /// No description provided for @hostMyComputers.
+  ///
+  /// In en, this message translates to:
+  /// **'My computers'**
+  String get hostMyComputers;
+
+  /// No description provided for @hostNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. My computer'**
+  String get hostNameHint;
+
+  /// No description provided for @hostNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Device name (optional)'**
+  String get hostNameLabel;
+
+  /// No description provided for @hostOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get hostOffline;
+
+  /// No description provided for @hostOtherAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. home.example.com'**
+  String get hostOtherAddressHint;
+
+  /// No description provided for @hostOtherAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Other network address (optional)'**
+  String get hostOtherAddressLabel;
+
+  /// No description provided for @hostParseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Parse'**
+  String get hostParseAction;
+
+  /// No description provided for @hostProbeCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get hostProbeCancelled;
+
+  /// No description provided for @hostProbeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed'**
+  String get hostProbeFailed;
+
+  /// No description provided for @hostProbeFailedFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t connect. Check the address and network.'**
+  String get hostProbeFailedFallback;
+
+  /// No description provided for @hostProbeFailedState.
+  ///
+  /// In en, this message translates to:
+  /// **'Check failed. Check the network and address.'**
+  String get hostProbeFailedState;
+
+  /// No description provided for @hostProbeForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Server denied access (403)'**
+  String get hostProbeForbidden;
+
+  /// No description provided for @hostProbeNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This address isn\'t a valid Kimi service (404)'**
+  String get hostProbeNotFound;
+
+  /// No description provided for @hostProbeOkLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · {latency} ms latency'**
+  String hostProbeOkLatency(int latency);
+
+  /// No description provided for @hostProbeTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection timed out ({detail})'**
+  String hostProbeTimeout(String detail);
+
+  /// No description provided for @hostProbeUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication failed (401). Check the connection key.'**
+  String get hostProbeUnauthorized;
+
+  /// No description provided for @hostProbeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Server temporarily unavailable ({status})'**
+  String hostProbeUnavailable(String status);
+
+  /// No description provided for @hostProbeUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach this address. Check the network and address.'**
+  String get hostProbeUnreachable;
+
+  /// No description provided for @hostQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point at the pairing or invite QR code on your computer screen'**
+  String get hostQrHint;
+
+  /// No description provided for @hostQrManualButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste or enter manually'**
+  String get hostQrManualButton;
+
+  /// No description provided for @hostQrPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'No camera permission. Use \"Paste link import\" or enter the address manually.'**
+  String get hostQrPermissionDenied;
+
+  /// No description provided for @hostQrStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t start the camera. Use \"Paste link import\" or enter the address manually.'**
+  String get hostQrStartFailed;
+
+  /// No description provided for @hostQrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to add a computer'**
+  String get hostQrTitle;
+
+  /// No description provided for @hostQrUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has no camera. Enter details manually instead.'**
+  String get hostQrUnsupported;
+
+  /// No description provided for @hostQuickPasteImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste import'**
+  String get hostQuickPasteImport;
+
+  /// No description provided for @hostQuickScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan'**
+  String get hostQuickScan;
+
+  /// No description provided for @hostQuickTextImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Text import'**
+  String get hostQuickTextImport;
+
+  /// No description provided for @hostRefreshTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh device status'**
+  String get hostRefreshTooltip;
+
+  /// No description provided for @hostSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Save failed. Check the address and network and try again.'**
+  String get hostSaveFailed;
+
+  /// No description provided for @hostSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get hostSaving;
+
+  /// No description provided for @hostScanCancelledManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t scan. Switched to manual input.'**
+  String get hostScanCancelledManual;
+
+  /// No description provided for @hostServiceCannotConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t connect to the server'**
+  String get hostServiceCannotConnect;
+
+  /// No description provided for @hostServiceNoAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Please fill in at least one server address'**
+  String get hostServiceNoAddress;
+
+  /// No description provided for @hostServiceNoAddressConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'No server address configured'**
+  String get hostServiceNoAddressConfigured;
+
+  /// No description provided for @hostServiceNoAddressFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Please fill in at least one server address first'**
+  String get hostServiceNoAddressFirst;
+
+  /// No description provided for @hostServiceTestOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · {latency} ms latency'**
+  String hostServiceTestOk(int latency);
+
+  /// No description provided for @hostServiceUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed computer'**
+  String get hostServiceUnnamed;
+
+  /// No description provided for @hostShowKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Show key'**
+  String get hostShowKey;
+
+  /// No description provided for @hostTagActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get hostTagActive;
+
+  /// No description provided for @hostTestConnectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection check failed. Check the network and address.'**
+  String get hostTestConnectionFailed;
+
   /// No description provided for @languageChinese.
   ///
   /// In en, this message translates to:
@@ -2866,6 +4018,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get navSettings;
+
+  /// No description provided for @onbAcceptInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept invite'**
+  String get onbAcceptInvite;
+
+  /// No description provided for @onbAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer address, e.g. 192.168.1.8:18800'**
+  String get onbAddressHint;
+
+  /// No description provided for @onbConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get onbConnect;
+
+  /// No description provided for @onbConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t connect right now. Check your network and try again.'**
+  String get onbConnectFailed;
+
+  /// No description provided for @onbConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to your computer'**
+  String get onbConnectTitle;
+
+  /// No description provided for @onbConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get onbConnecting;
+
+  /// No description provided for @onbDefaultComputerName.
+  ///
+  /// In en, this message translates to:
+  /// **'My computer'**
+  String get onbDefaultComputerName;
+
+  /// No description provided for @onbInviteReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve got an invite'**
+  String get onbInviteReceived;
+
+  /// No description provided for @onbKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection key (optional)'**
+  String get onbKeyHint;
+
+  /// No description provided for @onbMethodHintManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an address; the rest fills in automatically'**
+  String get onbMethodHintManual;
+
+  /// No description provided for @onbMethodHintPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the link and tap to paste'**
+  String get onbMethodHintPaste;
+
+  /// No description provided for @onbMethodHintScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Point at the QR code on your computer screen'**
+  String get onbMethodHintScan;
+
+  /// No description provided for @onbMethodManualSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an address to autocomplete'**
+  String get onbMethodManualSubtitle;
+
+  /// No description provided for @onbMethodManualTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter manually'**
+  String get onbMethodManualTitle;
+
+  /// No description provided for @onbMethodPasteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste an invite or connection link'**
+  String get onbMethodPasteSubtitle;
+
+  /// No description provided for @onbMethodPasteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste link'**
+  String get onbMethodPasteTitle;
+
+  /// No description provided for @onbMethodScanSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code on your computer'**
+  String get onbMethodScanSubtitle;
+
+  /// No description provided for @onbMethodScanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get onbMethodScanTitle;
+
+  /// No description provided for @onbMethodsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How do you want to connect?'**
+  String get onbMethodsTitle;
+
+  /// No description provided for @onbMoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get onbMoreLabel;
+
+  /// No description provided for @onbMoreTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get onbMoreTooltip;
+
+  /// No description provided for @onbNicknameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname (optional)'**
+  String get onbNicknameHint;
+
+  /// No description provided for @onbPasteBoxLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a link or invite code'**
+  String get onbPasteBoxLabel;
+
+  /// No description provided for @onbPasteInviteTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste invite link'**
+  String get onbPasteInviteTooltip;
+
+  /// No description provided for @onbScanButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan'**
+  String get onbScanButton;
+
+  /// No description provided for @onbSegmentPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste invite'**
+  String get onbSegmentPaste;
+
+  /// No description provided for @onbSegmentScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan'**
+  String get onbSegmentScan;
+
+  /// No description provided for @onbSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get onbSkip;
+
+  /// No description provided for @onbStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get onbStart;
+
+  /// No description provided for @onbSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to your computer anytime'**
+  String get onbSubtitle;
+
+  /// No description provided for @onbTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ideas, continued'**
+  String get onbTitle;
+
+  /// No description provided for @onbUnrecognizedInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t recognize this input'**
+  String get onbUnrecognizedInput;
 
   /// No description provided for @routeActionFailed.
   ///

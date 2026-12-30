@@ -4,15 +4,12 @@ import '../../../core/db/database.dart';
 
 /// 主机接入模式（wire 值：`gateway` / `direct`，与 drift `host_profiles.mode` 一致）。
 enum HostMode {
-  gateway('gateway', '网关'),
-  direct('direct', '直连');
+  gateway('gateway'),
+  direct('direct');
 
-  const HostMode(this.wireValue, this.label);
+  const HostMode(this.wireValue);
 
   final String wireValue;
-
-  /// 列表与标签使用的中文短标签。
-  final String label;
 
   static HostMode fromWire(String? value) {
     return value == HostModes.direct ? HostMode.direct : HostMode.gateway;

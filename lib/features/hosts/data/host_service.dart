@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ulid/ulid.dart';
 
 import '../../../core/db/database.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/host_address_selector.dart';
 import '../domain/host_import_parser.dart';
 import '../domain/host_models.dart';
@@ -145,7 +146,7 @@ class HostService {
     final lan = _normalizeOptional(lanBaseUrl);
     final pub = _normalizeOptional(publicBaseUrl);
     if (lan == null && pub == null) {
-      throw const FormatException('请至少填写一个服务器地址');
+      throw FormatException(L10n.current.hostServiceNoAddress);
     }
 
     var resolvedGatewayId = _emptyToNull(gatewayInstanceId);
@@ -289,7 +290,7 @@ class HostService {
     final lan = _normalizeOptional(lanBaseUrl);
     final pub = _normalizeOptional(publicBaseUrl);
     if (lan == null && pub == null) {
-      throw const FormatException('请先填写至少一个服务器地址');
+      throw FormatException(L10n.current.hostServiceNoAddressFirst);
     }
     final token = mode == HostMode.direct ? _emptyToNull(bearerToken) : null;
     final results = await Future.wait<HostProbeResult?>([
@@ -335,7 +336,9 @@ class HostService {
         gatewayInstanceId: probe?.instanceIdNonEmpty,
         serverId: _emptyToNull(probe?.serverId),
         version: _emptyToNull(probe?.version),
-        message: '连接成功 · 延迟 ${selection.latencyMs ?? probe?.latencyMs ?? 0}ms',
+        message: L10n.current.hostServiceTestOk(
+          selection.latencyMs ?? probe?.latencyMs ?? 0,
+        ),
       );
     }
     final errors = <String>[
@@ -345,7 +348,9 @@ class HostService {
     return HostConnectionTestResult(
       lanResult: lanProbe,
       publicResult: publicProbe,
-      message: errors.isNotEmpty ? errors.first : '无法连接服务器',
+      message: errors.isNotEmpty
+          ? errors.first
+          : L10n.current.hostServiceCannotConnect,
     );
   }
 
@@ -358,7 +363,10 @@ class HostService {
     final lan = _emptyToNull(host.lanBaseUrl);
     final pub = _emptyToNull(host.publicBaseUrl);
     if (lan == null && pub == null) {
-      return const HostRuntimeSnapshot(online: false, errorMessage: '未配置服务器地址');
+      return HostRuntimeSnapshot(
+        online: false,
+        errorMessage: L10n.current.hostServiceNoAddressConfigured,
+      );
     }
     String? token = bearerToken;
     if (token == null) {
@@ -409,7 +417,7 @@ class HostService {
         online: false,
         errorMessage: errors.isNotEmpty
             ? errors.first
-            : (selection.errorMessage ?? '无法连接服务器'),
+            : (selection.errorMessage ?? L10n.current.hostServiceCannotConnect),
       );
     }
     final probe = selection.kind == HostAddressKind.lan
@@ -451,6 +459,6 @@ class HostService {
     }
     final fallback = fallbackName?.trim();
     if (fallback != null && fallback.isNotEmpty) return fallback;
-    return '未命名主机';
+    return L10n.current.hostServiceUnnamed;
   }
 }

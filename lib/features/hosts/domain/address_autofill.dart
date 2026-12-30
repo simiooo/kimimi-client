@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import 'host_import_parser.dart';
 
 /// 用户输入连接地址时的默认端口（协同电脑默认监听 18800）。
@@ -20,7 +21,7 @@ String normalizeGatewayAddressInput(String raw) {
     return normalizeBaseUrl(trimmed);
   }
   if (RegExp(r'\s').hasMatch(trimmed)) {
-    throw const FormatException('地址格式不正确，请检查后重试');
+    throw FormatException(L10n.current.hostAddressInvalidFormat);
   }
 
   final hasScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.\-]*://').hasMatch(trimmed);
@@ -38,7 +39,7 @@ String normalizeGatewayAddressInput(String raw) {
 
   final uri = Uri.tryParse(candidate);
   if (uri == null || uri.host.isEmpty) {
-    throw const FormatException('地址缺少主机名或 IP');
+    throw FormatException(L10n.current.hostAddressMissingHost);
   }
   final scheme = uri.scheme.toLowerCase();
   if (!uri.hasPort && scheme == 'http') {

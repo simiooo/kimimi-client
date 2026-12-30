@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../l10n/l10n.dart';
 import 'host_models.dart';
 
 /// 当前选中的线路类型。
@@ -46,9 +47,8 @@ class HostAddressSelection {
 
 /// 双地址指向不同网关实例时抛出（绝不允许把两台机器混进同一 host_id）。
 class DualAddressMismatchException implements Exception {
-  const DualAddressMismatchException([
-    this.message = '两个地址指向不同的网关实例，不能设为同一主机的双线路',
-  ]);
+  DualAddressMismatchException([String? message])
+    : message = message ?? L10n.current.hostDualAddressMismatch;
 
   final String message;
 
@@ -70,7 +70,7 @@ void validateDualAddresses({
   final publicId = publicProbe.instanceIdNonEmpty;
   if (lanId == null || publicId == null) return;
   if (lanId != publicId) {
-    throw const DualAddressMismatchException();
+    throw DualAddressMismatchException();
   }
 }
 
@@ -118,7 +118,7 @@ class HostAddressSelector {
 
     if (!lanReachable && !pubReachable) {
       return HostAddressSelection(
-        errorMessage: '所有地址均不可达',
+        errorMessage: L10n.current.hostAllAddressesUnreachable,
         switched: currentUrl != null,
       );
     }

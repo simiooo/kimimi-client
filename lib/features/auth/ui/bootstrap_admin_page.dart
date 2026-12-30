@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_client/app/theme/kimi_icons.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../../hosts/domain/address_autofill.dart';
 import '../../hosts/ui/gateway_address_field.dart';
 import '../data/auth_providers.dart';
@@ -100,7 +101,7 @@ class _BootstrapAdminPageState extends ConsumerState<BootstrapAdminPage> {
     }
     if (!mounted) return;
     if (text == null || text.trim().isEmpty) {
-      setState(() => _errorMessage = '剪贴板中没有可粘贴的内容');
+      setState(() => _errorMessage = L10n.of(context).authClipboardEmpty);
       return;
     }
     _applyScannedOrPasted(text);
@@ -177,10 +178,13 @@ class _BootstrapAdminPageState extends ConsumerState<BootstrapAdminPage> {
       widget.onAuthenticated?.call(session);
     } catch (error) {
       if (!mounted) return;
+      final l10n = L10n.of(context);
       setState(() {
         _errorMessage = friendlyAuthError(
           error,
-          unauthorizedMessage: '初始化码不对或已失效',
+          unauthorizedMessage: l10n.authBootstrapCodeInvalid,
+          networkMessage: l10n.authErrorNetwork,
+          fallbackMessage: l10n.authErrorFallback,
         );
       });
     } finally {
@@ -211,20 +215,21 @@ class _BootstrapAdminPageState extends ConsumerState<BootstrapAdminPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final content = Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!widget.embedded) ...[
-            const AuthBrandHeader(
-              title: '初始化这台电脑',
-              subtitle: '首次使用需要设置一个管理员账号。',
+            AuthBrandHeader(
+              title: l10n.authFlowTitleBootstrap,
+              subtitle: l10n.authFlowSubtitleBootstrap,
               icon: KimiIcons.shieldCheck,
             ),
             SizedBox(height: tokens.space6),
           ],
-          const AuthFieldLabel('连接地址'),
+          AuthFieldLabel(l10n.authAddressLabel),
           GatewayAddressField(
             asFormField: true,
             fieldKey: const ValueKey('bootstrap-gateway-url-field'),
@@ -250,7 +255,7 @@ class _BootstrapAdminPageState extends ConsumerState<BootstrapAdminPage> {
             },
           ),
           SizedBox(height: tokens.space4),
-          const AuthFieldLabel('初始化码'),
+          AuthFieldLabel(l10n.authBootstrapCodeLabel),
           TextFormField(
             key: const ValueKey('bootstrap-token-field'),
             controller: _tokenController,
@@ -261,7 +266,7 @@ class _BootstrapAdminPageState extends ConsumerState<BootstrapAdminPage> {
             autocorrect: false,
             enableSuggestions: false,
             decoration: InputDecoration(
-              hintText: '电脑屏幕上显示的 8 位码，如 K7M9-2Q4X',
+              hintText: l10n.authBootstrapCodeHint,
               prefixIcon: const Icon(KimiIcons.keyRound, size: 18),
               suffixIcon: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -269,21 +274,23 @@ class _BootstrapAdminPageState extends ConsumerState<BootstrapAdminPage> {
                   if (widget.onScanCode != null)
                     _compactIconButton(
                       key: const ValueKey('bootstrap-token-scan-button'),
-                      tooltip: '扫码填入初始化码',
+                      tooltip: l10n.authBootstrapScanTooltip,
                       onPressed: _scanToken,
                       icon: Icons.qr_code_scanner_rounded,
                       size: 17,
                     ),
                   _compactIconButton(
                     key: const ValueKey('bootstrap-token-paste-button'),
-                    tooltip: '从剪贴板粘贴',
+                    tooltip: l10n.authBootstrapPasteTooltip,
                     onPressed: _pasteToken,
                     icon: KimiIcons.clipboard,
                     size: 16,
                   ),
                   _compactIconButton(
                     key: const ValueKey('bootstrap-token-visibility-toggle'),
-                    tooltip: _obscureToken ? '显示初始化码' : '隐藏初始化码',
+                    tooltip: _obscureToken
+                        ? l10n.authBootstrapShowCode
+                        : l10n.authBootstrapHideCode,
                     onPressed: () =>
                         setState(() => _obscureToken = !_obscureToken),
                     icon: _obscureToken ? KimiIcons.eye : KimiIcons.eyeOff,
@@ -292,12 +299,12 @@ class _BootstrapAdminPageState extends ConsumerState<BootstrapAdminPage> {
                 ],
               ),
             ),
-            validator: (value) => validateBootstrapCodeInput(value ?? ''),
+            validator: (value) => validateBootstrapCodeInput(value ?? '', l10n),
           ),
           Padding(
             padding: EdgeInsets.only(top: 6, left: 2),
             child: Text(
-              '也可直接扫码或粘贴，不区分大小写',
+              l10n.authBootstrapCodeHelp,
               key: const ValueKey('bootstrap-token-hint'),
               style: TextStyle(
                 fontSize: tokens.fontXs,
@@ -307,23 +314,25 @@ class _BootstrapAdminPageState extends ConsumerState<BootstrapAdminPage> {
             ),
           ),
           SizedBox(height: tokens.space4),
-          const AuthFieldLabel('管理员用户名'),
+          AuthFieldLabel(l10n.authAdminUsernameLabel),
           TextFormField(
             key: const ValueKey('bootstrap-username-field'),
             controller: _usernameController,
             autocorrect: false,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              hintText: '例如：admin',
+            decoration: InputDecoration(
+              hintText: l10n.authAdminUsernameHint,
               prefixIcon: Icon(KimiIcons.user, size: 18),
             ),
             validator: (value) {
-              if ((value ?? '').trim().isEmpty) return '请输入管理员用户名';
+              if ((value ?? '').trim().isEmpty) {
+                return l10n.authAdminUsernameRequired;
+              }
               return null;
             },
           ),
           SizedBox(height: tokens.space4),
-          const AuthFieldLabel('密码（至少 8 位）'),
+          AuthFieldLabel(l10n.authPasswordAtLeast8Label),
           TextFormField(
             key: const ValueKey('bootstrap-password-field'),
             controller: _passwordController,
@@ -332,11 +341,13 @@ class _BootstrapAdminPageState extends ConsumerState<BootstrapAdminPage> {
             enableSuggestions: false,
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(
-              hintText: '至少 8 位',
+              hintText: l10n.authPasswordAtLeast8Hint,
               prefixIcon: const Icon(KimiIcons.lock, size: 18),
               suffixIcon: IconButton(
                 key: const ValueKey('bootstrap-password-visibility-toggle'),
-                tooltip: _obscurePassword ? '显示密码' : '隐藏密码',
+                tooltip: _obscurePassword
+                    ? l10n.authShowPassword
+                    : l10n.authHidePassword,
                 onPressed: () =>
                     setState(() => _obscurePassword = !_obscurePassword),
                 icon: Icon(
@@ -347,13 +358,13 @@ class _BootstrapAdminPageState extends ConsumerState<BootstrapAdminPage> {
             ),
             validator: (value) {
               final text = value ?? '';
-              if (text.isEmpty) return '请输入密码';
-              if (text.length < 8) return '密码至少需要 8 位';
+              if (text.isEmpty) return l10n.authPasswordRequired;
+              if (text.length < 8) return l10n.authPasswordTooShort;
               return null;
             },
           ),
           SizedBox(height: tokens.space4),
-          const AuthFieldLabel('确认密码'),
+          AuthFieldLabel(l10n.authConfirmPasswordLabel),
           TextFormField(
             key: const ValueKey('bootstrap-confirm-password-field'),
             controller: _confirmController,
@@ -362,14 +373,16 @@ class _BootstrapAdminPageState extends ConsumerState<BootstrapAdminPage> {
             enableSuggestions: false,
             textInputAction: TextInputAction.done,
             onFieldSubmitted: (_) => _submit(),
-            decoration: const InputDecoration(
-              hintText: '再次输入密码',
+            decoration: InputDecoration(
+              hintText: l10n.authConfirmPasswordHint,
               prefixIcon: Icon(KimiIcons.lock, size: 18),
             ),
             validator: (value) {
-              if ((value ?? '').isEmpty) return '请再次输入密码';
+              if ((value ?? '').isEmpty) {
+                return l10n.authConfirmPasswordRequired;
+              }
               if (value != _passwordController.text) {
-                return '两次输入的密码不一致';
+                return l10n.authPasswordMismatch;
               }
               return null;
             },
@@ -384,8 +397,8 @@ class _BootstrapAdminPageState extends ConsumerState<BootstrapAdminPage> {
           ],
           AuthSubmitButton(
             buttonKey: const ValueKey('bootstrap-submit-button'),
-            label: '完成初始化',
-            loadingLabel: '初始化中…',
+            label: l10n.authBootstrapSubmit,
+            loadingLabel: l10n.authBootstrapSubmitting,
             loading: _submitting,
             onPressed: _submitting ? null : _submit,
           ),

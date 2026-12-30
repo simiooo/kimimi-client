@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../hosts/domain/address_autofill.dart';
 import '../../hosts/domain/host_import_parser.dart';
+import '../../../l10n/l10n.dart';
 
 /// 解析后的邀请链接 / 邀请码。
 @immutable
@@ -38,7 +39,7 @@ class ParsedInviteLink {
 ParsedInviteLink parseInviteLink(String raw) {
   final trimmed = raw.trim();
   if (trimmed.isEmpty) {
-    throw const FormatException('请输入邀请码或粘贴邀请链接');
+    throw FormatException(L10n.current.authInviteLinkEmptyInput);
   }
 
   if (trimmed.startsWith('{')) {
@@ -52,27 +53,29 @@ ParsedInviteLink parseInviteLink(String raw) {
         );
       }
     } on FormatException catch (error) {
-      throw FormatException('无法解析邀请链接：${error.message}');
+      throw FormatException(
+        L10n.current.authInviteLinkParseFailed(error.message),
+      );
     }
-    throw const FormatException('二维码内容缺少邀请码');
+    throw FormatException(L10n.current.authInviteLinkQrMissingCode);
   }
 
   if (trimmed.contains('://')) {
     final uri = Uri.tryParse(trimmed);
     if (uri == null) {
-      throw const FormatException('邀请链接格式不正确');
+      throw FormatException(L10n.current.authInviteLinkInvalidFormat);
     }
     final scheme = uri.scheme.toLowerCase();
     if (scheme != 'kimiapp' && scheme != 'kimi-gateway') {
-      throw const FormatException('仅支持 kimiapp://invite 邀请链接');
+      throw FormatException(L10n.current.authInviteLinkUnsupportedScheme);
     }
     if (uri.host != 'invite' && !uri.path.startsWith('/invite')) {
-      throw const FormatException('不支持的邀请链接，请使用 kimiapp://invite 链接');
+      throw FormatException(L10n.current.authInviteLinkUnsupported);
     }
     final params = uri.queryParameters;
     final rawCode = params['code'];
     if (rawCode == null || rawCode.trim().isEmpty) {
-      throw const FormatException('邀请链接缺少邀请码');
+      throw FormatException(L10n.current.authInviteLinkMissingCode);
     }
     final code = extractInviteCode(rawCode);
     final rawUrl = params['url']?.trim();
@@ -90,7 +93,7 @@ ParsedInviteLink parseInviteLink(String raw) {
 String extractInviteCode(String raw) {
   var value = raw.trim();
   if (value.isEmpty) {
-    throw const FormatException('邀请码不能为空');
+    throw FormatException(L10n.current.authInviteCodeEmpty);
   }
   if (value.contains('?')) {
     final index = value.indexOf('?');
@@ -114,10 +117,10 @@ String extractInviteCode(String raw) {
   }
   decoded = decoded.trim();
   if (decoded.isEmpty) {
-    throw const FormatException('邀请码不能为空');
+    throw FormatException(L10n.current.authInviteCodeEmpty);
   }
   if (decoded.contains('://')) {
-    throw const FormatException('请输入有效的邀请码或邀请链接');
+    throw FormatException(L10n.current.authInviteCodeOrLinkInvalid);
   }
   return decoded;
 }

@@ -511,6 +511,111 @@
       }
     }
   },
+  "authAddressLabel": "Address",
+  "authAdminUsernameHint": "e.g. admin",
+  "authAdminUsernameLabel": "Admin username",
+  "authAdminUsernameRequired": "Enter an admin username",
+  "authApiLoginFormatError": "Unexpected sign-in response",
+  "authApiLoginMissingFields": "Sign-in response is missing required fields",
+  "authApiMeFormatError": "Unexpected response when loading user info",
+  "authApiRequestFailed": "Request failed",
+  "authApiUserMissingFields": "User info is missing required fields",
+  "authBootstrapCodeHelp": "You can also scan or paste it; case doesn't matter",
+  "authBootstrapCodeHint": "8-character code on your computer screen, e.g. K7M9-2Q4X",
+  "authBootstrapCodeInvalid": "Setup code is wrong or expired",
+  "authBootstrapCodeLabel": "Setup code",
+  "authBootstrapCodeRequired": "Enter the setup code",
+  "authBootstrapCodeTooShort": "Setup code must be at least 6 characters",
+  "authBootstrapHideCode": "Hide setup code",
+  "authBootstrapLinkInvalidFormat": "Invalid setup link",
+  "authBootstrapLinkMissingCode": "Setup link is missing the setup code",
+  "authBootstrapLinkUnsupported": "Unsupported link. Use a kimiapp://bootstrap link.",
+  "authBootstrapLinkUnsupportedScheme": "Only kimiapp://bootstrap links are supported",
+  "authBootstrapPasteTooltip": "Paste from clipboard",
+  "authBootstrapScanTooltip": "Scan to fill the setup code",
+  "authBootstrapShowCode": "Show setup code",
+  "authBootstrapSubmit": "Finish setup",
+  "authBootstrapSubmitting": "Setting up…",
+  "authClipboardEmpty": "Nothing to paste from the clipboard",
+  "authConfirmPasswordHint": "Re-enter password",
+  "authConfirmPasswordLabel": "Confirm password",
+  "authConfirmPasswordRequired": "Re-enter your password",
+  "authErrorCancelled": "Request cancelled",
+  "authErrorFallback": "Something went wrong. Please try again later.",
+  "authErrorForbidden": "You don't have permission to do this",
+  "authErrorInvalidCredentials": "Wrong username or password",
+  "authErrorNetwork": "Can't reach the server. Check the address and network.",
+  "authErrorNotFound": "Server endpoint not found. Check that the address is correct.",
+  "authErrorRateLimited": "Too many attempts. Try again in {seconds}s.",
+  "@authErrorRateLimited": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authErrorValidation": "Some details are incorrect. Check and try again.",
+  "authFlowProbing": "Checking this computer…",
+  "authFlowSubtitleBootstrap": "Create an admin account for first-time use.",
+  "authFlowSubtitleInvite": "Join with an invite code and set up your account.",
+  "authFlowSubtitleLogin": "Sign in to continue where you left off.",
+  "authFlowTabBootstrap": "Set up",
+  "authFlowTabInvite": "Invite",
+  "authFlowTabLogin": "Sign in",
+  "authFlowTitleBootstrap": "Set up this computer",
+  "authFlowTitleInvite": "Register with an invite code",
+  "authFlowTitleLogin": "Kimi Remote",
+  "authHidePassword": "Hide password",
+  "authInviteCodeEmpty": "Invite code can't be empty",
+  "authInviteCodeHint": "Invite code or paste an invite link",
+  "authInviteCodeLabel": "Invite code",
+  "authInviteCodeOrLinkInvalid": "Enter a valid invite code or invite link",
+  "authInviteCodeRequired": "Enter the invite code",
+  "authInviteInvalid": "Invite code is invalid or expired",
+  "authInviteLinkEmptyInput": "Enter an invite code or paste an invite link",
+  "authInviteLinkInvalidFormat": "Invalid invite link",
+  "authInviteLinkMissingCode": "Invite link is missing the invite code",
+  "authInviteLinkParseFailed": "Couldn't read the invite link: {message}",
+  "@authInviteLinkParseFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "authInviteLinkQrMissingCode": "The QR code is missing an invite code",
+  "authInviteLinkUnsupported": "Unsupported invite link. Use a kimiapp://invite link.",
+  "authInviteLinkUnsupportedScheme": "Only kimiapp://invite links are supported",
+  "authInvitePrefillCode": "Filled in the invite code",
+  "authInvitePrefillLink": "Filled in the address and invite code from the link",
+  "authInviteRegisterFailed": "Registration failed. Check that the invite code is valid.",
+  "authInviteSubmit": "Register and sign in",
+  "authInviteSubmitting": "Registering…",
+  "authInviteSubtitle": "Ask an admin for an invite code, or paste an invite link to fill in the address and code.",
+  "authInviteUsernameHint": "Choose your username",
+  "authLoginOpenBootstrap": "Set up admin account",
+  "authLoginOpenInvite": "Register with invite code",
+  "authLoginSubmit": "Sign in",
+  "authLoginSubmitting": "Signing in…",
+  "authPasswordAtLeast8Hint": "At least 8 characters",
+  "authPasswordAtLeast8Label": "Password (8+ characters)",
+  "authPasswordHint": "Enter password",
+  "authPasswordLabel": "Password",
+  "authPasswordMismatch": "Passwords don't match",
+  "authPasswordRequired": "Enter your password",
+  "authPasswordTooShort": "Password must be at least 8 characters",
+  "authRetryCountdown": "Try again in {seconds}s",
+  "@authRetryCountdown": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authShowPassword": "Show password",
+  "authUsernameHint": "Enter username",
+  "authUsernameLabel": "Username",
+  "authUsernameRequired": "Enter your username",
   "chatActivityRanCommand": "Ran {count} command",
   "@chatActivityRanCommand": {
     "placeholders": {
@@ -1202,6 +1307,170 @@
   "compThinkingLevelTitle": "Thinking level",
   "compTyping": "Typing…",
   "compUploadFailed": "Upload failed",
+  "hostAddComputer": "Add computer",
+  "hostAddressHint": "e.g. 192.168.1.8:18800",
+  "hostAddressInvalidFormat": "Invalid address format. Check and try again.",
+  "hostAddressKindLan": " · Local network",
+  "hostAddressKindPublic": " · Internet",
+  "hostAddressLabel": "Address",
+  "hostAddressMissingHost": "Address is missing a host name or IP",
+  "hostAddressNotSet": "No address set",
+  "hostAddressPreview": "Will connect to {address}",
+  "@hostAddressPreview": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "hostAddressProbeFailRetry": "Can't connect now. Tap the icon to retry.",
+  "hostAddressProbeOk": "Connected",
+  "hostAllAddressesUnreachable": "No address is reachable",
+  "hostCameraUnavailable": "Can't open the camera. Use \"Paste import\" or enter details manually.",
+  "hostCheckConnection": "Test",
+  "hostChecking": "Checking…",
+  "hostClipboardNoImport": "Nothing to import from the clipboard",
+  "hostConnect": "Connect",
+  "hostConnected": "Connected",
+  "hostConnectionKeyLabel": "Connection key (optional)",
+  "hostConnectionModeLabel": "Connection type",
+  "hostDeleteComputer": "Delete computer",
+  "hostDeleteDialogBody": "Unsent drafts on this device are kept by default. You can add this computer again anytime.",
+  "hostDeleteDialogTitle": "Delete \"{name}\"?",
+  "@hostDeleteDialogTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hostDeletePurgeDrafts": "Also delete local drafts for this computer",
+  "hostDeleteWithDrafts": "Delete computer and drafts",
+  "hostDeletedKeptDrafts": "Deleted the computer. Local drafts were kept.",
+  "hostDeletedWithDrafts": "Deleted the computer and local drafts",
+  "hostDeviceId": "Device ID {id}",
+  "@hostDeviceId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "hostDualAddressMismatch": "Both addresses point to different server instances and can't be two routes for the same computer",
+  "hostEditComputer": "Edit computer",
+  "hostEmptyTitle": "No computers yet",
+  "hostErrorAddressUnreachable": "Address can't be reached. Check that it's correct.",
+  "hostErrorCannotConnect": "Can't connect to this computer. Check the address and network.",
+  "hostErrorDifferentDevices": "These addresses belong to different computers and can't be saved as one device",
+  "hostErrorFallback": "Check the address and network, then try again",
+  "hostErrorForbidden": "The computer refused this connection",
+  "hostErrorInvalidKey": "Incorrect connection key. Check and try again.",
+  "hostErrorMissingAddress": "Enter an address",
+  "hostErrorMissingKey": "Enter the connection key",
+  "hostErrorTimeout": "Connection timed out. Check the address or network.",
+  "hostHideKey": "Hide key",
+  "hostImportEmpty": "Paste a computer address, invite link or pairing text",
+  "hostImportEmptyInput": "Paste the connection text first",
+  "hostImportFilled": "Connection details filled in",
+  "hostImportHint": "Paste a link or pairing text",
+  "hostImportInviteCode": "Invite link detected (code: {code})",
+  "@hostImportInviteCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "hostImportInviteLinkLabel": "Invite link",
+  "hostImportInviteMissingCode": "Invite link is missing the invite code",
+  "hostImportInviteRedirect": "Invite link detected. Opening invite sign-up…",
+  "hostImportInviteUnsupported": "Unsupported invite link. Use a kimiapp://invite link.",
+  "hostImportQrInvalidJson": "Couldn't read the QR code. Check the content format.",
+  "hostImportQrMissingUrl": "QR code is missing the address field",
+  "hostImportQrNotObject": "QR code content must be a JSON object",
+  "hostImportSchemeRequired": "Address must start with http:// or https://",
+  "hostImportServerAddressRequired": "Enter the server address",
+  "hostImportUnrecognized": "Couldn't recognize this content. Check the link format.",
+  "hostImportUnsupportedScheme": "Only http:// or https:// addresses are supported",
+  "hostImportUnsupportedSchemeOrInvite": "Only http:// or https:// addresses or invite links are supported",
+  "hostKeyHint": "Paste or enter the connection key",
+  "hostKeySavedHint": "Key saved. Leave blank to keep it.",
+  "hostKeyStorageHint": "The connection key is only stored in the system's secure storage.",
+  "hostListLoadFailed": "Couldn't load the device list. Try again later.",
+  "hostLoadFailed": "Couldn't load device info. Try again later.",
+  "hostModeDirectHint": "Quick single-device link",
+  "hostModeDirectLabel": "Direct",
+  "hostModeGatewayHint": "Multi-user / Remote",
+  "hostModeGatewayLabel": "Shared",
+  "hostMoreOptions": "More options",
+  "hostMyComputers": "My computers",
+  "hostNameHint": "e.g. My computer",
+  "hostNameLabel": "Device name (optional)",
+  "hostOffline": "Offline",
+  "hostOtherAddressHint": "e.g. home.example.com",
+  "hostOtherAddressLabel": "Other network address (optional)",
+  "hostParseAction": "Parse",
+  "hostProbeCancelled": "Cancelled",
+  "hostProbeFailed": "Connection failed",
+  "hostProbeFailedFallback": "Can't connect. Check the address and network.",
+  "hostProbeFailedState": "Check failed. Check the network and address.",
+  "hostProbeForbidden": "Server denied access (403)",
+  "hostProbeNotFound": "This address isn't a valid Kimi service (404)",
+  "hostProbeOkLatency": "Connected · {latency} ms latency",
+  "@hostProbeOkLatency": {
+    "placeholders": {
+      "latency": {
+        "type": "int"
+      }
+    }
+  },
+  "hostProbeTimeout": "Connection timed out ({detail})",
+  "@hostProbeTimeout": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "hostProbeUnauthorized": "Authentication failed (401). Check the connection key.",
+  "hostProbeUnavailable": "Server temporarily unavailable ({status})",
+  "@hostProbeUnavailable": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "hostProbeUnreachable": "Can't reach this address. Check the network and address.",
+  "hostQrHint": "Point at the pairing or invite QR code on your computer screen",
+  "hostQrManualButton": "Paste or enter manually",
+  "hostQrPermissionDenied": "No camera permission. Use \"Paste link import\" or enter the address manually.",
+  "hostQrStartFailed": "Can't start the camera. Use \"Paste link import\" or enter the address manually.",
+  "hostQrTitle": "Scan to add a computer",
+  "hostQrUnsupported": "This device has no camera. Enter details manually instead.",
+  "hostQuickPasteImport": "Paste import",
+  "hostQuickScan": "Scan",
+  "hostQuickTextImport": "Text import",
+  "hostRefreshTooltip": "Refresh device status",
+  "hostSaveFailed": "Save failed. Check the address and network and try again.",
+  "hostSaving": "Saving…",
+  "hostScanCancelledManual": "Couldn't scan. Switched to manual input.",
+  "hostServiceCannotConnect": "Can't connect to the server",
+  "hostServiceNoAddress": "Please fill in at least one server address",
+  "hostServiceNoAddressConfigured": "No server address configured",
+  "hostServiceNoAddressFirst": "Please fill in at least one server address first",
+  "hostServiceTestOk": "Connected · {latency} ms latency",
+  "@hostServiceTestOk": {
+    "placeholders": {
+      "latency": {
+        "type": "int"
+      }
+    }
+  },
+  "hostServiceUnnamed": "Unnamed computer",
+  "hostShowKey": "Show key",
+  "hostTagActive": "Active",
+  "hostTestConnectionFailed": "Connection check failed. Check the network and address.",
   "languageChinese": "Simplified Chinese",
   "languageEnglish": "English",
   "languageSystem": "System default",
@@ -1211,6 +1480,38 @@
   "navInbox": "Inbox",
   "navProjects": "Projects",
   "navSettings": "Settings",
+  "onbAcceptInvite": "Accept invite",
+  "onbAddressHint": "Computer address, e.g. 192.168.1.8:18800",
+  "onbConnect": "Connect",
+  "onbConnectFailed": "Can't connect right now. Check your network and try again.",
+  "onbConnectTitle": "Connect to your computer",
+  "onbConnecting": "Connecting…",
+  "onbDefaultComputerName": "My computer",
+  "onbInviteReceived": "You've got an invite",
+  "onbKeyHint": "Connection key (optional)",
+  "onbMethodHintManual": "Enter an address; the rest fills in automatically",
+  "onbMethodHintPaste": "Copy the link and tap to paste",
+  "onbMethodHintScan": "Point at the QR code on your computer screen",
+  "onbMethodManualSubtitle": "Enter an address to autocomplete",
+  "onbMethodManualTitle": "Enter manually",
+  "onbMethodPasteSubtitle": "Paste an invite or connection link",
+  "onbMethodPasteTitle": "Paste link",
+  "onbMethodScanSubtitle": "Scan the QR code on your computer",
+  "onbMethodScanTitle": "Scan QR code",
+  "onbMethodsTitle": "How do you want to connect?",
+  "onbMoreLabel": "More",
+  "onbMoreTooltip": "More options",
+  "onbNicknameHint": "Nickname (optional)",
+  "onbPasteBoxLabel": "Paste a link or invite code",
+  "onbPasteInviteTooltip": "Paste invite link",
+  "onbScanButton": "Scan",
+  "onbSegmentPaste": "Paste invite",
+  "onbSegmentScan": "Scan",
+  "onbSkip": "Skip",
+  "onbStart": "Start",
+  "onbSubtitle": "Connect to your computer anytime",
+  "onbTitle": "Ideas, continued",
+  "onbUnrecognizedInput": "Couldn't recognize this input",
   "routeActionFailed": "Action failed: {error}",
   "@routeActionFailed": {
     "placeholders": {
