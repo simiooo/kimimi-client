@@ -12,6 +12,15 @@ const double kMuseHeaderBottomGap = 8;
 /// Muse 风容器标准大圆角（连续曲率 squircle，苹果式自然圆角，无描边）。
 const double kMuseCardRadius = 32;
 
+/// Meta / Kimi 4px 网格语义间距（组内紧凑、组间拉开，避免父子 padding 叠加）。
+const double kMusePagePaddingH = 16;
+const double kMuseSectionGap = 24;
+const double kMuseGroupGap = 12;
+const double kMuseItemGap = 8;
+const double kMuseRowPaddingV = 14;
+const double kMuseRowPaddingH = 20;
+const double kMuseCardPadding = 20;
+
 /// 生成连续曲率超椭圆边框（默认透明描边，即无边框）。
 ShapeBorder museSquircle(double radius) {
   return RoundedSuperellipseBorder(
@@ -68,9 +77,13 @@ class MuseCircleButton extends StatelessWidget {
         icon: inner,
       );
     }
-    Widget result = SizedBox(
+    Widget result = Container(
       width: size,
       height: size,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: kFloatingSoftShadow,
+      ),
       child: Material(
         color: backgroundColor ?? tokens.bgElevated,
         shape: const CircleBorder(),
@@ -102,9 +115,13 @@ class MuseBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
-    return SizedBox(
+    return Container(
       width: kMuseHeaderButtonExtent,
       height: kMuseHeaderButtonExtent,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: kFloatingSoftShadow,
+      ),
       child: Material(
         color: tokens.bgElevated,
         shape: const CircleBorder(),
@@ -373,7 +390,10 @@ class MuseMenuRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 60),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          padding: const EdgeInsets.symmetric(
+            horizontal: kMuseRowPaddingH,
+            vertical: kMuseRowPaddingV,
+          ),
           child: Row(
             children: [
               Icon(icon, size: 24, color: iconColor ?? tokens.textPrimary),

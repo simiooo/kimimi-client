@@ -6,8 +6,8 @@ void main() {
   group('KimiTokens', () {
     test('light tokens expose non-null distinct palette values', () {
       final tokens = KimiTokens.light();
-      expect(tokens.bgCanvas, const Color(0xFFF2F3F5));
-      expect(tokens.bgSurface, const Color(0xFFF5F5F7));
+      expect(tokens.bgCanvas, const Color(0xFFF5F5F5));
+      expect(tokens.bgSurface, const Color(0xFFF5F5F5));
       expect(tokens.brand, const Color(0xFF1783FF));
       expect(tokens.brandSoft, const Color(0xFFE8F3FF));
       expect(tokens.success, const Color(0xFF0E7A38));
@@ -15,10 +15,10 @@ void main() {
       expect(tokens.danger, const Color(0xFFC0392B));
       expect(tokens.thinking, const Color(0xFF8250DF));
       expect(tokens.collaboratorColors.length, 8);
-      expect(tokens.bgCanvas, isNot(tokens.bgSurface));
+      expect(tokens.bgCanvas, isNot(tokens.bgElevated));
       expect(tokens.brand, isNot(tokens.danger));
       expect(tokens.textPrimary, isNot(tokens.textSecondary));
-      expect(tokens.radiusSm, 12);
+      expect(tokens.radiusSm, 16);
       expect(tokens.radiusPill, 999);
       expect(tokens.space1, 4);
       expect(tokens.space8, 32);
@@ -29,9 +29,9 @@ void main() {
     test('dark tokens map dark stylesheet variables and differ from light', () {
       final light = KimiTokens.light();
       final dark = KimiTokens.dark();
-      expect(dark.bgCanvas, const Color(0xFF141416));
-      expect(dark.bgSurface, const Color(0xFF1E1E21));
-      expect(dark.bgElevated, const Color(0xFF262629));
+      expect(dark.bgCanvas, const Color(0xFF121212));
+      expect(dark.bgSurface, const Color(0xFF1F1F1F));
+      expect(dark.bgElevated, const Color(0xFF1F1F1F));
       expect(dark.brand, const Color(0xFF1A88FF));
       expect(dark.danger, const Color(0xFFF85149));
       expect(dark.collaboratorColors.length, 8);
@@ -115,7 +115,7 @@ void main() {
         ),
       );
       expect(resolved.brand, const Color(0xFF1783FF));
-      expect(resolved.bgCanvas, const Color(0xFFF2F3F5));
+      expect(resolved.bgCanvas, const Color(0xFFF5F5F5));
     });
   });
 

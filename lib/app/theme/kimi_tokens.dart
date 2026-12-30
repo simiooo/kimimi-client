@@ -2,7 +2,8 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 
-/// 全局设计令牌（浅色 Muse 风灰底白卡、深色对应色板，超大连续圆角令牌）。
+/// 全局设计令牌：色板对齐 Kimi 官方 `labels.*` / `fills.*` / `background.*` 与 KMBlue，
+/// 圆角为大尺寸连续曲率超椭圆，布局节奏参考 Instagram / Threads 的灰白分层。
 ///
 /// 所有页面统一通过 [KimiTokens.of] 读取，避免散落硬编码颜色。
 @immutable
@@ -50,15 +51,15 @@ class KimiTokens extends ThemeExtension<KimiTokens> {
 
   /// 浅色主题令牌（`ui/style.css` `:root` 语义色板）。
   factory KimiTokens.light() => const KimiTokens(
-    bgCanvas: Color(0xFFF2F3F5),
-    bgSurface: Color(0xFFF5F5F7),
+    bgCanvas: Color(0xFFF5F5F5),
+    bgSurface: Color(0xFFF5F5F5),
     bgElevated: Color(0xFFFFFFFF),
-    bgMuted: Color(0xFFECEDF0),
+    bgMuted: Color(0xFFF5F5F5),
     textPrimary: Color(0xE6000000),
     textSecondary: Color(0x99000000),
     textTertiary: Color(0x73000000),
-    borderSubtle: Color(0x12000000),
-    borderStrong: Color(0x24000000),
+    borderSubtle: Color(0x0D000000),
+    borderStrong: Color(0x33000000),
     brand: Color(0xFF1783FF),
     brandSoft: Color(0xFFE8F3FF),
     success: Color(0xFF0E7A38),
@@ -79,10 +80,10 @@ class KimiTokens extends ThemeExtension<KimiTokens> {
       Color(0xFFEA580C),
       Color(0xFF4F46E5),
     ],
-    radiusSm: 12,
+    radiusSm: 16,
     radiusMd: 20,
     radiusLg: 28,
-    radiusXl: 34,
+    radiusXl: 32,
     radiusPill: 999,
     space1: 4,
     space2: 8,
@@ -101,14 +102,14 @@ class KimiTokens extends ThemeExtension<KimiTokens> {
 
   /// 深色主题令牌（`ui/style.css` `html[data-color-scheme="dark"]`）。
   factory KimiTokens.dark() => const KimiTokens(
-    bgCanvas: Color(0xFF141416),
-    bgSurface: Color(0xFF1E1E21),
-    bgElevated: Color(0xFF262629),
+    bgCanvas: Color(0xFF121212),
+    bgSurface: Color(0xFF1F1F1F),
+    bgElevated: Color(0xFF1F1F1F),
     bgMuted: Color(0xFF121212),
     textPrimary: Color(0xD6FFFFFF),
     textSecondary: Color(0x8FFFFFFF),
     textTertiary: Color(0x6BFFFFFF),
-    borderSubtle: Color(0x2EFFFFFF),
+    borderSubtle: Color(0x0DFFFFFF),
     borderStrong: Color(0x42FFFFFF),
     brand: Color(0xFF1A88FF),
     brandSoft: Color(0x1A1A88FF),
@@ -130,10 +131,10 @@ class KimiTokens extends ThemeExtension<KimiTokens> {
       Color(0xFFF0883E),
       Color(0xFF818CF8),
     ],
-    radiusSm: 12,
+    radiusSm: 16,
     radiusMd: 20,
     radiusLg: 28,
-    radiusXl: 34,
+    radiusXl: 32,
     radiusPill: 999,
     space1: 4,
     space2: 8,

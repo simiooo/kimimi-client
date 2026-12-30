@@ -42,6 +42,11 @@ abstract final class KimiTheme {
               onPrimary: Colors.white,
               secondary: t.brand,
               onSecondary: Colors.white,
+              primaryContainer: t.brandSoft,
+              onPrimaryContainer: t.brand,
+              secondaryContainer: t.brandSoft,
+              onSecondaryContainer: t.brand,
+              surfaceTint: Colors.transparent,
               surface: t.bgElevated,
               onSurface: t.textPrimary,
               onSurfaceVariant: t.textSecondary,
@@ -73,13 +78,15 @@ abstract final class KimiTheme {
           ),
           titleMedium: TextStyle(
             fontSize: t.fontLg,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: t.textPrimary,
+            height: 1.35,
           ),
           titleSmall: TextStyle(
             fontSize: t.fontBase,
             fontWeight: FontWeight.w600,
             color: t.textPrimary,
+            height: 1.35,
           ),
           bodyLarge: TextStyle(
             fontSize: t.fontLg,
@@ -170,7 +177,7 @@ abstract final class KimiTheme {
         isDense: true,
         contentPadding: EdgeInsets.symmetric(
           horizontal: t.space5,
-          vertical: t.space3 + 4,
+          vertical: 14,
         ),
         hintStyle: TextStyle(color: t.textTertiary, fontSize: t.fontBase),
         labelStyle: TextStyle(color: t.textSecondary, fontSize: t.fontBase),
@@ -250,8 +257,8 @@ abstract final class KimiTheme {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
-          foregroundColor: t.textSecondary,
-          minimumSize: const Size(40, 40),
+          foregroundColor: t.textPrimary,
+          minimumSize: const Size(44, 44),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
@@ -329,3 +336,22 @@ abstract final class KimiTheme {
     );
   }
 }
+
+/// Kimi 官方链接蓝（`--color-link`）：用于输入框内 mention / command 蓝色文字。
+Color kimiLinkColor(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF47A0FF)
+      : const Color(0xFF0A5AD0);
+}
+
+/// Kimi 官方中性选中填充（`--color-selected` `fills.f2`）：选中态表示「位置」而非动作。
+Color kimiSelectedFill(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? const Color(0x1AFFFFFF)
+      : const Color(0x0D000000);
+}
+
+/// 悬浮控件（圆钮、胶囊）的柔和低饱和投影（仅用于悬浮层，平面卡片保持 elevation 0）。
+const List<BoxShadow> kFloatingSoftShadow = <BoxShadow>[
+  BoxShadow(color: Color(0x0F000000), blurRadius: 20, offset: Offset(0, 6)),
+];
