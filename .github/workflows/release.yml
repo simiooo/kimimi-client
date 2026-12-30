@@ -23,36 +23,37 @@ concurrency:
 permissions:
   contents: write
 
+env:
+  PUB_CACHE: /home/runner/.pub-cache
+
 jobs:
-  build-android-and-release:
+  verify:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Setup Gradle (caches wrapper and dependency caches)
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Setup Flutter (with SDK and pub caches)
+      - name: Setup Flutter (SDK cache; pub cached separately with restore-keys)
         uses: subosito/flutter-action@v2.24.0
         with:
           channel: stable
           flutter-version: "3.50.4"
           architecture: x64
           cache: true
-          pub-cache: "true"
+          pub-cache: "false"
 
-      - name: Precache and pub get
-        run: |
-          flutter precache --android
-          flutter pub get
-          (cd packages/kimi_protocol && dart pub get)
+      - name: Cache pub packages (prefix restore-keys)
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PUB_CACHE }}
+          key: pub-cache-${{ runner.os }}-flutter3.50.4-${{ hashFiles('pubspec.lock', 'packages/kimi_protocol/pubspec.lock') }}
+          restore-keys: |
+            pub-cache-${{ runner.os }}-flutter3.50.4-
+            pub-cache-${{ runner.os }}-
 
       - name: Resolve version
         id: meta
@@ -79,17 +80,82 @@ jobs:
             echo "prerelease=$PRERELEASE"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Pub get
+        run: |
+          flutter pub get
+          (cd packages/kimi_protocol && dart pub get)
+
       - name: Verify code before packaging
         run: |
           python3 tool/merge_l10n.py --check
           cd packages/kimi_protocol && dart test && cd ../..
           flutter analyze
-          flutter test --concurrency=2
+          flutter test --concurrency=4
 
-      - name: Accept Android SDK licenses and install platform 37
+  build-android:
+    needs: verify
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: arm64-v8a
+            target: android-arm64
+          - abi: armeabi-v7a
+            target: android-arm
+          - abi: x86_64
+            target: android-x64
+    env:
+      GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle (caches wrapper and dependency caches)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2.24.0
+        with:
+          channel: stable
+          flutter-version: "3.50.4"
+          architecture: x64
+          cache: true
+          pub-cache: "false"
+
+      - name: Cache pub packages (prefix restore-keys)
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PUB_CACHE }}
+          key: pub-cache-${{ runner.os }}-flutter3.50.4-${{ hashFiles('pubspec.lock', 'packages/kimi_protocol/pubspec.lock') }}
+          restore-keys: |
+            pub-cache-${{ runner.os }}-flutter3.50.4-
+            pub-cache-${{ runner.os }}-
+
+      - name: Precache Android engine and pub get
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-37" || true
+          flutter precache --android
+          flutter pub get
+
+      - name: Cache Android platform 37
+        id: android-platform-37
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.ANDROID_HOME }}/platforms/android-37
+          key: android-sdk-platform-37-v1
+
+      - name: Ensure Android platform 37 and licenses
+        run: |
+          if [ ! -d "$ANDROID_HOME/platforms/android-37" ]; then
+            yes | sdkmanager --licenses >/dev/null 2>&1 || true
+            sdkmanager "platforms;android-37"
+          fi
 
       - name: Decode persistent release keystore
         env:
@@ -108,69 +174,105 @@ jobs:
             echo "storeFile=kimimi-release.jks"
           } > android/key.properties
 
-      - name: Build Android release APKs (arm64-v8a / armeabi-v7a / x86_64)
+      - name: Build release APK (${{ matrix.abi }})
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="${{ steps.meta.outputs.version }}"
+          VERSION="${{ needs.verify.outputs.version }}"
           BUILD_NUMBER="${{ github.run_number }}"
-          flutter build apk --release --split-per-abi --build-name="$VERSION" --build-number="$BUILD_NUMBER"
-          mkdir -p dist
+          flutter build apk --release --target-platform=${{ matrix.target }} --build-name="$VERSION" --build-number="$BUILD_NUMBER"
           out="build/app/outputs/flutter-apk"
-          cp "$out/app-arm64-v8a-release.apk" "dist/kimimi-client_${VERSION}_android-arm64-v8a.apk"
-          cp "$out/app-armeabi-v7a-release.apk" "dist/kimimi-client_${VERSION}_android-armeabi-v7a.apk"
-          cp "$out/app-x86_64-release.apk" "dist/kimimi-client_${VERSION}_android-x86_64.apk"
-          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          APK_SRC="$out/app-release.apk"
+          if [ ! -f "$APK_SRC" ]; then APK_SRC="$(ls "$out"/*-release.apk | head -1)"; fi
+          mkdir -p dist
+          DEST="dist/kimimi-client_${VERSION}_android-${{ matrix.abi }}.apk"
+          cp "$APK_SRC" "$DEST"
           APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
-          "$APKSIGNER" verify --print-certs "dist/kimimi-client_${VERSION}_android-arm64-v8a.apk" | head -5
+          "$APKSIGNER" verify --print-certs "$DEST" | tee apksigner-report.txt
+          grep -qi "b339c9bf24aaa5f92310d2177daf37e370e16aced5c74cbf91b3e684059a97d0" apksigner-report.txt || {
+            echo "Release certificate fingerprint mismatch" >&2; exit 1;
+          }
+          ls -lh "$DEST"
+
+      - name: Upload single ABI APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kimimi-client-apk-${{ matrix.abi }}-${{ needs.verify.outputs.version }}
+          path: dist/*.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  publish-release:
+    needs: [verify, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all ABI APKs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: kimimi-client-apk-*-${{ needs.verify.outputs.version }}
+          path: dist
+          merge-multiple: true
+
+      - name: Verify APK set and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.verify.outputs.version }}"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            f="dist/kimimi-client_${VERSION}_android-${abi}.apk"
+            [ -s "$f" ] || { echo "Missing APK: $f" >&2; exit 1; }
+          done
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
           ls -lh dist/*.apk dist/SHA256SUMS.txt
 
       - name: Write release notes
         run: |
-          VERSION="${{ steps.meta.outputs.version }}"
+          VERSION="${{ needs.verify.outputs.version }}"
           cat > dist/RELEASE_NOTES.md <<EOF
           ## kimimi-client ${VERSION} (Android)
 
           ### 下载与安装
           - 现代安卓手机/平板（推荐）：kimimi-client_${VERSION}_android-arm64-v8a.apk
-          - 不确定 CPU 架构：现代手机/平板基本都选 arm64-v8a（可先在设备上查看 ABI 后安装）
           - 老旧 32 位设备：armeabi-v7a；模拟器/桌面 x86 平板：x86_64
 
           校验：下载 SHA256SUMS.txt 后执行 sha256sum -c SHA256SUMS.txt。
 
           ### 快速上手
           1. 首次启动按引导连接你的电脑（支持扫码、粘贴邀请链接或手动输入地址）。
-          2. 完成后默认进入「收件箱」聚合处理待审批与运行中的会话；底部可切换项目、设备与设置。
-          3. 多人协同时草稿实时合并、光标与在线成员可见；断网期间输入保留在本地，恢复后自动续传。
+          2. 完成后进入「项目」页，可同时管理多台电脑上的项目；底部可切换项目、电脑与设置。
+          3. 支持多人协同草稿、权限审批、子代理任务查看与断网自动恢复。
 
           ### 签名与升级说明
           - 自 0.2.0-alpha.5 起，所有 Release 包统一使用持久固定的发布密钥签名，证书 SHA-256 指纹固定为：
             b339c9bf24aaa5f92310d2177daf37e370e16aced5c74cbf91b3e684059a97d0
-          - 0.2.0-alpha.4 及更早版本是在 GitHub 临时 runner 上用临时 debug 密钥签发的（每次构建密钥不同），升级到本版需先卸载旧版再安装一次；**卸载会清除本机未发送草稿与缓存，卸载前请确认草稿已同步或已保存**。
-          - 从 0.2.0-alpha.5 开始的后续版本之间可直接覆盖安装，不会清除本地数据。
-          - 推荐配合同版本 kimimi-gateway（v0.2.0-alpha.4+）使用；直连 kap-server 模式请在可信网络使用。
+          - 0.2.0-alpha.4 及更早版本使用临时签名，首次升级需先卸载（请先备份未同步草稿）。
+          - 从 0.2.0-alpha.5 开始的后续版本可直接覆盖安装。
           EOF
 
-      - name: Upload APK artifacts
+      - name: Upload APK bundle artifact
         uses: actions/upload-artifact@v4
         with:
-          name: kimimi-client-apks-${{ steps.meta.outputs.version }}
+          name: kimimi-client-apks-${{ needs.verify.outputs.version }}
           path: |
             dist/*.apk
             dist/SHA256SUMS.txt
+          compression-level: 0
           retention-days: 14
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.meta.outputs.tag }}
-          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+          VERSION: ${{ needs.verify.outputs.version }}
         shell: bash
         run: |
           set -euo pipefail
           files=(dist/*.apk dist/SHA256SUMS.txt)
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --notes-file dist/RELEASE_NOTES.md --prerelease="$PRERELEASE" --repo "$GITHUB_REPOSITORY"
           else
             args=(release create "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes-file dist/RELEASE_NOTES.md)
             if [ "$PRERELEASE" = "true" ]; then args+=(--prerelease); fi

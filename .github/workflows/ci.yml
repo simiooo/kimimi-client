@@ -6,7 +6,7 @@ on:
     paths-ignore:
       - 'README.md'
       - 'docs/**'
-      - 'governance/**' 
+      - 'governance/**'
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -18,28 +18,40 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  PUB_CACHE: /home/runner/.pub-cache
+
 jobs:
-  analyze-and-test:
+  static-checks:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Setup Flutter (with SDK and pub caches)
+      - name: Setup Flutter
         uses: subosito/flutter-action@v2.24.0
         with:
           channel: stable
           flutter-version: "3.50.4"
           architecture: x64
           cache: true
-          pub-cache: "true"
+          pub-cache: "false"
+
+      - name: Cache pub packages (prefix restore-keys)
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PUB_CACHE }}
+          key: pub-cache-${{ runner.os }}-flutter3.50.4-${{ hashFiles('pubspec.lock', 'packages/kimi_protocol/pubspec.lock') }}
+          restore-keys: |
+            pub-cache-${{ runner.os }}-flutter3.50.4-
+            pub-cache-${{ runner.os }}-
 
       - name: Pub get
         run: |
           flutter pub get
           (cd packages/kimi_protocol && dart pub get)
 
-      - name: Analyze and test pure Dart protocol package
+      - name: Protocol package analyze and test
         run: |
           cd packages/kimi_protocol
           dart analyze
@@ -51,5 +63,34 @@ jobs:
       - name: Flutter analyze
         run: flutter analyze
 
+  flutter-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2.24.0
+        with:
+          channel: stable
+          flutter-version: "3.50.4"
+          architecture: x64
+          cache: true
+          pub-cache: "false"
+
+      - name: Cache pub packages (prefix restore-keys)
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PUB_CACHE }}
+          key: pub-cache-${{ runner.os }}-flutter3.50.4-${{ hashFiles('pubspec.lock', 'packages/kimi_protocol/pubspec.lock') }}
+          restore-keys: |
+            pub-cache-${{ runner.os }}-flutter3.50.4-
+            pub-cache-${{ runner.os }}-
+
+      - name: Pub get
+        run: |
+          flutter pub get
+          (cd packages/kimi_protocol && dart pub get)
+
       - name: Flutter unit tests
-        run: flutter test --concurrency=2
+        run: flutter test --concurrency=4
