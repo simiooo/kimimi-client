@@ -25,37 +25,15 @@ permissions:
 
 env:
   PUB_CACHE: /home/runner/.pub-cache
-  ANDROID_HOME: /usr/local/lib/android/sdk
 
 jobs:
-  verify_static:
+  prepare:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.meta.outputs.version }}
       tag: ${{ steps.meta.outputs.tag }}
       prerelease: ${{ steps.meta.outputs.prerelease }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2.24.0
-        with:
-          channel: stable
-          flutter-version: "3.50.4"
-          architecture: x64
-          cache: true
-          pub-cache: "false"
-
-      - name: Cache pub packages (prefix restore-keys)
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.PUB_CACHE }}
-          key: pub-cache-${{ runner.os }}-flutter3.50.4-${{ hashFiles('pubspec.lock', 'packages/kimi_protocol/pubspec.lock') }}
-          restore-keys: |
-            pub-cache-${{ runner.os }}-flutter3.50.4-
-            pub-cache-${{ runner.os }}-
-
       - name: Resolve version
         id: meta
         shell: bash
@@ -81,6 +59,31 @@ jobs:
             echo "prerelease=$PRERELEASE"
           } >> "$GITHUB_OUTPUT"
 
+  verify_static:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2.24.0
+        with:
+          channel: stable
+          flutter-version: "3.50.4"
+          architecture: x64
+          cache: true
+          pub-cache: "false"
+
+      - name: Cache pub packages (prefix restore-keys)
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PUB_CACHE }}
+          key: pub-cache-${{ runner.os }}-flutter3.50.4-${{ hashFiles('pubspec.lock', 'packages/kimi_protocol/pubspec.lock') }}
+          restore-keys: |
+            pub-cache-${{ runner.os }}-flutter3.50.4-
+            pub-cache-${{ runner.os }}-
+
       - name: Pub get
         run: |
           flutter pub get
@@ -93,6 +96,7 @@ jobs:
           flutter analyze --no-pub
 
   verify_tests:
+    needs: prepare
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -123,7 +127,7 @@ jobs:
         run: flutter test --no-pub --concurrency=2
 
   build-android:
-    needs: [verify_static, verify_tests]
+    needs: prepare
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -145,7 +149,7 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Setup Gradle (caches wrapper and dependency caches)
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Setup Flutter
@@ -194,22 +198,11 @@ jobs:
             echo "storeFile=kimimi-release.jks"
           } > android/key.properties
 
-      - name: Cache Android NDK, CMake and platform 37
-        uses: actions/cache@v4
-        with:
-          path: |
-            ${{ env.ANDROID_HOME }}/ndk
-            ${{ env.ANDROID_HOME }}/cmake
-            ${{ env.ANDROID_HOME }}/platforms/android-37
-          key: android-native-toolchains-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            android-native-toolchains-
-
       - name: Build release APK (${{ matrix.abi }})
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="${{ needs.verify_static.outputs.version }}"
+          VERSION="${{ needs.prepare.outputs.version }}"
           BUILD_NUMBER="${{ github.run_number }}"
           flutter build apk --release --target-platform=${{ matrix.target }} --build-name="$VERSION" --build-number="$BUILD_NUMBER"
           out="build/app/outputs/flutter-apk"
@@ -228,20 +221,20 @@ jobs:
       - name: Upload single ABI APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: kimimi-client-apk-${{ matrix.abi }}-${{ needs.verify_static.outputs.version }}
+          name: kimimi-client-apk-${{ matrix.abi }}-${{ needs.prepare.outputs.version }}
           path: dist/*.apk
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
 
   publish-release:
-    needs: [verify_static, verify_tests, build-android]
+    needs: [prepare, verify_static, verify_tests, build-android]
     runs-on: ubuntu-latest
     steps:
       - name: Download all ABI APKs
         uses: actions/download-artifact@v4
         with:
-          pattern: kimimi-client-apk-*-${{ needs.verify_static.outputs.version }}
+          pattern: kimimi-client-apk-*-${{ needs.prepare.outputs.version }}
           path: dist
           merge-multiple: true
 
@@ -249,7 +242,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="${{ needs.verify_static.outputs.version }}"
+          VERSION="${{ needs.prepare.outputs.version }}"
           for abi in arm64-v8a armeabi-v7a x86_64; do
             f="dist/kimimi-client_${VERSION}_android-${abi}.apk"
             [ -s "$f" ] || { echo "Missing APK: $f" >&2; exit 1; }
@@ -259,7 +252,7 @@ jobs:
 
       - name: Write release notes
         run: |
-          VERSION="${{ needs.verify_static.outputs.version }}"
+          VERSION="${{ needs.prepare.outputs.version }}"
           cat > dist/RELEASE_NOTES.md <<EOF
           ## kimimi-client ${VERSION} (Android)
 
@@ -284,7 +277,7 @@ jobs:
       - name: Upload APK bundle artifact
         uses: actions/upload-artifact@v4
         with:
-          name: kimimi-client-apks-${{ needs.verify_static.outputs.version }}
+          name: kimimi-client-apks-${{ needs.prepare.outputs.version }}
           path: |
             dist/*.apk
             dist/SHA256SUMS.txt
@@ -294,9 +287,9 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.verify_static.outputs.tag }}
-          PRERELEASE: ${{ needs.verify_static.outputs.prerelease }}
-          VERSION: ${{ needs.verify_static.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         shell: bash
         run: |
           set -euo pipefail
