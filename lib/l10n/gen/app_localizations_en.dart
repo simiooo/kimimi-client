@@ -4251,6 +4251,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsClearCache => 'Clear cache';
 
   @override
+  String get settingsClearConfirmAction => 'Clear';
+
+  @override
+  String get settingsClearConfirmBody =>
+      'Temporary cache reloads automatically next time. Drafts and unsent messages are unaffected.';
+
+  @override
+  String get settingsClearConfirmTitle => 'Clear temporary cache?';
+
+  @override
   String get settingsClearing => 'Clearing…';
 
   @override

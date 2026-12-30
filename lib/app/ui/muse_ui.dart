@@ -250,7 +250,7 @@ class MuseScaffold extends StatelessWidget {
     this.groupHeaderActionsInCapsule = false,
     required this.child,
     this.bodyTopInset = true,
-    this.topContentGap = 8,
+    this.topContentGap = 4,
     this.bottomNavigationBar,
     this.floatingActionButton,
     this.resizeToAvoidBottomInset = true,
@@ -273,6 +273,20 @@ class MuseScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final topInset = MediaQuery.paddingOf(context).top;
+    var hasLeading = leading != null;
+    if (!hasLeading && showBackWhenCanPop) {
+      final route = ModalRoute.of(context);
+      if (route != null && route.canPop) hasLeading = true;
+    }
+    final hasHeader = hasLeading || headerActions.isNotEmpty;
+    final bodyTopPadding = !bodyTopInset
+        ? 0.0
+        : hasHeader
+        ? topInset +
+              kMuseHeaderTopOffset +
+              kMuseHeaderButtonExtent +
+              topContentGap
+        : topInset + 8;
     return Scaffold(
       backgroundColor: backgroundColor ?? tokens.bgCanvas,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
@@ -282,28 +296,22 @@ class MuseScaffold extends StatelessWidget {
         children: [
           Positioned.fill(
             child: Padding(
-              padding: EdgeInsets.only(
-                top: bodyTopInset
-                    ? topInset +
-                          kMuseHeaderTopOffset +
-                          kMuseHeaderButtonExtent +
-                          topContentGap
-                    : 0,
-              ),
+              padding: EdgeInsets.only(top: bodyTopPadding),
               child: child,
             ),
           ),
-          Positioned(
-            top: topInset + kMuseHeaderTopOffset,
-            left: 16,
-            right: 16,
-            child: MuseFloatingHeader(
-              leading: leading,
-              actions: headerActions,
-              showBackWhenCanPop: showBackWhenCanPop,
-              groupActionsInCapsule: groupHeaderActionsInCapsule,
+          if (hasHeader)
+            Positioned(
+              top: topInset + kMuseHeaderTopOffset,
+              left: 16,
+              right: 16,
+              child: MuseFloatingHeader(
+                leading: leading,
+                actions: headerActions,
+                showBackWhenCanPop: showBackWhenCanPop,
+                groupActionsInCapsule: groupHeaderActionsInCapsule,
+              ),
             ),
-          ),
         ],
       ),
     );

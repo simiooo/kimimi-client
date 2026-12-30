@@ -191,19 +191,12 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     if (!isWide) {
       if (isDetail) return widget.child;
-      final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
-      final floatingBarReserve = 64.0 + 12.0 + bottomInset + 24.0;
       return Scaffold(
         backgroundColor: tokens.bgCanvas,
         extendBody: true,
         body: Stack(
           children: [
-            Positioned.fill(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: floatingBarReserve),
-                child: widget.child,
-              ),
-            ),
+            Positioned.fill(child: widget.child),
             Align(
               alignment: Alignment.bottomCenter,
               child: SafeArea(
@@ -214,30 +207,46 @@ class _AppShellState extends ConsumerState<AppShell> {
                     right: 16,
                     bottom: 12,
                   ),
-                  child: AnimatedSize(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.bottomCenter,
+                  child: Center(
                     child: KeyedSubtree(
                       key: const ValueKey('shell-bottom-nav'),
-                      child: M3FloatingToolbar(
-                        toolbarKey: const ValueKey('app-floating-toolbar'),
-                        elevation: 4,
-                        actions: [
-                          for (final tab in ShellTab.values)
-                            M3FloatingToolbarAction(
-                              icon: tab.icon,
-                              label: tab == mainTab ? tab.labelOf(l10n) : null,
-                              semanticLabel: tab.labelOf(l10n),
-                              tooltip: tab.labelOf(l10n),
-                              selected: tab == mainTab,
-                              onPressed: () => _selectTab(tab.index),
+                      child: KeyedSubtree(
+                        key: const ValueKey('shell-bottom-bar-cluster'),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(40),
+                                boxShadow: kFloatingSoftShadow,
+                              ),
+                              child: M3FloatingToolbar(
+                                toolbarKey: const ValueKey(
+                                  'app-floating-toolbar',
+                                ),
+                                elevation: 0,
+                                color: tokens.bgElevated,
+                                actions: [
+                                  for (final tab in ShellTab.values)
+                                    M3FloatingToolbarAction(
+                                      icon: tab.icon,
+                                      label: tab == mainTab
+                                          ? tab.labelOf(l10n)
+                                          : null,
+                                      semanticLabel: tab.labelOf(l10n),
+                                      tooltip: tab.labelOf(l10n),
+                                      selected: tab == mainTab,
+                                      onPressed: () => _selectTab(tab.index),
+                                    ),
+                                ],
+                              ),
                             ),
-                        ],
-                        floatingActionButton: buildNotificationsBellFab(
-                          context,
-                          unreadCount: notificationsUnread,
-                          onPressed: () => context.push('/notifications'),
+                            const SizedBox(width: 10),
+                            _BottomNotificationBell(
+                              unreadCount: notificationsUnread,
+                              onPressed: () => context.push('/notifications'),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -583,4 +592,54 @@ Future<void> _changeOwnPasswordFlow(
       },
     ).toString(),
   );
+}
+
+class _BottomNotificationBell extends StatelessWidget {
+  const _BottomNotificationBell({
+    required this.unreadCount,
+    required this.onPressed,
+  });
+
+  final int unreadCount;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KimiTokens.of(context);
+    final icon = Icon(
+      Icons.notifications_none_rounded,
+      size: 25,
+      color: tokens.textPrimary,
+    );
+    return Container(
+      key: const ValueKey('shell-notifications-fab'),
+      width: 54,
+      height: 54,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: kFloatingSoftShadow,
+      ),
+      child: Material(
+        color: tokens.bgElevated,
+        shape: const CircleBorder(),
+        elevation: 0,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const CircleBorder(),
+          child: Center(
+            child: unreadCount > 0
+                ? Badge.count(
+                    count: unreadCount,
+                    maxCount: 99,
+                    backgroundColor: tokens.brand,
+                    textColor: Colors.white,
+                    child: icon,
+                  )
+                : icon,
+          ),
+        ),
+      ),
+    );
+  }
 }

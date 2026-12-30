@@ -173,6 +173,11 @@ void main() {
         find.byKey(const ValueKey('clear-cache-button')),
       );
       await pumpFrames(tester);
+      expect(find.byKey(const ValueKey('clear-cache-confirm')), findsOneWidget);
+      expect(await db.select(db.cachedProjects).get(), isNotEmpty);
+
+      await tester.tap(find.byKey(const ValueKey('clear-cache-confirm')));
+      await pumpFrames(tester);
 
       expect(await db.select(db.cachedProjects).get(), isEmpty);
       expect(await db.select(db.cachedSessions).get(), isEmpty);
@@ -217,6 +222,8 @@ void main() {
       tester,
       find.byKey(const ValueKey('clear-cache-button')),
     );
+    await pumpFrames(tester);
+    await tester.tap(find.byKey(const ValueKey('clear-cache-confirm')));
     await pumpFrames(tester);
 
     final projects = await db.select(db.cachedProjects).get();
@@ -358,6 +365,36 @@ void main() {
     await pumpFrames(tester, frames: 25);
     expect(find.byType(ResetAllDataDialog), findsNothing);
     expect(resetCalls, 0);
+    await disposeTree(tester);
+  });
+
+  testWidgets('clear cache cancel keeps all cached data untouched', (
+    tester,
+  ) async {
+    setTestSurface(tester, const Size(390, 844));
+    await seedBCache('host-a');
+    await tester.pumpWidget(
+      buildTestApp(
+        CacheStoragePage(
+          maintenance: RepositoryCacheMaintenanceGateway(maintenance),
+          database: db,
+          onResetAllData: () async {},
+        ),
+      ),
+    );
+    await pumpFrames(tester, frames: 20);
+
+    await scrollToAndTap(
+      tester,
+      find.byKey(const ValueKey('clear-cache-button')),
+    );
+    await pumpFrames(tester);
+    expect(find.byKey(const ValueKey('clear-cache-cancel')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('clear-cache-cancel')));
+    await pumpFrames(tester, frames: 20);
+
+    expect(await db.select(db.cachedProjects).get(), isNotEmpty);
+    expect(await db.select(db.cachedTurns).get(), isNotEmpty);
     await disposeTree(tester);
   });
 }

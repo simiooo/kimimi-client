@@ -455,7 +455,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                 kMusePagePaddingH,
                 8,
                 kMusePagePaddingH,
-                120,
+                96,
               ),
               child: Center(
                 child: ConstrainedBox(
@@ -486,7 +486,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
               kMusePagePaddingH,
               8,
               kMusePagePaddingH,
-              120,
+              96,
             ),
             itemCount: state.items.length,
             separatorBuilder: (context, index) =>

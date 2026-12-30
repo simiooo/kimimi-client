@@ -4083,6 +4083,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsClearCache => '清理缓存';
 
   @override
+  String get settingsClearConfirmAction => '清理';
+
+  @override
+  String get settingsClearConfirmBody => '清理后下次会自动重新加载，草稿与未发送消息不受影响。';
+
+  @override
+  String get settingsClearConfirmTitle => '清理临时缓存？';
+
+  @override
   String get settingsClearing => '清理中…';
 
   @override

@@ -1,0 +1,14 @@
+{
+  "settingsClearConfirmTitle": {
+    "zh": "清理临时缓存？",
+    "en": "Clear temporary cache?"
+  },
+  "settingsClearConfirmBody": {
+    "zh": "清理后下次会自动重新加载，草稿与未发送消息不受影响。",
+    "en": "Temporary cache reloads automatically next time. Drafts and unsent messages are unaffected."
+  },
+  "settingsClearConfirmAction": {
+    "zh": "清理",
+    "en": "Clear"
+  }
+}

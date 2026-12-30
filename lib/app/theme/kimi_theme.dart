@@ -353,5 +353,5 @@ Color kimiSelectedFill(BuildContext context) {
 
 /// 悬浮控件（圆钮、胶囊）的柔和低饱和投影（仅用于悬浮层，平面卡片保持 elevation 0）。
 const List<BoxShadow> kFloatingSoftShadow = <BoxShadow>[
-  BoxShadow(color: Color(0x0F000000), blurRadius: 20, offset: Offset(0, 6)),
+  BoxShadow(color: Color(0x0A000000), blurRadius: 16, offset: Offset(0, 3)),
 ];

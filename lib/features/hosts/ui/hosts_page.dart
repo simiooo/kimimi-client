@@ -169,7 +169,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
                 horizontalPadding,
                 4,
                 horizontalPadding,
-                110,
+                96,
               ),
               child: Center(
                 child: ConstrainedBox(
@@ -220,7 +220,7 @@ class _HostsPageState extends ConsumerState<HostsPage> {
               horizontalPadding,
               4,
               horizontalPadding,
-              110,
+              96,
             ),
             child: Center(
               child: ConstrainedBox(

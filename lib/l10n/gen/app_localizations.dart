@@ -7445,6 +7445,24 @@ abstract class AppLocalizations {
   /// **'Clear cache'**
   String get settingsClearCache;
 
+  /// No description provided for @settingsClearConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get settingsClearConfirmAction;
+
+  /// No description provided for @settingsClearConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary cache reloads automatically next time. Drafts and unsent messages are unaffected.'**
+  String get settingsClearConfirmBody;
+
+  /// No description provided for @settingsClearConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear temporary cache?'**
+  String get settingsClearConfirmTitle;
+
   /// No description provided for @settingsClearing.
   ///
   /// In en, this message translates to:

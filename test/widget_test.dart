@@ -221,13 +221,15 @@ void main() {
     expect(capsule, findsOneWidget);
     final material = tester.widget<Material>(capsule);
     expect(material.shape, const StadiumBorder());
-    expect(material.elevation, 4);
+    expect(material.elevation, 0);
     final scaffold = tester.widget<Scaffold>(
       find.ancestor(of: capsule, matching: find.byType(Scaffold)).first,
     );
     expect(scaffold.extendBody, isTrue);
     expect(scaffold.bottomNavigationBar, isNull);
-    final rect = tester.getRect(toolbar);
+    final rect = tester.getRect(
+      find.byKey(const ValueKey('shell-bottom-bar-cluster')),
+    );
     expect(rect.left, greaterThanOrEqualTo(16.0 - 0.01));
     expect(rect.right, lessThanOrEqualTo(390.0 - 16.0 + 0.01));
     expect(rect.bottom, lessThanOrEqualTo(844.0 - 12.0 + 0.01));

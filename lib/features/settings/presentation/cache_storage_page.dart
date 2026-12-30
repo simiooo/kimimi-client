@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/muse_ui.dart';
 import '../../../core/db/database.dart';
 import '../../../l10n/l10n.dart';
 import '../data/cache_maintenance.dart';
@@ -130,6 +131,35 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _confirmClearCache() async {
+    if (_clearing || _resetting) return;
+    final l10n = L10n.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.settingsClearConfirmTitle),
+        content: Text(
+          '${l10n.settingsClearConfirmBody}'
+          '\n\n$_scopeLabel',
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('clear-cache-cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            key: const ValueKey('clear-cache-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.settingsClearConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _clearCache();
+  }
+
   Future<void> _clearCache() async {
     if (_clearing || _resetting) return;
     setState(() => _clearing = true);
@@ -193,7 +223,6 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
-    final theme = Theme.of(context);
     final l10n = L10n.of(context);
     final cacheSummary = widget.database == null
         ? null
@@ -203,83 +232,88 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
             '${_cachedTurns ?? '--'}',
           );
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsStorageSection)),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                tokens.space4,
-                tokens.space4,
-                tokens.space4,
-                tokens.space6,
-              ),
-              children: [
-                if (widget.hostName != null || widget.userName != null)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: tokens.space3),
-                    child: Text(
-                      [
-                        if (widget.hostName != null) widget.hostName!,
-                        if (widget.userName != null) widget.userName!,
-                      ].join(' · '),
-                      style: TextStyle(
-                        fontSize: tokens.fontSm,
-                        color: tokens.textSecondary,
-                      ),
+    return MuseScaffold(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              kMusePagePaddingH,
+              4,
+              kMusePagePaddingH,
+              kMuseSectionGap,
+            ),
+            children: [
+              if (widget.hostName != null || widget.userName != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    [
+                      if (widget.hostName != null) widget.hostName!,
+                      if (widget.userName != null) widget.userName!,
+                    ].join(' · '),
+                    style: TextStyle(
+                      fontSize: tokens.fontSm,
+                      color: tokens.textSecondary,
                     ),
                   ),
-                _buildProtectedCard(tokens, l10n),
-                SizedBox(height: tokens.space4),
-                _buildCacheCard(tokens, theme, l10n, cacheSummary),
-                SizedBox(height: tokens.space4),
-                _buildDangerCard(tokens, l10n),
-              ],
-            ),
+                ),
+              _buildProtectedCard(tokens, l10n),
+              const SizedBox(height: kMuseGroupGap + 4),
+              _buildCacheCard(tokens, l10n, cacheSummary),
+              const SizedBox(height: kMuseGroupGap + 4),
+              _buildDangerCard(tokens, l10n),
+            ],
           ),
         ),
       ),
     );
   }
 
+  Widget _cardHeader(KimiTokens tokens, IconData icon, String title) {
+    return Row(
+      children: [
+        Icon(icon, size: 22, color: tokens.textPrimary),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 16.5,
+              fontWeight: FontWeight.w600,
+              color: tokens.textPrimary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  ButtonStyle _contentButtonStyle(KimiTokens tokens, {Color? bg, Color? fg}) {
+    return FilledButton.styleFrom(
+      backgroundColor: bg ?? tokens.brand,
+      foregroundColor: fg ?? Colors.white,
+      minimumSize: const Size(136, 46),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      elevation: 0,
+      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(23)),
+      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+    );
+  }
+
   Widget _buildProtectedCard(KimiTokens tokens, AppLocalizations l10n) {
-    return Container(
+    return MuseGroupCard(
       key: const ValueKey('protected-assets-card'),
-      padding: EdgeInsets.all(tokens.space4),
-      decoration: BoxDecoration(
-        color: tokens.bgElevated,
-        borderRadius: BorderRadius.circular(tokens.radiusLg),
-      ),
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.shield_outlined, size: 20, color: tokens.success),
-              SizedBox(width: tokens.space2),
-              Expanded(
-                child: Text(
-                  l10n.settingsProtectedTitle,
-                  style: TextStyle(
-                    fontSize: tokens.fontLg,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.textPrimary,
-                  ),
-                ),
-              ),
-            ],
+          _cardHeader(
+            tokens,
+            Icons.shield_outlined,
+            l10n.settingsProtectedTitle,
           ),
-          SizedBox(height: tokens.space2),
-          Text(
-            l10n.settingsProtectedSubtitle,
-            style: TextStyle(
-              fontSize: tokens.fontSm,
-              color: tokens.textSecondary,
-            ),
-          ),
-          SizedBox(height: tokens.space3),
+          const SizedBox(height: 14),
           if (_statsError != null)
             Text(
               l10n.settingsStatsLoadFailed,
@@ -316,88 +350,51 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
 
   Widget _buildCacheCard(
     KimiTokens tokens,
-    ThemeData theme,
     AppLocalizations l10n,
     String? cacheSummary,
   ) {
-    return Container(
-      padding: EdgeInsets.all(tokens.space4),
-      decoration: BoxDecoration(
-        color: tokens.bgElevated,
-        borderRadius: BorderRadius.circular(tokens.radiusLg),
-      ),
+    return MuseGroupCard(
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.cached_outlined, size: 20, color: tokens.brand),
-              SizedBox(width: tokens.space2),
-              Expanded(
-                child: Text(
-                  l10n.settingsTempCacheTitle,
-                  style: TextStyle(
-                    fontSize: tokens.fontLg,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.textPrimary,
-                  ),
-                ),
-              ),
-            ],
+          _cardHeader(
+            tokens,
+            Icons.cached_outlined,
+            l10n.settingsTempCacheTitle,
           ),
-          SizedBox(height: tokens.space2),
+          const SizedBox(height: 8),
           Text(
-            l10n.settingsTempCacheSubtitle,
-            style: TextStyle(
-              fontSize: tokens.fontSm,
-              color: tokens.textSecondary,
-            ),
+            _scopeLabel,
+            style: TextStyle(fontSize: 13, color: tokens.textSecondary),
           ),
-          SizedBox(height: tokens.space2),
-          Wrap(
-            spacing: tokens.space2,
-            runSpacing: tokens.space2,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: tokens.brandSoft,
-                  borderRadius: BorderRadius.circular(tokens.radiusPill),
-                ),
-                child: Text(
-                  _scopeLabel,
-                  style: TextStyle(
-                    fontSize: tokens.fontXs,
-                    color: tokens.brand,
-                  ),
-                ),
+          if (cacheSummary != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              cacheSummary,
+              style: TextStyle(
+                fontSize: tokens.fontXs,
+                color: tokens.textTertiary,
               ),
-              if (cacheSummary != null)
-                Text(
-                  cacheSummary,
-                  style: TextStyle(
-                    fontSize: tokens.fontXs,
-                    color: tokens.textTertiary,
-                  ),
-                ),
-            ],
-          ),
-          SizedBox(height: tokens.space3),
-          SizedBox(
-            width: double.infinity,
+            ),
+          ],
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
             child: FilledButton.icon(
               key: const ValueKey('clear-cache-button'),
-              onPressed: (_clearing || _resetting) ? null : _clearCache,
+              style: _contentButtonStyle(tokens),
+              onPressed: (_clearing || _resetting) ? null : _confirmClearCache,
               icon: _clearing
-                  ? SizedBox(
+                  ? const SizedBox(
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: theme.colorScheme.onPrimary,
+                        color: Colors.white,
                       ),
                     )
-                  : const Icon(Icons.cleaning_services_outlined),
+                  : const Icon(Icons.cleaning_services_outlined, size: 18),
               label: Text(
                 _clearing ? l10n.settingsClearing : l10n.settingsClearCache,
               ),
@@ -409,48 +406,31 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
   }
 
   Widget _buildDangerCard(KimiTokens tokens, AppLocalizations l10n) {
-    return Container(
-      padding: EdgeInsets.all(tokens.space4),
-      decoration: BoxDecoration(
-        color: tokens.danger.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(tokens.radiusLg),
-      ),
+    return MuseGroupCard(
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.warning_amber_rounded, size: 20, color: tokens.danger),
-              SizedBox(width: tokens.space2),
-              Expanded(
-                child: Text(
-                  l10n.settingsResetAllData,
-                  style: TextStyle(
-                    fontSize: tokens.fontLg,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.danger,
-                  ),
-                ),
-              ),
-            ],
+          _cardHeader(
+            tokens,
+            Icons.warning_amber_rounded,
+            l10n.settingsResetAllData,
           ),
-          SizedBox(height: tokens.space2),
+          const SizedBox(height: 8),
           Text(
             l10n.settingsResetDangerBody,
             style: TextStyle(
               fontSize: tokens.fontSm,
               color: tokens.textSecondary,
+              height: 1.4,
             ),
           ),
-          SizedBox(height: tokens.space3),
-          SizedBox(
-            width: double.infinity,
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
             child: FilledButton.icon(
               key: const ValueKey('reset-all-data-button'),
-              style: FilledButton.styleFrom(
-                backgroundColor: tokens.danger,
-                foregroundColor: Colors.white,
-              ),
+              style: _contentButtonStyle(tokens, bg: tokens.danger),
               onPressed: (_loadingCounts || _resetting || _clearing)
                   ? null
                   : _handleResetTap,
@@ -463,7 +443,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
                         color: Colors.white,
                       ),
                     )
-                  : const Icon(Icons.delete_forever_outlined),
+                  : const Icon(Icons.delete_forever_outlined, size: 18),
               label: Text(
                 _resetting
                     ? l10n.settingsResetting

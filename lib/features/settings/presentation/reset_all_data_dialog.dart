@@ -55,7 +55,7 @@ class _ResetAllDataDialogState extends State<ResetAllDataDialog> {
     return AlertDialog(
       title: Row(
         children: [
-          Icon(Icons.warning_amber_rounded, color: tokens.danger),
+          Icon(Icons.warning_amber_rounded, color: tokens.textSecondary),
           SizedBox(width: tokens.space2),
           Expanded(child: Text(l10n.settingsResetDialogTitle)),
         ],
@@ -65,19 +65,13 @@ class _ResetAllDataDialogState extends State<ResetAllDataDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: EdgeInsets.all(tokens.space3),
-              decoration: BoxDecoration(
-                color: tokens.danger.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(tokens.radiusMd),
-              ),
-              child: Text(
-                warningText,
-                style: TextStyle(
-                  fontSize: tokens.fontBase,
-                  fontWeight: FontWeight.w600,
-                  color: tokens.danger,
-                ),
+            Text(
+              warningText,
+              style: TextStyle(
+                fontSize: tokens.fontBase,
+                fontWeight: FontWeight.w500,
+                color: tokens.textPrimary,
+                height: 1.45,
               ),
             ),
             SizedBox(height: tokens.space3),

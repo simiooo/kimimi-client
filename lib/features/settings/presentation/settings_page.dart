@@ -293,7 +293,7 @@ class _SettingsPageState extends State<SettingsPage> {
           kMusePagePaddingH,
           4,
           kMusePagePaddingH,
-          120,
+          96,
         ),
         children: [
           _centered(_buildProfileCard(tokens, l10n, snapshot)),
