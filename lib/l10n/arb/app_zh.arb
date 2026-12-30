@@ -1,5 +1,107 @@
 {
   "@@locale": "zh",
+  "accountActionDemote": "改为成员",
+  "accountActionDisable": "停用账号",
+  "accountActionEnable": "启用账号",
+  "accountActionPromote": "设为管理员",
+  "accountActionResetPassword": "重置密码",
+  "accountCopiedSnack": "已复制",
+  "accountCreateSubmit": "创建",
+  "accountCreateTitle": "新建账号",
+  "accountCreateTooltip": "新建账号",
+  "accountCreatedSnack": "账号已创建",
+  "accountCreating": "创建中…",
+  "accountDemotedSnack": "已改为成员",
+  "accountDisableConfirmAction": "停用",
+  "accountDisableConfirmBody": "停用后该成员将无法登录，之后可随时重新启用。",
+  "accountDisableConfirmTitle": "停用此账号？",
+  "accountDisabledSnack": "账号已停用",
+  "accountDisabledTag": " · 已停用",
+  "accountEnabledSnack": "账号已启用",
+  "accountErrorCannotDisableSelf": "不能停用自己的账号",
+  "accountErrorInvalidInput": "请检查填写的内容",
+  "accountErrorLastAdmin": "至少需要保留一名管理员",
+  "accountErrorNetwork": "网络连接失败，请稍后重试",
+  "accountErrorOldPasswordMismatch": "当前密码不正确",
+  "accountErrorUnauthorized": "登录状态已失效，请重新登录",
+  "accountErrorUnknown": "操作失败，请稍后重试",
+  "accountErrorUserNotFound": "该成员不存在或已被删除",
+  "accountErrorUsernameTaken": "用户名已被使用",
+  "accountErrorWeakPassword": "密码太简单，请至少使用 8 位字符",
+  "accountInviteCopyCode": "复制邀请码",
+  "accountInviteCopyLink": "复制邀请链接",
+  "accountInviteCreateOpen": "新建邀请",
+  "accountInviteCreateSubmit": "生成邀请码",
+  "accountInviteCreateTitle": "新建邀请",
+  "accountInviteCreatedHint": "邀请码只显示这一次，请及时复制。",
+  "accountInviteCreatedTitle": "邀请码已生成",
+  "accountInviteCreating": "生成中…",
+  "accountInviteEmpty": "暂无邀请码",
+  "accountInviteExpired": "已过期",
+  "accountInviteExpiresAt": "{month}月{day}日到期",
+  "@accountInviteExpiresAt": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      }
+    }
+  },
+  "accountInviteExpiry24h": "24 小时",
+  "accountInviteExpiry72h": "72 小时",
+  "accountInviteExpiry7d": "7 天",
+  "accountInviteExpiryLabel": "有效期",
+  "accountInviteMaxUsesHint": "默认 1 次",
+  "accountInviteMaxUsesInvalid": "请输入 1 到 999 之间的次数",
+  "accountInviteMaxUsesLabel": "可使用次数",
+  "accountInviteRevokeAction": "撤销",
+  "accountInviteRevoked": "已撤销",
+  "accountInviteRevokedSnack": "邀请码已撤销",
+  "accountInviteRoleAdmin": "管理员邀请",
+  "accountInviteRoleMember": "成员邀请",
+  "accountInviteSectionTitle": "邀请码",
+  "accountInviteUsage": "已用 {used}/{max} 次",
+  "@accountInviteUsage": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      }
+    }
+  },
+  "accountListEmpty": "暂无成员",
+  "accountListForbidden": "仅管理员账号可以管理成员",
+  "accountListLoadFailed": "加载失败 · 点重试",
+  "accountManagementTitle": "账号管理",
+  "accountMeSuffix": "（我）",
+  "accountMemberCount": "{count} 位成员",
+  "@accountMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountNewPasswordLabel": "新密码",
+  "accountPasswordHint": "至少 8 位",
+  "accountPasswordLabel": "初始密码",
+  "accountPasswordTooShort": "密码至少 8 位",
+  "accountPromotedSnack": "已设为管理员",
+  "accountResetPasswordDone": "密码已重置，该成员需重新登录",
+  "accountResetPasswordSubmit": "确认重置",
+  "accountResetPasswordTitle": "重置密码",
+  "accountRoleAdmin": "管理员",
+  "accountRoleLabel": "角色",
+  "accountRoleMember": "成员",
+  "accountSectionTitle": "成员账号",
+  "accountUserMenuTooltip": "管理成员",
+  "accountUsernameHint": "输入用户名",
+  "accountUsernameLabel": "用户名",
+  "accountUsernameRequired": "请输入用户名",
   "adminAllowInterruptLabel": "重启时允许中断运行中的会话",
   "adminAutoScrollLogs": "自动滚动到底部",
   "adminBacklogFrames": "积压帧 {lag}",
@@ -617,6 +719,16 @@
   "authUsernameHint": "输入用户名",
   "authUsernameLabel": "用户名",
   "authUsernameRequired": "请输入用户名",
+  "changePasswordConfirmLabel": "确认新密码",
+  "changePasswordMismatch": "两次输入的新密码不一致",
+  "changePasswordNewHint": "至少 8 位",
+  "changePasswordNewLabel": "新密码",
+  "changePasswordOldLabel": "当前密码",
+  "changePasswordOldRequired": "请输入当前密码",
+  "changePasswordSubmit": "确认修改",
+  "changePasswordSubmitting": "修改中…",
+  "changePasswordSuccessSnack": "密码已修改",
+  "changePasswordTitle": "修改密码",
   "chatActivityRanCommand": "执行了 {count} 条命令",
   "@chatActivityRanCommand": {
     "placeholders": {

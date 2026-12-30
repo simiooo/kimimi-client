@@ -1,5 +1,107 @@
 {
   "@@locale": "en",
+  "accountActionDemote": "Make member",
+  "accountActionDisable": "Disable account",
+  "accountActionEnable": "Enable account",
+  "accountActionPromote": "Make admin",
+  "accountActionResetPassword": "Reset password",
+  "accountCopiedSnack": "Copied",
+  "accountCreateSubmit": "Create",
+  "accountCreateTitle": "New account",
+  "accountCreateTooltip": "Create account",
+  "accountCreatedSnack": "Account created",
+  "accountCreating": "Creating…",
+  "accountDemotedSnack": "Now a member",
+  "accountDisableConfirmAction": "Disable",
+  "accountDisableConfirmBody": "The member won't be able to sign in until you enable the account again.",
+  "accountDisableConfirmTitle": "Disable this account?",
+  "accountDisabledSnack": "Account disabled",
+  "accountDisabledTag": " · Disabled",
+  "accountEnabledSnack": "Account enabled",
+  "accountErrorCannotDisableSelf": "You can't disable your own account",
+  "accountErrorInvalidInput": "Please check what you entered",
+  "accountErrorLastAdmin": "At least one admin must remain",
+  "accountErrorNetwork": "Network connection failed. Please try again.",
+  "accountErrorOldPasswordMismatch": "Current password is incorrect",
+  "accountErrorUnauthorized": "Your session has expired. Please sign in again.",
+  "accountErrorUnknown": "Something went wrong. Please try again.",
+  "accountErrorUserNotFound": "That member no longer exists",
+  "accountErrorUsernameTaken": "That username is already taken",
+  "accountErrorWeakPassword": "That password is too weak. Use at least 8 characters.",
+  "accountInviteCopyCode": "Copy invite code",
+  "accountInviteCopyLink": "Copy invite link",
+  "accountInviteCreateOpen": "New invite",
+  "accountInviteCreateSubmit": "Create invite code",
+  "accountInviteCreateTitle": "New invite",
+  "accountInviteCreatedHint": "This code is shown only once. Copy it now.",
+  "accountInviteCreatedTitle": "Invite code created",
+  "accountInviteCreating": "Creating…",
+  "accountInviteEmpty": "No invite codes yet",
+  "accountInviteExpired": "Expired",
+  "accountInviteExpiresAt": "Expires {month}/{day}",
+  "@accountInviteExpiresAt": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      }
+    }
+  },
+  "accountInviteExpiry24h": "24 hours",
+  "accountInviteExpiry72h": "72 hours",
+  "accountInviteExpiry7d": "7 days",
+  "accountInviteExpiryLabel": "Valid for",
+  "accountInviteMaxUsesHint": "Default is 1",
+  "accountInviteMaxUsesInvalid": "Enter a number from 1 to 999",
+  "accountInviteMaxUsesLabel": "Number of uses",
+  "accountInviteRevokeAction": "Revoke",
+  "accountInviteRevoked": "Revoked",
+  "accountInviteRevokedSnack": "Invite revoked",
+  "accountInviteRoleAdmin": "Admin invite",
+  "accountInviteRoleMember": "Member invite",
+  "accountInviteSectionTitle": "Invite codes",
+  "accountInviteUsage": "{used} of {max} used",
+  "@accountInviteUsage": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      }
+    }
+  },
+  "accountListEmpty": "No members yet",
+  "accountListForbidden": "Only admins can manage members",
+  "accountListLoadFailed": "Failed to load · Tap to retry",
+  "accountManagementTitle": "Account management",
+  "accountMeSuffix": " (you)",
+  "accountMemberCount": "{count} members",
+  "@accountMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountNewPasswordLabel": "New password",
+  "accountPasswordHint": "At least 8 characters",
+  "accountPasswordLabel": "Initial password",
+  "accountPasswordTooShort": "Password must be at least 8 characters",
+  "accountPromotedSnack": "Now an admin",
+  "accountResetPasswordDone": "Password reset. The member needs to sign in again.",
+  "accountResetPasswordSubmit": "Reset",
+  "accountResetPasswordTitle": "Reset password",
+  "accountRoleAdmin": "Admin",
+  "accountRoleLabel": "Role",
+  "accountRoleMember": "Member",
+  "accountSectionTitle": "Members",
+  "accountUserMenuTooltip": "Manage member",
+  "accountUsernameHint": "Enter a username",
+  "accountUsernameLabel": "Username",
+  "accountUsernameRequired": "Enter a username",
   "adminAllowInterruptLabel": "Allow interrupting running sessions on restart",
   "adminAutoScrollLogs": "Auto-scroll to bottom",
   "adminBacklogFrames": "Backlog {lag}",
@@ -617,6 +719,16 @@
   "authUsernameHint": "Enter username",
   "authUsernameLabel": "Username",
   "authUsernameRequired": "Enter your username",
+  "changePasswordConfirmLabel": "Confirm new password",
+  "changePasswordMismatch": "The new passwords don't match",
+  "changePasswordNewHint": "At least 8 characters",
+  "changePasswordNewLabel": "New password",
+  "changePasswordOldLabel": "Current password",
+  "changePasswordOldRequired": "Enter your current password",
+  "changePasswordSubmit": "Change password",
+  "changePasswordSubmitting": "Saving…",
+  "changePasswordSuccessSnack": "Password changed",
+  "changePasswordTitle": "Change password",
   "chatActivityRanCommand": "Ran {count} command",
   "@chatActivityRanCommand": {
     "placeholders": {

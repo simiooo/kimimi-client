@@ -10,6 +10,245 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get accountActionDemote => 'Make member';
+
+  @override
+  String get accountActionDisable => 'Disable account';
+
+  @override
+  String get accountActionEnable => 'Enable account';
+
+  @override
+  String get accountActionPromote => 'Make admin';
+
+  @override
+  String get accountActionResetPassword => 'Reset password';
+
+  @override
+  String get accountCopiedSnack => 'Copied';
+
+  @override
+  String get accountCreateSubmit => 'Create';
+
+  @override
+  String get accountCreateTitle => 'New account';
+
+  @override
+  String get accountCreateTooltip => 'Create account';
+
+  @override
+  String get accountCreatedSnack => 'Account created';
+
+  @override
+  String get accountCreating => 'Creating…';
+
+  @override
+  String get accountDemotedSnack => 'Now a member';
+
+  @override
+  String get accountDisableConfirmAction => 'Disable';
+
+  @override
+  String get accountDisableConfirmBody =>
+      'The member won\'t be able to sign in until you enable the account again.';
+
+  @override
+  String get accountDisableConfirmTitle => 'Disable this account?';
+
+  @override
+  String get accountDisabledSnack => 'Account disabled';
+
+  @override
+  String get accountDisabledTag => ' · Disabled';
+
+  @override
+  String get accountEnabledSnack => 'Account enabled';
+
+  @override
+  String get accountErrorCannotDisableSelf =>
+      'You can\'t disable your own account';
+
+  @override
+  String get accountErrorInvalidInput => 'Please check what you entered';
+
+  @override
+  String get accountErrorLastAdmin => 'At least one admin must remain';
+
+  @override
+  String get accountErrorNetwork =>
+      'Network connection failed. Please try again.';
+
+  @override
+  String get accountErrorOldPasswordMismatch => 'Current password is incorrect';
+
+  @override
+  String get accountErrorUnauthorized =>
+      'Your session has expired. Please sign in again.';
+
+  @override
+  String get accountErrorUnknown => 'Something went wrong. Please try again.';
+
+  @override
+  String get accountErrorUserNotFound => 'That member no longer exists';
+
+  @override
+  String get accountErrorUsernameTaken => 'That username is already taken';
+
+  @override
+  String get accountErrorWeakPassword =>
+      'That password is too weak. Use at least 8 characters.';
+
+  @override
+  String get accountInviteCopyCode => 'Copy invite code';
+
+  @override
+  String get accountInviteCopyLink => 'Copy invite link';
+
+  @override
+  String get accountInviteCreateOpen => 'New invite';
+
+  @override
+  String get accountInviteCreateSubmit => 'Create invite code';
+
+  @override
+  String get accountInviteCreateTitle => 'New invite';
+
+  @override
+  String get accountInviteCreatedHint =>
+      'This code is shown only once. Copy it now.';
+
+  @override
+  String get accountInviteCreatedTitle => 'Invite code created';
+
+  @override
+  String get accountInviteCreating => 'Creating…';
+
+  @override
+  String get accountInviteEmpty => 'No invite codes yet';
+
+  @override
+  String get accountInviteExpired => 'Expired';
+
+  @override
+  String accountInviteExpiresAt(int day, int month) {
+    return 'Expires $month/$day';
+  }
+
+  @override
+  String get accountInviteExpiry24h => '24 hours';
+
+  @override
+  String get accountInviteExpiry72h => '72 hours';
+
+  @override
+  String get accountInviteExpiry7d => '7 days';
+
+  @override
+  String get accountInviteExpiryLabel => 'Valid for';
+
+  @override
+  String get accountInviteMaxUsesHint => 'Default is 1';
+
+  @override
+  String get accountInviteMaxUsesInvalid => 'Enter a number from 1 to 999';
+
+  @override
+  String get accountInviteMaxUsesLabel => 'Number of uses';
+
+  @override
+  String get accountInviteRevokeAction => 'Revoke';
+
+  @override
+  String get accountInviteRevoked => 'Revoked';
+
+  @override
+  String get accountInviteRevokedSnack => 'Invite revoked';
+
+  @override
+  String get accountInviteRoleAdmin => 'Admin invite';
+
+  @override
+  String get accountInviteRoleMember => 'Member invite';
+
+  @override
+  String get accountInviteSectionTitle => 'Invite codes';
+
+  @override
+  String accountInviteUsage(int max, int used) {
+    return '$used of $max used';
+  }
+
+  @override
+  String get accountListEmpty => 'No members yet';
+
+  @override
+  String get accountListForbidden => 'Only admins can manage members';
+
+  @override
+  String get accountListLoadFailed => 'Failed to load · Tap to retry';
+
+  @override
+  String get accountManagementTitle => 'Account management';
+
+  @override
+  String get accountMeSuffix => ' (you)';
+
+  @override
+  String accountMemberCount(int count) {
+    return '$count members';
+  }
+
+  @override
+  String get accountNewPasswordLabel => 'New password';
+
+  @override
+  String get accountPasswordHint => 'At least 8 characters';
+
+  @override
+  String get accountPasswordLabel => 'Initial password';
+
+  @override
+  String get accountPasswordTooShort =>
+      'Password must be at least 8 characters';
+
+  @override
+  String get accountPromotedSnack => 'Now an admin';
+
+  @override
+  String get accountResetPasswordDone =>
+      'Password reset. The member needs to sign in again.';
+
+  @override
+  String get accountResetPasswordSubmit => 'Reset';
+
+  @override
+  String get accountResetPasswordTitle => 'Reset password';
+
+  @override
+  String get accountRoleAdmin => 'Admin';
+
+  @override
+  String get accountRoleLabel => 'Role';
+
+  @override
+  String get accountRoleMember => 'Member';
+
+  @override
+  String get accountSectionTitle => 'Members';
+
+  @override
+  String get accountUserMenuTooltip => 'Manage member';
+
+  @override
+  String get accountUsernameHint => 'Enter a username';
+
+  @override
+  String get accountUsernameLabel => 'Username';
+
+  @override
+  String get accountUsernameRequired => 'Enter a username';
+
+  @override
   String get adminAllowInterruptLabel =>
       'Allow interrupting running sessions on restart';
 
@@ -911,6 +1150,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authUsernameRequired => 'Enter your username';
+
+  @override
+  String get changePasswordConfirmLabel => 'Confirm new password';
+
+  @override
+  String get changePasswordMismatch => 'The new passwords don\'t match';
+
+  @override
+  String get changePasswordNewHint => 'At least 8 characters';
+
+  @override
+  String get changePasswordNewLabel => 'New password';
+
+  @override
+  String get changePasswordOldLabel => 'Current password';
+
+  @override
+  String get changePasswordOldRequired => 'Enter your current password';
+
+  @override
+  String get changePasswordSubmit => 'Change password';
+
+  @override
+  String get changePasswordSubmitting => 'Saving…';
+
+  @override
+  String get changePasswordSuccessSnack => 'Password changed';
+
+  @override
+  String get changePasswordTitle => 'Change password';
 
   @override
   String chatActivityRanCommand(int count) {

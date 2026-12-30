@@ -10,6 +10,237 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get accountActionDemote => '改为成员';
+
+  @override
+  String get accountActionDisable => '停用账号';
+
+  @override
+  String get accountActionEnable => '启用账号';
+
+  @override
+  String get accountActionPromote => '设为管理员';
+
+  @override
+  String get accountActionResetPassword => '重置密码';
+
+  @override
+  String get accountCopiedSnack => '已复制';
+
+  @override
+  String get accountCreateSubmit => '创建';
+
+  @override
+  String get accountCreateTitle => '新建账号';
+
+  @override
+  String get accountCreateTooltip => '新建账号';
+
+  @override
+  String get accountCreatedSnack => '账号已创建';
+
+  @override
+  String get accountCreating => '创建中…';
+
+  @override
+  String get accountDemotedSnack => '已改为成员';
+
+  @override
+  String get accountDisableConfirmAction => '停用';
+
+  @override
+  String get accountDisableConfirmBody => '停用后该成员将无法登录，之后可随时重新启用。';
+
+  @override
+  String get accountDisableConfirmTitle => '停用此账号？';
+
+  @override
+  String get accountDisabledSnack => '账号已停用';
+
+  @override
+  String get accountDisabledTag => ' · 已停用';
+
+  @override
+  String get accountEnabledSnack => '账号已启用';
+
+  @override
+  String get accountErrorCannotDisableSelf => '不能停用自己的账号';
+
+  @override
+  String get accountErrorInvalidInput => '请检查填写的内容';
+
+  @override
+  String get accountErrorLastAdmin => '至少需要保留一名管理员';
+
+  @override
+  String get accountErrorNetwork => '网络连接失败，请稍后重试';
+
+  @override
+  String get accountErrorOldPasswordMismatch => '当前密码不正确';
+
+  @override
+  String get accountErrorUnauthorized => '登录状态已失效，请重新登录';
+
+  @override
+  String get accountErrorUnknown => '操作失败，请稍后重试';
+
+  @override
+  String get accountErrorUserNotFound => '该成员不存在或已被删除';
+
+  @override
+  String get accountErrorUsernameTaken => '用户名已被使用';
+
+  @override
+  String get accountErrorWeakPassword => '密码太简单，请至少使用 8 位字符';
+
+  @override
+  String get accountInviteCopyCode => '复制邀请码';
+
+  @override
+  String get accountInviteCopyLink => '复制邀请链接';
+
+  @override
+  String get accountInviteCreateOpen => '新建邀请';
+
+  @override
+  String get accountInviteCreateSubmit => '生成邀请码';
+
+  @override
+  String get accountInviteCreateTitle => '新建邀请';
+
+  @override
+  String get accountInviteCreatedHint => '邀请码只显示这一次，请及时复制。';
+
+  @override
+  String get accountInviteCreatedTitle => '邀请码已生成';
+
+  @override
+  String get accountInviteCreating => '生成中…';
+
+  @override
+  String get accountInviteEmpty => '暂无邀请码';
+
+  @override
+  String get accountInviteExpired => '已过期';
+
+  @override
+  String accountInviteExpiresAt(int day, int month) {
+    return '$month月$day日到期';
+  }
+
+  @override
+  String get accountInviteExpiry24h => '24 小时';
+
+  @override
+  String get accountInviteExpiry72h => '72 小时';
+
+  @override
+  String get accountInviteExpiry7d => '7 天';
+
+  @override
+  String get accountInviteExpiryLabel => '有效期';
+
+  @override
+  String get accountInviteMaxUsesHint => '默认 1 次';
+
+  @override
+  String get accountInviteMaxUsesInvalid => '请输入 1 到 999 之间的次数';
+
+  @override
+  String get accountInviteMaxUsesLabel => '可使用次数';
+
+  @override
+  String get accountInviteRevokeAction => '撤销';
+
+  @override
+  String get accountInviteRevoked => '已撤销';
+
+  @override
+  String get accountInviteRevokedSnack => '邀请码已撤销';
+
+  @override
+  String get accountInviteRoleAdmin => '管理员邀请';
+
+  @override
+  String get accountInviteRoleMember => '成员邀请';
+
+  @override
+  String get accountInviteSectionTitle => '邀请码';
+
+  @override
+  String accountInviteUsage(int max, int used) {
+    return '已用 $used/$max 次';
+  }
+
+  @override
+  String get accountListEmpty => '暂无成员';
+
+  @override
+  String get accountListForbidden => '仅管理员账号可以管理成员';
+
+  @override
+  String get accountListLoadFailed => '加载失败 · 点重试';
+
+  @override
+  String get accountManagementTitle => '账号管理';
+
+  @override
+  String get accountMeSuffix => '（我）';
+
+  @override
+  String accountMemberCount(int count) {
+    return '$count 位成员';
+  }
+
+  @override
+  String get accountNewPasswordLabel => '新密码';
+
+  @override
+  String get accountPasswordHint => '至少 8 位';
+
+  @override
+  String get accountPasswordLabel => '初始密码';
+
+  @override
+  String get accountPasswordTooShort => '密码至少 8 位';
+
+  @override
+  String get accountPromotedSnack => '已设为管理员';
+
+  @override
+  String get accountResetPasswordDone => '密码已重置，该成员需重新登录';
+
+  @override
+  String get accountResetPasswordSubmit => '确认重置';
+
+  @override
+  String get accountResetPasswordTitle => '重置密码';
+
+  @override
+  String get accountRoleAdmin => '管理员';
+
+  @override
+  String get accountRoleLabel => '角色';
+
+  @override
+  String get accountRoleMember => '成员';
+
+  @override
+  String get accountSectionTitle => '成员账号';
+
+  @override
+  String get accountUserMenuTooltip => '管理成员';
+
+  @override
+  String get accountUsernameHint => '输入用户名';
+
+  @override
+  String get accountUsernameLabel => '用户名';
+
+  @override
+  String get accountUsernameRequired => '请输入用户名';
+
+  @override
   String get adminAllowInterruptLabel => '重启时允许中断运行中的会话';
 
   @override
@@ -875,6 +1106,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get authUsernameRequired => '请输入用户名';
+
+  @override
+  String get changePasswordConfirmLabel => '确认新密码';
+
+  @override
+  String get changePasswordMismatch => '两次输入的新密码不一致';
+
+  @override
+  String get changePasswordNewHint => '至少 8 位';
+
+  @override
+  String get changePasswordNewLabel => '新密码';
+
+  @override
+  String get changePasswordOldLabel => '当前密码';
+
+  @override
+  String get changePasswordOldRequired => '请输入当前密码';
+
+  @override
+  String get changePasswordSubmit => '确认修改';
+
+  @override
+  String get changePasswordSubmitting => '修改中…';
+
+  @override
+  String get changePasswordSuccessSnack => '密码已修改';
+
+  @override
+  String get changePasswordTitle => '修改密码';
 
   @override
   String chatActivityRanCommand(int count) {
