@@ -181,7 +181,7 @@ void main() {
       reason: '本地草稿列表显示预览',
     );
 
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await pumpUntil(
       tester,
       () =>

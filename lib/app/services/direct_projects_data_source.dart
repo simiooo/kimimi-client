@@ -1,5 +1,6 @@
 import 'package:kimi_client/core/api/host_api_client.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
+import 'package:kimi_client/l10n/l10n.dart';
 
 /// 直连模式下的轻量项目数据源：只读上游 `/api/v1/workspaces` 列表。
 ///
@@ -12,7 +13,7 @@ class DirectProjectsDataSource implements ProjectsDataSource {
   final String apiPrefix;
 
   ProjectsApiException get _unsupported =>
-      const ProjectsApiException(code: -1, msg: '协同模式可管理团队项目');
+      ProjectsApiException(code: -1, msg: L10n.current.shellProjectsCollabHint);
 
   Map<String, dynamic>? _asMap(Object? raw) {
     if (raw is Map<String, dynamic>) return raw;

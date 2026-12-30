@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../data/mention_data_source.dart';
 import '../domain/composer_models.dart';
 
@@ -101,7 +102,7 @@ class _CommandPanelState extends State<CommandPanel> {
     }
   }
 
-  List<ComposerBuiltinCommand> get _visibleBuiltins {
+  List<ComposerBuiltinCommand> _visibleBuiltins(AppLocalizations l10n) {
     final query = _queryController.text.trim().toLowerCase();
     if (query.isEmpty) return widget.builtins;
     return widget.builtins
@@ -109,7 +110,7 @@ class _CommandPanelState extends State<CommandPanel> {
           (cmd) =>
               cmd.command.toLowerCase().contains(query) ||
               cmd.title.toLowerCase().contains(query) ||
-              cmd.description.toLowerCase().contains(query),
+              cmd.descriptionFor(l10n).toLowerCase().contains(query),
         )
         .toList(growable: false);
   }
@@ -117,7 +118,8 @@ class _CommandPanelState extends State<CommandPanel> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
-    final builtins = _visibleBuiltins;
+    final l10n = L10n.of(context);
+    final builtins = _visibleBuiltins(l10n);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -139,7 +141,7 @@ class _CommandPanelState extends State<CommandPanel> {
             controller: _queryController,
             onChanged: _onQueryChanged,
             decoration: InputDecoration(
-              hintText: '输入命令或搜索技能',
+              hintText: l10n.compCommandSearchHint,
               prefixIcon: const Icon(Icons.terminal, size: 18),
               isDense: true,
               border: OutlineInputBorder(
@@ -155,7 +157,7 @@ class _CommandPanelState extends State<CommandPanel> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                 child: Text(
-                  '内置命令',
+                  l10n.compBuiltinCommandsTitle,
                   style: TextStyle(
                     fontSize: tokens.fontXs,
                     color: tokens.textTertiary,
@@ -170,7 +172,7 @@ class _CommandPanelState extends State<CommandPanel> {
                   leading: const Icon(Icons.bolt, size: 20),
                   title: Text(cmd.title),
                   subtitle: Text(
-                    cmd.description,
+                    cmd.descriptionFor(l10n),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -183,7 +185,7 @@ class _CommandPanelState extends State<CommandPanel> {
                 child: Row(
                   children: <Widget>[
                     Text(
-                      '技能',
+                      l10n.compSkillsTitle,
                       style: TextStyle(
                         fontSize: tokens.fontXs,
                         color: tokens.textTertiary,
@@ -207,7 +209,7 @@ class _CommandPanelState extends State<CommandPanel> {
                     vertical: 8,
                   ),
                   child: Text(
-                    '暂无技能',
+                    l10n.compNoSkills,
                     key: const Key('command-skills-empty'),
                     style: TextStyle(color: tokens.textTertiary),
                   ),

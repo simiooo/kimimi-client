@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:kimi_client/core/api/envelope.dart' show tryDecodeJsonMap;
+import 'package:kimi_client/l10n/l10n.dart';
 
 import '../domain/attachment_exceptions.dart';
 import '../domain/attachment_models.dart';
@@ -99,20 +100,24 @@ class GatewayAttachmentApi implements AttachmentApi {
     } on AttachmentUploadException {
       rethrow;
     } catch (error) {
-      throw AttachmentUploadException.transient('网络请求异常：$error');
+      throw AttachmentUploadException.transient(
+        L10n.current.attNetworkRequestFailed('$error'),
+      );
     }
   }
 
   AttachmentUploadException _mapDioException(DioException error) {
     switch (error.type) {
       case DioExceptionType.cancel:
-        return AttachmentUploadException.cancelled(error.message ?? '上传已取消');
+        return AttachmentUploadException.cancelled(
+          error.message ?? L10n.current.attUploadCancelled,
+        );
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
       case DioExceptionType.transformTimeout:
         return AttachmentUploadException.transient(
-          '网络超时：${error.message ?? ''}',
+          L10n.current.attNetworkTimeout(error.message ?? ''),
         );
       case DioExceptionType.badResponse:
         final response = error.response;
@@ -129,13 +134,15 @@ class GatewayAttachmentApi implements AttachmentApi {
           );
         }
         return AttachmentUploadException.transient(
-          '网络错误：${error.message ?? ''}',
+          L10n.current.attNetworkError(error.message ?? ''),
         );
       case DioExceptionType.connectionError:
       case DioExceptionType.badCertificate:
       case DioExceptionType.unknown:
         return AttachmentUploadException.transient(
-          '网络连接异常：${error.error ?? error.message ?? ''}',
+          L10n.current.attNetworkConnectionError(
+            '${error.error ?? error.message ?? ''}',
+          ),
         );
     }
   }
@@ -166,7 +173,7 @@ class GatewayAttachmentApi implements AttachmentApi {
     final data = _dataMap(envelope);
     if (data == null) {
       throw AttachmentUploadException.transient(
-        '附件状态响应格式错误',
+        L10n.current.attStatusResponseInvalid,
         httpStatus: status,
       );
     }
@@ -240,7 +247,10 @@ class GatewayAttachmentApi implements AttachmentApi {
     if (failure != null) throw failure;
     final data = _dataMap(envelope);
     if (data == null) {
-      throw AttachmentUploadException.transient('上传响应格式错误', httpStatus: status);
+      throw AttachmentUploadException.transient(
+        L10n.current.attUploadResponseInvalid,
+        httpStatus: status,
+      );
     }
     return AttachmentServerStatus.fromJson(data);
   }
@@ -296,7 +306,7 @@ class GatewayAttachmentApi implements AttachmentApi {
     final idRaw = data?['id'] ?? data?['file_id'];
     if (idRaw is! String || idRaw.trim().isEmpty) {
       throw AttachmentUploadException(
-        message: '直连上传响应缺少 file id',
+        message: L10n.current.attMissingFileId,
         httpStatus: status,
       );
     }
@@ -425,7 +435,7 @@ class GatewayAttachmentApi implements AttachmentApi {
           _asInt(data?['current_offset']) ??
           _asInt(data?['offset']);
       return AttachmentUploadException(
-        message: msg.isNotEmpty ? msg : '上传偏移不一致',
+        message: msg.isNotEmpty ? msg : L10n.current.attOffsetMismatch,
         httpStatus: mapStatus,
         code: code != 0 ? code : codeUploadOffsetMismatch,
         reason: reason,
@@ -435,14 +445,14 @@ class GatewayAttachmentApi implements AttachmentApi {
     }
     if (status == 401 || code == 401 || (code >= 40100 && code < 40200)) {
       return AttachmentUploadException.unauthorized(
-        message: msg.isNotEmpty ? msg : '未授权',
+        message: msg.isNotEmpty ? msg : L10n.current.attUnauthorized,
         httpStatus: mapStatus,
         code: code != 0 ? code : 401,
       );
     }
     if (status == 403 || code == 403 || code == codeTenantForbidden) {
       return AttachmentUploadException.permanentFailure(
-        msg.isNotEmpty ? msg : '无权限',
+        msg.isNotEmpty ? msg : L10n.current.attForbidden,
         httpStatus: mapStatus,
         code: code,
         reason: reason,
@@ -450,7 +460,7 @@ class GatewayAttachmentApi implements AttachmentApi {
     }
     if (status == 413 || code == codeUploadTooLarge || code == 41307) {
       return AttachmentUploadException.permanentFailure(
-        msg.isNotEmpty ? msg : '文件超出大小限制',
+        msg.isNotEmpty ? msg : L10n.current.attFileTooLarge,
         httpStatus: mapStatus,
         code: code,
         reason: reason,
@@ -459,7 +469,7 @@ class GatewayAttachmentApi implements AttachmentApi {
     if (status == 400 || status == 422 || code == codeValidationFailed) {
       if (reason == 'CHECKSUM_MISMATCH') {
         return AttachmentUploadException(
-          message: msg.isNotEmpty ? msg : '内容校验不一致',
+          message: msg.isNotEmpty ? msg : L10n.current.attChecksumMismatch,
           httpStatus: mapStatus,
           code: code,
           reason: reason,
@@ -468,7 +478,7 @@ class GatewayAttachmentApi implements AttachmentApi {
         );
       }
       return AttachmentUploadException.permanentFailure(
-        msg.isNotEmpty ? msg : '请求参数错误',
+        msg.isNotEmpty ? msg : L10n.current.attInvalidRequest,
         httpStatus: mapStatus,
         code: code,
         reason: reason,
@@ -476,14 +486,14 @@ class GatewayAttachmentApi implements AttachmentApi {
     }
     if (status == 408 || status == 429 || status >= 500) {
       return AttachmentUploadException.transient(
-        msg.isNotEmpty ? msg : '服务暂不可用（HTTP $status）',
+        msg.isNotEmpty ? msg : L10n.current.attServiceUnavailable(status),
         httpStatus: mapStatus,
         code: code,
       );
     }
     if (status == 404 || code == codeAttachmentNotFound) {
       return AttachmentUploadException(
-        message: msg.isNotEmpty ? msg : '附件不存在',
+        message: msg.isNotEmpty ? msg : L10n.current.attNotFound,
         httpStatus: mapStatus,
         code: code,
         reason: reason,
@@ -493,7 +503,7 @@ class GatewayAttachmentApi implements AttachmentApi {
     }
     if (is2xx) {
       return AttachmentUploadException.permanentFailure(
-        msg.isNotEmpty ? msg : '业务错误 $code',
+        msg.isNotEmpty ? msg : L10n.current.attBusinessError(code),
         httpStatus: mapStatus,
         code: code,
         reason: reason,

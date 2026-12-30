@@ -381,6 +381,136 @@
     }
   },
   "appTitle": "Kimi",
+  "attAlignOffsetFailed": "无法对齐服务端上传偏移，请稍后重试",
+  "attBusinessError": "业务错误 {code}",
+  "@attBusinessError": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "attCanceledByUser": "用户取消上传",
+  "attChecksumMismatch": "内容校验不一致",
+  "attDirectNetworkFailed": "网络不稳定，直连上传失败：{message}",
+  "@attDirectNetworkFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "attDirectUploadException": "直连上传异常：{error}",
+  "@attDirectUploadException": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "attExpiredReupload": "附件已过期，请重新上传",
+  "attFileTooLarge": "文件超出大小限制",
+  "attForbidden": "无权限",
+  "attInvalidRequest": "请求参数错误",
+  "attLocalLengthMismatch": "本地附件内容长度与预期不一致",
+  "attMissingFileId": "直连上传响应缺少 file id",
+  "attNetworkConnectionError": "网络连接异常：{error}",
+  "@attNetworkConnectionError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "attNetworkError": "网络错误：{message}",
+  "@attNetworkError": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "attNetworkRequestFailed": "网络请求异常：{error}",
+  "@attNetworkRequestFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "attNetworkTimeout": "网络超时：{message}",
+  "@attNetworkTimeout": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "attNetworkUnstableUploadFailed": "网络不稳定，上传失败：{message}",
+  "@attNetworkUnstableUploadFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "attNotFound": "附件不存在",
+  "attOffsetMismatch": "上传偏移不一致",
+  "attOffsetMismatchAborted": "上传偏移连续不一致，已中止本次上传（请重试）",
+  "attOffsetNotAdvanced": "上传响应偏移未前进（当前 {offset}）",
+  "@attOffsetNotAdvanced": {
+    "placeholders": {
+      "offset": {
+        "type": "int"
+      }
+    }
+  },
+  "attReadLocalFileChunkFailed": "读取本地附件失败：{error}",
+  "@attReadLocalFileChunkFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "attReadLocalFileFailed": "无法读取本地附件文件：{error}",
+  "@attReadLocalFileFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "attServiceUnavailable": "服务暂不可用（HTTP {status}）",
+  "@attServiceUnavailable": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "attStatusResponseInvalid": "附件状态响应格式错误",
+  "attTransferFailed": "附件转存失败",
+  "attTransferTimeout": "等待附件转存超时，请稍后重试",
+  "attUnauthorized": "未授权",
+  "attUploadCancelled": "上传已取消",
+  "attUploadException": "上传异常：{error}",
+  "@attUploadException": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "attUploadResponseInvalid": "上传响应格式错误",
+  "attUploadSchedulingFailed": "上传调度异常：{error}",
+  "@attUploadSchedulingFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "chatActivityRanCommand": "执行了 {count} 条命令",
   "@chatActivityRanCommand": {
     "placeholders": {
@@ -929,6 +1059,28 @@
       }
     }
   },
+  "collabOnlineCount": "{count} 人在线",
+  "@collabOnlineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "collabSyncError": "同步异常",
+  "collabSyncIdle": "协同未连接",
+  "collabSyncOffline": "离线待同步",
+  "collabSyncReadOnly": "只读房间",
+  "collabSyncSynced": "已同步",
+  "collabSyncSyncing": "同步中…",
+  "collabTypingSummary": "{names} 正在输入…",
+  "@collabTypingSummary": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "commonBack": "返回",
   "commonCancel": "取消",
   "commonClose": "关闭",
@@ -940,6 +1092,116 @@
   "commonOk": "好",
   "commonRetry": "重试",
   "commonSave": "保存",
+  "compAddAttachmentFailed": "添加附件失败：{error}",
+  "@compAddAttachmentFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "compAddAttachmentTooltip": "添加附件",
+  "compAttachCamera": "拍照",
+  "compAttachFile": "文件",
+  "compAttachGallery": "相册图片",
+  "compAttachmentPendingHint": "附件正在上传，请稍候",
+  "compBuiltinCommandsTitle": "内置命令",
+  "compCmdCompactArgHint": "可选的压缩指令",
+  "compCmdCompactDesc": "压缩当前会话上下文",
+  "compCmdForkDesc": "分叉当前会话",
+  "compCmdGoalArgHint": "目标描述",
+  "compCmdGoalDesc": "设置会话目标",
+  "compCmdPlanDesc": "切换 Plan 模式",
+  "compCmdReloadDesc": "重新加载会话",
+  "compCmdSwarmDesc": "切换 Swarm 模式",
+  "compCmdUndoDesc": "撤销最近一轮对话",
+  "compCommandSearchHint": "输入命令或搜索技能",
+  "compCommandTooltip": "命令",
+  "compConfirm": "确定",
+  "compDraftAutosaved": "草稿已自动保存",
+  "compEditingStatus": "正在编辑…",
+  "compIdleStatus": "空闲",
+  "compImageEditFailed": "图片编辑失败：{error}",
+  "@compImageEditFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "compInputHint": "输入消息…",
+  "compLocalFileCleaned": "本地文件已清理",
+  "compLocalFileCleanedWithName": "本地文件已清理：{name}",
+  "@compLocalFileCleanedWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compMentionEmpty": "无匹配结果",
+  "compMentionSearchFailed": "搜索失败：{error}",
+  "@compMentionSearchFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "compMentionSearchHint": "搜索文件、文件夹、技能或会话",
+  "compMentionTabFile": "文件",
+  "compMentionTabFolder": "文件夹",
+  "compMentionTabSession": "会话",
+  "compMentionTooltip": "提及",
+  "compMissingBuiltinHandler": "缺少内置命令处理器",
+  "compModelThinkingTitle": "模型与思考等级",
+  "compNoSkills": "暂无技能",
+  "compOnlineSheetEmpty": "暂无在线成员",
+  "compOnlineSheetTitle": "当前在线（{count}）",
+  "@compOnlineSheetTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compOnlineSummaryMany": "{names} 等 {count} 人在线",
+  "@compOnlineSummaryMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "compOnlineSummarySimple": "{names} 在线",
+  "@compOnlineSummarySimple": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "compRetryUpload": "重传",
+  "compSaveDraftAndClose": "保存草稿并关闭",
+  "compSelectModel": "选择模型",
+  "compSendFailedRetry": "发送失败，请重试",
+  "compSendModeQueueShort": "排队",
+  "compSendModeQueueSubtitle": "会话运行中时排到队列尾部",
+  "compSendModeQueueTitle": "排队发送",
+  "compSendModeSteerShort": "插队",
+  "compSendModeSteerSubtitle": "当前工具批次结束后插入引导",
+  "compSendModeSteerTitle": "插队纠偏",
+  "compSendQueueTooltip": "排队发送",
+  "compSendSteerTooltip": "插队发送",
+  "compSendTooltip": "发送",
+  "compSkillsTitle": "技能",
+  "compStopTooltip": "停止",
+  "compThinkingLevelTitle": "思考等级",
+  "compTyping": "正在输入…",
+  "compUploadFailed": "上传失败",
   "languageChinese": "简体中文",
   "languageEnglish": "English",
   "languageSystem": "跟随系统",
@@ -949,6 +1211,135 @@
   "navInbox": "收件箱",
   "navProjects": "项目",
   "navSettings": "设置",
+  "routeActionFailed": "操作失败：{error}",
+  "@routeActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routeAddHostFirst": "请先添加电脑",
+  "routeCreateSideChatFailed": "创建侧聊失败，请稍后再试",
+  "routeCreateSideChatFailedWithError": "创建侧聊失败：{error}",
+  "@routeCreateSideChatFailedWithError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routeDefaultHostName": "我的电脑",
+  "routeDeleteFailed": "删除失败：{error}",
+  "@routeDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routeDeleteSessionBody": "删除后无法恢复。",
+  "routeDeleteSessionTitle": "删除会话？",
+  "routeForkFailed": "分叉失败：{error}",
+  "@routeForkFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routeForkStarted": "已开始分叉，请稍候查看新会话",
+  "routeForkSubmitted": "分叉任务已提交",
+  "routeGoalActionFailed": "目标操作失败：{error}",
+  "@routeGoalActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routeGoalEmpty": "请先写下目标内容",
+  "routeHostNoAddress": "这台电脑还没有连接地址",
+  "routeInvalidLink": "链接无效或已损坏",
+  "routeLoadFailedRetry": "加载失败，请稍后重试",
+  "routeLocalAdminTitle": "本机管理",
+  "routeMainConversationTitle": "对话",
+  "routeMissingDraftId": "缺少草稿标识，无法创建会话",
+  "routeMissingDraftInfo": "缺少草稿信息，请返回重试",
+  "routeNetworkUnstable": "网络不稳定，请稍后重试",
+  "routeNewSessionTitle": "新会话",
+  "routeNothingToUndo": "当前没有可撤销的对话",
+  "routeOpenPreview": "打开预览",
+  "routePageClosed": "页面已关闭",
+  "routePermissionModeFailed": "切换权限模式失败：{error}",
+  "@routePermissionModeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routePinned": "已置顶",
+  "routePreviewPathHint": "输入文件路径，例如 src/main.dart",
+  "routeRenameFailed": "重命名失败：{error}",
+  "@routeRenameFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routeRenameSessionTitle": "重命名会话",
+  "routeRenamed": "已重命名",
+  "routeRequestFailed": "请求失败",
+  "routeRequestFailedRetry": "请求失败，请稍后重试",
+  "routeRequestFailedWithCode": "请求失败（{code}）",
+  "@routeRequestFailedWithCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "routeSelfName": "我",
+  "routeSendFirstBeforeCreate": "请先发送一条消息创建会话",
+  "routeSendFirstMessage": "请先发送第一条消息创建会话",
+  "routeSessionArchived": "已归档会话",
+  "routeSessionDeleted": "已删除会话",
+  "routeSessionNameHint": "会话名称",
+  "routeSessionRestored": "已恢复会话",
+  "routeSessionTitle": "会话",
+  "routeSideChatTitle": "侧聊 {count}",
+  "@routeSideChatTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routeToolMembers": "权限成员",
+  "routeToolPreview": "预览文件",
+  "routeToolQueue": "消息队列",
+  "routeToolSubtasks": "子任务",
+  "routeUndoFailed": "撤销失败：{error}",
+  "@routeUndoFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "routeUnknownHostLink": "该链接指向的电脑尚未添加",
+  "routeUnpinned": "已取消置顶",
+  "routeUnsupportedCommand": "暂不支持该命令",
+  "routeUpdateModelFailed": "更新模型失败：{error}",
+  "@routeUpdateModelFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "sessionOptionsArchive": "归档",
   "sessionOptionsDelete": "删除",
   "sessionOptionsFork": "分叉会话",
@@ -1163,5 +1554,11 @@
       }
     }
   },
-  "settingsWeakNetworkBanner": "网络较弱或电脑端响应较慢，已自动改用更省流量的同步方式"
+  "settingsWeakNetworkBanner": "网络较弱或电脑端响应较慢，已自动改用更省流量的同步方式",
+  "shellDetailEmpty": "在左侧选择一个会话",
+  "shellLoggedOutDraftsKept": "已退出登录，本地草稿已保留",
+  "shellProjectsAddHost": "去添加",
+  "shellProjectsCollabHint": "协同模式可管理团队项目",
+  "shellProjectsNoHost": "先在「电脑」里添加一台电脑",
+  "shellProjectsSwitch": "去切换"
 }

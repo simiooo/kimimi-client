@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/composer_models.dart';
 
 /// 弹出模型与思考等级选择 BottomSheet，返回选择结果（取消返回 null）。
@@ -79,6 +80,7 @@ class _ModelThinkingSheetState extends State<ModelThinkingSheet> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       child: Column(
@@ -97,7 +99,7 @@ class _ModelThinkingSheetState extends State<ModelThinkingSheet> {
           ),
           const SizedBox(height: 12),
           Text(
-            '模型与思考等级',
+            l10n.compModelThinkingTitle,
             style: TextStyle(
               fontSize: tokens.fontLg,
               fontWeight: FontWeight.w600,
@@ -109,7 +111,7 @@ class _ModelThinkingSheetState extends State<ModelThinkingSheet> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(
-                '选择模型',
+                l10n.compSelectModel,
                 key: const Key('model-thinking-empty'),
                 style: TextStyle(color: tokens.textTertiary),
               ),
@@ -145,7 +147,7 @@ class _ModelThinkingSheetState extends State<ModelThinkingSheet> {
             ),
           const SizedBox(height: 8),
           Text(
-            '思考等级',
+            l10n.compThinkingLevelTitle,
             style: TextStyle(
               fontSize: tokens.fontSm,
               fontWeight: FontWeight.w600,
@@ -177,7 +179,7 @@ class _ModelThinkingSheetState extends State<ModelThinkingSheet> {
                       thinking: _thinking,
                     ),
                   ),
-            child: const Text('确定'),
+            child: Text(l10n.compConfirm),
           ),
         ],
       ),

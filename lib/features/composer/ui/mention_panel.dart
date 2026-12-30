@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../data/mention_data_source.dart';
 import '../domain/composer_models.dart';
 
@@ -49,13 +50,25 @@ class MentionPanel extends StatefulWidget {
 }
 
 class _MentionPanelState extends State<MentionPanel> {
-  static const List<({String kind, String label})> _tabs =
-      <({String kind, String label})>[
-        (kind: 'file', label: '文件'),
-        (kind: 'folder', label: '文件夹'),
-        (kind: 'skill', label: '技能'),
-        (kind: 'session', label: '会话'),
-      ];
+  static const List<String> _tabKinds = <String>[
+    'file',
+    'folder',
+    'skill',
+    'session',
+  ];
+
+  String _tabLabel(AppLocalizations l10n, String kind) {
+    switch (kind) {
+      case 'folder':
+        return l10n.compMentionTabFolder;
+      case 'skill':
+        return l10n.compSkillsTitle;
+      case 'session':
+        return l10n.compMentionTabSession;
+      default:
+        return l10n.compMentionTabFile;
+    }
+  }
 
   late final TextEditingController _queryController;
   String _kind = 'file';
@@ -114,7 +127,7 @@ class _MentionPanelState extends State<MentionPanel> {
       setState(() {
         _items = const <MentionCandidate>[];
         _loading = false;
-        _error = '搜索失败：$error';
+        _error = L10n.of(context).compMentionSearchFailed('$error');
       });
     }
   }
@@ -122,6 +135,7 @@ class _MentionPanelState extends State<MentionPanel> {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -143,7 +157,7 @@ class _MentionPanelState extends State<MentionPanel> {
             controller: _queryController,
             onChanged: _onQueryChanged,
             decoration: InputDecoration(
-              hintText: '搜索文件、文件夹、技能或会话',
+              hintText: l10n.compMentionSearchHint,
               prefixIcon: const Icon(Icons.search, size: 18),
               isDense: true,
               border: OutlineInputBorder(
@@ -156,15 +170,15 @@ class _MentionPanelState extends State<MentionPanel> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: <Widget>[
-              for (final tab in _tabs)
+              for (final kind in _tabKinds)
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 2),
                     child: ChoiceChip(
-                      key: Key('mention-tab-${tab.kind}'),
-                      label: Text(tab.label, maxLines: 1),
-                      selected: _kind == tab.kind,
-                      onSelected: (_) => _selectTab(tab.kind),
+                      key: Key('mention-tab-$kind'),
+                      label: Text(_tabLabel(l10n, kind), maxLines: 1),
+                      selected: _kind == kind,
+                      onSelected: (_) => _selectTab(kind),
                       visualDensity: VisualDensity.compact,
                     ),
                   ),
@@ -193,7 +207,7 @@ class _MentionPanelState extends State<MentionPanel> {
     if (_items.isEmpty) {
       return Center(
         child: Text(
-          '无匹配结果',
+          L10n.of(context).compMentionEmpty,
           key: const Key('mention-empty'),
           style: TextStyle(color: tokens.textTertiary),
         ),

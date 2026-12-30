@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:kimi_client/core/db/daos.dart' show AttachmentUploadStates;
+import 'package:kimi_client/l10n/l10n.dart';
 
 import '../api/attachment_api.dart';
 import '../domain/attachment_exceptions.dart';
@@ -86,12 +87,12 @@ class AttachmentUploadService {
         request,
         state: AttachmentUploadStates.failed,
         progress: 0,
-        errorMessage: '无法读取本地附件文件：$error',
+        errorMessage: L10n.current.attReadLocalFileFailed('$error'),
       );
       return AttachmentUploadResult.failure(
         attId: request.attId,
         clientFileId: request.clientFileId,
-        errorMessage: '无法读取本地附件文件：$error',
+        errorMessage: L10n.current.attReadLocalFileFailed('$error'),
       );
     }
     if (request.mode == AttachmentUploadMode.direct) {
@@ -128,7 +129,7 @@ class AttachmentUploadService {
       return AttachmentUploadResult.failure(
         attId: request.attId,
         clientFileId: request.clientFileId,
-        errorMessage: '上传异常：$error',
+        errorMessage: L10n.current.attUploadException('$error'),
         totalBytes: totalSize,
       );
     }
@@ -327,10 +328,13 @@ class AttachmentUploadService {
         try {
           bytes = await _readRange(request.filePath, offset, chunkLen);
         } catch (error) {
-          return fail('读取本地附件失败：$error', retryable: true);
+          return fail(
+            L10n.current.attReadLocalFileChunkFailed('$error'),
+            retryable: true,
+          );
         }
         if (bytes.length != chunkLen) {
-          return fail('本地附件内容长度与预期不一致', retryable: true);
+          return fail(L10n.current.attLocalLengthMismatch, retryable: true);
         }
       }
       var chunkRetries = 0;
@@ -374,7 +378,7 @@ class AttachmentUploadService {
             needsFinalize = false;
             if (response.isFailed) {
               return await fail(
-                response.error?.message ?? '附件转存失败',
+                response.error?.message ?? L10n.current.attTransferFailed,
                 code: response.error?.code,
                 retryable: false,
               );
@@ -388,7 +392,7 @@ class AttachmentUploadService {
             } else {
               if (serverOffset <= offset) {
                 throw AttachmentUploadException.transient(
-                  '上传响应偏移未前进（当前 $offset）',
+                  L10n.current.attOffsetNotAdvanced(offset),
                 );
               }
               offset = serverOffset;
@@ -429,7 +433,7 @@ class AttachmentUploadService {
             mismatches++;
             if (mismatches > _config.maxOffsetMismatchCount) {
               return fail(
-                '上传偏移连续不一致，已中止本次上传（请重试）',
+                L10n.current.attOffsetMismatchAborted,
                 code: error.code,
                 httpStatus: error.httpStatus,
                 retryable: true,
@@ -452,7 +456,7 @@ class AttachmentUploadService {
               chunkRetries++;
               if (chunkRetries > _config.maxChunkRetries) {
                 return fail(
-                  '无法对齐服务端上传偏移，请稍后重试',
+                  L10n.current.attAlignOffsetFailed,
                   code: error.code,
                   httpStatus: error.httpStatus,
                   retryable: true,
@@ -483,7 +487,7 @@ class AttachmentUploadService {
           chunkRetries++;
           if (chunkRetries > _config.maxChunkRetries) {
             return fail(
-              '网络不稳定，上传失败：${error.message}',
+              L10n.current.attNetworkUnstableUploadFailed(error.message),
               code: error.code,
               httpStatus: error.httpStatus,
               retryable: true,
@@ -516,7 +520,7 @@ class AttachmentUploadService {
           }
           continue;
         } catch (error) {
-          return fail('上传异常：$error');
+          return fail(L10n.current.attUploadException('$error'));
         }
       }
     }
@@ -535,7 +539,7 @@ class AttachmentUploadService {
     while (true) {
       if (control.isCancelled) return cancelledResult();
       if (DateTime.now().difference(startedAt) > _config.transferPollTimeout) {
-        return fail('等待附件转存超时，请稍后重试', retryable: true);
+        return fail(L10n.current.attTransferTimeout, retryable: true);
       }
       AttachmentServerStatus? status;
       try {
@@ -600,7 +604,7 @@ class AttachmentUploadService {
                 final msg =
                     response.error?.message ??
                     status.error?.message ??
-                    '附件转存失败';
+                    L10n.current.attTransferFailed;
                 return await fail(
                   msg,
                   code: response.error?.code ?? status.error?.code,
@@ -628,17 +632,17 @@ class AttachmentUploadService {
               return fail(
                 status.error?.message.isNotEmpty == true
                     ? status.error!.message
-                    : '附件转存失败',
+                    : L10n.current.attTransferFailed,
                 code: status.error?.code,
                 retryable: serverRetryable,
               );
             }
           }
           final message = status.isExpired
-              ? '附件已过期，请重新上传'
+              ? L10n.current.attExpiredReupload
               : (status.error?.message.isNotEmpty == true
                     ? status.error!.message
-                    : '附件转存失败');
+                    : L10n.current.attTransferFailed);
           return fail(
             message,
             code: status.error?.code,
@@ -756,12 +760,12 @@ class AttachmentUploadService {
           await emit(
             AttachmentUploadStates.failed,
             0,
-            error: '网络不稳定，直连上传失败：${error.message}',
+            error: L10n.current.attDirectNetworkFailed(error.message),
           );
           return AttachmentUploadResult.failure(
             attId: request.attId,
             clientFileId: request.clientFileId,
-            errorMessage: '网络不稳定，直连上传失败：${error.message}',
+            errorMessage: L10n.current.attDirectNetworkFailed(error.message),
             errorCode: error.code,
             httpStatus: error.httpStatus,
             retryable: true,
@@ -770,11 +774,15 @@ class AttachmentUploadService {
         }
         await _sleepBackoff(attempt - 1, control);
       } catch (error) {
-        await emit(AttachmentUploadStates.failed, 0, error: '直连上传异常：$error');
+        await emit(
+          AttachmentUploadStates.failed,
+          0,
+          error: L10n.current.attDirectUploadException('$error'),
+        );
         return AttachmentUploadResult.failure(
           attId: request.attId,
           clientFileId: request.clientFileId,
-          errorMessage: '直连上传异常：$error',
+          errorMessage: L10n.current.attDirectUploadException('$error'),
           totalBytes: totalSize,
         );
       }

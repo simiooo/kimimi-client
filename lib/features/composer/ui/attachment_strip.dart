@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../data/draft_file_store.dart';
 import '../domain/composer_models.dart';
 
@@ -268,6 +269,7 @@ class _StatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     if (attachment.isUploading) {
       return Container(
         height: 4,
@@ -292,7 +294,7 @@ class _StatusBar extends StatelessWidget {
             const SizedBox(width: 2),
             Expanded(
               child: Text(
-                '上传失败',
+                l10n.compUploadFailed,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -305,7 +307,7 @@ class _StatusBar extends StatelessWidget {
               key: Key('attachment-retry-${attachment.attId}'),
               onTap: onRetry,
               child: Text(
-                '重传',
+                l10n.compRetryUpload,
                 style: TextStyle(
                   fontSize: tokens.fontXs - 2,
                   color: tokens.brand,
@@ -323,7 +325,7 @@ class _StatusBar extends StatelessWidget {
         color: tokens.warning.withValues(alpha: 0.12),
         alignment: Alignment.center,
         child: Text(
-          '本地文件已清理',
+          l10n.compLocalFileCleaned,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: tokens.fontXs - 2, color: tokens.warning),

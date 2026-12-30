@@ -6,6 +6,7 @@ import 'package:kimi_client/core/db/database.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/onboarding/onboarding_feature.dart';
+import 'package:kimi_client/l10n/l10n.dart';
 
 String _normalizeBaseUrl(String raw) {
   final trimmed = raw.trim();
@@ -254,7 +255,7 @@ class AppServices {
       baseUrlOverride ?? host.preferredBaseUrl ?? '',
     );
     if (baseUrl.isEmpty) {
-      throw StateError('这台电脑还没有连接地址');
+      throw StateError(L10n.current.routeHostNoAddress);
     }
     broker.baseUrlsByHost[host.hostId] = baseUrl;
     final isDirect = host.mode == HostMode.direct;

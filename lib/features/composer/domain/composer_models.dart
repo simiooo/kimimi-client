@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:kimi_protocol/kimi_protocol.dart';
 
 import '../../../core/db/database.dart';
+import '../../../l10n/l10n.dart';
 import 'draft_scope.dart';
 
 export '../../../core/db/daos.dart' show AttachmentUploadStates, DraftModes;
@@ -469,56 +470,55 @@ class ComposerBuiltinCommand {
   final bool isBuiltinAction;
 
   String get displayLabel => '/$command';
+
+  String descriptionFor(AppLocalizations l10n) {
+    switch (action) {
+      case 'compact':
+        return l10n.compCmdCompactDesc;
+      case 'goal':
+        return l10n.compCmdGoalDesc;
+      case 'plan':
+        return l10n.compCmdPlanDesc;
+      case 'swarm':
+        return l10n.compCmdSwarmDesc;
+      case 'undo':
+        return l10n.compCmdUndoDesc;
+      case 'fork':
+        return l10n.compCmdForkDesc;
+      case 'reload':
+        return l10n.compCmdReloadDesc;
+      default:
+        return description;
+    }
+  }
+
+  String? argHintFor(AppLocalizations l10n) {
+    switch (action) {
+      case 'compact':
+        return l10n.compCmdCompactArgHint;
+      case 'goal':
+        return l10n.compCmdGoalArgHint;
+      default:
+        return argHint;
+    }
+  }
 }
 
 /// 客户端内置命令表：全部走 GUI/专用回调而非把斜杠文本直接发给模型。
-const List<ComposerBuiltinCommand> kComposerBuiltinCommands =
-    <ComposerBuiltinCommand>[
-      ComposerBuiltinCommand(
-        command: 'compact',
-        action: 'compact',
-        title: '/compact',
-        description: '压缩当前会话上下文',
-        argHint: '可选的压缩指令',
-      ),
-      ComposerBuiltinCommand(
-        command: 'goal',
-        action: 'goal',
-        title: '/goal',
-        description: '设置会话目标',
-        argHint: '目标描述',
-      ),
-      ComposerBuiltinCommand(
-        command: 'plan',
-        action: 'plan',
-        title: '/plan',
-        description: '切换 Plan 模式',
-      ),
-      ComposerBuiltinCommand(
-        command: 'swarm',
-        action: 'swarm',
-        title: '/swarm',
-        description: '切换 Swarm 模式',
-      ),
-      ComposerBuiltinCommand(
-        command: 'undo',
-        action: 'undo',
-        title: '/undo',
-        description: '撤销最近一轮对话',
-      ),
-      ComposerBuiltinCommand(
-        command: 'fork',
-        action: 'fork',
-        title: '/fork',
-        description: '分叉当前会话',
-      ),
-      ComposerBuiltinCommand(
-        command: 'reload',
-        action: 'reload',
-        title: '/reload',
-        description: '重新加载会话',
-      ),
-    ];
+const List<ComposerBuiltinCommand>
+kComposerBuiltinCommands = <ComposerBuiltinCommand>[
+  ComposerBuiltinCommand(
+    command: 'compact',
+    action: 'compact',
+    title: '/compact',
+  ),
+  ComposerBuiltinCommand(command: 'goal', action: 'goal', title: '/goal'),
+  ComposerBuiltinCommand(command: 'plan', action: 'plan', title: '/plan'),
+  ComposerBuiltinCommand(command: 'swarm', action: 'swarm', title: '/swarm'),
+  ComposerBuiltinCommand(command: 'undo', action: 'undo', title: '/undo'),
+  ComposerBuiltinCommand(command: 'fork', action: 'fork', title: '/fork'),
+  ComposerBuiltinCommand(command: 'reload', action: 'reload', title: '/reload'),
+];
 
 /// Mention 面板候选（文件 / 文件夹 / 技能 / 会话）。
 class MentionCandidate {

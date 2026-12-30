@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../data/draft_file_store.dart';
 import '../domain/composer_models.dart';
 
@@ -196,7 +197,8 @@ class _MissingPreview extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            '本地文件已清理：${attachment.displayName}',
+            L10n.of(context)
+                .compLocalFileCleanedWithName(attachment.displayName),
             style: const TextStyle(color: Colors.white70),
             textAlign: TextAlign.center,
           ),

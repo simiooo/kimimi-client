@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ulid/ulid.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../controller/composer_draft_controller.dart';
 import '../controller/mention_text_editing_controller.dart';
 import '../data/attachment_pickers.dart';
@@ -402,19 +403,19 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
               ListTile(
                 key: const Key('composer-add-camera'),
                 leading: const Icon(Icons.camera_alt_outlined),
-                title: const Text('拍照'),
+                title: Text(L10n.of(sheetContext).compAttachCamera),
                 onTap: () => Navigator.of(sheetContext).pop('camera'),
               ),
               ListTile(
                 key: const Key('composer-add-gallery'),
                 leading: const Icon(Icons.photo_library_outlined),
-                title: const Text('相册图片'),
+                title: Text(L10n.of(sheetContext).compAttachGallery),
                 onTap: () => Navigator.of(sheetContext).pop('gallery'),
               ),
               ListTile(
                 key: const Key('composer-add-file'),
                 leading: const Icon(Icons.attach_file),
-                title: const Text('文件'),
+                title: Text(L10n.of(sheetContext).compAttachFile),
                 onTap: () => Navigator.of(sheetContext).pop('file'),
               ),
               const SizedBox(height: 8),
@@ -440,7 +441,11 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       await widget.draftController.addPickedAttachments(picked);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _sendError = '添加附件失败：${_describeError(error)}');
+      setState(
+        () =>
+            _sendError = L10n.of(context)
+                .compAddAttachmentFailed(_describeError(error)),
+      );
     }
   }
 
@@ -477,8 +482,8 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
               ListTile(
                 key: const Key('send-mode-queue'),
                 leading: const Icon(Icons.queue_outlined),
-                title: const Text('排队发送'),
-                subtitle: const Text('会话运行中时排到队列尾部'),
+                title: Text(L10n.of(sheetContext).compSendModeQueueTitle),
+                subtitle: Text(L10n.of(sheetContext).compSendModeQueueSubtitle),
                 trailing: current == RunningSendMode.queue
                     ? const Icon(Icons.check)
                     : null,
@@ -488,8 +493,8 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
               ListTile(
                 key: const Key('send-mode-steer'),
                 leading: const Icon(Icons.alt_route),
-                title: const Text('插队纠偏'),
-                subtitle: const Text('当前工具批次结束后插入引导'),
+                title: Text(L10n.of(sheetContext).compSendModeSteerTitle),
+                subtitle: Text(L10n.of(sheetContext).compSendModeSteerSubtitle),
                 trailing: current == RunningSendMode.steer
                     ? const Icon(Icons.check)
                     : null,
@@ -524,7 +529,11 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       );
     } catch (error) {
       if (!mounted) return;
-      setState(() => _sendError = '图片编辑失败：${_describeError(error)}');
+      setState(
+        () =>
+            _sendError = L10n.of(context)
+                .compImageEditFailed(_describeError(error)),
+      );
     }
   }
 
@@ -547,7 +556,7 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     if (text.startsWith('Exception: ')) {
       return text.substring('Exception: '.length);
     }
-    return text.isEmpty ? '发送失败，请重试' : text;
+    return text.isEmpty ? L10n.current.compSendFailedRetry : text;
   }
 
   bool get _hasPendingAttachments {
@@ -614,7 +623,9 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       if (request.commandAction != null) {
         final handler = widget.onBuiltinAction;
         if (handler == null) {
-          result = ComposerSubmitResult.failure('缺少内置命令处理器');
+          result = ComposerSubmitResult.failure(
+            L10n.current.compMissingBuiltinHandler,
+          );
         } else {
           result = await handler(
             request.commandAction!.action,
@@ -636,7 +647,9 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       } else {
         _retryPromptId = promptId;
         final message = result.errorMessage?.trim() ?? '';
-        _sendError = message.isEmpty ? '发送失败，请重试' : message;
+        _sendError = message.isEmpty
+            ? L10n.current.compSendFailedRetry
+            : message;
       }
     } catch (error) {
       if (!mounted) return;
@@ -648,11 +661,11 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     }
   }
 
-  String _modelPillLabel() {
+  String _modelPillLabel(AppLocalizations l10n) {
     final model = (_selectedModel ?? widget.currentModel)?.trim() ?? '';
     final thinking =
         (_selectedThinking ?? widget.currentThinking)?.trim() ?? '';
-    if (model.isEmpty) return '选择模型';
+    if (model.isEmpty) return l10n.compSelectModel;
     final short = model.contains('/')
         ? model
               .split('/')
@@ -664,6 +677,7 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
     final draft = widget.draftController;
     final command = draft.commandState;
     final pendingAttachments = _hasPendingAttachments;
@@ -721,7 +735,7 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                   color: tokens.textPrimary,
                 ),
                 decoration: InputDecoration(
-                  hintText: '输入消息…',
+                  hintText: l10n.compInputHint,
                   hintStyle: TextStyle(color: tokens.textTertiary),
                   border: InputBorder.none,
                   isDense: true,
@@ -733,7 +747,7 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
                 child: Text(
-                  '附件正在上传，请稍候',
+                  l10n.compAttachmentPendingHint,
                   key: const Key('composer-attachment-pending-hint'),
                   style: TextStyle(
                     fontSize: tokens.fontXs,
@@ -753,19 +767,19 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                           _ToolbarIconButton(
                             key: const Key('composer-add-button'),
                             icon: Icons.add,
-                            tooltip: '添加附件',
+                            tooltip: l10n.compAddAttachmentTooltip,
                             onTap: _openAddSheet,
                           ),
                           _ToolbarIconButton(
                             key: const Key('composer-mention-button'),
                             icon: Icons.alternate_email,
-                            tooltip: '提及',
+                            tooltip: l10n.compMentionTooltip,
                             onTap: () => _openMentionPanel(),
                           ),
                           _ToolbarIconButton(
                             key: const Key('composer-command-button'),
                             icon: Icons.code,
-                            tooltip: '命令',
+                            tooltip: l10n.compCommandTooltip,
                             onTap: () => _openCommandPanel(),
                           ),
                           const SizedBox(width: 2),
@@ -788,7 +802,7 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                                 border: Border.all(color: tokens.borderSubtle),
                               ),
                               child: Text(
-                                _modelPillLabel(),
+                                _modelPillLabel(l10n),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -831,8 +845,8 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                                   const SizedBox(width: 4),
                                   Text(
                                     draft.sendMode == RunningSendMode.queue
-                                        ? '排队'
-                                        : '插队',
+                                        ? l10n.compSendModeQueueShort
+                                        : l10n.compSendModeSteerShort,
                                     style: TextStyle(
                                       fontSize: tokens.fontXs,
                                       color: tokens.textSecondary,
@@ -849,7 +863,7 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                   if (widget.isSessionBusy && widget.onStop != null)
                     IconButton(
                       key: const Key('composer-stop-button'),
-                      tooltip: '停止',
+                      tooltip: l10n.compStopTooltip,
                       onPressed: widget.onStop,
                       icon: Icon(Icons.stop_circle_outlined),
                       color: tokens.danger,
@@ -859,9 +873,9 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                     key: const Key('composer-send-button'),
                     tooltip: widget.isSessionBusy
                         ? (draft.sendMode == RunningSendMode.queue
-                              ? '排队发送'
-                              : '插队发送')
-                        : '发送',
+                              ? l10n.compSendQueueTooltip
+                              : l10n.compSendSteerTooltip)
+                        : l10n.compSendTooltip,
                     onPressed: (!canSend || _sending)
                         ? null
                         : () => _handleSend(),
@@ -915,7 +929,7 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                   ),
                 ),
                 Text(
-                  '草稿已自动保存',
+                  L10n.of(context).compDraftAutosaved,
                   key: const Key('composer-draft-autosaved-hint'),
                   style: TextStyle(
                     fontSize: tokens.fontXs,
@@ -930,13 +944,13 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
             onPressed: _sending
                 ? null
                 : () => _handleSend(fixedPromptId: _retryPromptId),
-            child: const Text('重试'),
+            child: Text(L10n.of(context).commonRetry),
           ),
           if (widget.onSaveAndClose != null)
             TextButton(
               key: const Key('composer-save-close-button'),
               onPressed: widget.onSaveAndClose,
-              child: const Text('保存草稿并关闭'),
+              child: Text(L10n.of(context).compSaveDraftAndClose),
             ),
         ],
       ),
@@ -946,7 +960,7 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
   Widget _buildCommandBar(KimiTokens tokens, ComposerCommandState command) {
     final builtin = command.isBuiltinActionMode;
     final builtinHint = builtin
-        ? _builtinArgHint(command.builtinAction!)
+        ? _builtinArgHint(command.builtinAction!, L10n.of(context))
         : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
@@ -1002,9 +1016,9 @@ class _ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     );
   }
 
-  String? _builtinArgHint(String action) {
+  String? _builtinArgHint(String action, AppLocalizations l10n) {
     for (final command in kComposerBuiltinCommands) {
-      if (command.action == action) return command.argHint;
+      if (command.action == action) return command.argHintFor(l10n);
     }
     return null;
   }
