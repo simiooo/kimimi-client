@@ -6161,6 +6161,12 @@ abstract class AppLocalizations {
   /// **'Choose folder'**
   String get projChooseFolder;
 
+  /// No description provided for @projComposeHostPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose computer'**
+  String get projComposeHostPickerTitle;
+
   /// No description provided for @projCreateFolderFailed.
   ///
   /// In en, this message translates to:
@@ -6298,6 +6304,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in'**
   String get projGoLogin;
+
+  /// No description provided for @projGroupForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'No access'**
+  String get projGroupForbidden;
+
+  /// No description provided for @projGroupLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load'**
+  String get projGroupLoadFailed;
+
+  /// No description provided for @projGroupNeedsLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in required'**
+  String get projGroupNeedsLogin;
 
   /// No description provided for @projHasDraft.
   ///

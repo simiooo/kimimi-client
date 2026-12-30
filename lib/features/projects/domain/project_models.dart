@@ -133,6 +133,7 @@ class ProjectActivity {
 class ProjectItem {
   const ProjectItem({
     required this.workspaceId,
+    this.hostId = '',
     this.projectId = '',
     this.name = '',
     this.customName = '',
@@ -158,6 +159,7 @@ class ProjectItem {
     final activityMap = asJsonMap(json['aggregate_activity']);
     return ProjectItem(
       workspaceId: _asString(json['workspace_id']),
+      hostId: _asString(json['host_id'] ?? json['hostId']),
       projectId: _asString(json['project_id']),
       name: _asString(json['name']),
       customName: _asString(json['custom_name']),
@@ -192,6 +194,9 @@ class ProjectItem {
   }
 
   final String workspaceId;
+
+  /// 项目所属电脑（Host）的 hostId；为空表示旧单数据源回退模式。
+  final String hostId;
   final String projectId;
   final String name;
   final String customName;
@@ -237,6 +242,7 @@ class ProjectItem {
 
   ProjectItem copyWith({
     String? workspaceId,
+    String? hostId,
     String? projectId,
     String? name,
     String? customName,
@@ -259,6 +265,7 @@ class ProjectItem {
   }) {
     return ProjectItem(
       workspaceId: workspaceId ?? this.workspaceId,
+      hostId: hostId ?? this.hostId,
       projectId: projectId ?? this.projectId,
       name: name ?? this.name,
       customName: customName ?? this.customName,

@@ -1,0 +1,6 @@
+{
+  "projGroupNeedsLogin": {"zh": "需要登录", "en": "Sign-in required"},
+  "projGroupLoadFailed": {"zh": "加载失败", "en": "Couldn't load"},
+  "projGroupForbidden": {"zh": "没有查看权限", "en": "No access"},
+  "projComposeHostPickerTitle": {"zh": "选择电脑", "en": "Choose computer"}
+}

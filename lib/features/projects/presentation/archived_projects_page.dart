@@ -1,20 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/di/host_scoped_providers.dart';
+
 import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../l10n/l10n.dart';
 import '../../sessions/presentation/kimi_lucide_icons.dart';
 import '../application/projects_providers.dart';
 import '../data/projects_data_source.dart';
+import '../data/projects_repository.dart';
 import '../domain/project_models.dart';
 
 /// 独立已归档项目查看页：灰色画布、白色无边框大圆角卡片、逐项恢复。
 class ArchivedProjectsPage extends ConsumerStatefulWidget {
-  const ArchivedProjectsPage({super.key, this.onOpenProject});
+  const ArchivedProjectsPage({super.key, this.onOpenProject, this.hostId});
 
   /// 可选：点击已归档项目卡片回调；为空时卡片只读。
   final ValueChanged<ProjectItem>? onOpenProject;
+
+  /// 目标电脑 hostId；为空时回退全局单数据源（兼容旧单测）。
+  final String? hostId;
 
   @override
   ConsumerState<ArchivedProjectsPage> createState() =>
@@ -26,6 +32,14 @@ class _ArchivedProjectsPageState extends ConsumerState<ArchivedProjectsPage> {
   bool _loading = true;
   String? _error;
   final Set<String> _restoring = <String>{};
+
+  String get _hostId => widget.hostId?.trim() ?? '';
+
+  ProjectsRepository _repoFor(String? hostId) {
+    final id = hostId?.trim() ?? '';
+    if (id.isEmpty) return ref.read(projectsRepositoryProvider);
+    return ref.read(projectsRepositoryForHostProvider(id));
+  }
 
   @override
   void initState() {
@@ -43,12 +57,18 @@ class _ArchivedProjectsPageState extends ConsumerState<ArchivedProjectsPage> {
       _error = null;
     });
     try {
-      final all = await ref
-          .read(projectsRepositoryProvider)
-          .listProjects(includeArchived: true);
+      final all = await _repoFor(_hostId).listProjects(includeArchived: true);
       if (!mounted) return;
+      final hostId = _hostId;
       setState(() {
-        _items = all.where((project) => project.archived).toList();
+        _items = all
+            .where((project) => project.archived)
+            .map(
+              (project) => hostId.isNotEmpty && project.hostId.isEmpty
+                  ? project.copyWith(hostId: hostId)
+                  : project,
+            )
+            .toList();
         _loading = false;
       });
     } catch (error) {
@@ -66,7 +86,8 @@ class _ArchivedProjectsPageState extends ConsumerState<ArchivedProjectsPage> {
     setState(() => _restoring.add(wsId));
     final l10n = L10n.of(context);
     try {
-      await ref.read(projectsRepositoryProvider).restoreProject(wsId);
+      final targetHost = project.hostId.isNotEmpty ? project.hostId : _hostId;
+      await _repoFor(targetHost).restoreProject(wsId);
       if (!mounted) return;
       setState(() {
         _restoring.remove(wsId);

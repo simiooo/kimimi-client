@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/di/host_scoped_providers.dart';
 import '../../../app/shell/shell_drafts_button.dart';
 import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/kimimi_ui_kit.dart';
@@ -13,9 +14,12 @@ import '../../sessions/application/sessions_providers.dart';
 import '../../sessions/domain/session_ids.dart';
 import '../../sessions/domain/session_models.dart';
 import '../../sessions/presentation/kimi_lucide_icons.dart';
+import '../../hosts/domain/host_auth_connection_status.dart';
+import '../../hosts/state/host_auth_summary_provider.dart';
 import '../../sessions/presentation/session_options_sheet.dart';
 import '../application/projects_providers.dart';
 import '../data/projects_data_source.dart';
+import '../data/projects_repository.dart';
 import '../domain/project_models.dart';
 import 'project_editor_page.dart';
 import 'project_members_page.dart';
@@ -37,6 +41,10 @@ class ProjectsListPage extends ConsumerStatefulWidget {
     this.onGoLogin,
     this.onReconnectRequested,
     this.onOpenProjectPermissionRules,
+    this.onGoLoginForHost,
+    this.onReconnectHostRequested,
+    this.onCreateDraftSessionForHost,
+    this.onCreateProjectForHost,
   });
 
   /// 打开项目全部会话（菜单「查看全部会话」/面板底部「查看全部」触发）。
@@ -72,6 +80,19 @@ class ProjectsListPage extends ConsumerStatefulWidget {
   /// 打开项目级权限规则说明；为空时菜单不显示该项。
   final void Function(ProjectItem project)? onOpenProjectPermissionRules;
 
+  /// 多电脑模式下为指定电脑打开登录页（hostId + 首选地址）。
+  final void Function(String hostId, String baseUrl)? onGoLoginForHost;
+
+  /// 多电脑模式下重连指定电脑后再刷新列表。
+  final Future<void> Function(String hostId)? onReconnectHostRequested;
+
+  /// 多电脑模式下为指定电脑打开新建草稿会话（draftUlid, workspaceId, hostId）。
+  final void Function(String draftUlid, String workspaceId, String hostId)?
+  onCreateDraftSessionForHost;
+
+  /// 多电脑模式下接管为指定电脑新建项目的路由跳转。
+  final ValueChanged<String>? onCreateProjectForHost;
+
   @override
   ConsumerState<ProjectsListPage> createState() => _ProjectsListPageState();
 }
@@ -95,11 +116,16 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
     super.dispose();
   }
 
-  bool _isExpanded(String workspaceId) => _expanded.contains(workspaceId);
+  String _expandKey(ProjectItem project) =>
+      '${project.hostId}\u0001${project.workspaceId}';
 
-  void _toggleExpanded(String workspaceId) {
+  bool _isExpanded(ProjectItem project) =>
+      _expanded.contains(_expandKey(project));
+
+  void _toggleExpanded(ProjectItem project) {
+    final key = _expandKey(project);
     setState(() {
-      if (!_expanded.remove(workspaceId)) _expanded.add(workspaceId);
+      if (!_expanded.remove(key)) _expanded.add(key);
     });
   }
 
@@ -110,18 +136,76 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _openEditor(ProjectItem? project) async {
-    if (widget.onOpenProjectEditor != null) {
+  Future<void> _openEditor(ProjectItem? project, {String? hostId}) async {
+    final effectiveHostId = (hostId ?? project?.hostId ?? '').trim();
+    if (project != null && widget.onOpenProjectEditor != null) {
       widget.onOpenProjectEditor!(project);
       return;
     }
+    if (project == null) {
+      if (effectiveHostId.isNotEmpty && widget.onCreateProjectForHost != null) {
+        widget.onCreateProjectForHost!(effectiveHostId);
+        return;
+      }
+      if (effectiveHostId.isEmpty && widget.onOpenProjectEditor != null) {
+        widget.onOpenProjectEditor!(null);
+        return;
+      }
+    }
     final result = await Navigator.of(context).push<ProjectItem>(
       MaterialPageRoute<ProjectItem>(
-        builder: (_) => ProjectEditorPage(project: project),
+        builder: (_) => ProjectEditorPage(
+          project: project,
+          hostId: effectiveHostId.isEmpty ? null : effectiveHostId,
+        ),
       ),
     );
     if (!mounted || result == null) return;
     ref.read(projectsListProvider.notifier).upsertProject(result);
+  }
+
+  Future<void> _openCreateFlow() async {
+    final state = ref.read(projectsListProvider);
+    final hostIds = state.hostIds;
+    if (hostIds.isEmpty) {
+      await _openEditor(null);
+      return;
+    }
+    if (hostIds.length == 1) {
+      await _openEditor(null, hostId: hostIds.single);
+      return;
+    }
+    final selected = await _showHostPickerSheet(hostIds, state);
+    if (!mounted || selected == null) return;
+    await _openEditor(null, hostId: selected);
+  }
+
+  Future<String?> _showHostPickerSheet(
+    List<String> hostIds,
+    ProjectsListState state,
+  ) {
+    final l10n = L10n.of(context);
+    return showGentleSheet<String>(
+      context,
+      titleRow: Text(l10n.projComposeHostPickerTitle),
+      child: Builder(
+        builder: (sheetContext) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final hostId in hostIds)
+                _HostPickerRow(
+                  key: ValueKey('project-host-picker-$hostId'),
+                  hostId: hostId,
+                  name: state.hostNameOf(hostId),
+                  onTap: () => Navigator.of(sheetContext).pop(hostId),
+                ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   Future<void> _openMembers(ProjectItem project, ProjectMembersTab tab) async {
@@ -129,9 +213,14 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
       widget.onOpenMembers!(project, tab);
       return;
     }
+    final hostId = project.hostId.trim();
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => ProjectMembersPage(project: project, initialTab: tab),
+        builder: (_) => ProjectMembersPage(
+          project: project,
+          initialTab: tab,
+          hostId: hostId.isEmpty ? null : hostId,
+        ),
       ),
     );
     if (!mounted) return;
@@ -141,7 +230,10 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
   Future<void> _archiveProject(ProjectItem project) async {
     final ok = await ref
         .read(projectsListProvider.notifier)
-        .archiveProject(project.workspaceId);
+        .archiveProject(
+          project.workspaceId,
+          hostId: project.hostId.trim().isEmpty ? null : project.hostId,
+        );
     if (!mounted) return;
     if (ok) {
       _showSnack(L10n.of(context).projSnackArchived);
@@ -156,7 +248,10 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
   Future<void> _restoreProject(ProjectItem project) async {
     final ok = await ref
         .read(projectsListProvider.notifier)
-        .restoreProject(project.workspaceId);
+        .restoreProject(
+          project.workspaceId,
+          hostId: project.hostId.trim().isEmpty ? null : project.hostId,
+        );
     if (!mounted) return;
     if (ok) {
       _showSnack(L10n.of(context).projSnackRestored);
@@ -171,7 +266,10 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
   Future<void> _claimProject(ProjectItem project) async {
     final ok = await ref
         .read(projectsListProvider.notifier)
-        .claimProject(project.workspaceId);
+        .claimProject(
+          project.workspaceId,
+          hostId: project.hostId.trim().isEmpty ? null : project.hostId,
+        );
     if (!mounted) return;
     if (ok) {
       _showSnack(L10n.of(context).projSnackClaimed);
@@ -185,9 +283,14 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
 
   Future<void> _requestJoin(ProjectItem project) async {
     try {
-      await ref
-          .read(projectsRepositoryProvider)
-          .createJoinRequest(project.workspaceId, requestedRole: 'viewer');
+      final hostId = project.hostId.trim();
+      final ProjectsRepository repo = hostId.isEmpty
+          ? ref.read(projectsRepositoryProvider)
+          : ref.read(projectsRepositoryForHostProvider(hostId));
+      await repo.createJoinRequest(
+        project.workspaceId,
+        requestedRole: 'viewer',
+      );
       if (!mounted) return;
       _showSnack(L10n.of(context).projSnackJoinRequested);
     } catch (error) {
@@ -261,7 +364,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
       case _ProjectMenuAction.viewSessions:
         widget.onOpenProject(project);
       case _ProjectMenuAction.edit:
-        await _openEditor(project);
+        await _openEditor(project, hostId: project.hostId);
       case _ProjectMenuAction.members:
         await _openMembers(project, ProjectMembersTab.members);
       case _ProjectMenuAction.joinRequests:
@@ -345,7 +448,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
           key: const Key('create-project-button'),
           icon: KimiLucideIcons.plus,
           tooltip: l10n.projNewProject,
-          onPressed: () => _openEditor(null),
+          onPressed: _openCreateFlow,
         ),
       ],
       child: Column(
@@ -438,12 +541,52 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
   }
 
   Future<void> _handleGoLogin(ProjectsListNotifier notifier) async {
+    final state = ref.read(projectsListProvider);
+    if (state.hostIds.isNotEmpty) {
+      final hostId = state.hostIds.firstWhere(
+        (id) => state.hostAuthRequired(id),
+        orElse: () => state.hostIds.first,
+      );
+      final perHost = widget.onGoLoginForHost;
+      if (perHost != null) {
+        perHost(hostId, state.hostBaseUrls[hostId] ?? '');
+        return;
+      }
+    }
     final callback = widget.onGoLogin;
     if (callback != null) {
       callback();
       return;
     }
     await notifier.refresh();
+  }
+
+  Future<void> _handleGroupLogin(String hostId) async {
+    final state = ref.read(projectsListProvider);
+    final perHost = widget.onGoLoginForHost;
+    if (perHost != null) {
+      perHost(hostId, state.hostBaseUrls[hostId] ?? '');
+      return;
+    }
+    final callback = widget.onGoLogin;
+    if (callback != null) {
+      callback();
+      return;
+    }
+    await ref.read(projectsListProvider.notifier).refresh();
+  }
+
+  Future<void> _handleGroupRetry(String hostId) async {
+    final reconnectHost = widget.onReconnectHostRequested;
+    if (reconnectHost != null) {
+      try {
+        await reconnectHost(hostId);
+      } catch (_) {
+        // 重连失败时仍继续刷新该电脑列表。
+      }
+    }
+    if (!mounted) return;
+    await ref.read(projectsListProvider.notifier).refresh();
   }
 
   Future<void> _handleRecheck(ProjectsListNotifier notifier) async {
@@ -602,6 +745,12 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
     if (state.errorMessage != null && state.items.isEmpty) {
       return _buildLoadError(state, notifier);
     }
+    if (state.isMultiHost) {
+      if (state.items.isEmpty && state.query.trim().isNotEmpty) {
+        return _buildEmpty(state);
+      }
+      return _buildGroupedBody(state, notifier);
+    }
     if (state.items.isEmpty) {
       return _buildEmpty(state);
     }
@@ -670,6 +819,168 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
     );
   }
 
+  Widget _buildGroupedBody(
+    ProjectsListState state,
+    ProjectsListNotifier notifier,
+  ) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 720;
+        final effectiveWidth = math.min(
+          constraints.maxWidth - kMusePagePaddingH * 2,
+          920.0,
+        );
+        final cardWidth = math.max(200.0, (effectiveWidth - kMuseGroupGap) / 2);
+        final hostIds = [
+          for (final hostId in state.hostIds)
+            if (state.items.any((project) => project.hostId == hostId) ||
+                state.hostHasError(hostId) ||
+                state.query.trim().isEmpty)
+              hostId,
+        ];
+        if (hostIds.isEmpty) {
+          return _buildEmpty(state);
+        }
+        return RefreshIndicator(
+          onRefresh: notifier.refresh,
+          child: ListView(
+            key: Key(wide ? 'projects-grid' : 'projects-list'),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              kMusePagePaddingH,
+              8,
+              kMusePagePaddingH,
+              96,
+            ),
+            children: [
+              for (var i = 0; i < hostIds.length; i++) ...[
+                if (i > 0) const SizedBox(height: kMuseGroupGap * 1.5),
+                _buildHostGroup(
+                  state,
+                  hostIds[i],
+                  wide: wide,
+                  cardWidth: cardWidth,
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHostGroup(
+    ProjectsListState state,
+    String hostId, {
+    required bool wide,
+    required double cardWidth,
+  }) {
+    final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
+    final hostItems = state.items
+        .where((project) => project.hostId == hostId)
+        .toList(growable: false);
+    final hasError = state.hostHasError(hostId);
+    final authRequired = state.hostAuthRequired(hostId);
+    final forbidden = state.hostForbidden(hostId);
+    final hostName = state.hostNameOf(hostId);
+    return Column(
+      key: ValueKey('project-group-$hostId'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Row(
+            children: [
+              Icon(
+                Icons.computer_outlined,
+                size: 16,
+                color: tokens.textSecondary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  hostName,
+                  key: ValueKey('project-group-name-$hostId'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: tokens.fontSm,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ),
+              if (hasError && authRequired) ...[
+                Text(
+                  l10n.projGroupNeedsLogin,
+                  style: TextStyle(
+                    fontSize: tokens.fontXs,
+                    color: tokens.textTertiary,
+                  ),
+                ),
+                TextButton(
+                  key: ValueKey('project-group-login-$hostId'),
+                  onPressed: () => _handleGroupLogin(hostId),
+                  child: Text(l10n.projGoLogin),
+                ),
+              ] else if (hasError) ...[
+                Text(
+                  forbidden
+                      ? l10n.projGroupForbidden
+                      : l10n.projGroupLoadFailed,
+                  style: TextStyle(
+                    fontSize: tokens.fontXs,
+                    color: tokens.textTertiary,
+                  ),
+                ),
+                TextButton(
+                  key: ValueKey('project-group-retry-$hostId'),
+                  onPressed: () => _handleGroupRetry(hostId),
+                  child: Text(l10n.commonRetry),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (hostItems.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Text(
+              hasError ? '' : l10n.projEmpty,
+              key: ValueKey('project-group-empty-$hostId'),
+              style: TextStyle(
+                fontSize: tokens.fontSm,
+                color: tokens.textTertiary,
+              ),
+            ),
+          )
+        else if (wide)
+          Wrap(
+            spacing: kMuseGroupGap,
+            runSpacing: kMuseGroupGap,
+            crossAxisAlignment: WrapCrossAlignment.start,
+            children: [
+              for (final project in hostItems)
+                SizedBox(width: cardWidth, child: _buildProjectCard(project)),
+            ],
+          )
+        else
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < hostItems.length; i++) ...[
+                if (i > 0) const SizedBox(height: kMuseGroupGap),
+                _buildProjectCard(hostItems[i]),
+              ],
+            ],
+          ),
+      ],
+    );
+  }
+
   Widget _buildEmpty(ProjectsListState state) {
     final l10n = L10n.of(context);
     final tokens = KimiTokens.of(context);
@@ -714,7 +1025,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
             const SizedBox(height: 16),
             FilledButton.icon(
               key: const Key('empty-create-project-button'),
-              onPressed: () => _openEditor(null),
+              onPressed: _openCreateFlow,
               icon: const Icon(KimiLucideIcons.plus, size: 16),
               label: Text(l10n.projNewProject),
             ),
@@ -728,7 +1039,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
     final wsId = project.workspaceId;
-    final expanded = _isExpanded(wsId);
+    final expanded = _isExpanded(project);
     return MuseGroupCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -736,7 +1047,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
         children: [
           InkWell(
             key: ValueKey('project-card-$wsId'),
-            onTap: () => _toggleExpanded(wsId),
+            onTap: () => _toggleExpanded(project),
             onLongPress: () => _showProjectMenu(project),
             child: Padding(
               padding: const EdgeInsets.only(left: 20, right: 4),
@@ -798,7 +1109,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                           : Icons.expand_more_rounded,
                       size: 22,
                     ),
-                    onPressed: () => _toggleExpanded(wsId),
+                    onPressed: () => _toggleExpanded(project),
                   ),
                   IconButton(
                     key: ValueKey('project-menu-$wsId'),
@@ -830,6 +1141,8 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage> {
                         onOpenSession: widget.onOpenSession,
                         onOpenProject: widget.onOpenProject,
                         onCreateDraftSession: widget.onCreateDraftSession,
+                        onCreateDraftSessionForHost:
+                            widget.onCreateDraftSessionForHost,
                       ),
                     ],
                   )
@@ -885,6 +1198,7 @@ class _ProjectInlineSessions extends ConsumerStatefulWidget {
     required this.onOpenSession,
     required this.onOpenProject,
     required this.onCreateDraftSession,
+    this.onCreateDraftSessionForHost,
   });
 
   final String workspaceId;
@@ -894,6 +1208,8 @@ class _ProjectInlineSessions extends ConsumerStatefulWidget {
   final ValueChanged<ProjectItem> onOpenProject;
   final void Function(String draftUlid, String workspaceId)?
   onCreateDraftSession;
+  final void Function(String draftUlid, String workspaceId, String hostId)?
+  onCreateDraftSessionForHost;
 
   @override
   ConsumerState<_ProjectInlineSessions> createState() =>
@@ -904,6 +1220,46 @@ class _ProjectInlineSessionsState
     extends ConsumerState<_ProjectInlineSessions> {
   bool _started = false;
   bool _unavailable = false;
+
+  String get _hostId => widget.project.hostId.trim();
+
+  bool get _hasHost => _hostId.isNotEmpty;
+
+  SessionListState _watchState() {
+    if (_hasHost) {
+      return ref.watch(
+        sessionListForHostProvider((
+          hostId: _hostId,
+          workspaceId: widget.workspaceId,
+        )),
+      );
+    }
+    return ref.watch(sessionListProvider(widget.workspaceId));
+  }
+
+  SessionListState _readState() {
+    if (_hasHost) {
+      return ref.read(
+        sessionListForHostProvider((
+          hostId: _hostId,
+          workspaceId: widget.workspaceId,
+        )),
+      );
+    }
+    return ref.read(sessionListProvider(widget.workspaceId));
+  }
+
+  SessionListController _controller() {
+    if (_hasHost) {
+      return ref.read(
+        sessionListForHostProvider((
+          hostId: _hostId,
+          workspaceId: widget.workspaceId,
+        )).notifier,
+      );
+    }
+    return ref.read(sessionListProvider(widget.workspaceId).notifier);
+  }
 
   @override
   void initState() {
@@ -917,9 +1273,7 @@ class _ProjectInlineSessionsState
 
   Future<void> _ensureLoaded() async {
     try {
-      await ref
-          .read(sessionListProvider(widget.workspaceId).notifier)
-          .ensureLoaded();
+      await _controller().ensureLoaded();
     } catch (_) {
       if (!mounted) return;
       setState(() => _unavailable = true);
@@ -930,9 +1284,7 @@ class _ProjectInlineSessionsState
     if (!mounted) return;
     setState(() => _unavailable = false);
     try {
-      await ref
-          .read(sessionListProvider(widget.workspaceId).notifier)
-          .refresh(silent: false);
+      await _controller().refresh(silent: false);
     } catch (_) {
       if (!mounted) return;
       setState(() => _unavailable = true);
@@ -947,7 +1299,7 @@ class _ProjectInlineSessionsState
   }
 
   SessionListItem _lookup(SessionListItem fallback) {
-    final items = ref.read(sessionListProvider(widget.workspaceId)).items;
+    final items = _readState().items;
     for (final item in items) {
       if (item.id == fallback.id) return item;
     }
@@ -956,9 +1308,7 @@ class _ProjectInlineSessionsState
 
   void _openRow(SessionListItem session) {
     try {
-      ref
-          .read(sessionListProvider(widget.workspaceId).notifier)
-          .markRead(session.id);
+      _controller().markRead(session.id);
     } catch (_) {
       // 未注入数据源时忽略已读上报失败。
     }
@@ -971,16 +1321,25 @@ class _ProjectInlineSessionsState
   }
 
   void _startNewDraft() {
+    final draftUlid = generateDraftUlid();
+    if (_hasHost) {
+      final onCreateForHost = widget.onCreateDraftSessionForHost;
+      if (onCreateForHost != null) {
+        onCreateForHost(draftUlid, widget.workspaceId, _hostId);
+        return;
+      }
+    }
     final onCreate = widget.onCreateDraftSession;
     if (onCreate == null) {
       widget.onOpenProject(widget.project);
       return;
     }
-    onCreate(generateDraftUlid(), widget.workspaceId);
+    onCreate(draftUlid, widget.workspaceId);
   }
 
   SessionCommandPort? _portOrNull() {
     try {
+      if (_hasHost) return ref.read(commandPortForHostProvider(_hostId));
       return ref.read(sessionCommandPortProvider);
     } catch (_) {
       return null;
@@ -1011,7 +1370,7 @@ class _ProjectInlineSessionsState
       _snack(l10n.museProjectsSessionsLoadFailed);
       return;
     }
-    final notifier = ref.read(sessionListProvider(widget.workspaceId).notifier);
+    final notifier = _controller();
     final nextPinned = !session.pinned;
     notifier.replaceItem(session.copyWith(pinned: nextPinned));
     try {
@@ -1037,9 +1396,7 @@ class _ProjectInlineSessionsState
     );
     if (!mounted || newTitle == null) return;
     final latest = _lookup(session);
-    ref
-        .read(sessionListProvider(widget.workspaceId).notifier)
-        .replaceItem(latest.copyWith(title: newTitle));
+    _controller().replaceItem(latest.copyWith(title: newTitle));
   }
 
   Future<void> _forkSession(SessionListItem session) async {
@@ -1056,9 +1413,7 @@ class _ProjectInlineSessionsState
     );
     if (!mounted || result == null) return;
     try {
-      await ref
-          .read(sessionListProvider(widget.workspaceId).notifier)
-          .refresh();
+      await _controller().refresh();
     } catch (_) {
       // 刷新失败时保留当前列表。
     }
@@ -1090,9 +1445,7 @@ class _ProjectInlineSessionsState
       return;
     }
     if (!mounted) return;
-    ref
-        .read(sessionListProvider(widget.workspaceId).notifier)
-        .replaceItem(session.copyWith(isArchived: archived));
+    _controller().replaceItem(session.copyWith(isArchived: archived));
     _snack(archived ? l10n.sessArchived : l10n.sessRestored);
   }
 
@@ -1116,15 +1469,13 @@ class _ProjectInlineSessionsState
       return;
     }
     if (!mounted) return;
-    ref
-        .read(sessionListProvider(widget.workspaceId).notifier)
-        .removeItem(session.id);
+    _controller().removeItem(session.id);
     _snack(l10n.sessDeleted);
   }
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(sessionListProvider(widget.workspaceId));
+    final state = _watchState();
     final l10n = L10n.of(context);
     final tokens = KimiTokens.of(context);
     final visible = state.items
@@ -1285,6 +1636,70 @@ class _ProjectInlineSessionsState
               icon: const Icon(Icons.more_horiz_rounded, size: 18),
               onPressed: () => _openSessionOptions(session),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HostPickerRow extends ConsumerWidget {
+  const _HostPickerRow({
+    super.key,
+    required this.hostId,
+    required this.name,
+    required this.onTap,
+  });
+
+  final String hostId;
+  final String name;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = KimiTokens.of(context);
+    final l10n = L10n.of(context);
+    final summary = ref.watch(hostAuthSummaryProvider(hostId)).value;
+    final status = summary == null
+        ? ''
+        : hostAuthConnectionLabel(summary.connectionState, l10n);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+        child: Row(
+          children: [
+            Icon(
+              Icons.computer_outlined,
+              size: 20,
+              color: tokens.textSecondary,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: tokens.fontBase,
+                  fontWeight: FontWeight.w500,
+                  color: tokens.textPrimary,
+                ),
+              ),
+            ),
+            if (status.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Text(
+                  status,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: tokens.fontXs,
+                    color: tokens.textTertiary,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

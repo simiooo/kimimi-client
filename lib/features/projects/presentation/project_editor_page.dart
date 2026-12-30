@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/di/host_scoped_providers.dart';
 import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/muse_ui.dart';
 import '../../sessions/presentation/kimi_lucide_icons.dart';
@@ -28,11 +29,14 @@ String projectEditorErrorText(Object error) {
 /// 主目录与附加目录项），点「保存」时一次提交：编辑模式若主目录变化先调
 /// `setPrimaryDir`，再按差异调 `updateProject`，减少部分保存中间态。
 class ProjectEditorPage extends ConsumerStatefulWidget {
-  const ProjectEditorPage({super.key, this.project, this.onSaved});
+  const ProjectEditorPage({super.key, this.project, this.onSaved, this.hostId});
 
   /// null 表示新建项目。
   final ProjectItem? project;
   final ValueChanged<ProjectItem>? onSaved;
+
+  /// 目标电脑 hostId；为空时回退全局单数据源（兼容旧单测）。
+  final String? hostId;
 
   @override
   ConsumerState<ProjectEditorPage> createState() => _ProjectEditorPageState();
@@ -47,6 +51,24 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
   bool _saving = false;
 
   bool get _isEdit => widget.project != null;
+
+  String get _hostId {
+    final explicit = widget.hostId?.trim() ?? '';
+    if (explicit.isNotEmpty) return explicit;
+    return widget.project?.hostId.trim() ?? '';
+  }
+
+  ProjectsDataSource _dataSource() {
+    final hostId = _hostId;
+    if (hostId.isEmpty) return ref.read(projectsDataSourceProvider);
+    return ref.read(projectsDataSourceForHostProvider(hostId));
+  }
+
+  ProjectsRepository _repo() {
+    final hostId = _hostId;
+    if (hostId.isEmpty) return ref.read(projectsRepositoryProvider);
+    return ref.read(projectsRepositoryForHostProvider(hostId));
+  }
 
   @override
   void initState() {
@@ -77,7 +99,7 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
   Future<void> _pickRoot() async {
     final selected = await showHostDirectoryPickerSheet(
       context,
-      dataSource: ref.read(projectsDataSourceProvider),
+      dataSource: _dataSource(),
       initialPath: _rootPath,
     );
     if (!mounted || selected == null) return;
@@ -95,7 +117,7 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
   Future<void> _addAdditionalDir() async {
     final selected = await showHostDirectoryPickerSheet(
       context,
-      dataSource: ref.read(projectsDataSourceProvider),
+      dataSource: _dataSource(),
     );
     if (!mounted || selected == null) return;
     final normalized = normalizeDirPath(selected);
@@ -174,12 +196,12 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
       _formError = null;
     });
     final key = _pendingIdempotencyKey ??= newProjectIdempotencyKey();
-    final repo = ref.read(projectsRepositoryProvider);
+    final repo = _repo();
     try {
-      final ProjectItem saved;
+      final ProjectItem rawSaved;
       if (!_isEdit) {
         final name = _nameController.text.trim();
-        saved = await repo.createProject(
+        rawSaved = await repo.createProject(
           root: normalizeDirPath(root),
           additionalDirs: List<String>.of(_additionalDirs),
           name: name.isEmpty ? null : name,
@@ -211,8 +233,12 @@ class _ProjectEditorPageState extends ConsumerState<ProjectEditorPage> {
             idempotencyKey: key,
           );
         }
-        saved = current;
+        rawSaved = current;
       }
+      final effectiveHostId = _hostId;
+      final saved = effectiveHostId.isEmpty
+          ? rawSaved
+          : rawSaved.copyWith(hostId: effectiveHostId);
       if (!mounted) return;
       _pendingIdempotencyKey = null;
       setState(() => _saving = false);

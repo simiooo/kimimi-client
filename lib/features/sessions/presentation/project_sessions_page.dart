@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'kimi_lucide_icons.dart';
 
+import '../../../app/di/host_scoped_providers.dart';
 import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/muse_ui.dart';
 import '../../../l10n/l10n.dart';
@@ -20,6 +21,7 @@ class ProjectSessionsPage extends ConsumerStatefulWidget {
   const ProjectSessionsPage({
     super.key,
     required this.workspaceId,
+    this.hostId,
     this.projectName,
     this.projectRoot,
     required this.onOpenSession,
@@ -30,6 +32,9 @@ class ProjectSessionsPage extends ConsumerStatefulWidget {
   });
 
   final String workspaceId;
+
+  /// 目标电脑 hostId；为空时回退全局单数据源（兼容旧单测）。
+  final String? hostId;
 
   /// AppBar 主标题（项目名）；为空时显示「会话」。
   final String? projectName;
@@ -63,24 +68,68 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
   final TextEditingController _searchController = TextEditingController();
   bool _searchOpen = false;
 
+  bool get _hasHostId => (widget.hostId ?? '').trim().isNotEmpty;
+
+  String get _hostId => widget.hostId!.trim();
+
+  SessionListState _watchListState() {
+    if (_hasHostId) {
+      return ref.watch(
+        sessionListForHostProvider((
+          hostId: _hostId,
+          workspaceId: widget.workspaceId,
+        )),
+      );
+    }
+    return ref.watch(sessionListProvider(widget.workspaceId));
+  }
+
+  SessionListState _readListState() {
+    if (_hasHostId) {
+      return ref.read(
+        sessionListForHostProvider((
+          hostId: _hostId,
+          workspaceId: widget.workspaceId,
+        )),
+      );
+    }
+    return ref.read(sessionListProvider(widget.workspaceId));
+  }
+
+  SessionListController _listController() {
+    if (_hasHostId) {
+      return ref.read(
+        sessionListForHostProvider((
+          hostId: _hostId,
+          workspaceId: widget.workspaceId,
+        )).notifier,
+      );
+    }
+    return ref.read(sessionListProvider(widget.workspaceId).notifier);
+  }
+
+  SessionCommandPort _commandPort() {
+    if (_hasHostId) return ref.read(commandPortForHostProvider(_hostId));
+    return ref.read(sessionCommandPortProvider);
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(sessionListProvider(widget.workspaceId).notifier).ensureLoaded();
+      _listController().ensureLoaded();
     });
   }
 
   @override
   void didUpdateWidget(covariant ProjectSessionsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.workspaceId != widget.workspaceId) {
+    if (oldWidget.workspaceId != widget.workspaceId ||
+        oldWidget.hostId != widget.hostId) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        ref
-            .read(sessionListProvider(widget.workspaceId).notifier)
-            .ensureLoaded();
+        _listController().ensureLoaded();
       });
     }
   }
@@ -92,7 +141,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
   }
 
   SessionListItem _lookup(SessionListItem fallback) {
-    final items = ref.read(sessionListProvider(widget.workspaceId)).items;
+    final items = _readListState().items;
     for (final item in items) {
       if (item.id == fallback.id) return item;
     }
@@ -133,9 +182,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
   }
 
   void _handleOpenSession(SessionListItem session) {
-    ref
-        .read(sessionListProvider(widget.workspaceId).notifier)
-        .markRead(session.id);
+    _listController().markRead(session.id);
     widget.onOpenSession(session.id);
   }
 
@@ -158,13 +205,11 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
 
   Future<void> _togglePin(SessionListItem session) async {
     final current = _lookup(session);
-    final notifier = ref.read(sessionListProvider(widget.workspaceId).notifier);
+    final notifier = _listController();
     final newPinned = !current.pinned;
     notifier.replaceItem(current.copyWith(pinned: newPinned));
     try {
-      await ref
-          .read(sessionCommandPortProvider)
-          .setPin(sessionId: current.id, pinned: newPinned);
+      await _commandPort().setPin(sessionId: current.id, pinned: newPinned);
     } catch (error) {
       if (!mounted) return;
       notifier.replaceItem(current);
@@ -174,7 +219,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
 
   Future<void> _renameSession(SessionListItem session) async {
     final current = _lookup(session);
-    final port = ref.read(sessionCommandPortProvider);
+    final port = _commandPort();
     final newTitle = await showRenameSessionDialog(
       context,
       session: current,
@@ -182,9 +227,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
     );
     if (!mounted || newTitle == null) return;
     final latest = _lookup(current);
-    ref
-        .read(sessionListProvider(widget.workspaceId).notifier)
-        .replaceItem(latest.copyWith(title: newTitle));
+    _listController().replaceItem(latest.copyWith(title: newTitle));
   }
 
   Future<void> _forkSession(SessionListItem session) async {
@@ -193,18 +236,14 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
     final result = await showForkSessionDialog(
       context,
       session: current,
-      commandPort: onForkRequested == null
-          ? ref.read(sessionCommandPortProvider)
-          : null,
+      commandPort: onForkRequested == null ? _commandPort() : null,
       onForkRequested: onForkRequested == null
           ? null
           : (mode) async => onForkRequested(current, mode),
     );
     if (!mounted || result == null) return;
     widget.onForkCreated?.call(result);
-    unawaited(
-      ref.read(sessionListProvider(widget.workspaceId).notifier).refresh(),
-    );
+    unawaited(_listController().refresh());
   }
 
   void _openSideChat(SessionListItem session) {
@@ -219,9 +258,8 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
 
   Future<void> _archiveOrRestore(SessionListItem session) async {
     final current = _lookup(session);
-    final port = ref.read(sessionCommandPortProvider);
-    final provider = sessionListProvider(widget.workspaceId);
-    final notifier = ref.read(provider.notifier);
+    final port = _commandPort();
+    final notifier = _listController();
     if (current.isArchived) {
       try {
         await port.restoreSession(current.id);
@@ -255,9 +293,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
         try {
           await port.restoreSession(current.id);
           if (!mounted) return;
-          ref
-              .read(provider.notifier)
-              .replaceItem(current.copyWith(isArchived: false));
+          _listController().replaceItem(current.copyWith(isArchived: false));
           _showSnack(L10n.of(context).sessRestored);
         } catch (error) {
           if (mounted) {
@@ -277,9 +313,9 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
       sessionTitle: current.displayTitle,
     );
     if (!mounted || confirmed != true) return;
-    final notifier = ref.read(sessionListProvider(widget.workspaceId).notifier);
+    final notifier = _listController();
     try {
-      await ref.read(sessionCommandPortProvider).deleteSession(current.id);
+      await _commandPort().deleteSession(current.id);
       if (!mounted) return;
       notifier.removeItem(current.id);
       _showSnack(L10n.of(context).sessDeleted);
@@ -292,9 +328,8 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = sessionListProvider(widget.workspaceId);
-    final state = ref.watch(provider);
-    final notifier = ref.read(provider.notifier);
+    final state = _watchListState();
+    final notifier = _listController();
     final l10n = L10n.of(context);
     final tokens = KimiTokens.of(context);
     final projectName = widget.projectName?.trim() ?? '';
@@ -414,7 +449,7 @@ class _ProjectSessionsPageState extends ConsumerState<ProjectSessionsPage> {
     );
   }
 
-  Widget _buildContent(SessionListState state, SessionListNotifier notifier) {
+  Widget _buildContent(SessionListState state, SessionListController notifier) {
     final l10n = L10n.of(context);
     if (!state.hasLoadedOnce || (state.isLoading && state.items.isEmpty)) {
       return const _SessionsSkeleton();
