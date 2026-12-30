@@ -4378,6 +4378,69 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessUntitledSession => '未命名会话';
 
   @override
+  String get sessionChangesBinary => '二进制';
+
+  @override
+  String get sessionChangesCollapse => '收起';
+
+  @override
+  String sessionChangesExpandAll(int count) {
+    return '展开全部 $count 个';
+  }
+
+  @override
+  String sessionChangesFileCount(int count) {
+    return '$count 个文件';
+  }
+
+  @override
+  String get sessionChangesNoContent => '该阶段无文件内容';
+
+  @override
+  String get sessionChangesOversize => '过大';
+
+  @override
+  String get sessionChangesStatusAdded => '新增';
+
+  @override
+  String get sessionChangesStatusDeleted => '删除';
+
+  @override
+  String get sessionChangesStatusModified => '修改';
+
+  @override
+  String get sessionChangesTitle => '文件变动';
+
+  @override
+  String get sessionDiffAfter => '修改后';
+
+  @override
+  String get sessionDiffBefore => '修改前';
+
+  @override
+  String get sessionDiffBinaryNotice => '二进制文件暂不支持文本差异';
+
+  @override
+  String get sessionDiffLoadFailed => '版本内容加载失败';
+
+  @override
+  String get sessionDiffLoading => '加载版本内容…';
+
+  @override
+  String get sessionDiffOversizeNotice => '文件较大暂不展示内容差异';
+
+  @override
+  String get sessionDiffTitle => '差异';
+
+  @override
+  String sessionDiffTruncated(int count) {
+    return '… 内容较长，仅展示前 $count 行差异';
+  }
+
+  @override
+  String get sessionDiffViewCurrent => '查看当前文件';
+
+  @override
   String get sessionLoadAuthExpired => '登录状态已失效，请重新登录后查看';
 
   @override
@@ -4385,6 +4448,53 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sessionLoadTimeout => '会话内容加载超时，请检查网络后重试';
+
+  @override
+  String get sessionLockBannerNoHolder => '正被其他客户端占用，暂时无法发送';
+
+  @override
+  String sessionLockBannerWithHolder(String holder) {
+    return '正被$holder占用，只能查看';
+  }
+
+  @override
+  String get sessionLockHolderOther => '其他客户端';
+
+  @override
+  String get sessionLockHolderTerminal => '电脑终端';
+
+  @override
+  String get sessionLockSendBlocked => '会话正被其他客户端占用，请先接管后再试';
+
+  @override
+  String get sessionLockStrongerBody => '继续接管会打断对方正在进行的操作，请选择方式';
+
+  @override
+  String get sessionLockStrongerDismiss => '先不接管';
+
+  @override
+  String get sessionLockStrongerTitle => '对方仍在操作';
+
+  @override
+  String get sessionLockTakenOver => '已接管会话';
+
+  @override
+  String get sessionLockTakeoverAction => '接管';
+
+  @override
+  String get sessionLockTakeoverCancelMode => '取消对方当前操作并接管';
+
+  @override
+  String get sessionLockTakeoverDeclined => '对方暂未完成让出，可选择其他接管方式';
+
+  @override
+  String get sessionLockTakeoverFailed => '接管失败，请稍后重试';
+
+  @override
+  String get sessionLockTakeoverKillBackgroundMode => '停止后台任务并接管';
+
+  @override
+  String get sessionLockTakeoverTimeout => '对方响应超时，可稍后重试';
 
   @override
   String get sessionOptionsArchive => '归档';

@@ -2854,9 +2854,71 @@
   "sessSideChatTag": "侧聊",
   "sessUndo": "撤销",
   "sessUntitledSession": "未命名会话",
+  "sessionChangesBinary": "二进制",
+  "sessionChangesCollapse": "收起",
+  "sessionChangesExpandAll": "展开全部 {count} 个",
+  "@sessionChangesExpandAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionChangesFileCount": "{count} 个文件",
+  "@sessionChangesFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionChangesNoContent": "该阶段无文件内容",
+  "sessionChangesOversize": "过大",
+  "sessionChangesStatusAdded": "新增",
+  "sessionChangesStatusDeleted": "删除",
+  "sessionChangesStatusModified": "修改",
+  "sessionChangesTitle": "文件变动",
+  "sessionDiffAfter": "修改后",
+  "sessionDiffBefore": "修改前",
+  "sessionDiffBinaryNotice": "二进制文件暂不支持文本差异",
+  "sessionDiffLoadFailed": "版本内容加载失败",
+  "sessionDiffLoading": "加载版本内容…",
+  "sessionDiffOversizeNotice": "文件较大暂不展示内容差异",
+  "sessionDiffTitle": "差异",
+  "sessionDiffTruncated": "… 内容较长，仅展示前 {count} 行差异",
+  "@sessionDiffTruncated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionDiffViewCurrent": "查看当前文件",
   "sessionLoadAuthExpired": "登录状态已失效，请重新登录后查看",
   "sessionLoadLoginAction": "去登录",
   "sessionLoadTimeout": "会话内容加载超时，请检查网络后重试",
+  "sessionLockBannerNoHolder": "正被其他客户端占用，暂时无法发送",
+  "sessionLockBannerWithHolder": "正被{holder}占用，只能查看",
+  "@sessionLockBannerWithHolder": {
+    "placeholders": {
+      "holder": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionLockHolderOther": "其他客户端",
+  "sessionLockHolderTerminal": "电脑终端",
+  "sessionLockSendBlocked": "会话正被其他客户端占用，请先接管后再试",
+  "sessionLockStrongerBody": "继续接管会打断对方正在进行的操作，请选择方式",
+  "sessionLockStrongerDismiss": "先不接管",
+  "sessionLockStrongerTitle": "对方仍在操作",
+  "sessionLockTakenOver": "已接管会话",
+  "sessionLockTakeoverAction": "接管",
+  "sessionLockTakeoverCancelMode": "取消对方当前操作并接管",
+  "sessionLockTakeoverDeclined": "对方暂未完成让出，可选择其他接管方式",
+  "sessionLockTakeoverFailed": "接管失败，请稍后重试",
+  "sessionLockTakeoverKillBackgroundMode": "停止后台任务并接管",
+  "sessionLockTakeoverTimeout": "对方响应超时，可稍后重试",
   "sessionOptionsArchive": "归档",
   "sessionOptionsDelete": "删除",
   "sessionOptionsFork": "分叉会话",

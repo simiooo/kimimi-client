@@ -54,7 +54,11 @@ class SessionWorkspaceDeps {
     this.createAttachmentCoordinator,
     this.enableRealtime = true,
     this.enableAttachments = true,
+    this.enableNetworkIO = true,
     this.historyLoadTimeout = const Duration(seconds: 8),
+    this.sessionAccessInitialDelay = const Duration(milliseconds: 400),
+    this.sessionAccessPollInterval = const Duration(seconds: 12),
+    this.externalReconcileDelay = const Duration(milliseconds: 600),
   });
 
   final AppDatabase db;
@@ -88,7 +92,11 @@ class SessionWorkspaceDeps {
   final AttachmentUploadCoordinator Function()? createAttachmentCoordinator;
   final bool enableRealtime;
   final bool enableAttachments;
+  final bool enableNetworkIO;
   final Duration historyLoadTimeout;
+  final Duration sessionAccessInitialDelay;
+  final Duration sessionAccessPollInterval;
+  final Duration externalReconcileDelay;
 
   bool get isGateway => mode != 'direct';
   bool get isDirect => !isGateway;
@@ -149,6 +157,26 @@ Stream<ConnectionSnapshot> _runtimeConnectionSnapshots(Object? runtime) {
   }
 }
 
+/// 会话接管结果（供 UI 区分 declined / timeout / 网络错误等状态）。
+class SessionTakeoverOutcome {
+  const SessionTakeoverOutcome({
+    required this.status,
+    this.reason,
+    this.holderLabel,
+  });
+
+  final String status;
+  final String? reason;
+  final String? holderLabel;
+
+  bool get succeeded =>
+      status == 'accepted' ||
+      status == 'already_writable' ||
+      status == 'taken_over';
+
+  bool get isDeclined => status == 'declined';
+}
+
 /// 会话详情工作台控制器：聚合对话状态流、草稿 CRDT、协同、附件上传、队列、
 /// Swarm、侧聊、预览资源生命周期。所有网络/数据库副作用都从方法或显式
 /// `initialize()` 触发，绝不在构造或组件 `build()` 中执行。
@@ -184,6 +212,17 @@ class SessionWorkspaceController extends ChangeNotifier {
   String? _boundCreatedSessionId;
   String? _pendingRouteSessionId;
   Future<String>? _creatingSession;
+
+  bool _sessionWritable = true;
+  bool _sessionAccessChecking = false;
+  String? _sessionLockHolderName;
+  Map<String, dynamic>? _sessionAccessRaw;
+  Future<void>? _sessionAccessFuture;
+  Timer? _sessionAccessInitialTimer;
+  Timer? _sessionAccessPollTimer;
+  Future<bool>? _takeoverFuture;
+  SessionTakeoverOutcome? _lastTakeoverOutcome;
+  Timer? _externalReconcileTimer;
 
   final Map<String, ConversationState> _statesByAgent =
       <String, ConversationState>{};
@@ -246,6 +285,12 @@ class SessionWorkspaceController extends ChangeNotifier {
   List<SideChatTabItem> get sideChats => _sideChats;
   ConnectionSnapshot? get connection => _connection;
   PreviewSessionController? get previewController => _previewController;
+  bool get sessionWritable => _sessionWritable;
+  bool get sessionAccessChecking => _sessionAccessChecking;
+  String? get sessionLockHolderName => _sessionLockHolderName;
+  Map<String, dynamic>? get sessionAccessRaw => _sessionAccessRaw;
+  bool get isTakingOver => _takeoverFuture != null;
+  SessionTakeoverOutcome? get lastTakeoverOutcome => _lastTakeoverOutcome;
 
   ConversationState get state =>
       _statesByAgent[_activeAgentId] ?? _statesByAgent['main'] ?? initialState;
@@ -305,8 +350,12 @@ class SessionWorkspaceController extends ChangeNotifier {
       _connection = _runtimeConnection(deps.runtime);
       _connSub = _runtimeConnectionSnapshots(deps.runtime).listen((snapshot) {
         if (_disposed) return;
+        final wasOnline = _connection?.isOnline ?? false;
         _connection = snapshot;
         _notify();
+        if (snapshot.isOnline && !wasOnline) {
+          unawaited(refreshSessionAccess());
+        }
       }, onError: (Object _, StackTrace _) {});
 
       _eventSub = deps.eventStream.listen(
@@ -317,6 +366,7 @@ class SessionWorkspaceController extends ChangeNotifier {
       _setupSwarm();
       await _bindAgent(_activeAgentId);
       if (_sessionId != null) {
+        _bindSessionAccessWatcher();
         unawaited(_startInitialHistoryLoad(_activeAgentId, forceLoading: true));
       }
       _initialized = true;
@@ -462,6 +512,7 @@ class SessionWorkspaceController extends ChangeNotifier {
     }
     _acquireLease(sessionId, _activeAgentId);
     _resetSwarmForSession(sessionId);
+    _bindSessionAccessWatcher();
     unawaited(
       _startInitialHistoryLoad(
         _activeAgentId,
@@ -644,6 +695,48 @@ class SessionWorkspaceController extends ChangeNotifier {
         _statesByAgent[agentId] = next;
         if (agentId == _activeAgentId) _notify();
       }
+      final turnEnded =
+          type == 'turn.ended' ||
+          (type == 'turn' && _turnFrameIsEnded(payload));
+      if (turnEnded && agentId == _activeAgentId) {
+        _scheduleExternalReconcile(agentId);
+      }
+    }
+  }
+
+  bool _turnFrameIsEnded(Map<String, dynamic> payload) {
+    if (payload['status'] == 'ended') return true;
+    final rawTurn = payload['turn'];
+    return rawTurn is Map && rawTurn['status'] == 'ended';
+  }
+
+  void _scheduleExternalReconcile(String agentId) {
+    if (_disposed || !deps.enableNetworkIO || _sessionId == null) return;
+    _externalReconcileTimer?.cancel();
+    _externalReconcileTimer = Timer(deps.externalReconcileDelay, () {
+      _externalReconcileTimer = null;
+      if (_disposed) return;
+      unawaited(_reconcileTurnsSilently(agentId));
+    });
+  }
+
+  /// 外部轮次结束后的静默增量对账：复用历史页 REST 合并逻辑，
+  /// 不显示全屏骨架、不清空已有乐观气泡与草稿。
+  Future<void> _reconcileTurnsSilently(String agentId) async {
+    final sid = _sessionId;
+    if (sid == null || _disposed) return;
+    try {
+      final _TurnsPage page;
+      final loader = deps.loadTurns;
+      if (loader != null) {
+        page = _TurnsPage(await loader(sid, agentId), false);
+      } else {
+        page = await _fetchTurnsPage(sid, agentId);
+      }
+      if (_disposed) return;
+      _applyTurnsForAgent(agentId, page.turns, hasMore: page.hasMore);
+    } catch (_) {
+      // 弱网丢帧兜底失败静默忽略，下次事件继续自愈。
     }
   }
 
@@ -971,6 +1064,257 @@ class SessionWorkspaceController extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
+  // 会话写锁（session_access）与接管
+  // ---------------------------------------------------------------------------
+
+  void _bindSessionAccessWatcher() {
+    _cancelSessionAccessTimers();
+    final sid = _sessionId;
+    if (sid == null || _disposed || !deps.enableNetworkIO) return;
+    final delay = deps.sessionAccessInitialDelay;
+    if (delay <= Duration.zero) {
+      unawaited(refreshSessionAccess());
+    } else {
+      _sessionAccessInitialTimer = Timer(delay, () {
+        _sessionAccessInitialTimer = null;
+        if (_disposed || _sessionId == null) return;
+        unawaited(refreshSessionAccess());
+      });
+    }
+    final interval = deps.sessionAccessPollInterval;
+    if (interval > Duration.zero) {
+      _sessionAccessPollTimer = Timer.periodic(interval, (_) {
+        if (_disposed || _sessionId == null) return;
+        unawaited(refreshSessionAccess());
+      });
+    }
+  }
+
+  void _cancelSessionAccessTimers() {
+    _sessionAccessInitialTimer?.cancel();
+    _sessionAccessInitialTimer = null;
+    _sessionAccessPollTimer?.cancel();
+    _sessionAccessPollTimer = null;
+  }
+
+  Future<void> refreshSessionAccess({bool force = false}) {
+    final sid = _sessionId;
+    if (_disposed || sid == null || !deps.enableNetworkIO) {
+      return Future<void>.value();
+    }
+    final inFlight = _sessionAccessFuture;
+    if (inFlight != null) {
+      if (!force) return inFlight;
+      return inFlight
+          .then<void>((_) {}, onError: (Object _, StackTrace _) {})
+          .then<void>((_) async {
+            if (_disposed || _sessionId != sid) return;
+            await refreshSessionAccess();
+          });
+    }
+    final future = _doRefreshSessionAccess(sid);
+    _sessionAccessFuture = future;
+    return future.whenComplete(() {
+      if (identical(_sessionAccessFuture, future)) {
+        _sessionAccessFuture = null;
+      }
+    });
+  }
+
+  Future<void> _doRefreshSessionAccess(String sid) async {
+    if (!_sessionAccessChecking) {
+      _sessionAccessChecking = true;
+      _notify();
+    }
+    try {
+      final response = await deps.apiClient.get(
+        '/api/v1/sessions/${Uri.encodeComponent(sid)}',
+      );
+      if (_disposed || _sessionId != sid) return;
+      final data = response.dataMap;
+      if (data == null) return;
+      final Map<String, dynamic> sessionMap;
+      final rawSession = data['session'];
+      if (rawSession is Map) {
+        sessionMap = Map<String, dynamic>.from(rawSession);
+      } else {
+        sessionMap = data;
+      }
+      final rawAccess = sessionMap['session_access'];
+      if (rawAccess is! Map) {
+        _applySessionAccess(writable: true, holderName: null, raw: null);
+        return;
+      }
+      final access = Map<String, dynamic>.from(rawAccess);
+      final writableRaw = access['writable'];
+      final writable = writableRaw is bool ? writableRaw : true;
+      Map<String, dynamic>? holder;
+      final rawHolder = access['holder'];
+      if (rawHolder is Map) {
+        holder = Map<String, dynamic>.from(rawHolder);
+      }
+      final holderName = writable ? null : _friendlyHolderName(holder);
+      _applySessionAccess(
+        writable: writable,
+        holderName: holderName,
+        raw: access,
+      );
+    } catch (_) {
+      // 旧版服务端（404）或网络错误：静默保留旧状态。
+    } finally {
+      if (_sessionAccessChecking) {
+        _sessionAccessChecking = false;
+        _notify();
+      }
+    }
+  }
+
+  void _applySessionAccess({
+    required bool writable,
+    required String? holderName,
+    required Map<String, dynamic>? raw,
+  }) {
+    final nextHolder = writable ? null : holderName;
+    final changed =
+        _sessionWritable != writable || _sessionLockHolderName != nextHolder;
+    _sessionWritable = writable;
+    _sessionLockHolderName = nextHolder;
+    _sessionAccessRaw = raw;
+    if (changed) _notify();
+  }
+
+  String _readTrimmedString(Object? value) {
+    if (value is! String) return '';
+    return value.trim();
+  }
+
+  String? _friendlyHolderName(Map<String, dynamic>? holder) {
+    if (holder == null) return L10n.current.sessionLockHolderOther;
+    final display = _readTrimmedString(holder['client_display_name']);
+    final identity = _readTrimmedString(holder['client_identity']);
+    final candidate = display.isNotEmpty ? display : identity;
+    if (candidate.isEmpty) return L10n.current.sessionLockHolderOther;
+    if (_looksLikeTerminalClient(candidate)) {
+      return L10n.current.sessionLockHolderTerminal;
+    }
+    return candidate;
+  }
+
+  bool _looksLikeTerminalClient(String value) {
+    final lower = value.toLowerCase().trim();
+    if (lower.isEmpty) return false;
+    const exact = <String>{
+      'cli',
+      'tui',
+      'kimi-tui',
+      'kimi tui',
+      'kimi-cli',
+      'kimi cli',
+      'terminal',
+      'kimi-code',
+      'kimi code',
+    };
+    if (exact.contains(lower)) return true;
+    return lower.contains('kimi-tui') ||
+        lower.contains('kimi tui') ||
+        lower.contains('kimi-cli') ||
+        lower.contains('terminal');
+  }
+
+  Future<bool> requestTakeover({String mode = 'graceful'}) {
+    const validModes = <String>{'graceful', 'cancel', 'kill_background'};
+    if (!validModes.contains(mode)) {
+      _lastTakeoverOutcome = const SessionTakeoverOutcome(status: 'invalid');
+      _notify();
+      return Future<bool>.value(false);
+    }
+    final existing = _takeoverFuture;
+    if (existing != null) return existing;
+    final sid = _sessionId;
+    if (_disposed || sid == null || !deps.enableNetworkIO) {
+      _lastTakeoverOutcome = const SessionTakeoverOutcome(
+        status: 'unavailable',
+      );
+      _notify();
+      return Future<bool>.value(false);
+    }
+    final future = _doRequestTakeover(sid, mode);
+    _takeoverFuture = future;
+    _notify();
+    return future.whenComplete(() {
+      if (identical(_takeoverFuture, future)) {
+        _takeoverFuture = null;
+      }
+      _notify();
+    });
+  }
+
+  Future<bool> _doRequestTakeover(String sid, String mode) async {
+    final requestId = Ulid().toString();
+    try {
+      final response = await deps.apiClient.post(
+        '/api/v1/sessions/${Uri.encodeComponent(sid)}:takeover',
+        data: <String, dynamic>{'mode': mode, 'request_id': requestId},
+        headers: <String, String>{'Idempotency-Key': requestId},
+      );
+      final data = response.dataMap ?? const <String, dynamic>{};
+      final statusRaw = data['status'];
+      final status = statusRaw is String && statusRaw.trim().isNotEmpty
+          ? statusRaw.trim()
+          : 'unknown';
+      final takenOver = data['taken_over'] == true;
+      final succeeded =
+          status == 'accepted' || status == 'already_writable' || takenOver;
+      if (succeeded) {
+        _lastTakeoverOutcome = SessionTakeoverOutcome(
+          status: status == 'unknown' ? 'accepted' : status,
+        );
+        await refreshSessionAccess(force: true);
+        if (!_disposed) _notify();
+        return true;
+      }
+      String? holderLabel;
+      final rawHolder = data['holder'];
+      if (rawHolder is Map) {
+        holderLabel = _friendlyHolderName(Map<String, dynamic>.from(rawHolder));
+      }
+      final reason = _readTrimmedString(
+        data['reason'] ?? data['message'] ?? data['msg'],
+      );
+      _lastTakeoverOutcome = SessionTakeoverOutcome(
+        status: status,
+        reason: reason.isEmpty ? null : reason,
+        holderLabel: holderLabel,
+      );
+      return false;
+    } on GatewayApiException catch (error) {
+      _lastTakeoverOutcome = SessionTakeoverOutcome(
+        status: _takeoverStatusFromError(error),
+        reason: error.msg.trim().isEmpty ? null : error.msg.trim(),
+      );
+      return false;
+    } catch (error) {
+      _lastTakeoverOutcome = SessionTakeoverOutcome(
+        status: 'error',
+        reason: _describeError(error),
+      );
+      return false;
+    }
+  }
+
+  String _takeoverStatusFromError(GatewayApiException error) {
+    if (error.code == 42001 ||
+        error.httpStatus == 409 ||
+        error.reason == 'LOCKED' ||
+        error.reason == 'MUTATION_LOCKED') {
+      return 'declined';
+    }
+    if (error.kind == ApiErrorKind.timeout) return 'timeout';
+    if (error.kind == ApiErrorKind.cancelled) return 'cancelled';
+    return 'error';
+  }
+
+  // ---------------------------------------------------------------------------
   // Swarm 与队列
   // ---------------------------------------------------------------------------
 
@@ -1228,6 +1572,7 @@ class SessionWorkspaceController extends ChangeNotifier {
     }
     _acquireLease(newSessionId, _activeAgentId);
     _resetSwarmForSession(newSessionId);
+    _bindSessionAccessWatcher();
     unawaited(
       _startInitialHistoryLoad(
         _activeAgentId,
@@ -1303,6 +1648,11 @@ class SessionWorkspaceController extends ChangeNotifier {
           jobId: jobIdRaw?.toString(),
         );
       } on GatewayApiException catch (error) {
+        if (_isSessionLockError(error)) {
+          return ComposerSubmitResult.failure(
+            L10n.current.sessionLockSendBlocked,
+          );
+        }
         if (error.isTransientNetworkFailure) {
           return ComposerSubmitResult.failure(
             L10n.current.routeNetworkUnstable,
@@ -1523,7 +1873,36 @@ class SessionWorkspaceController extends ChangeNotifier {
     _notify();
   }
 
+  bool _isSessionLockError(Object error) {
+    if (error is GatewayApiException) {
+      if (error.code == 42001 || error.httpStatus == 409) return true;
+      final reason = (error.reason ?? '').toUpperCase();
+      if (reason == 'LOCKED' ||
+          reason == 'MUTATION_LOCKED' ||
+          reason == 'SESSION_LOCKED') {
+        return true;
+      }
+      return _messageLooksLocked(error.msg);
+    }
+    if (error is CommandException) {
+      return error.code == 42001 || _messageLooksLocked(error.message);
+    }
+    return _messageLooksLocked(error.toString());
+  }
+
+  bool _messageLooksLocked(String message) {
+    final lower = message.toLowerCase();
+    return lower.contains('lock') ||
+        lower.contains('writable') ||
+        lower.contains('occupied') ||
+        lower.contains('session in use') ||
+        lower.contains('session_access');
+  }
+
   String _describeError(Object error) {
+    if (_isSessionLockError(error)) {
+      return L10n.current.sessionLockSendBlocked;
+    }
     if (error is CommandException) {
       return error.message.trim().isEmpty
           ? L10n.current.routeRequestFailedWithCode(error.code)
@@ -1548,6 +1927,9 @@ class SessionWorkspaceController extends ChangeNotifier {
     _historyLoadSeq++;
     _historyLoadTimeoutTimer?.cancel();
     _historyLoadTimeoutTimer = null;
+    _cancelSessionAccessTimers();
+    _externalReconcileTimer?.cancel();
+    _externalReconcileTimer = null;
     _editorsSub?.cancel();
     _editorsSub = null;
     _eventSub?.cancel();

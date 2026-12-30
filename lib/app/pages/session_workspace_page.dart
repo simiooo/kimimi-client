@@ -611,6 +611,27 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       onStopBackgroundTask: (taskId) async {
         await controller.swarmController?.stopTask(taskId);
       },
+      sessionWritable: controller.sessionWritable,
+      sessionLockHolderName: controller.sessionLockHolderName,
+      onRefreshSessionAccess: () {
+        unawaited(controller.refreshSessionAccess(force: true));
+      },
+      onTakeoverSession: (mode) async {
+        final ok = await controller.requestTakeover(mode: mode);
+        if (!mounted) return ok;
+        final l10n = L10n.current;
+        final outcome = controller.lastTakeoverOutcome;
+        if (ok) {
+          _showSnack(l10n.sessionLockTakenOver);
+        } else if (outcome?.status == 'declined') {
+          _showSnack(l10n.sessionLockTakeoverDeclined);
+        } else if (outcome?.status == 'timeout') {
+          _showSnack(l10n.sessionLockTakeoverTimeout);
+        } else {
+          _showSnack(l10n.sessionLockTakeoverFailed);
+        }
+        return ok;
+      },
     );
   }
 
