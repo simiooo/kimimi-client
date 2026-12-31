@@ -14,6 +14,7 @@ import '../../../core/api/host_api_client.dart';
 import '../../../l10n/l10n.dart';
 import '../../hosts/state/hosts_providers.dart';
 import '../../preview/preview_feature.dart';
+import 'chat_image_preview_route.dart';
 import 'chat_image_source.dart';
 
 /// 聊天内联图片字节加载器签名（可在测试中注入覆写）。
@@ -570,14 +571,11 @@ class _ChatMarkdownImageState extends ConsumerState<ChatMarkdownImage> {
     required bool isSvg,
     required String fileName,
   }) {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => ChatMarkdownImageViewer(
-          bytes: bytes,
-          isSvg: isSvg,
-          fileName: fileName,
-        ),
-      ),
+    openChatImagePreview(
+      context,
+      bytes: bytes,
+      isSvg: isSvg,
+      fileName: fileName,
     );
   }
 

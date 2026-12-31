@@ -149,11 +149,13 @@ void main() {
         ),
       );
       await pumpFrames(tester);
-      expect(find.byKey(const Key('presence-avatars-button')), findsOneWidget);
-      expect(find.byKey(const Key('presence-extra-badge')), findsOneWidget);
-      expect(find.text('+1'), findsOneWidget);
+      expect(find.byKey(const Key('presence-avatars-button')), findsNothing);
+      expect(
+        find.byKey(const Key('chat-presence-status-button')),
+        findsOneWidget,
+      );
 
-      await tester.tap(find.byKey(const Key('presence-avatars-button')));
+      await tester.tap(find.byKey(const Key('chat-presence-status-button')));
       await pumpFrames(
         tester,
         frames: 20,
@@ -175,7 +177,46 @@ void main() {
         wrapTestApp(const ChatDetailPage(sessionId: 's1', title: 'T')),
       );
       await pumpFrames(tester);
-      expect(find.byKey(const Key('presence-avatars-button')), findsNothing);
+      expect(
+        find.byKey(const Key('chat-presence-status-button')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('仅 1 人在线时不显示圆形状态指示器，多人时显示', (tester) async {
+      await tester.pumpWidget(
+        wrapTestApp(
+          const ChatDetailPage(
+            sessionId: 's1',
+            title: 'T',
+            onlineMembers: [PresenceMember(userId: 'me', name: '我')],
+          ),
+        ),
+      );
+      await pumpFrames(tester);
+      expect(
+        find.byKey(const Key('chat-presence-status-button')),
+        findsNothing,
+      );
+
+      await tester.pumpWidget(
+        wrapTestApp(
+          const ChatDetailPage(
+            sessionId: 's1',
+            title: 'T',
+            onlineMembers: [
+              PresenceMember(userId: 'me', name: '我'),
+              PresenceMember(userId: 'other', name: '同伴'),
+            ],
+          ),
+        ),
+      );
+      await pumpFrames(tester);
+      expect(
+        find.byKey(const Key('chat-presence-status-button')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
     });
   });
 

@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:go_router/go_router.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
@@ -22,6 +24,18 @@ Future<void> showAttachmentPreviewDialog(
 }) {
   if (attachments.isEmpty) return Future<void>.value();
   final safeIndex = initialIndex.clamp(0, attachments.length - 1);
+  final dialog = AttachmentPreviewDialog(
+    attachments: attachments,
+    fileStore: fileStore,
+    initialIndex: safeIndex,
+    onDelete: onDelete,
+    onEdit: onEdit,
+    onRestoreOriginal: onRestoreOriginal,
+    attachmentsResolver: attachmentsResolver,
+  );
+  if (GoRouter.maybeOf(context) != null) {
+    return context.push<void>('/image-preview', extra: dialog);
+  }
   return showDialog<void>(
     context: context,
     barrierColor: Colors.black,

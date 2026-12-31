@@ -526,17 +526,15 @@ void main() {
   });
 
   group('在线成员、模型/思考与发送方式', () {
-    testBar('在线头像条与成员面板展示名字、绿点与正在编辑状态', (tester) async {
-      const presences = <EditorPresence>[
+    testBar('输入框上方不再渲染在线成员条，协同光标能力仍保留', (tester) async {
+      final presences = const <EditorPresence>[
         EditorPresence(
           userId: 'u1',
           name: '张三',
-          colorValue: 0xFF1783FF,
           isTyping: true,
+          colorValue: 0xFF1D4ED8,
         ),
         EditorPresence(userId: 'u2', name: '李四', colorValue: 0xFF0E9F6E),
-        EditorPresence(userId: 'u3', name: '王五', colorValue: 0xFFD97706),
-        EditorPresence(userId: 'u4', name: '赵六', colorValue: 0xFFE11D48),
       ];
       await tester.pumpWidget(
         _wrap(
@@ -547,21 +545,9 @@ void main() {
           ),
         ),
       );
-      expect(find.byKey(const Key('composer-online-editors')), findsOneWidget);
-      expect(find.byKey(const Key('composer-online-avatar-0')), findsOneWidget);
-      expect(find.byKey(const Key('composer-online-avatar-2')), findsOneWidget);
-      expect(find.byKey(const Key('composer-online-avatar-3')), findsNothing);
-      expect(find.byKey(const Key('composer-online-more')), findsOneWidget);
-      expect(find.text('+1'), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('composer-online-editors')));
       await pumpFrames(tester);
-      expect(find.byKey(const Key('online-editors-title')), findsOneWidget);
-      for (final p in presences) {
-        expect(find.byKey(Key('online-editor-${p.userId}')), findsOneWidget);
-      }
-      expect(find.text('正在编辑…'), findsOneWidget);
-      expect(find.text('空闲'), findsNWidgets(3));
+      expect(find.byKey(const Key('composer-online-editors')), findsNothing);
+      expect(find.byKey(const Key('online-editors-title')), findsNothing);
     });
 
     testBar('模型/思考 pill 选择回调与发送方式 queue→steer 切换持久化', (tester) async {

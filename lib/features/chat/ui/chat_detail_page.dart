@@ -7,6 +7,7 @@ import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/gentle_sheet.dart';
 import '../../../app/ui/minimum_visible.dart';
 import '../../../app/ui/scope_picker_bar.dart';
 import '../../../app/ui/muse_ui.dart';
@@ -1861,10 +1862,16 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         ),
         MuseActionCapsule(
           children: [
-            if (members.isNotEmpty)
-              _PresenceAvatars(
-                members: members,
-                onTap: () => _showPresenceSheet(members),
+            if (members.length > 1)
+              IconButton(
+                key: const Key('chat-presence-status-button'),
+                tooltip: l10n.chatPresenceSheetTitle,
+                icon: Icon(
+                  Icons.people_outline_rounded,
+                  size: 21,
+                  color: tokens.textPrimary,
+                ),
+                onPressed: () => _showPresenceSheet(members),
               ),
             IconButton(
               key: const Key('chat-permission-button'),
@@ -2101,14 +2108,27 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   Future<void> _showPresenceSheet(List<PresenceMember> members) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        final height = MediaQuery.sizeOf(sheetContext).height;
-        return _PresenceSheet(members: members, maxHeight: height * 0.7);
-      },
+    final l10n = L10n.of(context);
+    final tokens = KimiTokens.of(context);
+    await showGentleSheet<void>(
+      context,
+      titleRow: Row(
+        children: [
+          Flexible(
+            child: Text(
+              l10n.chatPresenceSheetTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            l10n.chatOnlineCount(members.length),
+            style: TextStyle(fontSize: 12, color: tokens.textSecondary),
+          ),
+        ],
+      ),
+      child: _PresenceSheet(members: members),
     );
   }
 
@@ -2334,250 +2354,136 @@ class _JumpToBottomPill extends StatelessWidget {
   }
 }
 
-class _PresenceAvatars extends StatelessWidget {
-  const _PresenceAvatars({required this.members, required this.onTap});
-
-  final List<PresenceMember> members;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    final theme = Theme.of(context);
-    final shown = members.take(3).toList(growable: false);
-    final extra = members.length - shown.length;
-    final slots = shown.length + (extra > 0 ? 1 : 0);
-    final width = 24.0 + (slots > 1 ? (slots - 1) * 16.0 : 0.0);
-    return InkWell(
-      key: const Key('presence-avatars-button'),
-      borderRadius: BorderRadius.circular(999),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-        child: SizedBox(
-          width: width,
-          height: 26,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              for (var i = 0; i < shown.length; i++)
-                Positioned(
-                  left: i * 16.0,
-                  top: 1,
-                  child: _MemberAvatar(
-                    member: shown[i],
-                    color:
-                        shown[i].color ??
-                        tokens.collaboratorColors[i %
-                            tokens.collaboratorColors.length],
-                    ringColor: tokens.bgCanvas,
-                    size: 24,
-                  ),
-                ),
-              if (extra > 0)
-                Positioned(
-                  left: shown.length * 16.0,
-                  top: 1,
-                  child: Container(
-                    key: const Key('presence-extra-badge'),
-                    width: 24,
-                    height: 24,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: tokens.bgSurface,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      '+$extra',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 9,
-                        color: tokens.textSecondary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MemberAvatar extends StatelessWidget {
-  const _MemberAvatar({
-    required this.member,
-    required this.color,
-    required this.ringColor,
-    required this.size,
-  });
-
-  final PresenceMember member;
-  final Color color;
-  final Color ringColor;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final trimmed = member.name.trim();
-    final initial = trimmed.isEmpty ? '?' : trimmed.substring(0, 1);
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      child: Text(
-        initial.toUpperCase(),
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: size * 0.42,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
 class _PresenceSheet extends StatelessWidget {
-  const _PresenceSheet({required this.members, required this.maxHeight});
+  const _PresenceSheet({required this.members});
 
   final List<PresenceMember> members;
-  final double maxHeight;
 
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
-    final theme = Theme.of(context);
     final l10n = L10n.of(context);
-    return SafeArea(
-      top: false,
+    return Container(
+      key: const Key('presence-sheet'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: ShapeDecoration(
+        color: tokens.bgCanvas,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+      ),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: Column(
-          key: const Key('presence-sheet'),
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+        constraints: const BoxConstraints(maxHeight: 360),
+        child: ListView.separated(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          itemCount: members.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 2),
+          itemBuilder: (context, index) {
+            final member = members[index];
+            final trimmed = member.name.trim();
+            final initial = trimmed.isEmpty
+                ? '?'
+                : trimmed.substring(0, 1).toUpperCase();
+            return Padding(
+              key: ValueKey('presence-member-${member.userId}'),
+              padding: const EdgeInsets.symmetric(vertical: 7),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Expanded(
-                    child: Text(
-                      l10n.chatPresenceSheetTitle,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: tokens.bgElevated,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          initial,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.textPrimary,
+                          ),
+                        ),
                       ),
-                    ),
+                      Positioned(
+                        right: -1,
+                        bottom: -1,
+                        child: Container(
+                          key: ValueKey('presence-online-dot-${member.userId}'),
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: tokens.success,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: tokens.bgElevated,
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    l10n.chatOnlineCount(members.length),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: tokens.textTertiary,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          member.name,
+                          key: ValueKey('presence-name-${member.userId}'),
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.textPrimary,
+                          ),
+                        ),
+                        if (member.isTyping)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              l10n.chatMemberTyping(member.name),
+                              key: ValueKey('presence-typing-${member.userId}'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: tokens.textSecondary,
+                              ),
+                            ),
+                          ),
+                        if (member.cursorLabel != null &&
+                            member.cursorLabel!.trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              l10n.chatMemberCursor(member.cursorLabel!.trim()),
+                              key: ValueKey('presence-cursor-${member.userId}'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: tokens.textTertiary,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ],
               ),
-            ),
-            Flexible(
-              child: ListView.builder(
-                shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                itemCount: members.length,
-                itemBuilder: (context, index) {
-                  final member = members[index];
-                  final color =
-                      member.color ??
-                      tokens.collaboratorColors[index %
-                          tokens.collaboratorColors.length];
-                  return Padding(
-                    key: ValueKey('presence-member-${member.userId}'),
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            _MemberAvatar(
-                              member: member,
-                              color: color,
-                              ringColor: tokens.bgSurface,
-                              size: 32,
-                            ),
-                            Positioned(
-                              right: -1,
-                              bottom: -1,
-                              child: Container(
-                                key: ValueKey(
-                                  'presence-online-dot-${member.userId}',
-                                ),
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color: tokens.success,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                member.name,
-                                key: ValueKey('presence-name-${member.userId}'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              if (member.isTyping)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Text(
-                                    l10n.chatMemberTyping(member.name),
-                                    key: ValueKey(
-                                      'presence-typing-${member.userId}',
-                                    ),
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: tokens.brand,
-                                    ),
-                                  ),
-                                ),
-                              if (member.cursorLabel != null &&
-                                  member.cursorLabel!.trim().isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Text(
-                                    l10n.chatMemberCursor(
-                                      member.cursorLabel!.trim(),
-                                    ),
-                                    key: ValueKey(
-                                      'presence-cursor-${member.userId}',
-                                    ),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: tokens.textTertiary,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

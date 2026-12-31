@@ -10,6 +10,7 @@ import '../../../core/api/host_api_client.dart';
 import '../../../l10n/l10n.dart';
 import '../../composer/domain/composer_models.dart' show formatFileSize;
 import '../../hosts/state/hosts_providers.dart';
+import 'chat_image_preview_route.dart';
 import 'chat_markdown_image.dart';
 
 bool _nonEmpty(dynamic v) => v is String && v.trim().isNotEmpty;
@@ -409,12 +410,7 @@ class _BubbleImageThumbState extends ConsumerState<_BubbleImageThumb> {
   void _openViewer(Uint8List bytes, String name) {
     final lower = name.toLowerCase();
     final isSvg = lower.endsWith('.svg');
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            ChatMarkdownImageViewer(bytes: bytes, isSvg: isSvg, fileName: name),
-      ),
-    );
+    openChatImagePreview(context, bytes: bytes, isSvg: isSvg, fileName: name);
   }
 
   @override

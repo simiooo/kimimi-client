@@ -25,7 +25,6 @@ import 'attachment_strip.dart';
 import 'command_panel.dart';
 import 'mention_panel.dart';
 import 'model_thinking_sheet.dart';
-import 'online_editors_bar.dart';
 
 /// 纯 Widget 输入框（显式接收 controller，便于 widget test 直接注入内存实例）。
 ///
@@ -1028,17 +1027,6 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            if (widget.onlineEditors.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
-                child: OnlineEditorsBar(
-                  presences: widget.onlineEditors,
-                  onTap: () => showOnlineEditorsSheet(
-                    context,
-                    presences: widget.onlineEditors,
-                  ),
-                ),
-              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
               child: Container(

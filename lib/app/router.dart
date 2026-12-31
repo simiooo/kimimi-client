@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:kimi_client/app/di/route_observers.dart';
 import 'package:kimi_client/app/pages/route_pages.dart';
+import 'package:kimi_client/features/chat/ui/chat_image_preview_route.dart';
 import 'package:kimi_client/app/services/app_services.dart';
 import 'package:kimi_client/app/shell/app_shell.dart';
 import 'package:kimi_client/core/db/daos.dart';
@@ -58,6 +59,10 @@ class AppRouter {
           builder: (context, state) => ArchivedProjectsRoutePage(
             hostId: state.uri.queryParameters['hostId'],
           ),
+        ),
+        GoRoute(
+          path: kChatImagePreviewRoutePath,
+          builder: (context, state) => buildChatImagePreviewRoutePage(state),
         ),
         GoRoute(
           path: '/notifications',
