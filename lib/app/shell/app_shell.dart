@@ -11,6 +11,7 @@ import 'package:kimi_client/features/hosts/state/host_auth_summary_provider.dart
 import 'package:kimi_client/features/session_acl/ui/permission_overview_card.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/settings/settings_feature.dart';
+import 'package:kimi_client/features/update/application/app_update_controller.dart';
 import 'package:kimi_client/l10n/l10n.dart';
 import 'package:m3_floating_toolbar/m3_floating_toolbar.dart';
 import 'package:m3_floating_toolbar/m3_floating_toolbar_action.dart';
@@ -90,6 +91,10 @@ class _AppShellState extends ConsumerState<AppShell> {
             .ensureLoaded()
             .catchError((Object _) {}),
       );
+      final updateController = ref.read(appUpdateControllerProvider);
+      if (updateController.supportsAutoCheck) {
+        unawaited(updateController.check(manual: false));
+      }
     });
   }
 
@@ -508,6 +513,7 @@ class SettingsTabPage extends ConsumerWidget {
     final appVersion = ref.watch(appVersionProvider).value ?? '';
     return SettingsPage(
       appVersion: appVersion.isEmpty ? null : appVersion,
+      appUpdateController: ref.watch(appUpdateControllerProvider),
       themeMode: themeMode,
       localeMode: localeMode,
       onThemeModeChanged: (mode) {

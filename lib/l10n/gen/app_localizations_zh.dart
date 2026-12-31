@@ -812,6 +812,85 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTitle => 'Kimi';
 
   @override
+  String get appUpdateAvailableTitle => '发现新版本';
+
+  @override
+  String get appUpdateCancelAction => '取消下载';
+
+  @override
+  String get appUpdateCheckAction => '检查更新';
+
+  @override
+  String get appUpdateChecking => '正在检查…';
+
+  @override
+  String appUpdateCurrentVersionLine(String version) {
+    return '当前版本 $version';
+  }
+
+  @override
+  String get appUpdateDownloadAction => '下载并安装';
+
+  @override
+  String get appUpdateDownloadDoneHint => '安装包已校验就绪，点击立即安装';
+
+  @override
+  String appUpdateDownloadingFooter(int percent) {
+    return '更新下载中 $percent%';
+  }
+
+  @override
+  String appUpdateDownloadingProgress(int percent) {
+    return '正在下载 $percent%';
+  }
+
+  @override
+  String get appUpdateErrorChecksum => '安装包校验未通过，请重新下载';
+
+  @override
+  String get appUpdateErrorDownload => '下载失败，请检查网络后重试';
+
+  @override
+  String get appUpdateErrorInstall => '无法调起安装，可在浏览器中打开下载页';
+
+  @override
+  String get appUpdateErrorNetwork => '检查失败，请检查网络后重试';
+
+  @override
+  String get appUpdateErrorNoApk => '当前设备暂不支持直接下载安装包';
+
+  @override
+  String get appUpdateInstallPermissionHint => '请在系统设置中允许本应用安装应用，返回后自动继续';
+
+  @override
+  String appUpdateNewVersionBadge(String version) {
+    return '新版本 v$version';
+  }
+
+  @override
+  String get appUpdateNotesLabel => '更新说明';
+
+  @override
+  String get appUpdateOpenReleasePage => '在浏览器中打开';
+
+  @override
+  String get appUpdateReadyAction => '立即安装';
+
+  @override
+  String get appUpdateRedownloadAction => '重新下载';
+
+  @override
+  String appUpdateSizeLabel(String size) {
+    return '安装包大小约 $size';
+  }
+
+  @override
+  String get appUpdateTitle => '应用更新';
+
+  @override
+  String get appUpdateUpToDate => '已是最新版本';
+
+  @override
   String get archivedProjectsEmpty => '没有已归档的项目';
 
   @override

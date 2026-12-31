@@ -1523,6 +1523,144 @@ abstract class AppLocalizations {
   /// **'Kimi'**
   String get appTitle;
 
+  /// No description provided for @appUpdateAvailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New version available'**
+  String get appUpdateAvailableTitle;
+
+  /// No description provided for @appUpdateCancelAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get appUpdateCancelAction;
+
+  /// No description provided for @appUpdateCheckAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get appUpdateCheckAction;
+
+  /// No description provided for @appUpdateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get appUpdateChecking;
+
+  /// No description provided for @appUpdateCurrentVersionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Current version {version}'**
+  String appUpdateCurrentVersionLine(String version);
+
+  /// No description provided for @appUpdateDownloadAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Download & install'**
+  String get appUpdateDownloadAction;
+
+  /// No description provided for @appUpdateDownloadDoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Package verified and ready. Tap Install now.'**
+  String get appUpdateDownloadDoneHint;
+
+  /// No description provided for @appUpdateDownloadingFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating {percent}%'**
+  String appUpdateDownloadingFooter(int percent);
+
+  /// No description provided for @appUpdateDownloadingProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {percent}%'**
+  String appUpdateDownloadingProgress(int percent);
+
+  /// No description provided for @appUpdateErrorChecksum.
+  ///
+  /// In en, this message translates to:
+  /// **'Package verification failed. Please download again.'**
+  String get appUpdateErrorChecksum;
+
+  /// No description provided for @appUpdateErrorDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed. Check your connection and try again.'**
+  String get appUpdateErrorDownload;
+
+  /// No description provided for @appUpdateErrorInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start installer. Open the download page in a browser.'**
+  String get appUpdateErrorInstall;
+
+  /// No description provided for @appUpdateErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Check failed. Check your connection and try again.'**
+  String get appUpdateErrorNetwork;
+
+  /// No description provided for @appUpdateErrorNoApk.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching package for this device'**
+  String get appUpdateErrorNoApk;
+
+  /// No description provided for @appUpdateInstallPermissionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow this app to install apps in system settings, then return to continue.'**
+  String get appUpdateInstallPermissionHint;
+
+  /// No description provided for @appUpdateNewVersionBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'v{version} available'**
+  String appUpdateNewVersionBadge(String version);
+
+  /// No description provided for @appUpdateNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notes'**
+  String get appUpdateNotesLabel;
+
+  /// No description provided for @appUpdateOpenReleasePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get appUpdateOpenReleasePage;
+
+  /// No description provided for @appUpdateReadyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Install now'**
+  String get appUpdateReadyAction;
+
+  /// No description provided for @appUpdateRedownloadAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Download again'**
+  String get appUpdateRedownloadAction;
+
+  /// No description provided for @appUpdateSizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Package size ~{size}'**
+  String appUpdateSizeLabel(String size);
+
+  /// No description provided for @appUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App update'**
+  String get appUpdateTitle;
+
+  /// No description provided for @appUpdateUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re up to date'**
+  String get appUpdateUpToDate;
+
   /// No description provided for @archivedProjectsEmpty.
   ///
   /// In en, this message translates to:

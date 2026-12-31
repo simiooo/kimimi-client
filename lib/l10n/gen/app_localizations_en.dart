@@ -837,6 +837,91 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Kimi';
 
   @override
+  String get appUpdateAvailableTitle => 'New version available';
+
+  @override
+  String get appUpdateCancelAction => 'Cancel download';
+
+  @override
+  String get appUpdateCheckAction => 'Check for updates';
+
+  @override
+  String get appUpdateChecking => 'Checking…';
+
+  @override
+  String appUpdateCurrentVersionLine(String version) {
+    return 'Current version $version';
+  }
+
+  @override
+  String get appUpdateDownloadAction => 'Download & install';
+
+  @override
+  String get appUpdateDownloadDoneHint =>
+      'Package verified and ready. Tap Install now.';
+
+  @override
+  String appUpdateDownloadingFooter(int percent) {
+    return 'Updating $percent%';
+  }
+
+  @override
+  String appUpdateDownloadingProgress(int percent) {
+    return 'Downloading $percent%';
+  }
+
+  @override
+  String get appUpdateErrorChecksum =>
+      'Package verification failed. Please download again.';
+
+  @override
+  String get appUpdateErrorDownload =>
+      'Download failed. Check your connection and try again.';
+
+  @override
+  String get appUpdateErrorInstall =>
+      'Could not start installer. Open the download page in a browser.';
+
+  @override
+  String get appUpdateErrorNetwork =>
+      'Check failed. Check your connection and try again.';
+
+  @override
+  String get appUpdateErrorNoApk => 'No matching package for this device';
+
+  @override
+  String get appUpdateInstallPermissionHint =>
+      'Allow this app to install apps in system settings, then return to continue.';
+
+  @override
+  String appUpdateNewVersionBadge(String version) {
+    return 'v$version available';
+  }
+
+  @override
+  String get appUpdateNotesLabel => 'Release notes';
+
+  @override
+  String get appUpdateOpenReleasePage => 'Open in browser';
+
+  @override
+  String get appUpdateReadyAction => 'Install now';
+
+  @override
+  String get appUpdateRedownloadAction => 'Download again';
+
+  @override
+  String appUpdateSizeLabel(String size) {
+    return 'Package size ~$size';
+  }
+
+  @override
+  String get appUpdateTitle => 'App update';
+
+  @override
+  String get appUpdateUpToDate => 'You\'re up to date';
+
+  @override
   String get archivedProjectsEmpty => 'No archived projects';
 
   @override

@@ -551,6 +551,64 @@
     }
   },
   "appTitle": "Kimi",
+  "appUpdateAvailableTitle": "New version available",
+  "appUpdateCancelAction": "Cancel download",
+  "appUpdateCheckAction": "Check for updates",
+  "appUpdateChecking": "Checking…",
+  "appUpdateCurrentVersionLine": "Current version {version}",
+  "@appUpdateCurrentVersionLine": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "appUpdateDownloadAction": "Download & install",
+  "appUpdateDownloadDoneHint": "Package verified and ready. Tap Install now.",
+  "appUpdateDownloadingFooter": "Updating {percent}%",
+  "@appUpdateDownloadingFooter": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "appUpdateDownloadingProgress": "Downloading {percent}%",
+  "@appUpdateDownloadingProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "appUpdateErrorChecksum": "Package verification failed. Please download again.",
+  "appUpdateErrorDownload": "Download failed. Check your connection and try again.",
+  "appUpdateErrorInstall": "Could not start installer. Open the download page in a browser.",
+  "appUpdateErrorNetwork": "Check failed. Check your connection and try again.",
+  "appUpdateErrorNoApk": "No matching package for this device",
+  "appUpdateInstallPermissionHint": "Allow this app to install apps in system settings, then return to continue.",
+  "appUpdateNewVersionBadge": "v{version} available",
+  "@appUpdateNewVersionBadge": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "appUpdateNotesLabel": "Release notes",
+  "appUpdateOpenReleasePage": "Open in browser",
+  "appUpdateReadyAction": "Install now",
+  "appUpdateRedownloadAction": "Download again",
+  "appUpdateSizeLabel": "Package size ~{size}",
+  "@appUpdateSizeLabel": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "appUpdateTitle": "App update",
+  "appUpdateUpToDate": "You're up to date",
   "archivedProjectsEmpty": "No archived projects",
   "attAlignOffsetFailed": "Could not align upload offset with server. Please try again later",
   "attBusinessError": "Request failed ({code})",

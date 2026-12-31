@@ -551,6 +551,64 @@
     }
   },
   "appTitle": "Kimi",
+  "appUpdateAvailableTitle": "发现新版本",
+  "appUpdateCancelAction": "取消下载",
+  "appUpdateCheckAction": "检查更新",
+  "appUpdateChecking": "正在检查…",
+  "appUpdateCurrentVersionLine": "当前版本 {version}",
+  "@appUpdateCurrentVersionLine": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "appUpdateDownloadAction": "下载并安装",
+  "appUpdateDownloadDoneHint": "安装包已校验就绪，点击立即安装",
+  "appUpdateDownloadingFooter": "更新下载中 {percent}%",
+  "@appUpdateDownloadingFooter": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "appUpdateDownloadingProgress": "正在下载 {percent}%",
+  "@appUpdateDownloadingProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "appUpdateErrorChecksum": "安装包校验未通过，请重新下载",
+  "appUpdateErrorDownload": "下载失败，请检查网络后重试",
+  "appUpdateErrorInstall": "无法调起安装，可在浏览器中打开下载页",
+  "appUpdateErrorNetwork": "检查失败，请检查网络后重试",
+  "appUpdateErrorNoApk": "当前设备暂不支持直接下载安装包",
+  "appUpdateInstallPermissionHint": "请在系统设置中允许本应用安装应用，返回后自动继续",
+  "appUpdateNewVersionBadge": "新版本 v{version}",
+  "@appUpdateNewVersionBadge": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "appUpdateNotesLabel": "更新说明",
+  "appUpdateOpenReleasePage": "在浏览器中打开",
+  "appUpdateReadyAction": "立即安装",
+  "appUpdateRedownloadAction": "重新下载",
+  "appUpdateSizeLabel": "安装包大小约 {size}",
+  "@appUpdateSizeLabel": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "appUpdateTitle": "应用更新",
+  "appUpdateUpToDate": "已是最新版本",
   "archivedProjectsEmpty": "没有已归档的项目",
   "attAlignOffsetFailed": "无法对齐服务端上传偏移，请稍后重试",
   "attBusinessError": "业务错误 {code}",

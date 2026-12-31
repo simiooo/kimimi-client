@@ -1,0 +1,99 @@
+{
+  "appUpdateTitle": {
+    "zh": "应用更新",
+    "en": "App update"
+  },
+  "appUpdateCheckAction": {
+    "zh": "检查更新",
+    "en": "Check for updates"
+  },
+  "appUpdateChecking": {
+    "zh": "正在检查…",
+    "en": "Checking…"
+  },
+  "appUpdateUpToDate": {
+    "zh": "已是最新版本",
+    "en": "You're up to date"
+  },
+  "appUpdateAvailableTitle": {
+    "zh": "发现新版本",
+    "en": "New version available"
+  },
+  "appUpdateNewVersionBadge": {
+    "zh": "新版本 v{version}",
+    "en": "v{version} available",
+    "types": { "version": "String" }
+  },
+  "appUpdateCurrentVersionLine": {
+    "zh": "当前版本 {version}",
+    "en": "Current version {version}",
+    "types": { "version": "String" }
+  },
+  "appUpdateNotesLabel": {
+    "zh": "更新说明",
+    "en": "Release notes"
+  },
+  "appUpdateDownloadAction": {
+    "zh": "下载并安装",
+    "en": "Download & install"
+  },
+  "appUpdateRedownloadAction": {
+    "zh": "重新下载",
+    "en": "Download again"
+  },
+  "appUpdateDownloadingProgress": {
+    "zh": "正在下载 {percent}%",
+    "en": "Downloading {percent}%",
+    "types": { "percent": "int" }
+  },
+  "appUpdateCancelAction": {
+    "zh": "取消下载",
+    "en": "Cancel download"
+  },
+  "appUpdateReadyAction": {
+    "zh": "立即安装",
+    "en": "Install now"
+  },
+  "appUpdateOpenReleasePage": {
+    "zh": "在浏览器中打开",
+    "en": "Open in browser"
+  },
+  "appUpdateSizeLabel": {
+    "zh": "安装包大小约 {size}",
+    "en": "Package size ~{size}",
+    "types": { "size": "String" }
+  },
+  "appUpdateErrorNetwork": {
+    "zh": "检查失败，请检查网络后重试",
+    "en": "Check failed. Check your connection and try again."
+  },
+  "appUpdateErrorDownload": {
+    "zh": "下载失败，请检查网络后重试",
+    "en": "Download failed. Check your connection and try again."
+  },
+  "appUpdateErrorChecksum": {
+    "zh": "安装包校验未通过，请重新下载",
+    "en": "Package verification failed. Please download again."
+  },
+  "appUpdateErrorNoApk": {
+    "zh": "当前设备暂不支持直接下载安装包",
+    "en": "No matching package for this device"
+  },
+  "appUpdateErrorInstall": {
+    "zh": "无法调起安装，可在浏览器中打开下载页",
+    "en": "Could not start installer. Open the download page in a browser."
+  },
+  "appUpdateInstallPermissionHint": {
+    "zh": "请在系统设置中允许本应用安装应用，返回后自动继续",
+    "en": "Allow this app to install apps in system settings, then return to continue."
+  },
+  "appUpdateDownloadDoneHint": {
+    "zh": "安装包已校验就绪，点击立即安装",
+    "en": "Package verified and ready. Tap Install now."
+  },
+  "appUpdateDownloadingFooter": {
+    "zh": "更新下载中 {percent}%",
+    "en": "Updating {percent}%",
+    "types": { "percent": "int" }
+  }
+}

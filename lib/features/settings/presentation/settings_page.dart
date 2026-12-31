@@ -1,11 +1,12 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../core/connection/connection_state.dart';
 import '../../../l10n/l10n.dart';
 import '../data/admin_gateway_api.dart';
+import '../../update/application/app_update_controller.dart';
+import '../../update/ui/app_update_entry.dart';
 
 /// 设置主页（纯本机 / 应用级设置）：外观与语言、已归档入口、存储缓存入口与
 /// 版本号。电脑实例的用户、连接状态、认证与维护入口都挂在各自电脑详情下。
@@ -19,6 +20,7 @@ class SettingsPage extends StatefulWidget {
     this.gatewayUrl,
     this.gatewayVersion,
     this.appVersion,
+    this.appUpdateController,
     this.isAdmin = false,
     this.showAdminEntry = false,
     this.themeMode = ThemeMode.system,
@@ -58,6 +60,7 @@ class SettingsPage extends StatefulWidget {
   final String? gatewayUrl;
   final String? gatewayVersion;
   final String? appVersion;
+  final AppUpdateController? appUpdateController;
 
   /// 兼容旧参数：设置页不再展示单实例维护入口。
   final bool isAdmin;
@@ -171,7 +174,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
 
     return MuseScaffold(
@@ -228,15 +230,9 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           if (widget.appVersion != null) ...[
             const SizedBox(height: kMuseSectionGap),
-            Center(
-              child: Text(
-                l10n.settingsVersionLabel(widget.appVersion!),
-                key: const ValueKey('settings-version-label'),
-                style: TextStyle(
-                  fontSize: tokens.fontXs,
-                  color: tokens.textTertiary,
-                ),
-              ),
+            AppUpdateEntry(
+              appVersion: widget.appVersion!,
+              controller: widget.appUpdateController,
             ),
           ],
         ],
