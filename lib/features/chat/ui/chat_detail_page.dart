@@ -711,44 +711,72 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     required double maxExtentBefore,
   }) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _userTouchActive || _restoring) return;
+      if (!mounted || _userTouchActive || _restoring || attempt > 40) return;
       if (!_scrollController.hasClients) return;
       if (!_currentItemKeys.contains(anchor.key)) return;
       final position = _scrollController.position;
-      var delta = _measureAnchorDelta(anchor.key, anchor.topOffset);
-      if (delta == null) {
-        if (attempt >= 3) return;
-        final extentDelta = position.maxScrollExtent - maxExtentBefore;
-        if (extentDelta > 0) {
-          final target = (pixelsBefore + extentDelta)
+      final delta = _measureAnchorDelta(anchor.key, anchor.topOffset);
+      if (delta != null) {
+        if (delta.abs() > 0.5) {
+          final target = (position.pixels + delta)
               .clamp(position.minScrollExtent, position.maxScrollExtent)
               .toDouble();
-          _scrollController.jumpTo(target);
+          if ((target - position.pixels).abs() > 0.1) {
+            _scrollController.jumpTo(target);
+          }
         }
-        _schedulePrependAnchorSettle(
-          anchor,
-          attempt + 1,
-          pixelsBefore: pixelsBefore,
-          maxExtentBefore: maxExtentBefore,
-        );
+        if (delta.abs() > 1.0 && attempt < 30) {
+          _schedulePrependAnchorSettle(
+            anchor,
+            attempt + 1,
+            pixelsBefore: pixelsBefore,
+            maxExtentBefore: maxExtentBefore,
+          );
+        }
         return;
       }
-      if (delta.abs() > 0.5) {
-        final target = (position.pixels + delta)
+      var target = position.pixels;
+      if (attempt == 0) {
+        final extentDelta = position.maxScrollExtent - maxExtentBefore;
+        if (extentDelta > 0) {
+          target = (pixelsBefore + extentDelta)
+              .clamp(position.minScrollExtent, position.maxScrollExtent)
+              .toDouble();
+        }
+      } else {
+        var minMounted = _currentItemKeys.length;
+        var maxMounted = -1;
+        for (var i = 0; i < _currentItemKeys.length; i++) {
+          final ctx = _itemGlobalKeys[_currentItemKeys[i]]?.currentContext;
+          if (ctx != null && ctx.findRenderObject() != null) {
+            if (i < minMounted) minMounted = i;
+            if (i > maxMounted) maxMounted = i;
+          }
+        }
+        final anchorIdx = _currentItemKeys.indexOf(anchor.key);
+        final page = position.viewportDimension * 0.9;
+        if (maxMounted >= 0 && anchorIdx < minMounted) {
+          target = position.pixels - page;
+        } else if (maxMounted >= 0 && anchorIdx > maxMounted) {
+          target = position.pixels + page;
+        } else {
+          target = position.pixels <= position.maxScrollExtent / 2
+              ? position.pixels + page
+              : position.pixels - page;
+        }
+        target = target
             .clamp(position.minScrollExtent, position.maxScrollExtent)
             .toDouble();
-        if ((target - position.pixels).abs() > 0.1) {
-          _scrollController.jumpTo(target);
-        }
       }
-      if (attempt < 1) {
-        _schedulePrependAnchorSettle(
-          anchor,
-          attempt + 1,
-          pixelsBefore: pixelsBefore,
-          maxExtentBefore: maxExtentBefore,
-        );
+      if ((target - position.pixels).abs() > 0.1) {
+        _scrollController.jumpTo(target);
       }
+      _schedulePrependAnchorSettle(
+        anchor,
+        attempt + 1,
+        pixelsBefore: pixelsBefore,
+        maxExtentBefore: maxExtentBefore,
+      );
     });
   }
 
@@ -1498,52 +1526,56 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                     }
                                     return false;
                                   },
-                                  child: ListView.builder(
-                                    key: const ValueKey('chat-history-list'),
-                                    controller: _scrollController,
-                                    keyboardDismissBehavior:
-                                        ScrollViewKeyboardDismissBehavior
-                                            .onDrag,
-                                    padding: EdgeInsets.fromLTRB(
-                                      16,
-                                      listTopPadding,
-                                      16,
-                                      bottomOverlayHeight + 8,
-                                    ),
-                                    itemCount: items.length,
-                                    findChildIndexCallback: (key) {
-                                      if (key is ValueKey<String> &&
-                                          key.value.startsWith(
-                                            'chat-scroll-item-',
-                                          )) {
-                                        final itemKey = key.value.substring(
-                                          'chat-scroll-item-'.length,
-                                        );
-                                        final index = itemKeys.indexOf(itemKey);
-                                        return index >= 0 ? index : null;
-                                      }
-                                      return null;
-                                    },
-                                    itemBuilder: (context, index) {
-                                      final itemKey = itemKeys[index];
-                                      final globalKey = _itemGlobalKeys
-                                          .putIfAbsent(
-                                            itemKey,
-                                            () => GlobalKey(
-                                              debugLabel:
-                                                  'chat-scroll-item-$itemKey',
-                                            ),
+                                  child: SelectionArea(
+                                    child: ListView.builder(
+                                      key: const ValueKey('chat-history-list'),
+                                      controller: _scrollController,
+                                      keyboardDismissBehavior:
+                                          ScrollViewKeyboardDismissBehavior
+                                              .onDrag,
+                                      padding: EdgeInsets.fromLTRB(
+                                        16,
+                                        listTopPadding,
+                                        16,
+                                        bottomOverlayHeight + 8,
+                                      ),
+                                      itemCount: items.length,
+                                      findChildIndexCallback: (key) {
+                                        if (key is ValueKey<String> &&
+                                            key.value.startsWith(
+                                              'chat-scroll-item-',
+                                            )) {
+                                          final itemKey = key.value.substring(
+                                            'chat-scroll-item-'.length,
                                           );
-                                      return KeyedSubtree(
-                                        key: ValueKey<String>(
-                                          'chat-scroll-item-$itemKey',
-                                        ),
-                                        child: KeyedSubtree(
-                                          key: globalKey,
-                                          child: items[index],
-                                        ),
-                                      );
-                                    },
+                                          final index = itemKeys.indexOf(
+                                            itemKey,
+                                          );
+                                          return index >= 0 ? index : null;
+                                        }
+                                        return null;
+                                      },
+                                      itemBuilder: (context, index) {
+                                        final itemKey = itemKeys[index];
+                                        final globalKey = _itemGlobalKeys
+                                            .putIfAbsent(
+                                              itemKey,
+                                              () => GlobalKey(
+                                                debugLabel:
+                                                    'chat-scroll-item-$itemKey',
+                                              ),
+                                            );
+                                        return KeyedSubtree(
+                                          key: ValueKey<String>(
+                                            'chat-scroll-item-$itemKey',
+                                          ),
+                                          child: KeyedSubtree(
+                                            key: globalKey,
+                                            child: items[index],
+                                          ),
+                                        );
+                                      },
+                                    ),
                                   ),
                                 ),
                               ),

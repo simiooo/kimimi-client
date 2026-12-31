@@ -240,75 +240,118 @@ class _UserMessageWidget extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxWidth),
-            child: GestureDetector(
-              key: ValueKey('user-bubble-${entry.itemId}'),
-              behavior: HitTestBehavior.opaque,
-              onLongPress: () => _showMenu(context),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                decoration: ShapeDecoration(
-                  color: tokens.bgElevated,
-                  shape: RoundedSuperellipseBorder(
-                    borderRadius: BorderRadius.circular(tokens.radiusLg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  key: ValueKey('user-bubble-${entry.itemId}'),
+                  behavior: HitTestBehavior.opaque,
+                  onSecondaryTap: () => _showMenu(context),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    decoration: ShapeDecoration(
+                      color: tokens.bgElevated,
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(tokens.radiusLg),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (entry.isSteer)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text(
+                              l10n.chatSteerBadge,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: tokens.brand,
+                              ),
+                            ),
+                          ),
+                        if (entry.skills.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                for (final skill in entry.skills)
+                                  _ChipLabel(
+                                    label: _skillLabel(skill, l10n),
+                                    background: tokens.mentionSkillBg,
+                                    foreground: tokens.textPrimary,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        if (entry.attachments.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: BubbleAttachmentGallery(
+                              attachments: entry.attachments,
+                              hostId: actions.hostId,
+                              sessionId: actions.sessionId,
+                              workspaceId: actions.workspaceId,
+                              loadBytes: actions.imageBytesLoader,
+                              metaLoader: actions.bubbleAttachmentMetaLoader,
+                            ),
+                          ),
+                        if (entry.text.isNotEmpty)
+                          Text(
+                            entry.text,
+                            key: ValueKey('user-message-text-${entry.itemId}'),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: tokens.textPrimary,
+                              height: 1.45,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (entry.isSteer)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Text(
-                          l10n.chatSteerBadge,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: tokens.brand,
+                if (entry.text.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        InkWell(
+                          key: ValueKey('user-message-copy-${entry.itemId}'),
+                          onTap: () => Clipboard.setData(
+                            ClipboardData(text: entry.text),
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Icon(
+                              Icons.copy_rounded,
+                              size: 15,
+                              color: tokens.textTertiary,
+                            ),
                           ),
                         ),
-                      ),
-                    if (entry.skills.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            for (final skill in entry.skills)
-                              _ChipLabel(
-                                label: _skillLabel(skill, l10n),
-                                background: tokens.mentionSkillBg,
-                                foreground: tokens.textPrimary,
-                              ),
-                          ],
+                        InkWell(
+                          key: ValueKey('user-message-more-${entry.itemId}'),
+                          onTap: () => _showMenu(context),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Icon(
+                              Icons.more_horiz_rounded,
+                              size: 17,
+                              color: tokens.textTertiary,
+                            ),
+                          ),
                         ),
-                      ),
-                    if (entry.attachments.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: BubbleAttachmentGallery(
-                          attachments: entry.attachments,
-                          hostId: actions.hostId,
-                          sessionId: actions.sessionId,
-                          workspaceId: actions.workspaceId,
-                          loadBytes: actions.imageBytesLoader,
-                          metaLoader: actions.bubbleAttachmentMetaLoader,
-                        ),
-                      ),
-                    if (entry.text.isNotEmpty)
-                      Text(
-                        entry.text,
-                        key: ValueKey('user-message-text-${entry.itemId}'),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: tokens.textPrimary,
-                          height: 1.45,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ),
         );
@@ -361,7 +404,7 @@ class _AssistantMessageWidget extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             GestureDetector(
-              onLongPress: entry.text.isEmpty
+              onSecondaryTap: entry.text.isEmpty
                   ? null
                   : () => _showCopyMenu(context),
               child: entry.text.isEmpty && entry.isStreaming

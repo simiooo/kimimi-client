@@ -298,42 +298,44 @@ class _PreviewMarkdownViewState extends State<PreviewMarkdownView> {
         if (vs.truncatedByCap || vs.isLoadingMore)
           PreviewChunkProgressBar(viewState: vs),
         Expanded(
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            padding: EdgeInsets.all(tokens.space4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                for (final segment in segments)
-                  if (!segment.isImage)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: tokens.space2),
-                      child: GptMarkdown(
-                        segment.text ?? '',
-                        style: baseStyle,
-                        styleSheet: const GptMarkdownStyleSheet(
-                          blockSpacing: 8,
+          child: SelectionArea(
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              padding: EdgeInsets.all(tokens.space4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  for (final segment in segments)
+                    if (!segment.isImage)
+                      Padding(
+                        padding: EdgeInsets.only(bottom: tokens.space2),
+                        child: GptMarkdown(
+                          segment.text ?? '',
+                          style: baseStyle,
+                          styleSheet: const GptMarkdownStyleSheet(
+                            blockSpacing: 8,
+                          ),
+                          html: false,
+                          isStreaming: false,
+                          onLinkTap: _handleLinkTap,
                         ),
-                        html: false,
-                        isStreaming: false,
-                        onLinkTap: _handleLinkTap,
+                      )
+                    else
+                      _MarkdownImageBlock(
+                        controller: widget.controller,
+                        baseTarget: widget.tab.target,
+                        segment: segment,
+                        onOpenExternalUrl: widget.onOpenExternalUrl,
                       ),
-                    )
-                  else
-                    _MarkdownImageBlock(
-                      controller: widget.controller,
-                      baseTarget: widget.tab.target,
-                      segment: segment,
-                      onOpenExternalUrl: widget.onOpenExternalUrl,
+                  if (vs.truncatedByCap)
+                    PreviewTruncationFooter(
+                      viewState: vs,
+                      onLoadMore: () {
+                        unawaited(widget.controller.loadMore());
+                      },
                     ),
-                if (vs.truncatedByCap)
-                  PreviewTruncationFooter(
-                    viewState: vs,
-                    onLoadMore: () {
-                      unawaited(widget.controller.loadMore());
-                    },
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

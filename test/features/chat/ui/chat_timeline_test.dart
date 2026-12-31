@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_client/features/chat/domain/conversation_domain.dart';
@@ -278,7 +279,7 @@ void main() {
       expect(find.text('review'), findsOneWidget);
       expect(find.text('插队引导'), findsOneWidget);
 
-      await tester.longPress(find.byKey(const ValueKey('user-bubble-u1')));
+      await tester.tap(find.byKey(const ValueKey('user-message-more-u1')));
       await pumpFrames(
         tester,
         frames: 12,
@@ -295,7 +296,7 @@ void main() {
       );
       expect(forkedTurn, 'turn-42');
 
-      await tester.longPress(find.byKey(const ValueKey('user-bubble-u1')));
+      await tester.tap(find.byKey(const ValueKey('user-message-more-u1')));
       await pumpFrames(
         tester,
         frames: 12,
@@ -714,8 +715,9 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       await pumpFrames(tester);
 
-      await tester.longPress(
+      await tester.tap(
         find.byKey(const ValueKey('assistant-message-a-copy')),
+        buttons: kSecondaryMouseButton,
       );
       await pumpFrames(tester, frames: 12);
       final menuCopy = find.byKey(const ValueKey('assistant-menu-copy-a-copy'));
