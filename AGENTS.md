@@ -16,7 +16,7 @@
 
 ## 构建机环境与资源红线（fedora-desktop）
 - **根盘 `/` 只剩约 10GB 空闲**：所有工具缓存与临时文件走大盘。每条构建/测试命令前统一：
-  `export PATH=/home/simooo/.local/bin:/home/simooo/.local/node/bin:/mnt/ci-cache/tools/flutter/bin:$PATH TMPDIR=/mnt/game/kimi-build/tmp PUB_CACHE=/mnt/ci-cache/kimi-pub-cache GRADLE_USER_HOME=/mnt/game/kimi-build/gradle`
+  `export PATH=/home/simooo/.local/bin:/home/simooo/.local/node/bin:/mnt/ci-cache/tools/flutter/bin:$PATH TMPDIR=/mnt/game/kimi-build/tmp PUB_CACHE=/mnt/ci-cache/kimi-pub-cache GRADLE_USER_HOME=/mnt/ci-cache/kimi-build/gradle`
 - Flutter SDK 3.50.4 安装在 `/mnt/ci-cache/tools/flutter`。本机当前**未安装 Android SDK**，因此 M0/M1 默认用 `flutter pub get`、`flutter analyze`、`flutter test`（以及纯 Dart 包 `dart test`）验收；APK/iOS 打包与真机安装待工具链补齐后进行，不虚报「已打包」。
 - 测试绝不发起真实付费 LLM 调用；网络测试一律使用 mock server / faux provider；UI 测试用 `flutter_test` 与条件 pump（禁止无上限固定 `pump(Duration)` 掩盖异步泄漏，异步等待用 `pump` 有限步或完成信号）。
 
@@ -46,7 +46,7 @@
 - **Dart pub**：`PUB_HOSTED_URL=https://mirrors.tuna.tsinghua.edu.cn/dart-pub`（已实测元数据与 tar 包归档全部走 TUNA 国内域名下载成功；不要用 `pub.flutter-io.cn`（归档指向 525 故障域）或腾讯云 dart-pub（`archive_url` 回指 `pub.dev`））。Makefile 已强制导出。
 - **Flutter SDK/engine**：`FLUTTER_STORAGE_BASE_URL=https://mirrors.cloud.tencent.com/flutter`（实测腾讯云完整可用，`flutter precache` 3.8s 通过；`storage.flutter-io.cn` 当前返回 525）。`pubspec.yaml` 里**不要使用 git 依赖**（避免跨境 git clone），只使用 hosted 版本依赖。
 - **npm**：`https://registry.npmmirror.com`（已写 `~/.npmrc` 与仓库 `.npmrc`）；Go 工具脚本用 `GOPROXY=https://goproxy.cn,direct`。
-- **Android / Gradle / Maven**：受控仓库文件（`android/`）保持官方标准源（`google()`、`mavenCentral()`、官方 `services.gradle.org` wrapper），供 GitHub Actions 高速构建；**本机构建的国内 Maven 镜像统一由机器级 init 脚本 `/mnt/game/kimi-build/gradle/init.d/china-mirrors.gradle` 负责**（`env-client.sh` 已把 `GRADLE_USER_HOME` 指向 `/mnt/game/kimi-build/gradle`，本地运行 Gradle 自动加载阿里云镜像，不把国内 URL 写进受控仓库文件）。
+- **Android / Gradle / Maven**：受控仓库文件（`android/`）保持官方标准源（`google()`、`mavenCentral()`、官方 `services.gradle.org` wrapper），供 GitHub Actions 高速构建；**本机构建的国内 Maven 镜像统一由机器级 init 脚本 `/mnt/ci-cache/kimi-build/gradle/init.d/china-mirrors.gradle` 负责**（`env-client.sh` 与 `Makefile` 已把 `GRADLE_USER_HOME` 指向 `/mnt/ci-cache/kimi-build/gradle`，且 `~/.gradle` 软链到同一目录，本地运行 Gradle 自动加载阿里云镜像，不把国内 URL 写进受控仓库文件）。Flutter 构建产物与包缓存也统一放 `/mnt/ci-cache`：`client/build` 软链至 `/mnt/ci-cache/flutter-build/client`，`PUB_CACHE=/mnt/ci-cache/kimi-pub-cache` 且 `~/.pub-cache` 软链至该目录。
 - **Docker 基础镜像**：统一经国内镜像前缀（默认 `docker.m.daocloud.io`），容器内 apt 源改 `mirrors.tuna.tsinghua.edu.cn`、npm 源改 `registry.npmmirror.com`、pub 源设 TUNA。
 
 ## 子代理模型与并发约束（用户指定）
