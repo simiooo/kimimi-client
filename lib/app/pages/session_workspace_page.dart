@@ -572,6 +572,16 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
               }),
         );
       },
+      onSwarmModeChanged: (enabled) {
+        unawaited(
+          controller.setSwarmModeEnabled(enabled).catchError((Object _) {}),
+        );
+      },
+      onTowerModeChanged: (enabled) {
+        unawaited(
+          controller.setTowerModeEnabled(enabled).catchError((Object _) {}),
+        );
+      },
       onGoalControl: (action) {
         unawaited(
           controller.controlGoal(action).catchError((Object error) {

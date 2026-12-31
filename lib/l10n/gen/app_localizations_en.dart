@@ -3071,6 +3071,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageTitle => 'Language';
 
   @override
+  String get modeStatusOn => 'On';
+
+  @override
+  String get modeTurnOff => 'Turn off mode';
+
+  @override
   String get modelAllModels => 'All models';
 
   @override
@@ -4786,6 +4792,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionChangesTitle => 'File changes';
 
   @override
+  String get sessionConfigConflictNotice =>
+      'This setting is being changed by another member. Please try again shortly';
+
+  @override
+  String get sessionConfigMergedNotice =>
+      'Another member just changed this setting; your latest choice was applied';
+
+  @override
   String get sessionDiffAfter => 'After';
 
   @override
@@ -5380,6 +5394,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get swarmMainChat => 'Main chat';
 
   @override
+  String get swarmModeLabel => 'Swarm mode';
+
+  @override
   String get swarmNoOutput => 'No output yet';
 
   @override
@@ -5532,6 +5549,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todoStatusPending => 'Pending';
+
+  @override
+  String get towerModeLabel => 'Tower mode';
 
   @override
   String get workspaceAttachmentsAction => 'Photos & files';

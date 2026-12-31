@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:kimi_client/app/di/ws_rpc_bus.dart';
@@ -2240,12 +2241,103 @@ class SessionWorkspaceController extends ChangeNotifier {
   Future<void> updatePermissionMode(String mode) async {
     final sid = _sessionId;
     if (sid != null) {
-      await deps.commandPort.setAgentConfig(
-        sessionId: sid,
-        patch: AgentConfigPatch(permissionMode: mode),
+      await _setAgentConfigAtomic(
+        sid,
+        AgentConfigPatch(permissionMode: mode),
+        fieldTargets: <String, dynamic>{'permission_mode': mode},
       );
     }
     _patchState(activeAgentId, state.copyWith(permissionMode: mode));
+  }
+
+  final Map<String, Map<String, int>> _sessionFieldRevs =
+      <String, Map<String, int>>{};
+
+  bool _isFieldConflict(Object error) {
+    return error is GatewayApiException &&
+        (error.code == 42003 ||
+            error.reason == 'FIELD_CONFLICT' ||
+            error.details?['reason'] == 'FIELD_CONFLICT');
+  }
+
+  Future<Map<String, dynamic>> _setAgentConfigAtomic(
+    String sessionId,
+    AgentConfigPatch patch, {
+    required Map<String, dynamic> fieldTargets,
+  }) async {
+    final cachedRevs = _sessionFieldRevs.putIfAbsent(
+      sessionId,
+      () => <String, int>{},
+    );
+    final expected = <String, int>{
+      for (final key in fieldTargets.keys)
+        if (cachedRevs[key] != null) key: cachedRevs[key]!,
+    };
+    var rebasedAfterConflict = false;
+
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final res = await deps.commandPort.setAgentConfig(
+          sessionId: sessionId,
+          patch: patch.withExpectedFieldRev(expected.isEmpty ? null : expected),
+        );
+        for (final e in expected.entries) {
+          cachedRevs[e.key] = e.value + 1;
+        }
+        if (rebasedAfterConflict) {
+          _showNotice(L10n.current.sessionConfigMergedNotice);
+        }
+        return res;
+      } catch (error) {
+        if (!_isFieldConflict(error)) rethrow;
+        final details = error is GatewayApiException ? error.details : null;
+        final field = details?['field'] as String?;
+        final curRevRaw = details?['current_field_rev'];
+        final curRev = curRevRaw is num ? curRevRaw.toInt() : null;
+        if (field == null ||
+            curRev == null ||
+            !fieldTargets.containsKey(field)) {
+          rethrow;
+        }
+        cachedRevs[field] = curRev;
+        expected[field] = curRev;
+        if (jsonEncode(details?['current_value']) ==
+            jsonEncode(fieldTargets[field])) {
+          return <String, dynamic>{'merged': 'already_applied'};
+        }
+        if (attempt == 0) {
+          rebasedAfterConflict = true;
+          continue;
+        }
+        _showNotice(L10n.current.sessionConfigConflictNotice);
+        rethrow;
+      }
+    }
+    return <String, dynamic>{};
+  }
+
+  Future<void> setSwarmModeEnabled(bool enabled) async {
+    final sid = _sessionId;
+    if (sid != null) {
+      await _setAgentConfigAtomic(
+        sid,
+        AgentConfigPatch(swarmMode: enabled),
+        fieldTargets: <String, dynamic>{'swarm_mode': enabled},
+      );
+    }
+    _patchState(activeAgentId, state.copyWith(swarmMode: enabled));
+  }
+
+  Future<void> setTowerModeEnabled(bool enabled) async {
+    final sid = _sessionId;
+    if (sid != null) {
+      await _setAgentConfigAtomic(
+        sid,
+        AgentConfigPatch(towerMode: enabled),
+        fieldTargets: <String, dynamic>{'tower_mode': enabled},
+      );
+    }
+    _patchState(activeAgentId, state.copyWith(towerMode: enabled));
   }
 
   Future<void> updateModelThinking({
@@ -2264,9 +2356,10 @@ class SessionWorkspaceController extends ChangeNotifier {
       );
       return;
     }
-    await deps.commandPort.setAgentConfig(
-      sessionId: sid,
-      patch: AgentConfigPatch(model: modelId, thinking: thinking),
+    await _setAgentConfigAtomic(
+      sid,
+      AgentConfigPatch(model: modelId, thinking: thinking),
+      fieldTargets: <String, dynamic>{'model': modelId, 'thinking': thinking},
     );
     _patchState(
       activeAgentId,

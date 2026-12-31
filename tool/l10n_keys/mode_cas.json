@@ -1,0 +1,26 @@
+{
+  "swarmModeLabel": {
+    "zh": "Swarm 模式",
+    "en": "Swarm mode"
+  },
+  "towerModeLabel": {
+    "zh": "Tower 模式",
+    "en": "Tower mode"
+  },
+  "modeStatusOn": {
+    "zh": "已开启",
+    "en": "On"
+  },
+  "modeTurnOff": {
+    "zh": "关闭模式",
+    "en": "Turn off mode"
+  },
+  "sessionConfigMergedNotice": {
+    "zh": "其他成员刚更新了这项设置，已按你的最新选择生效",
+    "en": "Another member just changed this setting; your latest choice was applied"
+  },
+  "sessionConfigConflictNotice": {
+    "zh": "这项设置正在被其他成员修改，请稍后重试",
+    "en": "This setting is being changed by another member. Please try again shortly"
+  }
+}

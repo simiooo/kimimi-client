@@ -232,6 +232,8 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
   Map<String, int> _activityByProject = const <String, int>{};
   bool _started = false;
   int _loadSeq = 0;
+  int _localMutationEpoch = 0;
+  final Map<int, int> _loadStartEpochs = <int, int>{};
 
   bool get _isMounted => ref.mounted;
 
@@ -295,6 +297,7 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
   Future<void> _runLoad({required bool background}) async {
     if (!_isMounted) return;
     final seq = ++_loadSeq;
+    _loadStartEpochs[seq] = _localMutationEpoch;
     final isBackground =
         background && state.hasLoadedOnce && state.items.isNotEmpty;
     final hasCached = state.items.isNotEmpty;
@@ -324,6 +327,18 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
     }
   }
 
+  bool _abortedByLocalMutation(int seq) {
+    final startEpoch = _loadStartEpochs[seq];
+    if (startEpoch == null || _localMutationEpoch == startEpoch) return false;
+    state = state.copyWith(isLoading: false, isRefreshing: false);
+    unawaited(
+      Future<void>.microtask(() {
+        if (_isMounted) refresh(background: true);
+      }),
+    );
+    return true;
+  }
+
   Future<void> _loadSingleSource(int seq, {required bool background}) async {
     final repo = ref.read(projectsRepositoryProvider);
     try {
@@ -347,6 +362,7 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
       }
       final activity = await _loadProjectActivityMs(merged);
       if (!_isMounted || seq != _loadSeq) return;
+      if (_abortedByLocalMutation(seq)) return;
       _activityByProject = activity;
       _allItems = merged;
       state = state.copyWith(
@@ -428,6 +444,7 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
     if (silentBackgroundFailure && errors.isEmpty) {
       final activity = await _loadProjectActivityMs(merged);
       if (!_isMounted || seq != _loadSeq) return;
+      if (_abortedByLocalMutation(seq)) return;
       _activityByProject = activity;
       _allItems = merged;
       state = state.copyWith(
@@ -445,6 +462,7 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
       if (legacyItems != null && legacyItems.isNotEmpty) {
         final activity = await _loadProjectActivityMs(legacyItems);
         if (!_isMounted || seq != _loadSeq) return;
+        if (_abortedByLocalMutation(seq)) return;
         _activityByProject = activity;
         _allItems = legacyItems;
         state = state.copyWith(
@@ -474,6 +492,7 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
     final globalError = allFailed ? errors.values.first : null;
     final activity = await _loadProjectActivityMs(merged);
     if (!_isMounted || seq != _loadSeq) return;
+    if (_abortedByLocalMutation(seq)) return;
     _activityByProject = activity;
     _allItems = merged;
     state = state.copyWith(
@@ -765,6 +784,7 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
   /// 项目创建/编辑返回后合并结果到本地列表。
   void upsertProject(ProjectItem saved) {
     if (!_isMounted) return;
+    _localMutationEpoch++;
     final updated = List<ProjectItem>.of(_allItems);
     final savedHostId = saved.hostId;
     final index = savedHostId.isEmpty

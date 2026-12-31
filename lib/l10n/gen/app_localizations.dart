@@ -5381,6 +5381,18 @@ abstract class AppLocalizations {
   /// **'Language'**
   String get languageTitle;
 
+  /// No description provided for @modeStatusOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get modeStatusOn;
+
+  /// No description provided for @modeTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off mode'**
+  String get modeTurnOff;
+
   /// No description provided for @modelAllModels.
   ///
   /// In en, this message translates to:
@@ -8369,6 +8381,18 @@ abstract class AppLocalizations {
   /// **'File changes'**
   String get sessionChangesTitle;
 
+  /// No description provided for @sessionConfigConflictNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This setting is being changed by another member. Please try again shortly'**
+  String get sessionConfigConflictNotice;
+
+  /// No description provided for @sessionConfigMergedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Another member just changed this setting; your latest choice was applied'**
+  String get sessionConfigMergedNotice;
+
   /// No description provided for @sessionDiffAfter.
   ///
   /// In en, this message translates to:
@@ -9413,6 +9437,12 @@ abstract class AppLocalizations {
   /// **'Main chat'**
   String get swarmMainChat;
 
+  /// No description provided for @swarmModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Swarm mode'**
+  String get swarmModeLabel;
+
   /// No description provided for @swarmNoOutput.
   ///
   /// In en, this message translates to:
@@ -9682,6 +9712,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pending'**
   String get todoStatusPending;
+
+  /// No description provided for @towerModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tower mode'**
+  String get towerModeLabel;
 
   /// No description provided for @workspaceAttachmentsAction.
   ///

@@ -2952,6 +2952,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get languageTitle => '语言';
 
   @override
+  String get modeStatusOn => '已开启';
+
+  @override
+  String get modeTurnOff => '关闭模式';
+
+  @override
   String get modelAllModels => '全部模型';
 
   @override
@@ -4601,6 +4607,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessionChangesTitle => '文件变动';
 
   @override
+  String get sessionConfigConflictNotice => '这项设置正在被其他成员修改，请稍后重试';
+
+  @override
+  String get sessionConfigMergedNotice => '其他成员刚更新了这项设置，已按你的最新选择生效';
+
+  @override
   String get sessionDiffAfter => '修改后';
 
   @override
@@ -5161,6 +5173,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get swarmMainChat => '主对话';
 
   @override
+  String get swarmModeLabel => 'Swarm 模式';
+
+  @override
   String get swarmNoOutput => '暂无输出';
 
   @override
@@ -5311,6 +5326,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get todoStatusPending => '待开始';
+
+  @override
+  String get towerModeLabel => 'Tower 模式';
 
   @override
   String get workspaceAttachmentsAction => '图片与附件';

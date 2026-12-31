@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
@@ -280,5 +282,55 @@ void main() {
       notifier.upsertProject(_project('ws3', name: 'Gamma'));
       expect(container.read(projectsListProvider).items, hasLength(2));
     });
+    test('后台拉取进行中本地 upsert 不被迟到旧快照覆盖并自动补拉', () async {
+      final gated = _GateProjectsDataSource();
+      dataSource = gated;
+      gated.projects = [_project('ws1', name: 'Alpha')];
+      container = createContainer();
+      final notifier = container.read(projectsListProvider.notifier);
+      await notifier.ensureLoaded();
+      expect(container.read(projectsListProvider).items.first.name, 'Alpha');
+
+      gated.gate = Completer<void>();
+      gated.snapshotToServe = [_project('ws1', name: 'OldSnapshot')];
+      final pending = notifier.refresh(background: true);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      notifier.upsertProject(_project('ws1', name: 'LocalEdited'));
+      expect(
+        container.read(projectsListProvider).items.first.name,
+        'LocalEdited',
+      );
+
+      gated.snapshotToServe = [_project('ws1', name: 'LocalEdited')];
+      gated.gate!.complete();
+      await pending;
+      final deadline = DateTime.now().add(const Duration(seconds: 2));
+      while (container.read(projectsListProvider).isRefreshing &&
+          DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(
+        container.read(projectsListProvider).items.first.name,
+        'LocalEdited',
+      );
+    });
   });
+}
+
+class _GateProjectsDataSource extends FakeProjectsDataSource {
+  Completer<void>? gate;
+  List<ProjectItem>? snapshotToServe;
+
+  @override
+  Future<List<ProjectItem>> listProjects({
+    bool includeArchived = false,
+    String? query,
+  }) async {
+    listCalls++;
+    final snap = snapshotToServe ?? projects;
+    final g = gate;
+    if (g != null) await g.future;
+    return List<ProjectItem>.of(snap);
+  }
 }

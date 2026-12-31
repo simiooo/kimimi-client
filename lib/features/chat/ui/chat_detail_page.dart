@@ -33,6 +33,7 @@ import 'chat_models.dart';
 import 'chat_header_thinking.dart';
 import 'chat_status_widgets.dart';
 import 'chat_goal_floating.dart';
+import 'chat_mode_floating.dart';
 import 'chat_todo_floating.dart';
 import 'session_access_banner.dart';
 import 'chat_bubble_attachments.dart' show BubbleAttachmentMetaLoader;
@@ -97,6 +98,8 @@ class ChatDetailPage extends StatefulWidget {
     this.onReconnect,
     this.onRetryNow,
     this.onGoalControl,
+    this.onSwarmModeChanged,
+    this.onTowerModeChanged,
     this.onRespondInteraction,
     this.onRefreshRequested,
     this.imageBytesLoader,
@@ -209,6 +212,8 @@ class ChatDetailPage extends StatefulWidget {
   final VoidCallback? onReconnect;
   final VoidCallback? onRetryNow;
   final ValueChanged<String>? onGoalControl;
+  final ValueChanged<bool>? onSwarmModeChanged;
+  final ValueChanged<bool>? onTowerModeChanged;
 
   /// 审批/问答回复回调（返回幂等收敛结果）。
   final Future<InteractionReplyOutcome> Function(
@@ -1642,10 +1647,72 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     );
   }
 
+  Future<void> _setSwarmMode(bool enabled) async {
+    final cb = widget.onSwarmModeChanged;
+    if (cb != null) {
+      cb(enabled);
+      return;
+    }
+    final port = widget.commandPort;
+    final sid = widget.sessionId;
+    if (port != null && sid != 'new') {
+      await port.setAgentConfig(
+        sessionId: sid,
+        patch: AgentConfigPatch(swarmMode: enabled),
+      );
+    }
+    _controller.updateState(_controller.state.copyWith(swarmMode: enabled));
+  }
+
+  Future<void> _setTowerMode(bool enabled) async {
+    final cb = widget.onTowerModeChanged;
+    if (cb != null) {
+      cb(enabled);
+      return;
+    }
+    final port = widget.commandPort;
+    final sid = widget.sessionId;
+    if (port != null && sid != 'new') {
+      await port.setAgentConfig(
+        sessionId: sid,
+        patch: AgentConfigPatch(towerMode: enabled),
+      );
+    }
+    _controller.updateState(_controller.state.copyWith(towerMode: enabled));
+  }
+
   Widget _buildFloatingLayers(BuildContext context, ConversationState state) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
     final layers = <Widget>[
+      if (state.swarmMode)
+        ChatModeFloatingPill(
+          modeKey: 'swarm',
+          icon: Icons.hub_outlined,
+          label: l10n.swarmModeLabel,
+          statusLabel: l10n.modeStatusOn,
+          extraInfo: (() {
+            final activeCount = widget.swarmActiveCount > 0
+                ? widget.swarmActiveCount
+                : (widget.swarmController?.activeSwarmCount ?? 0);
+            return activeCount > 0
+                ? '${l10n.routeToolSubtasks} $activeCount'
+                : null;
+          })(),
+          secondaryLabel: widget.onOpenSwarm != null
+              ? l10n.routeToolSubtasks
+              : null,
+          onSecondaryAction: widget.onOpenSwarm,
+          onTurnOff: () => _setSwarmMode(false),
+        ),
+      if (state.towerMode)
+        ChatModeFloatingPill(
+          modeKey: 'tower',
+          icon: Icons.account_tree_outlined,
+          label: l10n.towerModeLabel,
+          statusLabel: l10n.modeStatusOn,
+          onTurnOff: () => _setTowerMode(false),
+        ),
       if (state.todos.isNotEmpty) ChatTodoFloatingWidget(todos: state.todos),
     ];
     final queued = state.queue.queued;

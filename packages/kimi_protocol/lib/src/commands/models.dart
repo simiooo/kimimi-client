@@ -398,6 +398,7 @@ class AgentConfigPatch {
     this.permissionMode,
     this.planMode,
     this.swarmMode,
+    this.towerMode,
     this.goalControl,
     this.goalObjective,
     this.expectedFieldRev,
@@ -410,6 +411,7 @@ class AgentConfigPatch {
   final String? permissionMode;
   final bool? planMode;
   final bool? swarmMode;
+  final bool? towerMode;
 
   /// `'pause' | 'resume' | 'cancel' | 'edit'`（上游 `goal_control`）。
   final String? goalControl;
@@ -430,6 +432,7 @@ class AgentConfigPatch {
       if (permissionMode != null) 'permission_mode': permissionMode,
       if (planMode != null) 'plan_mode': planMode,
       if (swarmMode != null) 'swarm_mode': swarmMode,
+      if (towerMode != null) 'tower_mode': towerMode,
       if (goalControl != null) 'goal_control': goalControl,
       if (goalObjective != null) 'goal_objective': goalObjective,
     };
@@ -443,6 +446,20 @@ class AgentConfigPatch {
       if (expectedFieldRev != null && expectedFieldRev!.isNotEmpty)
         'expected_field_rev': Map<String, int>.from(expectedFieldRev!),
     };
+  }
+
+  AgentConfigPatch withExpectedFieldRev(Map<String, int>? expected) {
+    return AgentConfigPatch(
+      model: model,
+      thinking: thinking,
+      permissionMode: permissionMode,
+      planMode: planMode,
+      swarmMode: swarmMode,
+      towerMode: towerMode,
+      goalControl: goalControl,
+      goalObjective: goalObjective,
+      expectedFieldRev: expected,
+    );
   }
 
   /// 上游 `POST /sessions/{session_id}/profile` body：`{agent_config?}`。
