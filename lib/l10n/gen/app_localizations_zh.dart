@@ -5301,6 +5301,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get swarmWatchTaskMissing => '任务不存在或已结束';
 
   @override
+  String get todoAllDoneCompact => '已完成全部任务';
+
+  @override
+  String get todoStatusActive => '进行中';
+
+  @override
+  String get todoStatusDone => '已完成';
+
+  @override
+  String get todoStatusPending => '待开始';
+
+  @override
   String get workspaceAttachmentsAction => '图片与附件';
 
   @override

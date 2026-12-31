@@ -4,8 +4,9 @@ import '../../../app/theme/kimi_theme.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/json_read.dart';
 
-/// 悬浮任务清单：默认只显示一行摘要，点击展开为详情模式（内部滚动限高列表），
-/// 再次点击标题栏折叠回一行模式。
+/// 悬浮任务清单：无外描边、按内容宽度收缩的左侧胶囊（不铺满整行）。
+/// 收缩态只显示一行当前进行中步骤（无进行中显示下一待办，全部完成显示完成摘要）；
+/// 点击展开详情模式，进行中/待开始/已完成用同色图标与状态标签区分，再次点击折叠。
 class ChatTodoFloatingWidget extends StatefulWidget {
   const ChatTodoFloatingWidget({super.key, required this.todos});
 
@@ -50,114 +51,137 @@ class _ChatTodoFloatingWidgetState extends State<ChatTodoFloatingWidget> {
         firstPendingTitle ??= title;
       }
     }
-    final lineTitle = activeTitle ?? firstPendingTitle ?? l10n.chatTodoTitle;
+    final allDone = done == todos.length;
+    final lineTitle =
+        activeTitle ??
+        (allDone ? l10n.todoAllDoneCompact : firstPendingTitle) ??
+        l10n.chatTodoTitle;
 
-    return Material(
-      key: const ValueKey('chat-todo-floating'),
-      color: tokens.bgElevated,
-      elevation: 0,
-      shape: RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: BorderSide(color: tokens.brand.withValues(alpha: 0.14), width: 1),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: const Key('chat-todo-floating-toggle'),
-        onTap: () => setState(() => _expanded = !_expanded),
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: _expanded ? 10 : 8,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              if (!_expanded)
-                Row(
-                  children: <Widget>[
-                    Icon(Icons.checklist_rtl, size: 16, color: tokens.brand),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        lineTitle,
-                        key: const Key('chat-todo-floating-line'),
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.textPrimary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '$done/${todos.length}',
-                      key: const Key('chat-todo-floating-progress'),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: tokens.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 18,
-                      color: tokens.textTertiary,
-                    ),
-                  ],
-                )
-              else ...[
-                Row(
-                  children: <Widget>[
-                    Icon(Icons.checklist_rtl, size: 16, color: tokens.brand),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        l10n.chatTodoTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.textPrimary,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '$done/${todos.length}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: tokens.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.keyboard_arrow_up_rounded,
-                      size: 18,
-                      color: tokens.textTertiary,
-                    ),
-                  ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: _expanded ? 290 : 264),
+          child: Material(
+            key: const ValueKey('chat-todo-floating'),
+            color: tokens.bgElevated,
+            elevation: 0,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(_expanded ? 20 : 999),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: const Key('chat-todo-floating-toggle'),
+              onTap: () => setState(() => _expanded = !_expanded),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: _expanded ? 10 : 7,
                 ),
-                const SizedBox(height: 6),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 216),
-                  child: ListView.separated(
-                    key: const Key('chat-todo-floating-list'),
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    itemCount: todos.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 2),
-                    itemBuilder: (context, i) =>
-                        _FloatingTodoRow(todo: todos[i]),
-                  ),
-                ),
-              ],
-            ],
+                child: _expanded
+                    ? _buildDetail(context, tokens, l10n, done)
+                    : _buildCompact(context, tokens, lineTitle, done),
+              ),
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildCompact(
+    BuildContext context,
+    KimiTokens tokens,
+    String lineTitle,
+    int done,
+  ) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Icon(Icons.checklist_rounded, size: 16, color: tokens.textPrimary),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            lineTitle,
+            key: const Key('chat-todo-floating-line'),
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: tokens.textPrimary,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          '$done/${widget.todos.length}',
+          key: const Key('chat-todo-floating-progress'),
+          style: TextStyle(fontSize: 11.5, color: tokens.textSecondary),
+        ),
+        const SizedBox(width: 2),
+        Icon(
+          Icons.keyboard_arrow_down_rounded,
+          size: 16,
+          color: tokens.textSecondary,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDetail(
+    BuildContext context,
+    KimiTokens tokens,
+    AppLocalizations l10n,
+    int done,
+  ) {
+    return SizedBox(
+      width: 260,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  l10n.chatTodoTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+              ),
+              Text(
+                '$done/${widget.todos.length}',
+                style: TextStyle(fontSize: 11.5, color: tokens.textSecondary),
+              ),
+              Icon(
+                Icons.keyboard_arrow_up_rounded,
+                size: 16,
+                color: tokens.textSecondary,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 208),
+            child: ListView.separated(
+              key: const Key('chat-todo-floating-list'),
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              itemCount: widget.todos.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 2),
+              itemBuilder: (context, i) =>
+                  _FloatingTodoRow(todo: widget.todos[i]),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -180,22 +204,32 @@ class _FloatingTodoRow extends StatelessWidget {
     final status = readString(todo['status']) ?? 'pending';
     final done = status == 'done' || status == 'completed';
     final inProgress = status == 'in_progress' || status == 'inProgress';
-    final icon = done
-        ? Icons.check_circle
+
+    final Color fg = done
+        ? tokens.textTertiary
         : inProgress
-        ? Icons.timelapse
-        : Icons.radio_button_unchecked;
-    final color = done
-        ? tokens.success
+        ? tokens.textPrimary
+        : tokens.textSecondary;
+    final IconData icon = done
+        ? Icons.check_circle_rounded
         : inProgress
-        ? tokens.brand
-        : tokens.textTertiary;
+        ? Icons.timelapse_rounded
+        : Icons.radio_button_unchecked_rounded;
+    final String stateText = done
+        ? l10n.todoStatusDone
+        : inProgress
+        ? l10n.todoStatusActive
+        : l10n.todoStatusPending;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(icon, size: 15, color: color),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 15, color: fg),
+          ),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
@@ -205,9 +239,19 @@ class _FloatingTodoRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.35,
-                color: done ? tokens.textTertiary : tokens.textPrimary,
+                fontWeight: inProgress ? FontWeight.w600 : FontWeight.w400,
+                color: fg,
                 decoration: done ? TextDecoration.lineThrough : null,
               ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Text(
+              stateText,
+              key: ValueKey<String>('todo-state-label-$stateText-$title'),
+              style: TextStyle(fontSize: 11, color: fg),
             ),
           ),
         ],

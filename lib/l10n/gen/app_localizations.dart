@@ -9659,6 +9659,30 @@ abstract class AppLocalizations {
   /// **'Task not found or already ended'**
   String get swarmWatchTaskMissing;
 
+  /// No description provided for @todoAllDoneCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'All tasks completed'**
+  String get todoAllDoneCompact;
+
+  /// No description provided for @todoStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get todoStatusActive;
+
+  /// No description provided for @todoStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get todoStatusDone;
+
+  /// No description provided for @todoStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get todoStatusPending;
+
   /// No description provided for @workspaceAttachmentsAction.
   ///
   /// In en, this message translates to:

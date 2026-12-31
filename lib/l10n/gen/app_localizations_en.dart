@@ -5522,6 +5522,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get swarmWatchTaskMissing => 'Task not found or already ended';
 
   @override
+  String get todoAllDoneCompact => 'All tasks completed';
+
+  @override
+  String get todoStatusActive => 'In progress';
+
+  @override
+  String get todoStatusDone => 'Done';
+
+  @override
+  String get todoStatusPending => 'Pending';
+
+  @override
   String get workspaceAttachmentsAction => 'Photos & files';
 
   @override

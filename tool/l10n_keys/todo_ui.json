@@ -1,0 +1,18 @@
+{
+  "todoStatusActive": {
+    "zh": "进行中",
+    "en": "In progress"
+  },
+  "todoStatusPending": {
+    "zh": "待开始",
+    "en": "Pending"
+  },
+  "todoStatusDone": {
+    "zh": "已完成",
+    "en": "Done"
+  },
+  "todoAllDoneCompact": {
+    "zh": "已完成全部任务",
+    "en": "All tasks completed"
+  }
+}
