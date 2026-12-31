@@ -95,6 +95,11 @@ class AppNotificationItem {
   }
 }
 
+/// 通知的逻辑归组键：`hostId + sessionId + kind`，不含会随会话活动变化的
+/// updatedAtMs，也不带 `live-` 前缀差异，用于已读消隐去重。
+String notificationLogicalKey(AppNotificationItem item) =>
+    '${item.hostId}\u0001${item.sessionId}\u0001${item.kind}';
+
 /// 通知条目是否属于指定电脑的未读变化（电脑维度蓝点）。
 ///
 /// 空 `hostId` 不匹配任何电脑，通知的 `hostId` 也必须非空且相等。

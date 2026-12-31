@@ -55,7 +55,11 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           key: const ValueKey('notifications-mark-all-read'),
           icon: Icons.done_all_rounded,
           tooltip: l10n.notifMarkAllRead,
-          onPressed: state.unreadCount > 0
+          onPressed:
+              (state.unreadCount > 0 ||
+                  state.visibleItems.any(
+                    (item) => item.kind != AppNotificationKinds.running,
+                  ))
               ? () => unawaited(
                   ref
                       .read(notificationsControllerProvider.notifier)
@@ -132,8 +136,11 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     AppLocalizations l10n,
     KimiTokens tokens,
   ) {
-    if (state.items.isEmpty) {
-      if (state.errorMessage != null && state.hasLoaded) {
+    final visibleItems = state.visibleItems;
+    if (visibleItems.isEmpty) {
+      if (state.errorMessage != null &&
+          state.hasLoaded &&
+          state.items.isEmpty) {
         return _buildErrorCard(state, l10n, tokens);
       }
       if (state.isLoading || !state.hasLoaded) {
@@ -148,9 +155,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 0; i < state.items.length; i++) ...[
+          for (var i = 0; i < visibleItems.length; i++) ...[
             if (i > 0) const MuseRowDivider(indent: 76),
-            _buildRow(state.items[i], tokens),
+            _buildRow(visibleItems[i], tokens),
           ],
         ],
       ),
@@ -233,6 +240,48 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   }
 
   Widget _buildRow(AppNotificationItem item, KimiTokens tokens) {
+    final l10n = L10n.of(context);
+    return Dismissible(
+      key: ValueKey('notification-dismiss-${item.id}'),
+      direction: DismissDirection.horizontal,
+      resizeDuration: const Duration(milliseconds: 220),
+      dismissThresholds: const <DismissDirection, double>{
+        DismissDirection.horizontal: 0.35,
+      },
+      onDismissed: (_) {
+        unawaited(
+          ref.read(notificationsControllerProvider.notifier).dismiss(item),
+        );
+      },
+      background: _swipeDismissBackground(tokens, l10n),
+      secondaryBackground: _swipeDismissBackground(tokens, l10n),
+      child: Material(
+        color: tokens.bgElevated,
+        child: _buildRowBody(item, tokens),
+      ),
+    );
+  }
+
+  Widget _swipeDismissBackground(KimiTokens tokens, AppLocalizations l10n) {
+    return Container(
+      color: tokens.danger.withValues(alpha: 0.10),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Icon(Icons.delete_outline_rounded, size: 22, color: tokens.danger),
+          Text(
+            l10n.notifSwipeDismissLabel,
+            style: TextStyle(fontSize: tokens.fontSm, color: tokens.danger),
+          ),
+          Icon(Icons.delete_outline_rounded, size: 22, color: tokens.danger),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRowBody(AppNotificationItem item, KimiTokens tokens) {
     return InkWell(
       key: ValueKey('notification-item-${item.id}'),
       onTap: () => _onTapItem(item),

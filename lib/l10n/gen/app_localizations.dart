@@ -5753,6 +5753,12 @@ abstract class AppLocalizations {
   /// **'Working on it, will let you know when it\'s done'**
   String get notifRunningBody;
 
+  /// No description provided for @notifSwipeDismissLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get notifSwipeDismissLabel;
+
   /// No description provided for @onbAcceptInvite.
   ///
   /// In en, this message translates to:

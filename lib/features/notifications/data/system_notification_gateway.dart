@@ -192,3 +192,24 @@ final systemNotificationGatewayProvider = Provider<SystemNotificationGateway>((
   }
   return const NullSystemNotificationGateway();
 });
+
+/// 系统通知栏撤回扩展（不修改接口签名，既有 fake 实现无需改动）。
+extension SystemNotificationCancellation on SystemNotificationGateway {
+  Future<void> cancelNotification(String id) async {
+    if (id.isEmpty || this is! FlutterLocalNotificationGateway) return;
+    final gw = this as FlutterLocalNotificationGateway;
+    try {
+      await gw._initFuture;
+      await gw._plugin.cancel(id: id.hashCode & 0x7fffffff);
+    } catch (_) {}
+  }
+
+  Future<void> cancelAllNotifications() async {
+    if (this is! FlutterLocalNotificationGateway) return;
+    final gw = this as FlutterLocalNotificationGateway;
+    try {
+      await gw._initFuture;
+      await gw._plugin.cancelAll();
+    } catch (_) {}
+  }
+}

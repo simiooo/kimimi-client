@@ -8,11 +8,14 @@ import '../../../app/services/app_services.dart';
 import '../../../core/db/daos.dart';
 import '../../../l10n/l10n.dart';
 import '../data/notifications_data_source.dart';
+import '../data/system_notification_gateway.dart';
 import '../domain/app_notification.dart';
 import 'focused_session_provider.dart';
 
 const String _readIdsSettingKey = 'notifications_read_ids_v1';
 const String _cacheSettingKey = 'notifications_cache_v1';
+const String _dismissedSettingKey = 'notifications_dismissed_keys_v1';
+const int _maxDismissedKeys = 500;
 const String _settingHostId = 'global';
 const int _maxReadIds = 1000;
 const int _maxCachedItems = 50;
@@ -29,6 +32,7 @@ class NotificationsState {
     this.hasLoaded = false,
     this.errorMessage,
     this.isOfflineLikeStale = false,
+    this.dismissedKeys = const <String>{},
   });
 
   final List<AppNotificationItem> items;
@@ -37,8 +41,29 @@ class NotificationsState {
   final String? errorMessage;
   final bool isOfflineLikeStale;
 
+  /// 已被消隐的逻辑归组键（`电脑+会话+类型`），跨刷新与重启持久化，
+  /// 直到对应运行/待确认状态消失后自动清理，或由新的实时告警事件解除。
+  final Set<String> dismissedKeys;
+
+  /// 页面实际展示的通知：未读且未消隐的告警 + 仍在运行的任务行。
+  /// 已读或被消隐的告警不再占行展示（用户确认“消掉”的语义）。
+  List<AppNotificationItem> get visibleItems {
+    return <AppNotificationItem>[
+      for (final item in items)
+        if (!dismissedKeys.contains(notificationLogicalKey(item)) &&
+            (item.kind == AppNotificationKinds.running || item.isUnread))
+          item,
+    ];
+  }
+
   /// 计入底部铃铛角标的未读数量（运行中条目恒不计入）。
-  int get unreadCount => items.where((item) => item.isUnread).length;
+  int get unreadCount => items
+      .where(
+        (item) =>
+            item.isUnread &&
+            !dismissedKeys.contains(notificationLogicalKey(item)),
+      )
+      .length;
 
   NotificationsState copyWith({
     List<AppNotificationItem>? items,
@@ -46,6 +71,7 @@ class NotificationsState {
     bool? hasLoaded,
     Object? errorMessage = _unset,
     bool? isOfflineLikeStale,
+    Set<String>? dismissedKeys,
   }) {
     return NotificationsState(
       items: items ?? this.items,
@@ -55,6 +81,7 @@ class NotificationsState {
           ? this.errorMessage
           : errorMessage as String?,
       isOfflineLikeStale: isOfflineLikeStale ?? this.isOfflineLikeStale,
+      dismissedKeys: dismissedKeys ?? this.dismissedKeys,
     );
   }
 }
@@ -154,6 +181,15 @@ class NotificationsController extends Notifier<NotificationsState> {
       readIds.remove(normalized.id);
       readIds.add(normalized.id);
       _trimReadIds(readIds);
+    }
+    if (normalized.kind != AppNotificationKinds.running &&
+        !normalized.isRead &&
+        !_isFocusedViewing(normalized.hostId, normalized.sessionId)) {
+      final lkey = notificationLogicalKey(normalized);
+      if (state.dismissedKeys.contains(lkey)) {
+        final nextDismissed = Set<String>.of(state.dismissedKeys)..remove(lkey);
+        state = state.copyWith(dismissedKeys: nextDismissed);
+      }
     }
     if (!_applyLiveItem(normalized)) return;
     await _ensurePersistenceLoaded();
@@ -282,9 +318,13 @@ class NotificationsController extends Notifier<NotificationsState> {
   /// 全部标为已读：先同步清空未读数量，再异步持久化。
   Future<void> markAllRead() async {
     final readIds = _readIds ??= <String>{};
+    final nextDismissed = Set<String>.of(state.dismissedKeys);
     final updated = <AppNotificationItem>[];
     var changed = false;
     for (final item in state.items) {
+      if (item.kind != AppNotificationKinds.running) {
+        nextDismissed.add(notificationLogicalKey(item));
+      }
       if (item.isUnread) {
         readIds.remove(item.id);
         readIds.add(item.id);
@@ -295,15 +335,103 @@ class NotificationsController extends Notifier<NotificationsState> {
       }
     }
     _trimReadIds(readIds);
-    if (changed) {
-      state = state.copyWith(items: updated);
+    if (nextDismissed.length > _maxDismissedKeys) {
+      final overflow = nextDismissed.length - _maxDismissedKeys;
+      for (final key in nextDismissed.take(overflow).toList()) {
+        nextDismissed.remove(key);
+      }
     }
+    if (changed || nextDismissed.length != state.dismissedKeys.length) {
+      state = state.copyWith(items: updated, dismissedKeys: nextDismissed);
+    }
+    unawaited(_cancelAllSystemAlerts());
     await _persistAll();
+  }
+
+  /// 左右滑消除单条通知：同步消未读与隐藏该行、加入消隐键防止刷新复活，并撤回对应系统推送。
+  Future<void> dismiss(AppNotificationItem item) async {
+    if (item.id.isEmpty && item.sessionId.isEmpty) return;
+    final lkey = notificationLogicalKey(item);
+    final nextDismissed = Set<String>.of(state.dismissedKeys)..add(lkey);
+    final idsToMark = <String>{item.id};
+    final updated = <AppNotificationItem>[];
+    for (final existing in state.items) {
+      final same =
+          existing.id == item.id || notificationLogicalKey(existing) == lkey;
+      if (same) {
+        if (existing.id.isNotEmpty) idsToMark.add(existing.id);
+        if (!existing.isRead) {
+          updated.add(existing.copyWith(isRead: true));
+          continue;
+        }
+      }
+      updated.add(existing);
+    }
+    final readIds = _readIds ??= <String>{};
+    for (final id in idsToMark) {
+      if (id.isEmpty) continue;
+      readIds.remove(id);
+      readIds.add(id);
+    }
+    _trimReadIds(readIds);
+    state = state.copyWith(items: updated, dismissedKeys: nextDismissed);
+    unawaited(_cancelSystemForItemIds(idsToMark));
+    await _persistAll();
+  }
+
+  SystemNotificationGateway? _systemGatewayOrNull() {
+    try {
+      return ref.read(systemNotificationGatewayProvider);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _cancelAllSystemAlerts() async {
+    try {
+      await _systemGatewayOrNull()?.cancelAllNotifications();
+    } catch (_) {}
+  }
+
+  Future<void> _cancelSystemForItemIds(Iterable<String> ids) async {
+    final gateway = _systemGatewayOrNull();
+    if (gateway == null) return;
+    final candidates = <String>{};
+    for (final id in ids) {
+      if (id.isEmpty) continue;
+      candidates.add(id);
+      if (id.startsWith('live-')) {
+        candidates.add(id.substring('live-'.length));
+      } else {
+        candidates.add('live-$id');
+      }
+    }
+    for (final candidate in candidates) {
+      try {
+        await gateway.cancelNotification(candidate);
+      } catch (_) {}
+    }
   }
 
   /// 打开某会话时联动清除该会话全部通知的未读状态（同步更新，后台持久化）。
   void markSessionRead(String hostId, String sessionId) {
     _markSessionReadInMemory(hostId, sessionId);
+    final nextDismissed = Set<String>.of(state.dismissedKeys);
+    final matchedIds = <String>{};
+    var changed = false;
+    for (final item in state.items) {
+      if (item.hostId == hostId && item.sessionId == sessionId) {
+        if (item.id.isNotEmpty) matchedIds.add(item.id);
+        if (item.kind != AppNotificationKinds.running &&
+            nextDismissed.add(notificationLogicalKey(item))) {
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      state = state.copyWith(dismissedKeys: nextDismissed);
+    }
+    unawaited(_cancelSystemForItemIds(matchedIds));
     unawaited(_persistAll());
   }
 
@@ -363,7 +491,14 @@ class NotificationsController extends Notifier<NotificationsState> {
     final applied = <AppNotificationItem>[];
     for (final item in merged) {
       final viewing = _isFocusedViewing(item.hostId, item.sessionId);
-      final shouldRead = item.isRead || readIds.contains(item.id) || viewing;
+      final logicalDismissed = state.dismissedKeys.contains(
+        notificationLogicalKey(item),
+      );
+      final shouldRead =
+          item.isRead ||
+          readIds.contains(item.id) ||
+          viewing ||
+          logicalDismissed;
       if (viewing && item.id.isNotEmpty && !readIds.contains(item.id)) {
         readIds.remove(item.id);
         readIds.add(item.id);
@@ -373,9 +508,36 @@ class NotificationsController extends Notifier<NotificationsState> {
       );
     }
     _trimReadIds(readIds);
+    final pendingKeys = <String>{};
+    final runningKeys = <String>{};
+    for (final item in fetched) {
+      final key = notificationLogicalKey(item);
+      if (item.kind == AppNotificationKinds.approval ||
+          item.kind == AppNotificationKinds.question) {
+        pendingKeys.add(key);
+      } else if (item.kind == AppNotificationKinds.running) {
+        runningKeys.add(key);
+      }
+    }
+    final liveKeys = <String>{
+      for (final item in state.items)
+        if (item.id.startsWith('live-')) notificationLogicalKey(item),
+    };
+    final nextDismissed = <String>{
+      for (final key in state.dismissedKeys)
+        if (_keepDismissedKey(key, pendingKeys, runningKeys, liveKeys)) key,
+    };
+    for (final item in applied) {
+      if (item.kind != AppNotificationKinds.running &&
+          _isFocusedViewing(item.hostId, item.sessionId)) {
+        nextDismissed.add(notificationLogicalKey(item));
+      }
+    }
+    _trimDismissedKeys(nextDismissed);
     final deduped = _dedupeBySessionKind(applied);
     state = state.copyWith(
       items: deduped,
+      dismissedKeys: nextDismissed,
       isLoading: false,
       hasLoaded: true,
       errorMessage: null,
@@ -527,7 +689,35 @@ class NotificationsController extends Notifier<NotificationsState> {
       }
     } catch (_) {}
 
+    final loadedDismissed = <String>{};
+    try {
+      final rawDismissed = await repo.getSetting(
+        key: _dismissedSettingKey,
+        ownerUserKey: owner,
+        hostId: _settingHostId,
+      );
+      if (rawDismissed != null && rawDismissed.isNotEmpty) {
+        final decoded = jsonDecode(rawDismissed);
+        if (decoded is List) {
+          for (final entry in decoded) {
+            if (entry is String && entry.isNotEmpty) loadedDismissed.add(entry);
+          }
+        }
+      }
+    } catch (_) {}
+    // 合并加载前已在内存中消隐的键，避免启动竞态丢消隐。
+    for (final key in state.dismissedKeys) {
+      loadedDismissed.remove(key);
+      loadedDismissed.add(key);
+    }
+    while (loadedDismissed.length > _maxDismissedKeys) {
+      loadedDismissed.remove(loadedDismissed.first);
+    }
+
     if (!_isMounted) return;
+    if (loadedDismissed.isNotEmpty) {
+      state = state.copyWith(dismissedKeys: Set<String>.of(loadedDismissed));
+    }
     if (cachedItems.isNotEmpty && state.items.isEmpty) {
       final applied = <AppNotificationItem>[
         for (final item in cachedItems)
@@ -566,6 +756,15 @@ class NotificationsController extends Notifier<NotificationsState> {
       );
     } catch (_) {}
     try {
+      await repo.upsertSetting(
+        key: _dismissedSettingKey,
+        ownerUserKey: owner,
+        hostId: _settingHostId,
+        value: jsonEncode(state.dismissedKeys.toList(growable: false)),
+        nowMs: nowMs,
+      );
+    } catch (_) {}
+    try {
       final cache = state.items
           .take(_maxCachedItems)
           .map((item) => item.toJson())
@@ -585,6 +784,30 @@ class NotificationsController extends Notifier<NotificationsState> {
       return ref.read(appServicesProvider);
     } catch (_) {
       return null;
+    }
+  }
+
+  bool _keepDismissedKey(
+    String key,
+    Set<String> pendingKeys,
+    Set<String> runningKeys,
+    Set<String> liveKeys,
+  ) {
+    final parts = key.split('\u0001');
+    final kind = parts.length >= 3 ? parts[2] : '';
+    if (kind == AppNotificationKinds.approval ||
+        kind == AppNotificationKinds.question) {
+      return pendingKeys.contains(key) || liveKeys.contains(key);
+    }
+    if (kind == AppNotificationKinds.running) {
+      return runningKeys.contains(key) || liveKeys.contains(key);
+    }
+    return true;
+  }
+
+  void _trimDismissedKeys(Set<String> keys) {
+    while (keys.length > _maxDismissedKeys) {
+      keys.remove(keys.first);
     }
   }
 

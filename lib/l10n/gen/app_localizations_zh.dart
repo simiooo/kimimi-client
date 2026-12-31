@@ -3156,6 +3156,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notifRunningBody => '正在处理中，完成后告诉你';
 
   @override
+  String get notifSwipeDismissLabel => '移除';
+
+  @override
   String get onbAcceptInvite => '接受邀请';
 
   @override

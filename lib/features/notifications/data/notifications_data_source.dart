@@ -76,7 +76,7 @@ class HostsNotificationsDataSource implements NotificationsDataSource {
     if (session.hasPendingApproval || session.pendingApprovalCount > 0) {
       items.add(
         AppNotificationItem(
-          id: '$hostId:${session.id}:approval:$updatedAtMs',
+          id: '$hostId:${session.id}:approval',
           hostId: hostId,
           sessionId: session.id,
           workspaceId: session.workspaceId,
@@ -90,7 +90,7 @@ class HostsNotificationsDataSource implements NotificationsDataSource {
     if (session.hasPendingQuestion || session.pendingQuestionCount > 0) {
       items.add(
         AppNotificationItem(
-          id: '$hostId:${session.id}:question:$updatedAtMs',
+          id: '$hostId:${session.id}:question',
           hostId: hostId,
           sessionId: session.id,
           workspaceId: session.workspaceId,
@@ -104,7 +104,7 @@ class HostsNotificationsDataSource implements NotificationsDataSource {
     if (session.isRunning) {
       items.add(
         AppNotificationItem(
-          id: '$hostId:${session.id}:running:$updatedAtMs',
+          id: '$hostId:${session.id}:running',
           hostId: hostId,
           sessionId: session.id,
           workspaceId: session.workspaceId,

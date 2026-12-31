@@ -3289,6 +3289,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Working on it, will let you know when it\'s done';
 
   @override
+  String get notifSwipeDismissLabel => 'Dismiss';
+
+  @override
   String get onbAcceptInvite => 'Accept invite';
 
   @override
