@@ -1554,32 +1554,59 @@ class SessionWorkspaceController extends ChangeNotifier {
       deps.db,
       ownerUserKey: deps.ownerUserKey,
     );
+    final modelWrites = computeScopeCascadeWrites(
+      changedScope: scope,
+      value: modelId,
+      currentValues: _scopedModel,
+    );
+    final thinkingWrites = computeScopeCascadeWrites(
+      changedScope: scope,
+      value: thinking,
+      currentValues: _scopedThinking,
+    );
     _scopedFieldEpoch['model'] = (_scopedFieldEpoch['model'] ?? 0) + 1;
     _scopedFieldEpoch['thinking'] = (_scopedFieldEpoch['thinking'] ?? 0) + 1;
-    _scopedModel[scope] = modelId;
-    _scopedThinking[scope] = thinking;
+    for (final e in modelWrites.entries) {
+      _scopedModel[e.key] = e.value;
+    }
+    for (final e in thinkingWrites.entries) {
+      _scopedThinking[e.key] = e.value;
+    }
+    final beforeModel = scopedDefaultModel;
+    final beforeThinking = scopedDefaultThinking;
     _notify();
     try {
-      await store.saveField(
-        field: 'model',
-        scope: scope,
-        value: modelId,
-        hostId: deps.hostId,
-        workspaceId: _workspaceId,
-        sessionId: _sessionId,
-      );
-      await store.saveField(
-        field: 'thinking',
-        scope: scope,
-        value: thinking,
-        hostId: deps.hostId,
-        workspaceId: _workspaceId,
-        sessionId: _sessionId,
-      );
+      for (final e in modelWrites.entries) {
+        await store.saveField(
+          field: 'model',
+          scope: e.key,
+          value: e.value,
+          hostId: deps.hostId,
+          workspaceId: _workspaceId,
+          sessionId: _sessionId,
+        );
+      }
+      for (final e in thinkingWrites.entries) {
+        await store.saveField(
+          field: 'thinking',
+          scope: e.key,
+          value: e.value,
+          hostId: deps.hostId,
+          workspaceId: _workspaceId,
+          sessionId: _sessionId,
+        );
+      }
     } catch (_) {}
     if (_disposed) return;
-    if (scope == ComposerConfigScope.session || scopedDefaultModel == modelId) {
-      await updateModelThinking(modelId: modelId, thinking: thinking);
+    final effectiveModel = scopedDefaultModel ?? modelId;
+    final effectiveThinking = scopedDefaultThinking ?? thinking;
+    if (scope == ComposerConfigScope.session ||
+        effectiveModel != beforeModel ||
+        effectiveThinking != beforeThinking) {
+      await updateModelThinking(
+        modelId: effectiveModel,
+        thinking: effectiveThinking,
+      );
     } else {
       _notify();
     }
@@ -1636,24 +1663,34 @@ class SessionWorkspaceController extends ChangeNotifier {
       deps.db,
       ownerUserKey: deps.ownerUserKey,
     );
+    final writes = computeScopeCascadeWrites(
+      changedScope: scope,
+      value: mode,
+      currentValues: _scopedPermission,
+    );
     _scopedFieldEpoch['permission'] =
         (_scopedFieldEpoch['permission'] ?? 0) + 1;
-    _scopedPermission[scope] = mode;
+    for (final e in writes.entries) {
+      _scopedPermission[e.key] = e.value;
+    }
+    final beforeEffective = scopedDefaultPermission;
     _notify();
     try {
-      await store.saveField(
-        field: 'permission',
-        scope: scope,
-        value: mode,
-        hostId: deps.hostId,
-        workspaceId: _workspaceId,
-        sessionId: _sessionId,
-      );
+      for (final e in writes.entries) {
+        await store.saveField(
+          field: 'permission',
+          scope: e.key,
+          value: e.value,
+          hostId: deps.hostId,
+          workspaceId: _workspaceId,
+          sessionId: _sessionId,
+        );
+      }
     } catch (_) {}
     if (_disposed) return;
-    if (scope == ComposerConfigScope.session ||
-        scopedDefaultPermission == mode) {
-      await updatePermissionMode(mode);
+    final effective = scopedDefaultPermission ?? mode;
+    if (scope == ComposerConfigScope.session || effective != beforeEffective) {
+      await updatePermissionMode(effective);
     } else {
       _notify();
     }

@@ -269,6 +269,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
     final instruction = await showDialog<String?>(
       context: context,
       builder: (_) => const _CompactConfirmDialog(),
+      useRootNavigator: true,
     );
     _dialogOpen = false;
     if (!mounted) return;

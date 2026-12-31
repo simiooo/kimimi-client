@@ -55,6 +55,7 @@ class SideChatTabs extends StatelessWidget {
           ],
         );
       },
+      useRootNavigator: true,
     );
     if (confirmed != true) return;
     final callback = onCloseAgent;

@@ -133,6 +133,7 @@ class _AttachmentDetailSheetState extends State<AttachmentDetailSheet> {
           ),
         ],
       ),
+      useRootNavigator: true,
     );
     if (confirmed != true || !mounted || _deleting) return;
     setState(() => _deleting = true);

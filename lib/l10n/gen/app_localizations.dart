@@ -2225,6 +2225,18 @@ abstract class AppLocalizations {
   /// **'Enter your username'**
   String get authUsernameRequired;
 
+  /// No description provided for @bubbleAttCacheCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Local preview cache cleared'**
+  String get bubbleAttCacheCleared;
+
+  /// No description provided for @bubbleAttClearCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear local preview cache'**
+  String get bubbleAttClearCache;
+
   /// No description provided for @changePasswordConfirmLabel.
   ///
   /// In en, this message translates to:

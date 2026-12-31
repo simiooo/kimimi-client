@@ -222,6 +222,7 @@ Future<String?> showRenameSessionDialog(
     context: context,
     builder: (_) =>
         RenameSessionDialog(session: session, commandPort: commandPort),
+    useRootNavigator: true,
   );
 }
 
@@ -340,6 +341,7 @@ Future<ForkResult?> showForkSessionDialog(
       commandPort: commandPort,
       onForkRequested: onForkRequested,
     ),
+    useRootNavigator: true,
   );
 }
 
@@ -608,6 +610,7 @@ Future<bool?> showDeleteSessionConfirmDialog(
   return showDialog<bool>(
     context: context,
     builder: (_) => DeleteSessionConfirmDialog(sessionTitle: sessionTitle),
+    useRootNavigator: true,
   );
 }
 

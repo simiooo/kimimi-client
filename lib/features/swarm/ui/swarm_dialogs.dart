@@ -41,6 +41,7 @@ Future<bool> showSwarmStopConfirmDialog(
         ],
       );
     },
+    useRootNavigator: true,
   );
   return confirmed == true;
 }

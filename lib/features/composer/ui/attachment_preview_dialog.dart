@@ -34,6 +34,7 @@ Future<void> showAttachmentPreviewDialog(
       onRestoreOriginal: onRestoreOriginal,
       attachmentsResolver: attachmentsResolver,
     ),
+    useRootNavigator: true,
   );
 }
 
@@ -233,6 +234,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog> {
           ),
         ],
       ),
+      useRootNavigator: true,
     );
     if (confirmed == true && mounted) {
       await _handleDelete(attId);

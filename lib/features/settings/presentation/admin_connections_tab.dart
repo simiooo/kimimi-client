@@ -165,6 +165,7 @@ class _AdminConnectionsTabState extends State<AdminConnectionsTab> {
           },
         );
       },
+      useRootNavigator: true,
     );
     if (!mounted || confirmed != true) return;
     if (_disconnectingId != null) return;

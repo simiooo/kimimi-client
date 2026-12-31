@@ -1199,6 +1199,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authUsernameRequired => '请输入用户名';
 
   @override
+  String get bubbleAttCacheCleared => '已清除本机预览缓存';
+
+  @override
+  String get bubbleAttClearCache => '清除本机预览缓存';
+
+  @override
   String get changePasswordConfirmLabel => '确认新密码';
 
   @override

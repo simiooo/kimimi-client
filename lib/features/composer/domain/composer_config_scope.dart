@@ -47,6 +47,40 @@ extension ComposerConfigScopeLabels on ComposerConfigScope {
   return (value: null, source: null);
 }
 
+/// 计算手动修改某作用域后的级联写入集合（纯函数、有限 4 元素循环，绝不死循环）。
+///
+/// 规则（按用户指定策略）：
+/// - 对话档手动修改：同时写「对话」与「项目」两级；随后向上检查电脑、全局，
+///   某级尚无默认值则补写，遇到已设置默认值的父级即停止；
+/// - 项目档手动修改：写「项目」，再向上补电脑/全局中未设置的级别；
+/// - 电脑档手动修改：写「电脑」，向上补全局（若未设置）；
+/// - 全局档手动修改：只写全局。
+Map<ComposerConfigScope, String> computeScopeCascadeWrites({
+  required ComposerConfigScope changedScope,
+  required String value,
+  required Map<ComposerConfigScope, String?> currentValues,
+}) {
+  final writes = <ComposerConfigScope, String>{changedScope: value};
+  if (changedScope == ComposerConfigScope.session) {
+    writes[ComposerConfigScope.project] = value;
+  }
+  final startIndex = switch (changedScope) {
+    ComposerConfigScope.session || ComposerConfigScope.project => 2,
+    ComposerConfigScope.host => 3,
+    ComposerConfigScope.global => kComposerScopeInheritanceOrder.length,
+  };
+  for (var i = startIndex; i < kComposerScopeInheritanceOrder.length; i++) {
+    final scope = kComposerScopeInheritanceOrder[i];
+    final existing = currentValues[scope]?.trim();
+    if (existing == null || existing.isEmpty) {
+      writes[scope] = value;
+    } else {
+      break;
+    }
+  }
+  return writes;
+}
+
 /// 基于 `user_local_settings` 的四级配置本地持久化。
 class ScopedComposerConfigStore {
   ScopedComposerConfigStore(AppDatabase db, {required this.ownerUserKey})

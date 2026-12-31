@@ -268,6 +268,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
     final grace = await showDialog<int>(
       context: context,
       builder: (_) => const _StopProcessDialog(defaultGraceSec: 10),
+      useRootNavigator: true,
     );
     if (!mounted || grace == null) return;
     await _stopProcessWithGrace(grace);
@@ -428,6 +429,7 @@ class _AdminProcessTabState extends State<AdminProcessTab> {
           ],
         );
       },
+      useRootNavigator: true,
     );
     return result == true;
   }

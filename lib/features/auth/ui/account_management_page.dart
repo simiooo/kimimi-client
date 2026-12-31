@@ -313,6 +313,7 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
           ],
         );
       },
+      useRootNavigator: true,
     );
     if (!mounted || confirmed != true) return;
     await _updateUser(

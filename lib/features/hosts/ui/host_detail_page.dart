@@ -101,6 +101,7 @@ Future<void> confirmDeleteHost(
         },
       );
     },
+    useRootNavigator: true,
   );
   if (confirmed != true || !context.mounted) return;
   await ref
@@ -384,6 +385,7 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
           ),
         );
       },
+      useRootNavigator: true,
     );
     if (confirmed != true || !mounted) return;
     setState(() => _loggingOut = true);

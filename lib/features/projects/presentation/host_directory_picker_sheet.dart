@@ -177,6 +177,7 @@ class _HostDirectoryPickerSheetState extends State<HostDirectoryPickerSheet> {
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => const _CreateFolderDialog(),
+      useRootNavigator: true,
     );
     if (!mounted || name == null) return;
     final parent = _result!.path;

@@ -1249,6 +1249,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authUsernameRequired => 'Enter your username';
 
   @override
+  String get bubbleAttCacheCleared => 'Local preview cache cleared';
+
+  @override
+  String get bubbleAttClearCache => 'Clear local preview cache';
+
+  @override
   String get changePasswordConfirmLabel => 'Confirm new password';
 
   @override

@@ -11,6 +11,7 @@ import '../../../app/ui/kimi_mascot_loader.dart';
 import '../../../l10n/l10n.dart';
 import '../domain/conversation_domain.dart';
 import 'chat_markdown.dart';
+import 'chat_bubble_attachments.dart';
 import 'chat_markdown_image.dart';
 import 'chat_models.dart';
 import 'chat_view_controller.dart';
@@ -30,6 +31,7 @@ class ChatTimelineActions {
     this.sessionId,
     this.workspaceId,
     this.imageBytesLoader,
+    this.bubbleAttachmentMetaLoader,
   });
 
   final ValueChanged<String>? onForkFromTurn;
@@ -44,6 +46,7 @@ class ChatTimelineActions {
   final String? sessionId;
   final String? workspaceId;
   final ChatImageBytesLoader? imageBytesLoader;
+  final BubbleAttachmentMetaLoader? bubbleAttachmentMetaLoader;
 }
 
 /// 依据 [UiTimelineEntry] 类型分派构建单个条目的 Widget。
@@ -285,13 +288,13 @@ class _UserMessageWidget extends StatelessWidget {
                     if (entry.attachments.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 6),
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            for (final attachment in entry.attachments)
-                              _AttachmentChip(attachment: attachment),
-                          ],
+                        child: BubbleAttachmentGallery(
+                          attachments: entry.attachments,
+                          hostId: actions.hostId,
+                          sessionId: actions.sessionId,
+                          workspaceId: actions.workspaceId,
+                          loadBytes: actions.imageBytesLoader,
+                          metaLoader: actions.bubbleAttachmentMetaLoader,
                         ),
                       ),
                     if (entry.text.isNotEmpty)
@@ -444,50 +447,6 @@ class _AssistantActionFooterState extends State<_AssistantActionFooter> {
   }
 }
 
-class _AttachmentChip extends StatelessWidget {
-  const _AttachmentChip({required this.attachment});
-
-  final Map<String, dynamic> attachment;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    final theme = Theme.of(context);
-    final l10n = L10n.of(context);
-    final label = _attachmentLabel(attachment, l10n);
-    final isImage = _attachmentIsImage(attachment);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: tokens.mentionFileBg,
-        borderRadius: BorderRadius.circular(tokens.radiusSm),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            isImage ? Icons.image_outlined : Icons.attach_file,
-            size: 14,
-            color: tokens.brand,
-          ),
-          const SizedBox(width: 4),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 160),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: tokens.textPrimary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ChipLabel extends StatelessWidget {
   const _ChipLabel({
     required this.label,
@@ -516,39 +475,6 @@ class _ChipLabel extends StatelessWidget {
       ),
     );
   }
-}
-
-String _attachmentLabel(
-  Map<String, dynamic> attachment,
-  AppLocalizations l10n,
-) {
-  for (final key in const <String>[
-    'name',
-    'file_name',
-    'filename',
-    'title',
-    'path',
-    'url',
-    'mime_type',
-    'type',
-  ]) {
-    final value = attachment[key];
-    if (value is String && value.trim().isNotEmpty) {
-      final text = value.trim();
-      if (key == 'path' || key == 'url') {
-        final segments = text.split('/');
-        final last = segments.isEmpty ? text : segments.last;
-        return last.isEmpty ? text : last;
-      }
-      return text;
-    }
-  }
-  return l10n.chatAttachmentFallback;
-}
-
-bool _attachmentIsImage(Map<String, dynamic> attachment) {
-  final type = (attachment['type'] ?? attachment['mime_type'] ?? '').toString();
-  return type.contains('image');
 }
 
 String _skillLabel(Map<String, dynamic> skill, AppLocalizations l10n) {
@@ -1606,13 +1532,13 @@ class OptimisticBubbleWidget extends StatelessWidget {
                   if (entry.attachmentsPreview.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
-                      child: Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          for (final attachment in entry.attachmentsPreview)
-                            _AttachmentChip(attachment: attachment),
-                        ],
+                      child: BubbleAttachmentGallery(
+                        attachments: entry.attachmentsPreview,
+                        hostId: actions.hostId,
+                        sessionId: actions.sessionId,
+                        workspaceId: actions.workspaceId,
+                        loadBytes: actions.imageBytesLoader,
+                        metaLoader: actions.bubbleAttachmentMetaLoader,
                       ),
                     ),
                   if (entry.text.isNotEmpty)

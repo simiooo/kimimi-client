@@ -122,4 +122,44 @@ void main() {
     expect(draftLoad[ComposerConfigScope.session], isNull);
     expect(draftLoad[ComposerConfigScope.host], 'host-m');
   });
+
+  test('computeScopeCascadeWrites 纯函数有限循环不回头、不覆盖已有父级', () {
+    const s = ComposerConfigScope.session;
+    const p = ComposerConfigScope.project;
+    const h = ComposerConfigScope.host;
+    const g = ComposerConfigScope.global;
+
+    // 全空时写满四级并自然终止。
+    final w1 = computeScopeCascadeWrites(
+      changedScope: s,
+      value: 'v1',
+      currentValues: const {s: null, p: null, h: null, g: null},
+    );
+    expect(w1, {s: 'v1', p: 'v1', h: 'v1', g: 'v1'});
+
+    // 电脑已设值：只写会话和项目并在电脑处停止，不覆盖电脑也不越级动全局。
+    final w2 = computeScopeCascadeWrites(
+      changedScope: s,
+      value: 'v2',
+      currentValues: {s: 'old', p: 'oldp', h: 'host-fixed', g: null},
+    );
+    expect(w2, {s: 'v2', p: 'v2'});
+
+    // 全局已设值、电脑未设：补电脑并在全局处停止。
+    final w3 = computeScopeCascadeWrites(
+      changedScope: s,
+      value: 'v3',
+      currentValues: {s: null, p: null, h: null, g: 'g-fixed'},
+    );
+    expect(w3, {s: 'v3', p: 'v3', h: 'v3'});
+    expect(w3.containsKey(g), isFalse);
+
+    // 全局档只写全局。
+    final w4 = computeScopeCascadeWrites(
+      changedScope: g,
+      value: 'vg',
+      currentValues: const {s: null, p: null, h: null, g: null},
+    );
+    expect(w4, {g: 'vg'});
+  });
 }

@@ -33,6 +33,8 @@ import 'chat_header_thinking.dart';
 import 'chat_status_widgets.dart';
 import 'chat_todo_floating.dart';
 import 'session_access_banner.dart';
+import 'chat_bubble_attachments.dart' show BubbleAttachmentMetaLoader;
+import 'chat_markdown_image.dart' show ChatImageBytesLoader;
 import 'chat_timeline.dart';
 import 'chat_view_controller.dart';
 import 'chat_work_activity.dart';
@@ -95,6 +97,8 @@ class ChatDetailPage extends StatefulWidget {
     this.onGoalControl,
     this.onRespondInteraction,
     this.onRefreshRequested,
+    this.imageBytesLoader,
+    this.attachmentMetaLoader,
     this.onLoadContextItems,
     this.onCompact,
     this.onRefreshUsage,
@@ -216,6 +220,8 @@ class ChatDetailPage extends StatefulWidget {
 
   /// 上下文条目加载回调（`GET /context/items` 注入）。
   final Future<List<Map<String, dynamic>>> Function()? onLoadContextItems;
+  final ChatImageBytesLoader? imageBytesLoader;
+  final BubbleAttachmentMetaLoader? attachmentMetaLoader;
 
   /// 手动压缩回调；缺省回退 `commandPort.compact`。
   final Future<CompactAck> Function(String? instruction)? onCompact;
@@ -1167,6 +1173,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                 hostId: widget.hostId,
                 sessionId: widget.sessionId,
                 workspaceId: widget.workspaceId,
+                imageBytesLoader: widget.imageBytesLoader,
+                bubbleAttachmentMetaLoader: widget.attachmentMetaLoader,
               ),
               locale: effectiveLocale,
             ),

@@ -1,0 +1,10 @@
+{
+  "bubbleAttClearCache": {
+    "zh": "清除本机预览缓存",
+    "en": "Clear local preview cache"
+  },
+  "bubbleAttCacheCleared": {
+    "zh": "已清除本机预览缓存",
+    "en": "Local preview cache cleared"
+  }
+}

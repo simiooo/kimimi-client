@@ -787,6 +787,8 @@
   "authUsernameHint": "输入用户名",
   "authUsernameLabel": "用户名",
   "authUsernameRequired": "请输入用户名",
+  "bubbleAttCacheCleared": "已清除本机预览缓存",
+  "bubbleAttClearCache": "清除本机预览缓存",
   "changePasswordConfirmLabel": "确认新密码",
   "changePasswordMismatch": "两次输入的新密码不一致",
   "changePasswordNewHint": "至少 8 位",

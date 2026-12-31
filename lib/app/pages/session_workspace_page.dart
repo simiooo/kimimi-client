@@ -1408,6 +1408,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
           ),
         ],
       ),
+      useRootNavigator: true,
     );
     textController.dispose();
     if (nextTitle == null || nextTitle.isEmpty || !mounted) return;
@@ -1512,6 +1513,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
           ),
         ],
       ),
+      useRootNavigator: true,
     );
     if (confirmed != true || !mounted) return;
     try {

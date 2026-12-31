@@ -787,6 +787,8 @@
   "authUsernameHint": "Enter username",
   "authUsernameLabel": "Username",
   "authUsernameRequired": "Enter your username",
+  "bubbleAttCacheCleared": "Local preview cache cleared",
+  "bubbleAttClearCache": "Clear local preview cache",
   "changePasswordConfirmLabel": "Confirm new password",
   "changePasswordMismatch": "The new passwords don't match",
   "changePasswordNewHint": "At least 8 characters",

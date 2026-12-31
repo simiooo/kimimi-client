@@ -110,6 +110,7 @@ class _QueuePanelState extends State<QueuePanel> {
           ],
         );
       },
+      useRootNavigator: true,
     );
     if (confirmed == true && mounted) {
       await _controller.abortAll();
@@ -434,6 +435,7 @@ class _QueueItemRow extends StatelessWidget {
           ],
         );
       },
+      useRootNavigator: true,
     );
     if (confirmed == true) {
       await controller.abortPrompt(item.promptId);

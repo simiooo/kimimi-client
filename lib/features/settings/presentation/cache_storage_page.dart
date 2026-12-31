@@ -155,6 +155,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
           ),
         ],
       ),
+      useRootNavigator: true,
     );
     if (confirmed != true || !mounted) return;
     await _clearCache();
@@ -196,6 +197,7 @@ class _CacheStoragePageState extends State<CacheStoragePage> {
         unsyncedDrafts: counts.unsyncedDrafts,
         pendingOutbox: counts.pendingOutbox,
       ),
+      useRootNavigator: true,
     );
     if (!mounted || confirmed != true) return;
     if (_resetting) return;

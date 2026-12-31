@@ -17,7 +17,7 @@ Future<void> _waitUntil(bool Function() cond) async {
 }
 
 void main() {
-  test('四级继承：对话覆盖优先，电脑/项目修改不覆盖已有对话自定义，清除后回落上级', () async {
+  test('手动修改策略：写会话与项目，向上补未配置父级（遇已设置即停）并持久化', () async {
     final harness = await createTestHarness(onboardingCompleted: true);
     addTearDown(harness.dispose);
     final adapter = FakeHttpClientAdapter();
@@ -51,48 +51,45 @@ void main() {
     c1.ensureScopedComposerConfigLoaded();
     await _waitUntil(() => c1.scopedConfigLoaded);
 
-    await c1.setScopedModelThinking(
-      scope: ComposerConfigScope.host,
-      modelId: 'kimi-code/host-model',
-      thinking: 'high',
-    );
-    expect(c1.state.model, 'kimi-code/host-model');
-    expect(c1.scopedDefaultModel, 'kimi-code/host-model');
-
+    // 1. 初始父级均未配置：改对话档 -> 写会话+项目，递归补电脑与全局，收敛终止。
     await c1.setScopedModelThinking(
       scope: ComposerConfigScope.session,
-      modelId: 'kimi-code/sess-model',
+      modelId: 'kimi-code/first',
+      thinking: 'high',
+    );
+    expect(c1.scopedModelMap[ComposerConfigScope.session], 'kimi-code/first');
+    expect(c1.scopedModelMap[ComposerConfigScope.project], 'kimi-code/first');
+    expect(c1.scopedModelMap[ComposerConfigScope.host], 'kimi-code/first');
+    expect(c1.scopedModelMap[ComposerConfigScope.global], 'kimi-code/first');
+    expect(c1.state.model, 'kimi-code/first');
+
+    // 2. 电脑档已存在默认后，改对话档只更新对话+项目，不覆盖已设置的电脑与全局。
+    await c1.setScopedModelThinking(
+      scope: ComposerConfigScope.session,
+      modelId: 'kimi-code/second',
       thinking: 'max',
     );
-    expect(c1.state.model, 'kimi-code/sess-model');
+    expect(c1.scopedModelMap[ComposerConfigScope.session], 'kimi-code/second');
+    expect(c1.scopedModelMap[ComposerConfigScope.project], 'kimi-code/second');
+    expect(c1.scopedModelMap[ComposerConfigScope.host], 'kimi-code/first');
+    expect(c1.scopedModelMap[ComposerConfigScope.global], 'kimi-code/first');
+    expect(c1.state.model, 'kimi-code/second');
 
-    // 对话级已自定义时，修改项目级不应改写当前对话模型。
-    await c1.setScopedModelThinking(
-      scope: ComposerConfigScope.project,
-      modelId: 'kimi-code/proj-model',
-      thinking: 'low',
-    );
-    expect(c1.scopedDefaultModel, 'kimi-code/sess-model');
-    expect(c1.state.model, 'kimi-code/sess-model');
-
-    // 清除对话覆盖后回落到项目级配置并应用到会话。
-    await c1.clearScopedModelOverride(ComposerConfigScope.session);
-    expect(c1.scopedDefaultModel, 'kimi-code/proj-model');
-    expect(c1.state.model, 'kimi-code/proj-model');
-
-    // 权限全局级：无更细级覆盖时立即应用到当前会话。
+    // 3. 权限级联同样生效且应用到当前会话配置。
     await c1.setScopedPermissionMode(
-      scope: ComposerConfigScope.global,
+      scope: ComposerConfigScope.session,
       mode: 'auto',
     );
     expect(c1.state.permissionMode, 'auto');
-    expect(c1.scopedDefaultPermission, 'auto');
     expect(
-      port.agentConfigPatches.any((p) => p.permissionMode == 'auto'),
-      isTrue,
+      port.agentConfigPatches.where((p) => p.permissionMode == 'auto').length,
+      1,
+      reason: '每次手动修改只向 CLI 下发一次配置，不级联重复推送',
     );
+    expect(c1.scopedPermissionMap[ComposerConfigScope.project], 'auto');
+    expect(c1.scopedPermissionMap[ComposerConfigScope.host], 'auto');
 
-    // 跨实例持久化验证：销毁后在同一 DB 上重建控制器重新加载作用域配置。
+    // 4. 跨实例持久化恢复验证。
     c1.dispose();
     final c2 = SessionWorkspaceController(deps: deps);
     addTearDown(c2.dispose);
@@ -100,10 +97,11 @@ void main() {
     c2.ensureScopedComposerConfigLoaded();
     await _waitUntil(
       () =>
-          c2.scopedDefaultModel == 'kimi-code/proj-model' &&
-          c2.scopedDefaultPermission == 'auto',
+          c2.scopedModelMap[ComposerConfigScope.session] ==
+              'kimi-code/second' &&
+          c2.scopedPermissionMap[ComposerConfigScope.session] == 'auto',
     );
-    expect(c2.scopedDefaultModel, 'kimi-code/proj-model');
-    expect(c2.scopedDefaultPermission, 'auto');
+    expect(c2.scopedModelMap[ComposerConfigScope.project], 'kimi-code/second');
+    expect(c2.scopedModelMap[ComposerConfigScope.host], 'kimi-code/first');
   });
 }

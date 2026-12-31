@@ -142,6 +142,7 @@ class _AdminUpdateCardState extends State<AdminUpdateCard> {
           ),
         ],
       ),
+      useRootNavigator: true,
     );
     if (confirmed != true || !mounted) return;
 

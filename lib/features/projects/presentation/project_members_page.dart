@@ -432,6 +432,7 @@ class _ProjectMembersPageState extends ConsumerState<ProjectMembersPage>
           ],
         );
       },
+      useRootNavigator: true,
     );
     if (!mounted || discard != true) return;
     _discardChanges();

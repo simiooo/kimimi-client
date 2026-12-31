@@ -35,11 +35,29 @@ class ChatImageLoadException implements Exception {
 }
 
 class ChatImageCache {
-  static const int _maxEntries = 24;
+  ChatImageCache({int? maxEntries, int? maxTotalBytes})
+    : _maxEntries = maxEntries ?? 24,
+      _maxTotalBytes = maxTotalBytes ?? (48 * 1024 * 1024);
+
+  static const int defaultMaxTotalBytes = 48 * 1024 * 1024;
+
+  final int _maxEntries;
+  final int _maxTotalBytes;
+  int _totalBytes = 0;
+
+  int get totalCachedBytes => _totalBytes;
 
   final Map<String, Uint8List> _completed = <String, Uint8List>{};
   final Map<String, Future<Uint8List>> _inflight =
       <String, Future<Uint8List>>{};
+
+  void evict(String key) {
+    final removed = _completed.remove(key);
+    if (removed != null) {
+      _totalBytes = (_totalBytes - removed.length).clamp(0, _totalBytes);
+    }
+    _inflight.remove(key);
+  }
 
   Future<Uint8List> fetch(String key, Future<Uint8List> Function() loader) {
     final cached = _completed.remove(key);
@@ -53,10 +71,16 @@ class ChatImageCache {
     future = loader().then<Uint8List>(
       (bytes) {
         if (identical(_inflight[key], future)) _inflight.remove(key);
-        _completed.remove(key);
+        evict(key);
         _completed[key] = bytes;
-        while (_completed.length > _maxEntries) {
-          _completed.remove(_completed.keys.first);
+        _totalBytes += bytes.length;
+        while (_completed.length > 1 &&
+            (_completed.length > _maxEntries || _totalBytes > _maxTotalBytes)) {
+          final oldestKey = _completed.keys.first;
+          final removed = _completed.remove(oldestKey);
+          if (removed != null) {
+            _totalBytes = (_totalBytes - removed.length).clamp(0, _totalBytes);
+          }
         }
         return bytes;
       },
@@ -71,6 +95,31 @@ class ChatImageCache {
 }
 
 final ChatImageCache _sharedChatImageCache = ChatImageCache();
+
+String _sharedImageCacheKey({
+  required String hostKey,
+  required ChatImageSource source,
+  String? sessionId,
+}) {
+  return '$hostKey|${sessionId ?? ''}|${source.kind.name}|${source.value}';
+}
+
+/// 清除指定来源在共享图片缓存中的条目（仅清理本机缓存，不触碰远端文件）。
+void evictSharedChatImageCache({
+  required String src,
+  String? hostKey,
+  String? sessionId,
+  String? baseUrl,
+}) {
+  final source = classifyChatImageSource(src, baseUrl: baseUrl);
+  _sharedChatImageCache.evict(
+    _sharedImageCacheKey(
+      hostKey: hostKey ?? '',
+      source: source,
+      sessionId: sessionId,
+    ),
+  );
+}
 
 /// 真实聊天图片加载器：按来源分流到 data URL / 同源鉴权接口 / 外部 http /
 /// 电脑本地文件预览清单。
@@ -108,8 +157,11 @@ class HttpChatImageBytesLoader {
         const ChatImageLoadException('empty image source'),
       );
     }
-    final key =
-        '$hostKey|${sessionId ?? ''}|${source.kind.name}|${source.value}';
+    final key = _sharedImageCacheKey(
+      hostKey: hostKey,
+      source: source,
+      sessionId: sessionId,
+    );
     return _cache.fetch(
       key,
       () => _loadSource(source, sessionId: sessionId, workspaceId: workspaceId),
