@@ -2933,6 +2933,18 @@ abstract class AppLocalizations {
   /// **'This link type isn\'t supported yet'**
   String get chatLinkUnsupported;
 
+  /// No description provided for @chatLoadEarlierHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Load earlier messages'**
+  String get chatLoadEarlierHistory;
+
+  /// No description provided for @chatLoadOlderFailedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Network connection failed. Please try again shortly.'**
+  String get chatLoadOlderFailedReason;
+
   /// No description provided for @chatLoadingOlderHistory.
   ///
   /// In en, this message translates to:

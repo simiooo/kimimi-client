@@ -1656,6 +1656,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatLinkUnsupported => 'This link type isn\'t supported yet';
 
   @override
+  String get chatLoadEarlierHistory => 'Load earlier messages';
+
+  @override
+  String get chatLoadOlderFailedReason =>
+      'Network connection failed. Please try again shortly.';
+
+  @override
   String get chatLoadingOlderHistory => 'Loading earlier history…';
 
   @override

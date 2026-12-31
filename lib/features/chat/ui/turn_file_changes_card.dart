@@ -232,7 +232,7 @@ class _TurnFileChangesCardState extends ConsumerState<TurnFileChangesCard> {
                 onPressed: () => setState(() => _expandedOverride = true),
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
+                    horizontal: 0,
                     vertical: 4,
                   ),
                   minimumSize: const Size(0, 32),
@@ -269,7 +269,7 @@ class _TurnFileChangesCardState extends ConsumerState<TurnFileChangesCard> {
         borderRadius: BorderRadius.circular(14),
         onTap: () => unawaited(_openPreview(change)),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 7),
           child: Row(
             children: [
               _StatusCapsule(status: change.status),

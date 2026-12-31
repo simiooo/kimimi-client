@@ -51,6 +51,7 @@ class SessionWorkspaceDeps {
     this.sessionEvents,
     this.createDraftController,
     this.loadTurns,
+    this.loadTurnsPage,
     this.createSwarmController,
     this.createCollabManager,
     this.createAttachmentCoordinator,
@@ -89,6 +90,13 @@ class SessionWorkspaceDeps {
     String agentId,
   )?
   loadTurns;
+  final Future<({List<Map<String, dynamic>> turns, bool hasMore})> Function(
+    String sessionId,
+    String agentId,
+    int? beforeOrdinal,
+    int pageSize,
+  )?
+  loadTurnsPage;
   final SwarmController Function()? createSwarmController;
   final CollabSessionManager Function()? createCollabManager;
   final AttachmentUploadCoordinator Function()? createAttachmentCoordinator;
@@ -799,9 +807,21 @@ class SessionWorkspaceController extends ChangeNotifier {
   }
 
   Future<_TurnsPage> _fetchTurnsPage(String sessionId, String agentId) async {
+    return _fetchTurnsPageQuery(sessionId, agentId, null, 200);
+  }
+
+  Future<_TurnsPage> _fetchTurnsPageQuery(
+    String sessionId,
+    String agentId,
+    int? beforeOrdinal,
+    int pageSize,
+  ) async {
     final response = await deps.apiClient.get(
       '/api/v1/sessions/$sessionId/agents/$agentId/turns',
-      queryParameters: const <String, dynamic>{'page_size': 200},
+      queryParameters: <String, dynamic>{
+        'page_size': pageSize,
+        'before_ordinal': ?beforeOrdinal,
+      },
     );
     final data = response.data;
     bool? hasMore;
@@ -1060,6 +1080,78 @@ class SessionWorkspaceController extends ChangeNotifier {
       _activeAgentId,
       forceLoading: showFullLoading,
     );
+  }
+
+  bool _loadingOlderRequest = false;
+
+  Future<void> loadOlderHistory() async {
+    final sid = _sessionId;
+    if (sid == null || _disposed || _loadingOlderRequest) return;
+    final agentId = _activeAgentId;
+    final current = _statesByAgent[agentId] ?? const ConversationState();
+    if (!current.hasMoreHistory ||
+        current.isLoadingOlder ||
+        current.turns.isEmpty) {
+      return;
+    }
+    var minOrdinal = current.turns.first.ordinal;
+    for (final turn in current.turns) {
+      if (turn.ordinal < minOrdinal) minOrdinal = turn.ordinal;
+    }
+    if (minOrdinal <= 0) {
+      final next = current.copyWith(hasMoreHistory: false);
+      _statesByAgent[agentId] = next;
+      if (agentId == _activeAgentId) _notify();
+      return;
+    }
+    _loadingOlderRequest = true;
+    _setOlderLoadingState(agentId, current, loading: true, clearError: true);
+    try {
+      final loader = deps.loadTurnsPage;
+      final _TurnsPage page;
+      if (loader != null) {
+        final result = await loader(sid, agentId, minOrdinal, 50);
+        page = _TurnsPage(result.turns, result.hasMore);
+      } else {
+        page = await _fetchTurnsPageQuery(sid, agentId, minOrdinal, 50);
+      }
+      if (_disposed) return;
+      final latest = _statesByAgent[agentId] ?? current;
+      final older = <ChatTurn>[
+        for (final raw in page.turns) ChatTurn.fromJson(raw),
+      ];
+      final next = ConversationReducer.prependOlderPage(
+        latest,
+        older,
+        page.hasMore,
+      );
+      _statesByAgent[agentId] = next;
+      if (agentId == _activeAgentId) _notify();
+    } catch (_) {
+      if (_disposed) return;
+      final latest = _statesByAgent[agentId] ?? current;
+      _statesByAgent[agentId] = ConversationReducer.setHistoryError(
+        latest,
+        L10n.current.chatLoadOlderFailedReason,
+      );
+      if (agentId == _activeAgentId) _notify();
+    } finally {
+      _loadingOlderRequest = false;
+    }
+  }
+
+  void _setOlderLoadingState(
+    String agentId,
+    ConversationState current, {
+    required bool loading,
+    bool clearError = false,
+  }) {
+    var next = ConversationReducer.setLoadingOlder(current, loading);
+    if (clearError && next.historyError != null) {
+      next = ConversationReducer.setHistoryError(next, null);
+    }
+    _statesByAgent[agentId] = next;
+    if (agentId == _activeAgentId) _notify();
   }
 
   Future<void> retryInitialHistory() async {

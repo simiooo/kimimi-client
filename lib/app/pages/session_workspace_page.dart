@@ -595,6 +595,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       onRespondInteraction: controller.respondInteraction,
       onOpenQueue: () => unawaited(_openQueue(context, controller)),
       onRefreshHistory: () => unawaited(controller.refreshHistory()),
+      onLoadOlderHistory: () => controller.loadOlderHistory(),
       onRefreshRequested: () => unawaited(controller.refreshHistory()),
       onStop: (scope, includeBackground) async {
         final sessionId = controller.sessionId;

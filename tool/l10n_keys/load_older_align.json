@@ -1,0 +1,10 @@
+{
+  "chatLoadEarlierHistory": {
+    "zh": "查看更早的消息",
+    "en": "Load earlier messages"
+  },
+  "chatLoadOlderFailedReason": {
+    "zh": "网络连接异常，请稍后重试",
+    "en": "Network connection failed. Please try again shortly."
+  }
+}

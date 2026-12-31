@@ -1065,6 +1065,8 @@
   "chatLinkPreviewFailed": "暂时无法打开预览",
   "chatLinkSkillHint": "技能请通过 / 命令使用",
   "chatLinkUnsupported": "暂不支持打开该链接",
+  "chatLoadEarlierHistory": "查看更早的消息",
+  "chatLoadOlderFailedReason": "网络连接异常，请稍后重试",
   "chatLoadingOlderHistory": "正在加载更早的历史…",
   "chatMemberCursor": "光标位置：{cursor}",
   "@chatMemberCursor": {

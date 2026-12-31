@@ -113,6 +113,17 @@ class ConversationReducer {
     return state.copyWith(isLoadingOlder: loading);
   }
 
+  static ConversationState setHistoryError(
+    ConversationState state,
+    String? message,
+  ) {
+    return state.copyWith(
+      historyError: message,
+      historyErrorCode: null,
+      isLoadingOlder: false,
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // turns / turn / item frames
   // ---------------------------------------------------------------------------

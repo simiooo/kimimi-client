@@ -1597,6 +1597,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatLinkUnsupported => '暂不支持打开该链接';
 
   @override
+  String get chatLoadEarlierHistory => '查看更早的消息';
+
+  @override
+  String get chatLoadOlderFailedReason => '网络连接异常，请稍后重试';
+
+  @override
   String get chatLoadingOlderHistory => '正在加载更早的历史…';
 
   @override

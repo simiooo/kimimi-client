@@ -92,6 +92,7 @@ class ChatDetailPage extends StatefulWidget {
     this.onOpenQueue,
     this.onRetryNotice,
     this.onRefreshHistory,
+    this.onLoadOlderHistory,
     this.onSendMessage,
     this.onStop,
     this.onWithdrawAllOutbox,
@@ -202,6 +203,7 @@ class ChatDetailPage extends StatefulWidget {
   final VoidCallback? onOpenQueue;
   final ValueChanged<String>? onRetryNotice;
   final VoidCallback? onRefreshHistory;
+  final Future<void> Function()? onLoadOlderHistory;
   final ValueChanged<String>? onSendMessage;
 
   /// 停止回调（优先于内置 `commandPort.stopSession`）。
@@ -620,6 +622,132 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       _scrollController.pinToBottom();
       if (remaining > 1) {
         _scheduleBottomStep(token, remaining - 1);
+      }
+    });
+  }
+
+  bool _loadingOlderInFlight = false;
+
+  void _maybeAutoLoadOlder(ScrollMetrics metrics) {
+    if (widget.onLoadOlderHistory == null ||
+        _loadingOlderInFlight ||
+        _restoring ||
+        _autoFollow) {
+      return;
+    }
+    final state = _controller.state;
+    if (!state.hasMoreHistory ||
+        state.isLoadingOlder ||
+        state.historyError != null) {
+      return;
+    }
+    if (metrics.pixels > metrics.minScrollExtent + 160) return;
+    unawaited(_triggerLoadOlder());
+  }
+
+  ({String key, double topOffset})? _captureTopVisibleAnchor() {
+    if (!_scrollController.hasClients) return null;
+    final position = _scrollController.position;
+    if (!position.hasContentDimensions) return null;
+    final viewportBox = _listViewportKey.currentContext?.findRenderObject();
+    if (viewportBox is! RenderBox ||
+        !viewportBox.attached ||
+        !viewportBox.hasSize) {
+      return null;
+    }
+    final viewportTop = viewportBox.localToGlobal(Offset.zero).dy;
+    for (final key in _currentItemKeys) {
+      if (key == 'history-error' ||
+          key == 'loading-older' ||
+          key == 'load-older-action') {
+        continue;
+      }
+      final box = _itemGlobalKeys[key]?.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) continue;
+      final top = box.localToGlobal(Offset.zero).dy;
+      if (top + box.size.height > viewportTop + 2) {
+        return (key: key, topOffset: top - viewportTop);
+      }
+    }
+    return null;
+  }
+
+  Future<void> _triggerLoadOlder() async {
+    final callback = widget.onLoadOlderHistory;
+    if (callback == null || _loadingOlderInFlight || _restoring) return;
+    final state = _controller.state;
+    if (!state.hasMoreHistory || state.isLoadingOlder) return;
+    final anchor = _captureTopVisibleAnchor();
+    final wasNearTop =
+        _scrollController.hasClients &&
+        _scrollController.position.pixels <=
+            _scrollController.position.minScrollExtent + 320;
+    final pixelsBefore = _scrollController.hasClients
+        ? _scrollController.position.pixels
+        : 0.0;
+    final maxExtentBefore = _scrollController.hasClients
+        ? _scrollController.position.maxScrollExtent
+        : 0.0;
+    _loadingOlderInFlight = true;
+    try {
+      await callback();
+    } catch (_) {
+    } finally {
+      _loadingOlderInFlight = false;
+    }
+    if (!mounted || anchor == null || !wasNearTop) return;
+    _schedulePrependAnchorSettle(
+      anchor,
+      0,
+      pixelsBefore: pixelsBefore,
+      maxExtentBefore: maxExtentBefore,
+    );
+  }
+
+  void _schedulePrependAnchorSettle(
+    ({String key, double topOffset}) anchor,
+    int attempt, {
+    required double pixelsBefore,
+    required double maxExtentBefore,
+  }) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _userTouchActive || _restoring) return;
+      if (!_scrollController.hasClients) return;
+      if (!_currentItemKeys.contains(anchor.key)) return;
+      final position = _scrollController.position;
+      var delta = _measureAnchorDelta(anchor.key, anchor.topOffset);
+      if (delta == null) {
+        if (attempt >= 3) return;
+        final extentDelta = position.maxScrollExtent - maxExtentBefore;
+        if (extentDelta > 0) {
+          final target = (pixelsBefore + extentDelta)
+              .clamp(position.minScrollExtent, position.maxScrollExtent)
+              .toDouble();
+          _scrollController.jumpTo(target);
+        }
+        _schedulePrependAnchorSettle(
+          anchor,
+          attempt + 1,
+          pixelsBefore: pixelsBefore,
+          maxExtentBefore: maxExtentBefore,
+        );
+        return;
+      }
+      if (delta.abs() > 0.5) {
+        final target = (position.pixels + delta)
+            .clamp(position.minScrollExtent, position.maxScrollExtent)
+            .toDouble();
+        if ((target - position.pixels).abs() > 0.1) {
+          _scrollController.jumpTo(target);
+        }
+      }
+      if (attempt < 1) {
+        _schedulePrependAnchorSettle(
+          anchor,
+          attempt + 1,
+          pixelsBefore: pixelsBefore,
+          maxExtentBefore: maxExtentBefore,
+        );
       }
     });
   }
@@ -1130,6 +1258,34 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           ),
         ),
       );
+    } else if (state.hasMoreHistory && widget.onLoadOlderHistory != null) {
+      addItem(
+        'load-older-action',
+        Align(
+          alignment: Alignment.center,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: InkWell(
+              key: const Key('chat-load-older-button'),
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => unawaited(_triggerLoadOlder()),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: Text(
+                  l10n.chatLoadEarlierHistory,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: tokens.textTertiary,
+                    fontSize: tokens.fontSm,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
     }
     final turnById = <String, ChatTurn>{
       for (final turn in state.turns) turn.turnId: turn,
@@ -1332,6 +1488,13 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                               ScrollDirection.idle) {
                                         _userInterruptedRestore = true;
                                       }
+                                    }
+                                    if (notification
+                                            is ScrollUpdateNotification ||
+                                        notification
+                                            is OverscrollNotification ||
+                                        notification is ScrollEndNotification) {
+                                      _maybeAutoLoadOlder(notification.metrics);
                                     }
                                     return false;
                                   },
@@ -1985,7 +2148,13 @@ class _ChatDetailPageState extends State<ChatDetailPage>
               style: theme.textTheme.bodySmall?.copyWith(color: tokens.danger),
             ),
           ),
-          if (widget.onRefreshHistory != null)
+          if (widget.onLoadOlderHistory != null)
+            TextButton(
+              key: const Key('history-retry-button'),
+              onPressed: () => unawaited(_triggerLoadOlder()),
+              child: Text(l10n.commonRetry),
+            )
+          else if (widget.onRefreshHistory != null)
             TextButton(
               key: const Key('history-retry-button'),
               onPressed: widget.onRefreshHistory,

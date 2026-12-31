@@ -172,6 +172,21 @@ void main() {
       expect(find.text('+5'), findsOneWidget);
       expect(find.textContaining('a.dart'), findsWidgets);
       expect(find.textContaining('notes.md'), findsWidgets);
+      final headerIconBox = find
+          .ancestor(
+            of: find.byIcon(Icons.edit_note_rounded),
+            matching: find.byType(Container),
+          )
+          .first;
+      final firstCapsuleBox = find
+          .ancestor(of: find.text('修改'), matching: find.byType(Container))
+          .first;
+      expect(
+        (tester.getTopLeft(firstCapsuleBox).dx -
+                tester.getTopLeft(headerIconBox).dx)
+            .abs(),
+        lessThan(0.5),
+      );
       expect(find.byKey(const ValueKey('file-change-row-3-0')), findsOneWidget);
       expect(find.byKey(const ValueKey('file-change-row-3-1')), findsOneWidget);
       expect(tester.takeException(), isNull);

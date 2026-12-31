@@ -1065,6 +1065,8 @@
   "chatLinkPreviewFailed": "Couldn't open the preview right now",
   "chatLinkSkillHint": "Use skills through the / command",
   "chatLinkUnsupported": "This link type isn't supported yet",
+  "chatLoadEarlierHistory": "Load earlier messages",
+  "chatLoadOlderFailedReason": "Network connection failed. Please try again shortly.",
   "chatLoadingOlderHistory": "Loading earlier history…",
   "chatMemberCursor": "Cursor: {cursor}",
   "@chatMemberCursor": {
