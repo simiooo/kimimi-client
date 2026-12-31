@@ -2777,6 +2777,12 @@ abstract class AppLocalizations {
   /// **'Untitled goal'**
   String get chatGoalUntitled;
 
+  /// No description provided for @chatHeaderThinkingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking'**
+  String get chatHeaderThinkingShort;
+
   /// No description provided for @chatHistoryLoadFailed.
   ///
   /// In en, this message translates to:

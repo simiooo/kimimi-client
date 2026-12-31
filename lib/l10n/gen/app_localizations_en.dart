@@ -1570,6 +1570,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatGoalUntitled => 'Untitled goal';
 
   @override
+  String get chatHeaderThinkingShort => 'Thinking';
+
+  @override
   String chatHistoryLoadFailed(String error) {
     return 'Failed to load history: $error';
   }

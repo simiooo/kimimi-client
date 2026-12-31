@@ -18,7 +18,7 @@ Future<void> _pump(WidgetTester tester, {int frames = 16}) async {
 void main() {
   configureTestDrift();
 
-  testWidgets('提供真实 composer 时思考状态内联在模型行同行显示，不再吃掉上方一整行', (tester) async {
+  testWidgets('思考状态显示在顶栏左上角，输入框模型行不再显示状态胶囊', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final db = createMemoryDbSync();
@@ -31,10 +31,12 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        theme: KimiTheme.light(),
         home: Scaffold(
           body: ChatDetailPage(
             sessionId: 's1',
             title: 'T',
+            projectName: 'kimimi',
             state: ConversationState(
               agentStatus: 'running',
               turns: <ChatTurn>[
@@ -50,8 +52,6 @@ void main() {
             composer: ComposerBar(
               draftController: controller,
               onSubmit: FakeSubmitHandler().call,
-              statusLabel: '思考中…',
-              statusAnimated: true,
               currentModel: 'm1',
               currentThinking: 'high',
             ),
@@ -62,16 +62,23 @@ void main() {
     await _pump(tester);
 
     expect(find.byKey(const Key('conversation-status-bar')), findsNothing);
-    expect(find.byKey(const Key('composer-inline-status')), findsOneWidget);
-    expect(find.text('思考中…'), findsOneWidget);
+    expect(find.byKey(const Key('composer-inline-status')), findsNothing);
+    expect(find.text('kimimi'), findsNothing);
+    expect(find.byKey(const Key('chat-header-thinking')), findsOneWidget);
+    expect(find.byKey(const Key('chat-header-thinking-label')), findsOneWidget);
 
+    final backCenter = tester.getCenter(
+      find.byKey(const Key('chat-back-button')),
+    );
     final statusCenter = tester.getCenter(
-      find.byKey(const Key('composer-inline-status')),
+      find.byKey(const Key('chat-header-thinking')),
     );
     final modelPillCenter = tester.getCenter(
       find.byKey(const Key('composer-model-pill')),
     );
-    expect(statusCenter.dy, closeTo(modelPillCenter.dy, 4));
+    expect(statusCenter.dx, greaterThan(backCenter.dx));
+    expect(statusCenter.dy, closeTo(backCenter.dy, 6));
+    expect(statusCenter.dy, lessThan(modelPillCenter.dy));
     expect(tester.takeException(), isNull);
     controller.dispose();
     await controller.awaitPersistence();

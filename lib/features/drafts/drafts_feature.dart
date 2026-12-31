@@ -1,7 +1,4 @@
-/// 草稿箱 feature 公开出口。
+/// 草稿作用域解析模型公开出口（草稿箱管理页已移除，底层草稿存储与恢复保留）。
 library;
 
-export 'application/draft_box_controller.dart';
-export 'data/draft_cloud_loader.dart';
 export 'domain/draft_box_models.dart';
-export 'ui/draft_box_page.dart';

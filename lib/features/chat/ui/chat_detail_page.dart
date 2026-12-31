@@ -7,6 +7,7 @@ import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/minimum_visible.dart';
 import '../../../app/ui/muse_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../../notifications/application/focused_session_provider.dart';
@@ -26,6 +27,7 @@ import 'chat_fallback_composer.dart';
 import 'chat_interaction_cards.dart';
 import 'chat_model_picker_sheet.dart';
 import 'chat_models.dart';
+import 'chat_header_thinking.dart';
 import 'chat_status_widgets.dart';
 import 'session_access_banner.dart';
 import 'chat_timeline.dart';
@@ -284,6 +286,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   List<String> _currentItemKeys = const <String>[];
   Timer? _saveDebounce;
   bool _restoring = false;
+  bool _initialRestoreDone = false;
   bool _userInterruptedRestore = false;
   String? _restoredScopeKey;
   int _restoreToken = 0;
@@ -335,6 +338,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           mounted && !_restoring && !_userInteractingWithList,
     );
     _scrollController.addListener(_handleScroll);
+    _initialRestoreDone = _scopeKey == null;
     if (widget.controller == null) {
       _ownedController = ChatViewController(
         initialState: widget.state,
@@ -608,11 +612,14 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           _showJumpToBottom = false;
         });
       }
-    } else if (_autoFollow || !_showJumpToBottom) {
-      setState(() {
-        _autoFollow = false;
-        _showJumpToBottom = true;
-      });
+    } else {
+      final nextShowJump = _showJumpToBottom ? distance > 56 : distance > 120;
+      if (_autoFollow || _showJumpToBottom != nextShowJump) {
+        setState(() {
+          _autoFollow = false;
+          _showJumpToBottom = nextShowJump;
+        });
+      }
     }
     _syncStickyPref(_autoFollow);
     _scheduleSavePosition();
@@ -621,6 +628,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   void _jumpToBottom() {
     _restoreToken++;
     _restoring = false;
+    _initialRestoreDone = true;
     _userInterruptedRestore = true;
     setState(() {
       _autoFollow = true;
@@ -928,6 +936,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     final nextShowPill = followBottom ? false : distance > 80;
     _syncStickyPref(nextFollow);
     _restoring = false;
+    _initialRestoreDone = true;
     if (!mounted) return;
     setState(() {
       _autoFollow = nextFollow;
@@ -1261,15 +1270,22 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 200),
                       child: showSkeleton
-                          ? _ChatHistorySkeleton(
-                              key: const ValueKey('chat-history-skeleton'),
-                              topPadding: listTopPadding,
+                          ? MinimumVisible(
+                              key: const ValueKey('chat-history-skeleton-slot'),
+                              visible: showSkeleton,
+                              minVisible: const Duration(milliseconds: 250),
+                              child: _ChatHistorySkeleton(
+                                key: const ValueKey('chat-history-skeleton'),
+                                topPadding: listTopPadding,
+                              ),
                             )
                           : showHistoryError
                           ? _buildHistoryErrorView(context)
                           : AnimatedOpacity(
-                              opacity: _restoring ? 0.0 : 1.0,
-                              duration: const Duration(milliseconds: 150),
+                              opacity: (_restoring && !_initialRestoreDone)
+                                  ? 0.0
+                                  : 1.0,
+                              duration: const Duration(milliseconds: 120),
                               child: Listener(
                                 key: _listViewportKey,
                                 onPointerDown: (_) {
@@ -1390,29 +1406,34 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                   ),
                 ),
               ),
-              if (showConnectionBanner)
-                Positioned(
-                  top: listTopPadding - 2,
-                  left: 16,
-                  right: 16,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 440),
-                      child: Material(
-                        elevation: 0,
-                        color: tokens.bgElevated,
-                        shape: RoundedSuperellipseBorder(
-                          borderRadius: BorderRadius.circular(28),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: ConnectionBannerWidget(
-                          data: banner,
-                          onReconnect: widget.onReconnect,
-                        ),
-                      ),
+              Positioned(
+                top: listTopPadding - 2,
+                left: 16,
+                right: 16,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: MinimumVisible(
+                      visible: showConnectionBanner,
+                      minVisible: const Duration(milliseconds: 500),
+                      child: banner == null
+                          ? const SizedBox.shrink()
+                          : Material(
+                              elevation: 0,
+                              color: tokens.bgElevated,
+                              shape: RoundedSuperellipseBorder(
+                                borderRadius: BorderRadius.circular(28),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: ConnectionBannerWidget(
+                                data: banner,
+                                onReconnect: widget.onReconnect,
+                              ),
+                            ),
                     ),
                   ),
                 ),
+              ),
               Positioned(
                 top: safeTop + kMuseHeaderTopOffset,
                 left: 16,
@@ -1874,23 +1895,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     return modelText;
   }
 
-  Color _statusDotColor(
-    KimiTokens tokens,
-    ConversationState state,
-    ConversationStatus status,
-  ) {
-    final banner = widget.connectionBanner;
-    if (banner != null && banner.kind != ConnectionBannerKind.online) {
-      return tokens.warning;
-    }
-    if (status.phase != ConversationPhase.idle &&
-        status.phase != ConversationPhase.interrupted &&
-        status.phase != ConversationPhase.failed) {
-      return tokens.brand;
-    }
-    return tokens.success.withValues(alpha: 0.8);
-  }
-
   Widget _buildFloatingHeader(
     BuildContext context,
     ConversationState state,
@@ -1901,7 +1905,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     final members = widget.onlineMembers ?? const <PresenceMember>[];
     final permission = _effectivePermissionMode(state);
     final (permIcon, permColor) = _permissionIcon(permission, tokens);
-    final projectName = widget.projectName?.trim() ?? '';
     return Row(
       children: [
         MuseCircleButton(
@@ -1910,56 +1913,26 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           tooltip: l10n.commonBack,
           onPressed: widget.onBack ?? () => Navigator.of(context).maybePop(),
         ),
-        if (projectName.isNotEmpty) ...[
-          const SizedBox(width: 8),
-          Expanded(
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 190),
-                child: Material(
-                  color: tokens.bgElevated,
-                  shape: const StadiumBorder(),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: _statusDotColor(tokens, state, status),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            projectName,
-                            key: const Key('chat-subtitle'),
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(
-                                  color: tokens.textPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+              child: MinimumVisible(
+                visible:
+                    widget.composer != null &&
+                    kAnimatedConversationPhases.contains(status.phase),
+                minVisible: const Duration(milliseconds: 400),
+                child: ChatHeaderThinkingIndicator(
+                  label:
+                      conversationPhaseLabel(l10n, status, state) ??
+                      l10n.chatHeaderThinkingShort,
+                  shortLabel: l10n.chatHeaderThinkingShort,
                 ),
               ),
             ),
           ),
-        ] else
-          const Spacer(),
+        ),
         MuseActionCapsule(
           children: [
             if (members.isNotEmpty)

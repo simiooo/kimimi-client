@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/di/app_providers.dart';
 import '../../../app/di/route_observers.dart';
-import '../../../app/shell/shell_drafts_button.dart';
 import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/kimimi_ui_kit.dart';
 import '../../../core/db/daos.dart';
@@ -752,7 +751,6 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
     return MuseScaffold(
       showBackWhenCanPop: false,
       headerActions: [
-        const ShellDraftsEntryButton(),
         MusePlainIconButton(
           key: const Key('create-project-button'),
           icon: KimiLucideIcons.plus,

@@ -869,4 +869,54 @@ void main() {
     );
     lease.dispose();
   });
+
+  test('delta 模式下 sync.ready.states 在 catchup 后回放为状态事件', () async {
+    final transport = newTransport();
+    final engine = newEngine(transport);
+    await engine.initialize();
+    final events = <SessionStreamEvent>[];
+    final sub = engine.eventBus.listen(events.add);
+    addTearDown(sub.cancel);
+
+    final lease = engine.leaseManager.acquireSubscription(sessionId: 's1');
+    addTearDown(lease.dispose);
+    await waitUntil(() => transport.sentOfType('sub.sync').isNotEmpty);
+
+    await engine.ingestFrame(<String, dynamic>{
+      'type': 'sync.ready',
+      'channel': 'sync',
+      'payload': <String, dynamic>{
+        'session_id': 's1',
+        'agent_id': 'main',
+        'mode': 'delta',
+        'cursor': 'cur-1',
+        'epoch': 'ep1',
+        'current_seq': 1,
+        'states': <String, dynamic>{
+          'agent': <String, dynamic>{
+            'status': 'idle',
+            'model': 'kimi-code/k3',
+            'thinking': 'high',
+            'permission_mode': 'auto',
+          },
+        },
+      },
+    });
+    await engine.ingestFrame(<String, dynamic>{
+      'type': 'sync.catchup',
+      'channel': 'sync',
+      'payload': <String, dynamic>{
+        'session_id': 's1',
+        'agent_id': 'main',
+        'cursor': 'cur-1',
+        'events': <Map<String, dynamic>>[],
+      },
+    });
+
+    final agentEvents = events.where((e) => e.payload['type'] == 'agent');
+    expect(agentEvents, isNotEmpty);
+    expect(agentEvents.last.payload['model'], 'kimi-code/k3');
+    expect(agentEvents.last.payload['permission_mode'], 'auto');
+    expect(agentEvents.last.channelSeq, isNull);
+  });
 }

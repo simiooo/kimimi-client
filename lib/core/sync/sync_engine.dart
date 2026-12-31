@@ -31,6 +31,7 @@ class _ChannelState {
   bool awaitingSnapshot = false;
   bool recovering = false;
   final List<Map<String, dynamic>> bufferedEvents = <Map<String, dynamic>>[];
+  Map<String, Map<String, dynamic>>? pendingReadyStates;
 
   bool persisting = false;
   bool pendingDelete = false;
@@ -371,7 +372,19 @@ class SyncEngine {
       channel.buffering = false;
       channel.awaitingSnapshot = false;
       channel.recovering = false;
+      channel.pendingReadyStates = _parseReadyStates(payload['states']);
     }
+  }
+
+  Map<String, Map<String, dynamic>>? _parseReadyStates(Object? raw) {
+    if (raw is! Map) return null;
+    final out = <String, Map<String, dynamic>>{};
+    raw.forEach((key, value) {
+      if (key is String && key.isNotEmpty && value is Map) {
+        out[key] = Map<String, dynamic>.from(value);
+      }
+    });
+    return out.isEmpty ? null : out;
   }
 
   void _handleSnapshot(Map<String, dynamic> payload) {
@@ -398,6 +411,7 @@ class SyncEngine {
     channel.buffering = false;
     channel.awaitingSnapshot = false;
     channel.recovering = false;
+    channel.pendingReadyStates = null;
     channel.lastAppliedSeq = baseSeq;
     channel.epoch = epoch;
     channel.headMarker = headMarker;
@@ -487,6 +501,21 @@ class SyncEngine {
         _updateCursor(channel, cursor, headMarker: headMarker);
       }
       channel.recovering = false;
+      final readyStates = channel.pendingReadyStates;
+      channel.pendingReadyStates = null;
+      if (readyStates != null) {
+        readyStates.forEach((type, body) {
+          final frame = <String, dynamic>{...body, 'type': type};
+          _emitSessionEvent(
+            SessionStreamEvent(
+              hostId: hostId,
+              sessionId: sessionId,
+              agentId: agentId,
+              payload: frame,
+            ),
+          );
+        });
+      }
     }
   }
 
@@ -525,6 +554,7 @@ class SyncEngine {
     channel.awaitingSnapshot = true;
     channel.recovering = false;
     channel.bufferedEvents.clear();
+    channel.pendingReadyStates = null;
     _clearChannelCursor(channel);
     _emitRecovery(
       SyncRecoveryNotice(

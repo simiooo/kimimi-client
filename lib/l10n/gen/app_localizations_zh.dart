@@ -1515,6 +1515,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatGoalUntitled => '未命名目标';
 
   @override
+  String get chatHeaderThinkingShort => '思考中';
+
+  @override
   String chatHistoryLoadFailed(String error) {
     return '加载历史失败：$error';
   }

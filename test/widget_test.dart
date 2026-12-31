@@ -80,7 +80,7 @@ void main() {
     expect(find.text('收件箱'), findsNothing);
   });
 
-  testWidgets('3 Tab 切换渲染真实页面，顶栏草稿箱入口可打开并返回', (tester) async {
+  testWidgets('3 Tab 切换渲染真实页面，顶栏不展示已移除的草稿箱入口', (tester) async {
     await _setPhoneSize(tester);
     final harness = await createTestHarness(onboardingCompleted: true);
     addTearDown(harness.dispose);
@@ -121,32 +121,10 @@ void main() {
     );
 
     await tester.pump(const Duration(milliseconds: 500));
-    await pumpUntil(
-      tester,
-      () => find
-          .byKey(const ValueKey('shell-drafts-action'))
-          .evaluate()
-          .isNotEmpty,
-      reason: '草稿箱入口可见',
-    );
-    await tester.tap(find.byKey(const ValueKey('shell-drafts-action')));
-    await pumpUntil(
-      tester,
-      () => find.byKey(const Key('draft-box-refresh')).evaluate().isNotEmpty,
-      reason: '草稿箱页打开',
-    );
-    await pumpUntil(
-      tester,
-      () => find.textContaining('草稿预览内容').evaluate().isNotEmpty,
-      reason: '本地草稿列表显示预览',
-    );
-
-    await tester.tap(find.byType(BackButton));
-    await pumpUntil(
-      tester,
-      () =>
-          find.byKey(const ValueKey('shell-bottom-nav')).evaluate().isNotEmpty,
-      reason: '返回主 Shell',
+    expect(
+      find.byKey(const ValueKey('shell-drafts-action')),
+      findsNothing,
+      reason: '草稿箱入口已移除，本地草稿仍由底层草稿存储保留',
     );
     await tester.pump(const Duration(milliseconds: 500));
 

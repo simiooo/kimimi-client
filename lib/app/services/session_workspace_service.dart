@@ -226,6 +226,9 @@ class SessionWorkspaceController extends ChangeNotifier {
 
   final Map<String, ConversationState> _statesByAgent =
       <String, ConversationState>{};
+  final StreamController<QueueSnapshot> _queueStreamController =
+      StreamController<QueueSnapshot>.broadcast();
+  QueueSnapshot? _lastNotifiedQueue;
   ComposerDraftController? _draftController;
   CollabSessionManager? _collabManager;
   CollabSessionHandle? _collabHandle;
@@ -302,7 +305,15 @@ class SessionWorkspaceController extends ChangeNotifier {
   int get swarmActiveCount => _swarmController?.activeSwarmCount ?? 0;
 
   void _notify() {
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    notifyListeners();
+    final queue = state.queue;
+    if (!identical(queue, _lastNotifiedQueue)) {
+      _lastNotifiedQueue = queue;
+      if (!_queueStreamController.isClosed) {
+        _queueStreamController.add(queue);
+      }
+    }
   }
 
   void clearNotice() {
@@ -355,6 +366,12 @@ class SessionWorkspaceController extends ChangeNotifier {
         _notify();
         if (snapshot.isOnline && !wasOnline) {
           unawaited(refreshSessionAccess());
+          final sid = _sessionId;
+          if (sid != null) {
+            unawaited(
+              _hydrateContextAndQueue(sid, _activeAgentId, _historyLoadSeq),
+            );
+          }
         }
       }, onError: (Object _, StackTrace _) {});
 
@@ -532,6 +549,7 @@ class SessionWorkspaceController extends ChangeNotifier {
         _activeAgentId,
         forceLoading: false,
         includeSessionMeta: false,
+        hydrateAuxState: false,
       ),
     );
     _notify();
@@ -805,6 +823,7 @@ class SessionWorkspaceController extends ChangeNotifier {
     String agentId, {
     bool forceLoading = false,
     bool includeSessionMeta = true,
+    bool hydrateAuxState = true,
   }) async {
     final sid = _sessionId;
     if (sid == null || _disposed) return;
@@ -838,6 +857,9 @@ class SessionWorkspaceController extends ChangeNotifier {
     final metaFuture = includeSessionMeta
         ? _fetchSessionMeta(sid, agentId, seq)
         : Future<void>.value();
+    if (hydrateAuxState) {
+      unawaited(_hydrateContextAndQueue(sid, agentId, seq));
+    }
     await _completeHistoryLoadFromRest(sid, agentId, seq);
     await metaFuture;
   }
@@ -1423,21 +1445,101 @@ class SessionWorkspaceController extends ChangeNotifier {
     );
   }
 
-  Future<QueueSnapshot> reloadQueue() async {
+  Stream<QueueSnapshot> get queueStream => _queueStreamController.stream;
+
+  Future<QueueSnapshot> reloadQueue({String? agentId}) async {
     final sid = _sessionId;
+    final aid = agentId ?? _activeAgentId;
     if (sid == null) return state.queue;
+    final map = await _fetchQueueMap(sid, aid);
+    if (map == null) return state.queue;
+    _applyQueueMap(aid, map);
+    return QueueSnapshot.fromJson(map);
+  }
+
+  Future<Map<String, dynamic>?> _fetchQueueMap(
+    String sid,
+    String agentId,
+  ) async {
+    for (final path in <String>[
+      '/api/v1/sessions/$sid/prompts',
+      '/api/v1/sessions/$sid/agents/$agentId/queue',
+    ]) {
+      try {
+        final response = await deps.apiClient.get(path);
+        final raw = response.dataMap ?? response.data;
+        final extracted = _extractQueueMap(raw);
+        if (extracted != null) return extracted;
+      } catch (_) {
+        continue;
+      }
+    }
+    return null;
+  }
+
+  Map<String, dynamic>? _extractQueueMap(Object? raw) {
+    if (raw is! Map) return null;
+    final map = Map<String, dynamic>.from(raw);
+    if (map['queued'] is List || map['inputs'] is List) return map;
+    if (map['data'] is Map) return _extractQueueMap(map['data']);
+    return null;
+  }
+
+  void _applyQueueMap(String agentId, Map<String, dynamic> map) {
+    if (_disposed) return;
+    final current = _statesByAgent[agentId] ?? const ConversationState();
+    final next = ConversationReducer.applyUpstreamFrame(current, 'queue', map);
+    if (!identical(next, current)) {
+      _statesByAgent[agentId] = next;
+      if (agentId == _activeAgentId) _notify();
+    }
+  }
+
+  Future<void> _hydrateContextAndQueue(
+    String sid,
+    String agentId,
+    int seq,
+  ) async {
+    await Future.wait(<Future<void>>[
+      _hydrateContextUsage(sid, agentId, seq),
+      _hydrateQueueState(sid, agentId, seq),
+    ]);
+  }
+
+  Future<void> _hydrateContextUsage(String sid, String agentId, int seq) async {
     try {
       final response = await deps.apiClient.get(
-        '/api/v1/sessions/$sid/agents/$_activeAgentId/queue',
+        '/api/v1/sessions/$sid/context/summary',
+        queryParameters: <String, dynamic>{'agent_id': agentId},
       );
-      final data = response.data;
-      if (data is Map) {
-        return QueueSnapshot.fromJson(Map<String, dynamic>.from(data));
-      }
+      final raw = response.dataMap ?? response.data;
+      if (raw is! Map) return;
+      final map = Map<String, dynamic>.from(raw);
+      if (map['tokens'] is! Map && map['context_tokens'] == null) return;
+      if (_disposed || _sessionId != sid || seq != _historyLoadSeq) return;
+      final usage = ContextUsage.fromSummaryJson(map);
+      final current = _statesByAgent[agentId] ?? const ConversationState();
+      _statesByAgent[agentId] = current.copyWith(
+        contextTokens: usage.usedTokens,
+        maxContextTokens: usage.maxTokens > 0
+            ? usage.maxTokens
+            : current.maxContextTokens,
+      );
+      if (agentId == _activeAgentId) _notify();
     } catch (_) {
-      // 上游无独立 GET 队列接口时回退到同步帧里的权威快照。
+      // 上下文摘要拉取失败时保留实时 context 帧已有值。
     }
-    return state.queue;
+  }
+
+  Future<void> _hydrateQueueState(String sid, String agentId, int seq) async {
+    final map = await _fetchQueueMap(sid, agentId);
+    if (map == null ||
+        _disposed ||
+        _sessionId != sid ||
+        seq != _historyLoadSeq) {
+      return;
+    }
+    _applyQueueMap(agentId, map);
   }
 
   // ---------------------------------------------------------------------------
@@ -1607,6 +1709,7 @@ class SessionWorkspaceController extends ChangeNotifier {
         _activeAgentId,
         forceLoading: false,
         includeSessionMeta: false,
+        hydrateAuxState: false,
       ),
     );
     _notify();
@@ -1963,6 +2066,7 @@ class SessionWorkspaceController extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    unawaited(_queueStreamController.close());
     _historyLoadSeq++;
     _historyLoadTimeoutTimer?.cancel();
     _historyLoadTimeoutTimer = null;

@@ -99,7 +99,7 @@ abstract class SessionCommandPort {
 
   /// 将指定已排队项插队到当前活跃轮。
   ///
-  /// 两条路径均按上游 `POST /sessions/{sid}/prompts::steer` body
+  /// 两条路径均按上游 `POST /sessions/{sid}/prompts:steer` body
   /// `{prompt_ids: [...]}` 组装；返回上游受理结果（`steered`）。
   Future<bool> steerQueuedPrompt({
     required String sessionId,

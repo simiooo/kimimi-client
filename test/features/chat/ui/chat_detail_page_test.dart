@@ -28,8 +28,8 @@ void main() {
 
       expect(find.byType(AppBar), findsNothing);
       expect(find.byKey(const Key('chat-title')), findsNothing);
-      expect(find.byKey(const Key('chat-subtitle')), findsOneWidget);
-      expect(find.text('kimimi'), findsOneWidget);
+      expect(find.text('kimimi'), findsNothing);
+      expect(find.byKey(const Key('chat-header-thinking')), findsNothing);
       expect(find.byKey(const Key('chat-back-button')), findsOneWidget);
 
       final permissionIcon = tester.widget<Icon>(
@@ -308,7 +308,11 @@ void main() {
           ),
         ),
       );
-      await pumpFrames(tester);
+      await pumpFrames(
+        tester,
+        frames: 30,
+        step: const Duration(milliseconds: 20),
+      );
       expect(find.byKey(const Key('connection-banner')), findsNothing);
     });
 

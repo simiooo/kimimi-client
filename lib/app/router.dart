@@ -54,10 +54,6 @@ class AppRouter {
           builder: (context, state) => const OnboardingRoutePage(),
         ),
         GoRoute(
-          path: '/drafts',
-          builder: (context, state) => const DraftsRoutePage(),
-        ),
-        GoRoute(
           path: '/projects/archived',
           builder: (context, state) => ArchivedProjectsRoutePage(
             hostId: state.uri.queryParameters['hostId'],

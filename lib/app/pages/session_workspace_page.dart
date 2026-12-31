@@ -685,16 +685,9 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     final sid = controller.sessionId;
     final model = state.model?.trim() ?? '';
     final usage = contextUsageFromState(state);
-    final composerPhaseStatus = deriveConversationStatus(state);
-    final inlineStatusLabel =
-        kAnimatedConversationPhases.contains(composerPhaseStatus.phase)
-        ? conversationPhaseLabel(L10n.of(context), composerPhaseStatus, state)
-        : null;
     return ComposerBar(
       key: _composerKey,
       draftController: draft,
-      statusLabel: inlineStatusLabel,
-      statusAnimated: inlineStatusLabel != null,
       mentionDataSource: HostMentionDataSource(
         client: controller.apiClient,
         sessionIdProvider: () => controller.sessionId,
@@ -1124,17 +1117,20 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     SessionWorkspaceController controller,
   ) async {
     final state = controller.state;
-    final rawRev =
-        state.queue.raw['queue_rev'] ?? state.queue.raw['base_queue_rev'];
-    final rev = rawRev is int ? rawRev : int.tryParse('${rawRev ?? ''}') ?? 0;
     final queueController = QueuePanelController(
       initialSnapshot: state.queue,
+      queueStream: controller.queueStream,
       commandPort: controller.commandPort,
       sessionId: controller.sessionId ?? '',
       agentId: controller.activeAgentId,
-      baseQueueRevProvider: () => rev,
-      onReloadQueue: controller.reloadQueue,
+      baseQueueRevProvider: () {
+        final raw = controller.state.queue.raw;
+        final rawRev = raw['queue_rev'] ?? raw['base_queue_rev'];
+        return rawRev is int ? rawRev : int.tryParse('${rawRev ?? ''}') ?? 0;
+      },
+      onReloadQueue: () => controller.reloadQueue(),
     );
+    unawaited(queueController.reload());
     try {
       await showQueueSheet(context, controller: queueController);
     } finally {

@@ -331,12 +331,12 @@ void main() {
       );
     });
 
-    testWidgets('顶栏含草稿入口与新建按钮，不展示已归档按钮', (tester) async {
+    testWidgets('顶栏含新建按钮，不展示草稿入口与已归档按钮', (tester) async {
       final dataSource = FakeProjectsDataSource()
         ..projects = [_project('ws1', name: 'Alpha')];
       await tester.pumpWidget(_wrapProjects(dataSource: dataSource));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('shell-drafts-action')), findsOneWidget);
+      expect(find.byKey(const ValueKey('shell-drafts-action')), findsNothing);
       expect(find.byKey(const Key('create-project-button')), findsOneWidget);
       expect(find.byKey(const Key('toggle-archived-button')), findsNothing);
       expect(find.text('已归档'), findsNothing);

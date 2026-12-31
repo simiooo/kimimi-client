@@ -18,8 +18,6 @@ import 'add_or_edit_host_page.dart';
 import 'host_copy.dart';
 import 'host_detail_page.dart';
 
-import 'package:kimi_client/app/shell/shell_drafts_button.dart';
-
 /// 电脑 / 设备列表页。
 ///
 /// 卡片只展示设备名称、网络与延迟三类信息，点击进入 [HostDetailPage] 管理
@@ -157,7 +155,6 @@ class _HostsPageState extends ConsumerState<HostsPage> {
     return MuseScaffold(
       showBackWhenCanPop: false,
       headerActions: [
-        const ShellDraftsEntryButton(),
         MusePlainIconButton(
           key: const ValueKey('hosts-refresh-button'),
           icon: KimiIcons.refreshCw,

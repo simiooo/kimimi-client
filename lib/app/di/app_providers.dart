@@ -29,23 +29,6 @@ final onboardingCompletedNotifierProvider = Provider<ValueNotifier<bool>>((
   throw UnimplementedError('onboardingCompletedNotifierProvider 未配置');
 });
 
-/// 草稿箱本地草稿数量（主 Shell 顶栏角标）。
-final draftBoxCountProvider = FutureProvider.autoDispose<int>((ref) async {
-  final services = ref.watch(appServicesProvider);
-  final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
-  var total = 0;
-  for (final host in hosts) {
-    try {
-      final rows = await DraftRepository(services.db).listDraftsForUser(
-        hostId: host.hostId,
-        ownerUserKey: services.ownerUserKeyFor(host.hostId),
-      );
-      total += rows.length;
-    } catch (_) {}
-  }
-  return total;
-});
-
 /// 应用级组合服务容器（由 `KimimiApp` 注入）。
 final appServicesProvider = Provider<AppServices>((ref) {
   throw UnimplementedError('appServicesProvider 未配置：请通过 KimimiApp 注入');

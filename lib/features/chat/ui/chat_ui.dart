@@ -5,6 +5,7 @@ library;
 export 'chat_context_usage_sheet.dart';
 export 'chat_detail_page.dart';
 export 'chat_fallback_composer.dart';
+export 'chat_header_thinking.dart';
 export 'chat_interaction_cards.dart';
 export 'chat_markdown.dart';
 export 'chat_model_picker_sheet.dart';

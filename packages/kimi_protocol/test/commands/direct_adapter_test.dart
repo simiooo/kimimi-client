@@ -71,7 +71,7 @@ TransportResponse _scenarioHandler(RecordedRequest request) {
     });
   }
   if (request.method == 'POST') {
-    if (path.endsWith('/prompts::steer')) {
+    if (path.endsWith('/prompts:steer')) {
       return ok(<String, dynamic>{
         'steered': true,
         'prompt_ids': request.bodyMap['prompt_ids'] ?? const <String>[],
@@ -1006,7 +1006,7 @@ void main() {
       );
     });
 
-    test('steerQueuedPrompt posts prompt_ids to prompts::steer', () async {
+    test('steerQueuedPrompt posts prompt_ids to prompts:steer', () async {
       final transport = FakeTransport((request) {
         return ok(<String, dynamic>{
           'steered': true,
@@ -1022,7 +1022,7 @@ void main() {
 
       expect(steered, isTrue);
       final request = transport.requests.single;
-      expect(request.path, '/api/v1/sessions/s1/prompts::steer');
+      expect(request.path, '/api/v1/sessions/s1/prompts:steer');
       expect(request.bodyMap, <String, dynamic>{
         'prompt_ids': <String>['p1', 'p2'],
       });

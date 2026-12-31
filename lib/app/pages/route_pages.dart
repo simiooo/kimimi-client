@@ -11,7 +11,6 @@ import 'package:kimi_client/app/ui/muse_ui.dart';
 import 'package:kimi_client/core/connection/connection_state.dart';
 import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
-import 'package:kimi_client/features/drafts/drafts_feature.dart';
 import 'package:kimi_client/features/hosts/domain/host_auth_connection_status.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/notifications/notifications_feature.dart';
@@ -309,67 +308,6 @@ class _OnboardingRoutePageState extends ConsumerState<OnboardingRoutePage> {
 }
 
 /// 草稿箱路由页（独立全屏路由）。
-class DraftsRoutePage extends ConsumerWidget {
-  const DraftsRoutePage({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final services = ref.watch(appServicesProvider);
-    final hosts = ref.watch(hostsNotifierProvider.select((s) => s.hosts));
-    final host = hosts.isEmpty ? null : hosts.first;
-    final hostId = host?.hostId ?? 'global';
-    final owner = services.ownerUserKeyFor(hostId);
-    DraftCloudLoader? cloudLoader;
-    if (host != null &&
-        host.mode == HostMode.gateway &&
-        services.enableNetworkIO) {
-      cloudLoader = () async {
-        try {
-          services.configureHost(host);
-          final client = services.hostHub.apiClientFor(host.hostId);
-          return await HttpDraftCloudLoader(client).load();
-        } catch (_) {
-          return const <Map<String, dynamic>>[];
-        }
-      };
-    }
-    return DraftBoxPage.fromDependencies(
-      database: services.db,
-      hostId: hostId,
-      ownerUserKey: owner,
-      cloudDraftsLoader: cloudLoader,
-      onOpenDraft: (item, scope) {
-        final parts = item.parts;
-        final itemHostId = item.hostId.trim();
-        ref.read(shellActiveTabProvider.notifier).select(ShellTab.projects);
-        if (parts.kind == DraftScopeKind.newSession) {
-          final draftUlid = scope.draftUlid ?? parts.draftUlid ?? '';
-          final uri = Uri(
-            path: '/session/new',
-            queryParameters: <String, String>{
-              'workspaceId': scope.workspaceId,
-              'draftUlid': draftUlid,
-              if (itemHostId.isNotEmpty) 'hostId': itemHostId,
-              if (scope.agentId != 'main') 'agentId': scope.agentId,
-            },
-          );
-          context.pushReplacement(uri.toString());
-          return;
-        }
-        if (parts.kind == DraftScopeKind.session && scope.sessionId != null) {
-          final uri = sessionUri(
-            sessionId: scope.sessionId!,
-            hostId: itemHostId.isEmpty ? null : itemHostId,
-            workspaceId: scope.workspaceId,
-            agentId: scope.agentId,
-          );
-          context.pushReplacement(uri.toString());
-        }
-      },
-    );
-  }
-}
-
 String? _sanitizeReturnTo(String? raw) {
   final trimmed = raw?.trim() ?? '';
   if (trimmed.isEmpty) return null;

@@ -260,7 +260,7 @@ class GatewayCommandAdapter implements SessionCommandPort {
   }) async {
     final response = await _transport(
       'POST',
-      '$apiPrefix/sessions/$sessionId/prompts::steer',
+      '$apiPrefix/sessions/$sessionId/prompts:steer',
       body: <String, dynamic>{'prompt_ids': List<String>.from(promptIds)},
     );
     final data = dataMapOf(response);
