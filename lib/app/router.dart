@@ -14,6 +14,17 @@ import 'package:kimi_client/core/deep_link/session_deep_link.dart';
 import 'package:kimi_client/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
+GoRoute _shellChildRoute({
+  required String path,
+  required Widget Function(BuildContext, GoRouterState) builder,
+}) {
+  return GoRoute(
+    path: path,
+    builder: (context, state) =>
+        ShellInnerPopGuard(child: builder(context, state)),
+  );
+}
+
 /// 应用路由总表、首启重定向与深链接入。
 class AppRouter {
   AppRouter({
@@ -147,11 +158,11 @@ class AppRouter {
           builder: (context, state, child) =>
               AppShell(location: state.uri.path, child: child),
           routes: <RouteBase>[
-            GoRoute(
+            _shellChildRoute(
               path: '/projects',
               builder: (context, state) => const ProjectsTabPage(),
             ),
-            GoRoute(
+            _shellChildRoute(
               path: '/projects/:workspaceId/sessions',
               builder: (context, state) => ProjectSessionsRoutePage(
                 workspaceId: state.pathParameters['workspaceId'] ?? '',
@@ -160,40 +171,40 @@ class AppRouter {
                 hostId: state.uri.queryParameters['hostId'],
               ),
             ),
-            GoRoute(
+            _shellChildRoute(
               path: '/hosts',
               builder: (context, state) => const HostsTabPage(),
             ),
-            GoRoute(
+            _shellChildRoute(
               path: '/hosts/add',
               builder: (context, state) => const HostEditorRoutePage(),
             ),
-            GoRoute(
+            _shellChildRoute(
               path: '/hosts/edit/:hostId',
               builder: (context, state) =>
                   HostEditorRoutePage(hostId: state.pathParameters['hostId']),
             ),
-            GoRoute(
+            _shellChildRoute(
               path: '/settings',
               builder: (context, state) => const SettingsTabPage(),
             ),
-            GoRoute(
+            _shellChildRoute(
               path: '/settings/cache',
               builder: (context, state) => const CacheStorageRoutePage(),
             ),
-            GoRoute(
+            _shellChildRoute(
               path: '/settings/admin',
               builder: (context, state) => GatewayAdminRoutePage(
                 hostId: state.uri.queryParameters['hostId'],
               ),
             ),
-            GoRoute(
+            _shellChildRoute(
               path: '/settings/accounts',
               builder: (context, state) => AccountManagementRoutePage(
                 hostId: state.uri.queryParameters['hostId'],
               ),
             ),
-            GoRoute(
+            _shellChildRoute(
               path: '/session/new',
               builder: (context, state) => NewSessionRoutePage(
                 workspaceId: state.uri.queryParameters['workspaceId'] ?? '',
@@ -203,7 +214,7 @@ class AppRouter {
                 hostId: state.uri.queryParameters['hostId'],
               ),
             ),
-            GoRoute(
+            _shellChildRoute(
               path: '/session/:sessionId',
               builder: (context, state) => SessionRoutePage(
                 sessionId: state.pathParameters['sessionId'] ?? '',

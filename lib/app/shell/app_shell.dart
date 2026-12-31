@@ -117,6 +117,13 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    return ShellOuterRouteScope(
+      isCurrent: ModalRoute.of(context)?.isCurrent ?? true,
+      child: _buildShellContent(context),
+    );
+  }
+
+  Widget _buildShellContent(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
     final width = MediaQuery.sizeOf(context).width;
@@ -271,6 +278,41 @@ class _AppShellState extends ConsumerState<AppShell> {
       },
       child: child,
     );
+  }
+}
+
+/// 外层 ShellRoute 是否仍处于根导航栈当前路由（用于阻断内层页面抢占预测返回手势）。
+class ShellOuterRouteScope extends InheritedWidget {
+  const ShellOuterRouteScope({
+    super.key,
+    required this.isCurrent,
+    required super.child,
+  });
+
+  final bool isCurrent;
+
+  static bool of(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<ShellOuterRouteScope>();
+    return scope?.isCurrent ?? true;
+  }
+
+  @override
+  bool updateShouldNotify(ShellOuterRouteScope oldWidget) =>
+      isCurrent != oldWidget.isCurrent;
+}
+
+/// 包在 ShellRoute 每个子路由页面内部：外层 ShellRoute 被其他顶层路由（如图片
+/// 预览）覆盖时 canPop=false，使内层 ModalRoute 的 popGestureEnabled=false，
+/// 避免一次全面屏边缘预测返回同时 pop 掉预览页和内层会话页。
+class ShellInnerPopGuard extends StatelessWidget {
+  const ShellInnerPopGuard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(canPop: ShellOuterRouteScope.of(context), child: child);
   }
 }
 
