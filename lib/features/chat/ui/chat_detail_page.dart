@@ -293,6 +293,14 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   double _bottomOverlayHeight = 150;
   bool _bottomMeasureScheduled = false;
   final GlobalKey _bottomOverlayKey = GlobalKey();
+  bool _userTouchActive = false;
+
+  bool get _userInteractingWithList {
+    if (!_scrollController.hasClients) return _userTouchActive;
+    return _scrollController.isUserInteractingWithList(
+      touchActive: _userTouchActive,
+    );
+  }
 
   static const int _maxAnchorRestoreAttempts = 12;
 
@@ -323,7 +331,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     _lifecycleState =
         WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
     _scrollController = ChatAnchorScrollController(
-      shouldCompensate: () => mounted && !_restoring,
+      shouldCompensate: () =>
+          mounted && !_restoring && !_userInteractingWithList,
     );
     _scrollController.addListener(_handleScroll);
     if (widget.controller == null) {
@@ -564,6 +573,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   void _scheduleScrollToBottom() {
+    if (_userInteractingWithList) return;
     final token = ++_scrollSettleToken;
     _scheduleBottomStep(token, 4);
   }
@@ -573,14 +583,12 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       if (!mounted ||
           !_autoFollow ||
           _restoring ||
-          token != _scrollSettleToken) {
+          token != _scrollSettleToken ||
+          _userInteractingWithList) {
         return;
       }
       if (!_scrollController.hasClients) return;
-      final position = _scrollController.position;
-      if (position.maxScrollExtent != position.pixels) {
-        _scrollController.jumpTo(position.maxScrollExtent);
-      }
+      _scrollController.pinToBottom();
       if (remaining > 1) {
         _scheduleBottomStep(token, remaining - 1);
       }
@@ -779,11 +787,10 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   void _settleFollowBottom(int token, {required int remaining}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || token != _restoreToken) return;
-      if (!_userInterruptedRestore && _scrollController.hasClients) {
-        final position = _scrollController.position;
-        if (position.maxScrollExtent != position.pixels) {
-          _scrollController.jumpTo(position.maxScrollExtent);
-        }
+      if (!_userInterruptedRestore &&
+          !_userInteractingWithList &&
+          _scrollController.hasClients) {
+        _scrollController.pinToBottom();
       }
       if (_userInterruptedRestore) {
         _finishRestore(token, followBottom: false);
@@ -1014,7 +1021,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       if (box is! RenderBox || !box.attached || !box.hasSize) return;
       final height = box.size.height;
       if ((height - _bottomOverlayHeight).abs() < 0.5) return;
-      final keepPinned = _autoFollow && !_restoring;
+      final keepPinned =
+          _autoFollow && !_restoring && !_userInteractingWithList;
       setState(() => _bottomOverlayHeight = height);
       if (keepPinned) _scheduleScrollToBottom();
     });
@@ -1265,12 +1273,25 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                               child: Listener(
                                 key: _listViewportKey,
                                 onPointerDown: (_) {
+                                  _userTouchActive = true;
+                                  _scrollSettleToken++;
                                   if (_restoring) {
                                     _userInterruptedRestore = true;
                                   }
                                 },
+                                onPointerUp: (_) {
+                                  _userTouchActive = false;
+                                },
+                                onPointerCancel: (_) {
+                                  _userTouchActive = false;
+                                },
                                 child: NotificationListener<ScrollNotification>(
                                   onNotification: (notification) {
+                                    if (notification
+                                            is ScrollStartNotification &&
+                                        notification.dragDetails != null) {
+                                      _scrollSettleToken++;
+                                    }
                                     if (notification
                                             is UserScrollNotification &&
                                         notification.direction !=
