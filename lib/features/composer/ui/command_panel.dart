@@ -8,6 +8,58 @@ import '../../../l10n/l10n.dart';
 import '../data/mention_data_source.dart';
 import '../domain/composer_models.dart';
 
+/// 选中即执行、不写入输入框 `command_state` 的无参命令（对齐官方 slash 交互）。
+const Set<String> kImmediateBuiltinCommandActions = <String>{
+  'swarm',
+  'undo',
+  'fork',
+  'reload',
+};
+
+bool isImmediateBuiltinCommand(String action) =>
+    kImmediateBuiltinCommandActions.contains(action);
+
+/// 官方「工作模式」命令（目标 / 计划），本地内联徽章与技能可并存，二者互斥自动切换。
+bool isWorkModeBuiltinCommand(String action) =>
+    action == 'goal' || action == 'plan';
+
+IconData composerCommandIcon(String action) {
+  switch (action) {
+    case 'compact':
+      return Icons.compress;
+    case 'goal':
+      return Icons.track_changes;
+    case 'plan':
+      return Icons.edit_note;
+    case 'swarm':
+      return Icons.hub_outlined;
+    case 'undo':
+      return Icons.undo;
+    case 'fork':
+      return Icons.call_split;
+    case 'reload':
+      return Icons.refresh;
+    default:
+      return Icons.bolt_outlined;
+  }
+}
+
+ComposerCommandRejection? commandPanelBuiltinRejection({
+  required ComposerCommandState current,
+  required String action,
+  String? armedWorkMode,
+}) {
+  if (isImmediateBuiltinCommand(action) || isWorkModeBuiltinCommand(action)) {
+    return null;
+  }
+  if (action == 'compact' &&
+      armedWorkMode != null &&
+      !current.hasSelectedSkills) {
+    return null;
+  }
+  return builtinCommandRejection(current: current, action: action);
+}
+
 /// 命令面板选中结果（内置动作或技能）。
 class CommandPanelSelection {
   const CommandPanelSelection.builtin(this.builtin) : skill = null;
@@ -23,6 +75,10 @@ Future<CommandPanelSelection?> showCommandPanel(
   MentionDataSource? dataSource,
   List<ComposerBuiltinCommand> builtins = kComposerBuiltinCommands,
   ComposerCommandState currentCommandState = ComposerCommandState.empty,
+  String? armedWorkMode,
+  Listenable? stateListenable,
+  ComposerCommandState Function()? liveCommandState,
+  String? Function()? liveArmedWorkMode,
 }) {
   final maxHeight = math.max(
     280.0,
@@ -38,15 +94,27 @@ Future<CommandPanelSelection?> showCommandPanel(
       side: BorderSide.none,
     ),
     builder: (sheetContext) {
+      Widget buildPanel(BuildContext context) {
+        return CommandPanel(
+          dataSource: dataSource,
+          builtins: builtins,
+          currentCommandState: liveCommandState?.call() ?? currentCommandState,
+          armedWorkMode: liveArmedWorkMode != null
+              ? liveArmedWorkMode()
+              : armedWorkMode,
+        );
+      }
+
       return SafeArea(
         top: false,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: maxHeight),
-          child: CommandPanel(
-            dataSource: dataSource,
-            builtins: builtins,
-            currentCommandState: currentCommandState,
-          ),
+          child: stateListenable != null
+              ? AnimatedBuilder(
+                  animation: stateListenable,
+                  builder: (context, _) => buildPanel(context),
+                )
+              : buildPanel(sheetContext),
         ),
       );
     },
@@ -59,6 +127,7 @@ class CommandPanel extends StatefulWidget {
     this.dataSource,
     this.builtins = kComposerBuiltinCommands,
     this.currentCommandState = ComposerCommandState.empty,
+    this.armedWorkMode,
   });
 
   final MentionDataSource? dataSource;
@@ -66,6 +135,9 @@ class CommandPanel extends StatefulWidget {
 
   /// 打开面板时的 `command_state`，用于展示互斥候选并拦截冲突点击。
   final ComposerCommandState currentCommandState;
+
+  /// 当前已内联激活的工作模式（`goal` / `plan`）。
+  final String? armedWorkMode;
 
   @override
   State<CommandPanel> createState() => _CommandPanelState();
@@ -88,6 +160,15 @@ class _CommandPanelState extends State<CommandPanel> {
     super.initState();
     _queryController = TextEditingController();
     _searchSkills();
+  }
+
+  @override
+  void didUpdateWidget(covariant CommandPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_notice != null &&
+        widget.currentCommandState != oldWidget.currentCommandState) {
+      setState(() => _notice = null);
+    }
   }
 
   @override
@@ -144,9 +225,10 @@ class _CommandPanelState extends State<CommandPanel> {
   }
 
   void _onBuiltinTap(ComposerBuiltinCommand cmd, AppLocalizations l10n) {
-    final rejection = builtinCommandRejection(
+    final rejection = commandPanelBuiltinRejection(
       current: widget.currentCommandState,
       action: cmd.action,
+      armedWorkMode: widget.armedWorkMode,
     );
     if (rejection != null) {
       _showNotice(
@@ -284,18 +366,25 @@ class _CommandPanelState extends State<CommandPanel> {
                                 itemKey: Key('command-item-${cmd.action}'),
                                 title: cmd.friendlyTitleFor(l10n),
                                 description: cmd.descriptionFor(l10n),
+                                icon: composerCommandIcon(cmd.action),
                                 rejected:
-                                    builtinCommandRejection(
+                                    commandPanelBuiltinRejection(
                                       current: widget.currentCommandState,
                                       action: cmd.action,
+                                      armedWorkMode: widget.armedWorkMode,
                                     ) !=
                                     null,
                                 selected:
-                                    widget
-                                        .currentCommandState
-                                        .isBuiltinActionMode &&
-                                    widget.currentCommandState.builtinAction ==
-                                        cmd.action,
+                                    !isImmediateBuiltinCommand(cmd.action) &&
+                                    (isWorkModeBuiltinCommand(cmd.action)
+                                        ? widget.armedWorkMode == cmd.action
+                                        : widget
+                                                  .currentCommandState
+                                                  .isBuiltinActionMode &&
+                                              widget
+                                                      .currentCommandState
+                                                      .builtinAction ==
+                                                  cmd.action),
                                 onTap: () => _onBuiltinTap(cmd, l10n),
                               ),
                             ),
@@ -378,6 +467,7 @@ class _CommandPanelState extends State<CommandPanel> {
 class _BuiltinCommandCard extends StatelessWidget {
   const _BuiltinCommandCard({
     required this.itemKey,
+    required this.icon,
     required this.title,
     required this.description,
     required this.rejected,
@@ -386,6 +476,7 @@ class _BuiltinCommandCard extends StatelessWidget {
   });
 
   final Key itemKey;
+  final IconData icon;
   final String title;
   final String description;
   final bool rejected;
@@ -412,7 +503,7 @@ class _BuiltinCommandCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             child: Row(
               children: <Widget>[
-                Icon(Icons.bolt, size: 16, color: tokens.textSecondary),
+                Icon(icon, size: 16, color: tokens.textSecondary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Column(

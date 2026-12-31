@@ -592,6 +592,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
         );
       },
       onLoadContextItems: controller.loadContextItems,
+      onLoadContextSummary: controller.loadContextSummary,
       onRespondInteraction: controller.respondInteraction,
       onOpenQueue: () => unawaited(_openQueue(context, controller)),
       onWithdrawPrompt: (promptId) =>
@@ -723,6 +724,10 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       ),
       onSubmit: controller.submitPrompt,
       onBuiltinAction: controller.submitBuiltinAction,
+      armedWorkMode: controller.armedWorkMode,
+      onSelectWorkMode: controller.selectWorkMode,
+      onClearWorkMode: (mode) => controller.setArmedWorkMode(null),
+      onSubmitWorkMode: controller.submitArmedWorkMode,
       onStop: () {
         if (sid == null) return;
         unawaited(
@@ -810,6 +815,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     showContextUsageSheet(
       context,
       usage: contextUsageFromState(state),
+      loadContextUsage: controller.loadContextSummary,
       loadContextItems: controller.loadContextItems,
       onCompact: compact,
       onRefreshUsage: () => unawaited(controller.refreshHistory()),

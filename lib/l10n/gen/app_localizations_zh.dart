@@ -1454,16 +1454,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatConfirm => '确定';
 
   @override
+  String get chatContextAutoCompactBuffer => '自动压缩缓冲';
+
+  @override
+  String get chatContextAutoCompactBufferHint => '达到此缓冲区间时将自动触发上下文压缩';
+
+  @override
   String get chatContextBreakdown => '上下文构成';
 
   @override
-  String get chatContextCompactAction => '压缩上下文（Compact）';
+  String get chatContextCompactAction => '压缩上下文';
 
   @override
   String get chatContextCompacting => '正在压缩上下文';
 
   @override
-  String get chatContextCompactingShort => '压缩中…';
+  String get chatContextCompactingShort => '正在压缩…';
+
+  @override
+  String get chatContextEmpty => '暂无上下文内容';
+
+  @override
+  String get chatContextFreeSpace => '可用空间';
+
+  @override
+  String get chatContextFreeSpaceHint => '触发自动压缩前仍可使用的空间';
 
   @override
   String get chatContextItemsEmpty => '暂无上下文条目';
@@ -1538,7 +1553,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatContextSubmittingCompact => '正在提交压缩请求…';
 
   @override
-  String get chatContextUsageTitle => '上下文占用';
+  String chatContextTotalAmount(String amount) {
+    return ' · 共 $amount';
+  }
+
+  @override
+  String get chatContextUsageTitle => '上下文';
+
+  @override
+  String chatContextUsedShare(String share) {
+    return '已用 $share';
+  }
 
   @override
   String get chatCopied => '已复制';
@@ -2344,6 +2369,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compCommandMutexTag => '互斥';
 
   @override
+  String compCommandRemoveSkill(String name) {
+    return '移除技能 $name';
+  }
+
+  @override
   String get compCommandSearchHint => '输入命令或搜索技能';
 
   @override
@@ -2365,6 +2395,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get compEditingStatus => '正在编辑…';
+
+  @override
+  String get compGoalAlreadyActive => '当前已有进行中的目标，可在目标卡片中管理';
+
+  @override
+  String get compGoalPlaceholder => '让智能体完成什么目标？';
 
   @override
   String get compIdleStatus => '空闲';
@@ -2436,6 +2472,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get compPlanAlreadyActive => '计划模式已开启';
+
+  @override
+  String get compPlanPlaceholder => '让智能体先规划什么？';
+
+  @override
   String get compRestoreOriginalImage => '恢复原图';
 
   @override
@@ -2491,6 +2533,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get compUploadFailed => '上传失败';
+
+  @override
+  String get compWorkModeDismiss => '退出模式';
+
+  @override
+  String get compWorkModeGoalLabel => '目标';
+
+  @override
+  String get compWorkModePlanLabel => '计划';
 
   @override
   String get draftCloudUnavailable => '云端草稿摘要暂不可用，显示本机草稿';

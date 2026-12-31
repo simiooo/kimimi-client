@@ -1512,6 +1512,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatConfirm => 'Confirm';
 
   @override
+  String get chatContextAutoCompactBuffer => 'Auto-compact buffer';
+
+  @override
+  String get chatContextAutoCompactBufferHint =>
+      'Context compaction triggers automatically in this buffer zone';
+
+  @override
   String get chatContextBreakdown => 'Context breakdown';
 
   @override
@@ -1522,6 +1529,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatContextCompactingShort => 'Compacting…';
+
+  @override
+  String get chatContextEmpty => 'No context content yet';
+
+  @override
+  String get chatContextFreeSpace => 'Free space';
+
+  @override
+  String get chatContextFreeSpaceHint =>
+      'Space available before auto-compaction triggers';
 
   @override
   String get chatContextItemsEmpty => 'No context items';
@@ -1598,7 +1615,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatContextSubmittingCompact => 'Requesting compaction…';
 
   @override
+  String chatContextTotalAmount(String amount) {
+    return ' · $amount total';
+  }
+
+  @override
   String get chatContextUsageTitle => 'Context';
+
+  @override
+  String chatContextUsedShare(String share) {
+    return 'Used $share';
+  }
 
   @override
   String get chatCopied => 'Copied';
@@ -2419,6 +2446,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compCommandMutexTag => 'Conflict';
 
   @override
+  String compCommandRemoveSkill(String name) {
+    return 'Remove skill $name';
+  }
+
+  @override
   String get compCommandSearchHint => 'Type a command or search skills';
 
   @override
@@ -2440,6 +2472,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get compEditingStatus => 'Editing…';
+
+  @override
+  String get compGoalAlreadyActive =>
+      'A goal is already active. Manage it from the goal card';
+
+  @override
+  String get compGoalPlaceholder => 'What should the agent achieve?';
 
   @override
   String get compIdleStatus => 'Idle';
@@ -2512,6 +2551,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get compPlanAlreadyActive => 'Plan mode is already on';
+
+  @override
+  String get compPlanPlaceholder => 'What should the agent plan for?';
+
+  @override
   String get compRestoreOriginalImage => 'Restore original';
 
   @override
@@ -2569,6 +2614,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get compUploadFailed => 'Upload failed';
+
+  @override
+  String get compWorkModeDismiss => 'Exit mode';
+
+  @override
+  String get compWorkModeGoalLabel => 'Goal';
+
+  @override
+  String get compWorkModePlanLabel => 'Plan';
 
   @override
   String get draftCloudUnavailable =>

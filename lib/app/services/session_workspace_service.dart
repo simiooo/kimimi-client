@@ -543,7 +543,9 @@ class SessionWorkspaceController extends ChangeNotifier {
 
   Future<void> _adoptBoundSession(String sessionId) async {
     if (_disposed || _sessionId != null) return;
+    final oldWorkModeKey = _workModeStorageKey();
     _sessionId = sessionId;
+    _migrateArmedWorkModeStorage(oldWorkModeKey, _workModeStorageKey());
     _boundCreatedSessionId = sessionId;
     final draft = _draftController;
     if (draft != null && !draft.isDisposed) {
@@ -1546,6 +1548,9 @@ class SessionWorkspaceController extends ChangeNotifier {
   String? _scopedContextKey;
   int _scopedLoadSeq = 0;
   bool _scopedLoadedOnce = false;
+  String? _armedWorkMode;
+  int _armedWorkModeEpoch = 0;
+  SettingsRepository? _workModeSettingsRepo;
   final Map<String, int> _scopedFieldEpoch = <String, int>{
     'model': 0,
     'thinking': 0,
@@ -1584,6 +1589,221 @@ class SessionWorkspaceController extends ChangeNotifier {
       if (e.value != null && e.value!.trim().isNotEmpty) e.key.name,
   };
 
+  String? get armedWorkMode => _armedWorkMode;
+
+  String _workModeStorageKey({String? sessionId}) {
+    final sid = sessionId ?? _sessionId;
+    final scopePart = (sid != null && sid.isNotEmpty)
+        ? sid
+        : 'draft:${_draftController?.scope.draftUlid ?? _draftUlid ?? ''}';
+    return 'composer_work_mode.v1.${deps.hostId}.$scopePart';
+  }
+
+  void _loadArmedWorkModeFromSettings() {
+    final expectedKey = _workModeStorageKey();
+    final epochAtLoad = _armedWorkModeEpoch;
+    final repo = _workModeSettingsRepo ??= SettingsRepository(deps.db);
+    repo
+        .getSetting(key: expectedKey, ownerUserKey: deps.ownerUserKey)
+        .then((value) {
+          if (_disposed) return;
+          if (_workModeStorageKey() != expectedKey) return;
+          if (_armedWorkModeEpoch != epochAtLoad) return;
+          final normalized = (value == 'goal' || value == 'plan')
+              ? value
+              : null;
+          if (_armedWorkMode == normalized) return;
+          _armedWorkMode = normalized;
+          _notify();
+        })
+        .catchError((Object _) {});
+  }
+
+  void _persistArmedWorkMode(String? mode, {String? storageKey}) {
+    final key = storageKey ?? _workModeStorageKey();
+    final repo = _workModeSettingsRepo ??= SettingsRepository(deps.db);
+    final Future<void> op;
+    if (mode == null) {
+      op = repo.deleteSetting(key: key, ownerUserKey: deps.ownerUserKey);
+    } else {
+      op = repo.upsertSetting(
+        key: key,
+        ownerUserKey: deps.ownerUserKey,
+        value: mode,
+        nowMs: DateTime.now().millisecondsSinceEpoch,
+      );
+    }
+    op.catchError((Object _) {});
+  }
+
+  void setArmedWorkMode(String? mode) {
+    final normalized = (mode == 'goal' || mode == 'plan') ? mode : null;
+    if (_armedWorkMode == normalized) return;
+    _armedWorkModeEpoch++;
+    _armedWorkMode = normalized;
+    _persistArmedWorkMode(normalized);
+    if (normalized == 'goal' && state.planMode) {
+      final sid = _sessionId;
+      if (sid != null) {
+        unawaited(
+          deps.commandPort
+              .setAgentConfig(
+                sessionId: sid,
+                agentId: _activeAgentId,
+                patch: const AgentConfigPatch(planMode: false),
+              )
+              .then<void>((_) {}, onError: (Object _) {}),
+        );
+      }
+      _patchState(activeAgentId, state.copyWith(planMode: false));
+    }
+    _notify();
+  }
+
+  void _migrateArmedWorkModeStorage(String oldKey, String newKey) {
+    if (oldKey == newKey || _armedWorkMode == null) return;
+    _persistArmedWorkMode(_armedWorkMode, storageKey: newKey);
+    final repo = _workModeSettingsRepo ??= SettingsRepository(deps.db);
+    repo
+        .deleteSetting(key: oldKey, ownerUserKey: deps.ownerUserKey)
+        .catchError((Object _) {});
+  }
+
+  /// 选择官方内联工作模式（`goal` / `plan`）；返回非空字符串为拒绝提示。
+  Future<String?> selectWorkMode(String mode) async {
+    if (_disposed) return L10n.current.routePageClosed;
+    if (mode == 'goal') {
+      if (_armedWorkMode == 'goal') return null;
+      final goal = state.goal;
+      final status = (goal?['status'] ?? '').toString().trim();
+      const finishedStatuses = <String>{
+        'completed',
+        'done',
+        'complete',
+        'cancelled',
+        'canceled',
+      };
+      if (goal != null &&
+          (goal['objective'] != null || status.isNotEmpty) &&
+          !finishedStatuses.contains(status)) {
+        return L10n.current.compGoalAlreadyActive;
+      }
+      setArmedWorkMode('goal');
+      return null;
+    }
+    if (mode == 'plan') {
+      if (_armedWorkMode == 'plan') return null;
+      if (state.planMode) return L10n.current.compPlanAlreadyActive;
+      setArmedWorkMode('plan');
+      return null;
+    }
+    return null;
+  }
+
+  /// 工作模式发送：`goal` 直接创建目标；`plan` 先原子提交 plan_mode 再发送输入内容。
+  Future<ComposerSubmitResult> submitArmedWorkMode(
+    String mode,
+    ComposerSubmitRequest request,
+  ) async {
+    if (_disposed) {
+      return ComposerSubmitResult.failure(L10n.current.routePageClosed);
+    }
+    final text = request.displayText.trim();
+    if (text.isEmpty) {
+      return ComposerSubmitResult.failure(L10n.current.routeGoalEmpty);
+    }
+    final String sid;
+    try {
+      sid = await _ensureSessionCreated(request);
+    } catch (error) {
+      return ComposerSubmitResult.failure(_describeError(error));
+    }
+    if (_disposed) {
+      return ComposerSubmitResult.failure(L10n.current.routePageClosed);
+    }
+    try {
+      if (mode == 'goal') {
+        await _setAgentConfigAtomic(
+          sid,
+          AgentConfigPatch(
+            goalObjective: text,
+            planMode: false,
+            towerMode: false,
+          ),
+          fieldTargets: <String, dynamic>{
+            'goal_objective': text,
+            'plan_mode': false,
+            'tower_mode': false,
+          },
+        );
+        _patchState(
+          activeAgentId,
+          state.copyWith(planMode: false, towerMode: false),
+        );
+        setArmedWorkMode(null);
+        return ComposerSubmitResult.success();
+      }
+      if (mode == 'plan') {
+        await _setAgentConfigAtomic(
+          sid,
+          const AgentConfigPatch(planMode: true, towerMode: false),
+          fieldTargets: <String, dynamic>{
+            'plan_mode': true,
+            'tower_mode': false,
+          },
+        );
+        _patchState(
+          activeAgentId,
+          state.copyWith(planMode: true, towerMode: false),
+        );
+        setArmedWorkMode(null);
+        return await submitPrompt(request);
+      }
+      return ComposerSubmitResult.failure(L10n.current.routeUnsupportedCommand);
+    } catch (error) {
+      return ComposerSubmitResult.failure(_describeError(error));
+    }
+  }
+
+  /// 拉取 `context/summary` 分组构成与占用，供上下文详情面板实时刷新。
+  Future<ContextUsage> loadContextSummary() async {
+    final sid = _sessionId;
+    if (sid == null) {
+      return ContextUsage.fromWsContext(<String, dynamic>{
+        'context_tokens': state.contextTokens ?? 0,
+        'max_context_tokens': state.maxContextTokens ?? 0,
+      });
+    }
+    final response = await deps.apiClient.get(
+      '/api/v1/sessions/$sid/context/summary',
+      queryParameters: <String, dynamic>{'agent_id': _activeAgentId},
+    );
+    final raw = response.dataMap ?? response.data;
+    if (raw is! Map) {
+      throw StateError('context summary unavailable');
+    }
+    final map = Map<String, dynamic>.from(raw);
+    if (map['tokens'] is! Map && map['context_tokens'] == null) {
+      throw StateError('context summary malformed');
+    }
+    final usage = ContextUsage.fromSummaryJson(
+      map,
+      maxContextTokens: state.maxContextTokens,
+    );
+    if (!_disposed && _sessionId == sid) {
+      _patchState(
+        _activeAgentId,
+        state.copyWith(
+          contextTokens: usage.usedTokens,
+          maxContextTokens: usage.maxTokens > 0
+              ? usage.maxTokens
+              : state.maxContextTokens,
+        ),
+      );
+    }
+    return usage;
+  }
+
   void ensureScopedComposerConfigLoaded() {
     if (_disposed) return;
     final sid = _sessionId;
@@ -1592,6 +1812,7 @@ class SessionWorkspaceController extends ChangeNotifier {
         '${sid ?? 'draft:$draftKey'}|$_workspaceId|${deps.ownerUserKey}';
     if (key == _scopedContextKey) return;
     _scopedContextKey = key;
+    _loadArmedWorkModeFromSettings();
     _scopedLoadedOnce = false;
     final store = _scopedStore ??= ScopedComposerConfigStore(
       deps.db,
@@ -2042,7 +2263,9 @@ class SessionWorkspaceController extends ChangeNotifier {
       idempotencyKey: 'create_$draftUlid',
     );
     if (_disposed) return newSessionId;
+    final oldWorkModeKey = _workModeStorageKey();
     _sessionId = newSessionId;
+    _migrateArmedWorkModeStorage(oldWorkModeKey, _workModeStorageKey());
     _boundCreatedSessionId = newSessionId;
     final draft = _draftController;
     String? pendingModel;
@@ -2246,6 +2469,7 @@ class SessionWorkspaceController extends ChangeNotifier {
             promptId: request.promptId,
             idempotencyKey: 'compact_${request.promptId}',
           );
+          unawaited(refreshHistory());
           return ComposerSubmitResult.success();
         case 'plan':
           final next = !state.planMode;
@@ -2256,12 +2480,7 @@ class SessionWorkspaceController extends ChangeNotifier {
           _patchState(activeAgentId, state.copyWith(planMode: next));
           return ComposerSubmitResult.success();
         case 'swarm':
-          final next = !state.swarmMode;
-          await deps.commandPort.setAgentConfig(
-            sessionId: sid,
-            patch: AgentConfigPatch(swarmMode: next),
-          );
-          _patchState(activeAgentId, state.copyWith(swarmMode: next));
+          await setSwarmModeEnabled(true);
           return ComposerSubmitResult.success();
         case 'undo':
           final latest = state.latestTurn;
@@ -2276,6 +2495,7 @@ class SessionWorkspaceController extends ChangeNotifier {
             agentId: _activeAgentId,
             idempotencyKey: 'undo_${request.promptId}',
           );
+          unawaited(refreshHistory());
           return ComposerSubmitResult.success();
         case 'fork':
           final result = await deps.commandPort.forkSession(

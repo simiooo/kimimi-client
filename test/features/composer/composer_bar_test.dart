@@ -163,14 +163,26 @@ void main() {
       await pumpFrames(tester);
       expect(controller.commandState.isBuiltinActionMode, isTrue);
       expect(controller.commandState.builtinAction, 'compact');
-      expect(find.byKey(const Key('composer-command-chip')), findsOneWidget);
-
-      await tester.enterText(
-        find.byKey(const Key('composer-command-arg-field')),
-        '保留数据库迁移',
+      final chipFinder = find.byKey(const Key('composer-command-chip'));
+      expect(chipFinder, findsOneWidget);
+      final chipText = tester.widget<Text>(chipFinder);
+      expect(chipText.data, '压缩上下文');
+      final tokens = KimiTokens.of(tester.element(chipFinder));
+      expect(chipText.style?.color, tokens.textPrimary);
+      expect(
+        chipText.style?.color,
+        isNot(kimiLinkColor(tester.element(chipFinder))),
       );
+      expect(find.byKey(const Key('composer-command-arg-field')), findsNothing);
+      final hintFinder = find.text('可选的压缩指令');
+      expect(hintFinder, findsOneWidget);
+      final hintTop = tester.getTopLeft(hintFinder).dy;
+      final chipTop = tester.getTopLeft(chipFinder).dy;
+      expect((hintTop - chipTop).abs(), lessThan(5));
+
+      await tester.enterText(_textField, '保留数据库迁移');
       await tester.pump();
-      expect(controller.commandState.builtinActionDraftArg, '保留数据库迁移');
+      expect(controller.displayText, '保留数据库迁移');
 
       await tester.tap(find.byKey(const Key('composer-send-button')));
       await pumpFrames(tester);
@@ -886,14 +898,11 @@ void main() {
       );
       await tester.pump();
       expect(find.byKey(const Key('composer-command-chip')), findsOneWidget);
-      expect(
-        find.byKey(const Key('composer-command-arg-field')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('composer-command-arg-field')), findsNothing);
     });
   });
   group('Muse 输入组第一层', () {
-    testBar('第一层仅保留模型信息/上下文指示器/发送按钮，多行输入与 command 蓝色文字', (tester) async {
+    testBar('第一层仅保留模型信息/上下文指示器/发送按钮，多行输入与 command 内联徽章', (tester) async {
       await tester.pumpWidget(
         _wrap(
           ComposerBar(
@@ -927,11 +936,15 @@ void main() {
       await tester.pump();
       final chipFinder = find.byKey(const Key('composer-command-chip'));
       final chip = tester.widget<Text>(chipFinder);
-      expect(chip.style?.color, kimiLinkColor(tester.element(chipFinder)));
+      final tokens = KimiTokens.of(tester.element(chipFinder));
+      expect(chip.data, '压缩上下文');
+      expect(chip.style?.color, tokens.textPrimary);
       expect(
-        find.byKey(const Key('composer-command-arg-field')),
-        findsOneWidget,
+        chip.style?.color,
+        isNot(kimiLinkColor(tester.element(chipFinder))),
       );
+      expect(find.byKey(const Key('composer-command-arg-field')), findsNothing);
+      expect(find.text('可选的压缩指令'), findsOneWidget);
       expect(find.byKey(const Key('composer-command-clear')), findsOneWidget);
     });
   });

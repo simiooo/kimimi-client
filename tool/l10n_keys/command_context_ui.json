@@ -1,0 +1,71 @@
+{
+  "compWorkModeGoalLabel": {
+    "zh": "目标",
+    "en": "Goal"
+  },
+  "compWorkModePlanLabel": {
+    "zh": "计划",
+    "en": "Plan"
+  },
+  "compGoalPlaceholder": {
+    "zh": "让智能体完成什么目标？",
+    "en": "What should the agent achieve?"
+  },
+  "compPlanPlaceholder": {
+    "zh": "让智能体先规划什么？",
+    "en": "What should the agent plan for?"
+  },
+  "compGoalAlreadyActive": {
+    "zh": "当前已有进行中的目标，可在目标卡片中管理",
+    "en": "A goal is already active. Manage it from the goal card"
+  },
+  "compPlanAlreadyActive": {
+    "zh": "计划模式已开启",
+    "en": "Plan mode is already on"
+  },
+  "compWorkModeDismiss": {
+    "zh": "退出模式",
+    "en": "Exit mode"
+  },
+  "compCommandRemoveSkill": {
+    "zh": "移除技能 {name}",
+    "en": "Remove skill {name}",
+    "types": {
+      "name": "String"
+    }
+  },
+  "chatContextFreeSpace": {
+    "zh": "可用空间",
+    "en": "Free space"
+  },
+  "chatContextFreeSpaceHint": {
+    "zh": "触发自动压缩前仍可使用的空间",
+    "en": "Space available before auto-compaction triggers"
+  },
+  "chatContextAutoCompactBuffer": {
+    "zh": "自动压缩缓冲",
+    "en": "Auto-compact buffer"
+  },
+  "chatContextAutoCompactBufferHint": {
+    "zh": "达到此缓冲区间时将自动触发上下文压缩",
+    "en": "Context compaction triggers automatically in this buffer zone"
+  },
+  "chatContextUsedShare": {
+    "zh": "已用 {share}",
+    "en": "Used {share}",
+    "types": {
+      "share": "String"
+    }
+  },
+  "chatContextTotalAmount": {
+    "zh": " · 共 {amount}",
+    "en": " · {amount} total",
+    "types": {
+      "amount": "String"
+    }
+  },
+  "chatContextEmpty": {
+    "zh": "暂无上下文内容",
+    "en": "No context content yet"
+  }
+}

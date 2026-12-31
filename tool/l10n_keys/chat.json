@@ -718,7 +718,7 @@
     "en": "Untitled task"
   },
   "chatContextUsageTitle": {
-    "zh": "上下文占用",
+    "zh": "上下文",
     "en": "Context"
   },
   "chatCompactQueued": {
@@ -780,11 +780,11 @@
     "en": "Compacting context"
   },
   "chatContextCompactingShort": {
-    "zh": "压缩中…",
+    "zh": "正在压缩…",
     "en": "Compacting…"
   },
   "chatContextCompactAction": {
-    "zh": "压缩上下文（Compact）",
+    "zh": "压缩上下文",
     "en": "Compact context"
   },
   "chatContextItemsUnavailable": {

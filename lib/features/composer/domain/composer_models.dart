@@ -471,6 +471,20 @@ class ComposerBuiltinCommand {
 
   String get displayLabel => '/$command';
 
+  /// 输入框内联前缀徽章短标签（对齐官方「目标 / 计划」短标签，不带 `/` 与代码样式）。
+  String badgeLabelFor(AppLocalizations l10n) {
+    switch (action) {
+      case 'goal':
+        return l10n.compWorkModeGoalLabel;
+      case 'plan':
+        return l10n.compWorkModePlanLabel;
+      case 'compact':
+        return l10n.compCmdCompactTitle;
+      default:
+        return friendlyTitleFor(l10n).replaceFirst(RegExp(r'^/+'), '');
+    }
+  }
+
   String friendlyTitleFor(AppLocalizations l10n) {
     switch (action) {
       case 'compact':

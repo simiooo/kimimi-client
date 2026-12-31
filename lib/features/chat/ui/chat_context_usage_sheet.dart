@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
@@ -141,10 +143,11 @@ class _ContextRingPainter extends CustomPainter {
   }
 }
 
-/// 弹出上下文占用 BottomSheet。
+/// 弹出上下文占用 BottomSheet（对齐官方 PC `ContextSummaryBody` 新版样式）。
 Future<void> showContextUsageSheet(
   BuildContext context, {
   required ContextUsage usage,
+  Future<ContextUsage> Function()? loadContextUsage,
   Future<List<Map<String, dynamic>>> Function()? loadContextItems,
   bool initialShowModelContextOnly = false,
   ValueChanged<bool>? onShowModelContextOnlyChanged,
@@ -170,6 +173,7 @@ Future<void> showContextUsageSheet(
           constraints: BoxConstraints(maxHeight: height * 0.88),
           child: ContextUsageSheet(
             usage: usage,
+            loadContextUsage: loadContextUsage,
             loadContextItems: loadContextItems,
             initialShowModelContextOnly: initialShowModelContextOnly,
             onShowModelContextOnlyChanged: onShowModelContextOnlyChanged,
@@ -183,11 +187,13 @@ Future<void> showContextUsageSheet(
   );
 }
 
-/// 上下文占用面板：占用摘要 + 条目明细 + 只看模型可见上下文 + 压缩/刷新操作。
+/// 上下文占用面板：分段构成条 + 角色构成图例 + 可用空间/自动压缩缓冲 +
+/// 压缩操作 + 只看模型可见上下文与上下文条目明细。
 class ContextUsageSheet extends StatefulWidget {
   const ContextUsageSheet({
     super.key,
     required this.usage,
+    this.loadContextUsage,
     this.loadContextItems,
     this.initialShowModelContextOnly = false,
     this.onShowModelContextOnlyChanged,
@@ -197,6 +203,7 @@ class ContextUsageSheet extends StatefulWidget {
   });
 
   final ContextUsage usage;
+  final Future<ContextUsage> Function()? loadContextUsage;
   final Future<List<Map<String, dynamic>>> Function()? loadContextItems;
   final bool initialShowModelContextOnly;
   final ValueChanged<bool>? onShowModelContextOnlyChanged;
@@ -209,24 +216,71 @@ class ContextUsageSheet extends StatefulWidget {
 }
 
 class _ContextUsageSheetState extends State<ContextUsageSheet> {
+  late ContextUsage _usage;
   late bool _showModelOnly;
   List<Map<String, dynamic>> _items = const <Map<String, dynamic>>[];
   bool _loadingItems = false;
   String? _itemsError;
+  bool _loadingSummary = false;
   bool _submittingCompact = false;
   bool _dialogOpen = false;
   String? _compactResultMessage;
   String? _compactError;
   String? _lastCompactInstruction;
+  Timer? _summaryTimer;
 
   @override
   void initState() {
     super.initState();
+    _usage = widget.usage;
     _showModelOnly = widget.initialShowModelContextOnly;
     if (widget.loadContextItems != null) {
       _loadingItems = true;
       _runLoadItems();
     }
+    if (widget.loadContextUsage != null) {
+      unawaited(_loadSummary());
+      _summaryTimer = Timer.periodic(
+        const Duration(seconds: 15),
+        (_) => _loadSummary(),
+      );
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ContextUsageSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.loadContextUsage == null && widget.usage != oldWidget.usage) {
+      _usage = widget.usage;
+    }
+  }
+
+  @override
+  void dispose() {
+    _summaryTimer?.cancel();
+    super.dispose();
+  }
+
+  /// 后台静默拉取，失败时保留旧数据，避免加载态切换闪烁。
+  Future<void> _loadSummary() async {
+    final loader = widget.loadContextUsage;
+    if (loader == null || _loadingSummary) return;
+    _loadingSummary = true;
+    try {
+      final fetched = await loader();
+      if (!mounted) return;
+      setState(() => _usage = fetched);
+    } catch (_) {
+      // 保留已有快照；手动刷新按钮不弹错。
+    } finally {
+      _loadingSummary = false;
+    }
+  }
+
+  void _manualRefresh() {
+    widget.onRefreshUsage?.call();
+    unawaited(_loadSummary());
+    if (widget.loadContextItems != null) _retryLoadItems();
   }
 
   Future<void> _runLoadItems() async {
@@ -299,6 +353,7 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
             ? l10n.chatCompactQueued
             : l10n.chatCompactStarted;
       });
+      unawaited(_loadSummary());
     } catch (error) {
       if (!mounted) return;
       final l10n = L10n.of(context);
@@ -314,15 +369,20 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
     final tokens = KimiTokens.of(context);
     final theme = Theme.of(context);
     final l10n = L10n.of(context);
-    final usage = widget.usage;
-    final progressColor = usage.hasMax
-        ? contextUsageColorForPercentage(usage.percentage, tokens)
-        : tokens.textTertiary;
-    final fraction = usage.hasMax
-        ? (usage.percentage / 100).clamp(0.0, 1.0)
-        : 0.0;
+    final usage = _usage;
     final compactDisabled =
         _submittingCompact || widget.compacting || _dialogOpen;
+
+    final headerSummary = usage.hasMax
+        ? '${l10n.chatContextUsedShare('${usage.percentage}%')}'
+              '${l10n.chatContextTotalAmount(formatContextTokensCompact(usage.maxTokens))}'
+        : l10n.chatContextUsedShare(
+            formatContextTokensCompact(usage.usedTokens),
+          );
+
+    final roleSegments = usage.segments
+        .where((segment) => segment.tokens > 0)
+        .toList(growable: false);
 
     return SafeArea(
       top: false,
@@ -339,26 +399,47 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
                     l10n.chatContextUsageTitle,
                     key: const Key('context-sheet-title'),
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontSize: 18,
+                      fontSize: 17,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                if (usage.model != null && usage.model!.isNotEmpty)
-                  Flexible(
-                    child: Text(
-                      usage.model!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: tokens.textTertiary,
-                      ),
+                Flexible(
+                  child: Text(
+                    headerSummary,
+                    key: const Key('context-usage-header-summary'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 13,
+                      color: tokens.textSecondary,
+                      fontFeatures: const <ui.FontFeature>[
+                        ui.FontFeature.tabularFigures(),
+                      ],
                     ),
                   ),
+                ),
+                IconButton(
+                  key: const Key('context-refresh-usage-button'),
+                  tooltip: l10n.chatContextRefreshUsage,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _manualRefresh,
+                  icon: Icon(
+                    Icons.refresh,
+                    size: 20,
+                    color: tokens.textSecondary,
+                  ),
+                ),
                 IconButton(
                   key: const Key('context-usage-close'),
                   tooltip: l10n.commonClose,
-                  icon: const Icon(Icons.close, size: 20),
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    Icons.close,
+                    size: 20,
+                    color: tokens.textSecondary,
+                  ),
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ],
@@ -366,186 +447,169 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
           ),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  MuseGroupCard(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    usage.hasMax
-                                        ? '${usage.usedTokens} / ${usage.maxTokens} tokens'
-                                        : '${usage.usedTokens} / -- tokens',
-                                    key: const Key('context-usage-tokens-text'),
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    usage.hasMax
-                                        ? l10n.chatContextRemainingTokens(
-                                            usage.remainingTokens,
-                                          )
-                                        : l10n.chatContextMaxUnknown,
-                                    key: const Key(
-                                      'context-usage-remaining-text',
-                                    ),
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: tokens.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              usage.hasMax ? '${usage.percentage}%' : '--',
-                              key: const Key('context-usage-percentage-text'),
-                              style: TextStyle(
-                                fontSize: 34,
-                                height: 1,
-                                color: progressColor,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: Container(
-                            key: const Key('context-usage-progress-bar'),
-                            height: 8,
-                            color: tokens.bgCanvas,
-                            alignment: Alignment.centerLeft,
-                            child: FractionallySizedBox(
-                              widthFactor: fraction,
-                              heightFactor: 1,
-                              child: ColoredBox(color: progressColor),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (usage.segments.isNotEmpty) ...[
+                  _ContextCompositionBar(usage: usage, tokens: tokens),
+                  if (roleSegments.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    MuseGroupCard(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
-                            child: Text(
-                              l10n.chatContextBreakdown,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: tokens.textSecondary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                    for (final segment in roleSegments)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: _ContextLegendRow(
+                          marker: ColoredBox(
+                            color: _segmentColor(segment, tokens),
                           ),
-                          for (var i = 0; i < usage.segments.length; i++) ...[
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 8,
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: _segmentColor(
-                                        usage.segments[i],
-                                        tokens,
-                                      ),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      usage.segments[i].count == null
-                                          ? usage.segments[i].label
-                                          : l10n.chatContextSegmentCount(
-                                              usage.segments[i].count!,
-                                              usage.segments[i].label,
-                                            ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(color: tokens.textPrimary),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    formatTokenCount(usage.segments[i].tokens),
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: tokens.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (i < usage.segments.length - 1)
-                              const MuseRowDivider(indent: 20),
-                          ],
-                        ],
+                          label: segment.label,
+                          tooltip: segment.count == null
+                              ? segment.label
+                              : l10n.chatContextSegmentCount(
+                                  segment.count!,
+                                  segment.label,
+                                ),
+                          tokensText: formatContextTokenEstimate(
+                            segment.tokens,
+                          ),
+                          shareText: usage.hasMax
+                              ? formatContextTokenShare(
+                                  segment.tokens,
+                                  usage.maxTokens,
+                                )
+                              : '',
+                          labelColor: tokens.textPrimary,
+                          valueColor: tokens.textSecondary,
+                          shareColor: tokens.textPrimary,
+                        ),
+                      ),
+                  ] else if (usage.usedTokens <= 0) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.chatContextEmpty,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: tokens.textTertiary,
                       ),
                     ),
                   ],
-                  const SizedBox(height: 12),
-                  MuseGroupCard(
-                    child: SwitchListTile(
-                      key: const Key('context-model-only-switch'),
-                      dense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 2,
-                      ),
-                      title: Text(
-                        l10n.chatContextModelOnly,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: tokens.textPrimary,
-                        ),
-                      ),
-                      subtitle: Text(
-                        l10n.chatContextModelOnlyHint,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: tokens.textTertiary,
-                        ),
-                      ),
-                      value: _showModelOnly,
-                      onChanged: _toggleModelOnly,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4, bottom: 8),
-                    child: Text(
-                      l10n.chatContextItemsTitle,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: tokens.textSecondary,
-                        fontWeight: FontWeight.w600,
+                  if (usage.hasMax) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: tokens.borderSubtle,
                       ),
                     ),
+                    _ContextLegendRow(
+                      marker: Container(
+                        decoration: BoxDecoration(
+                          color: tokens.bgSurface,
+                          border: Border.all(
+                            color: tokens.borderStrong,
+                            width: 1,
+                          ),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      label: l10n.chatContextFreeSpace,
+                      tooltip: l10n.chatContextFreeSpaceHint,
+                      tokensText: formatContextTokenEstimate(usage.freeTokens),
+                      shareText: formatContextTokenShare(
+                        usage.freeTokens,
+                        usage.maxTokens,
+                      ),
+                      labelColor: tokens.textSecondary,
+                      valueColor: tokens.textSecondary,
+                      shareColor: tokens.textSecondary,
+                    ),
+                    if (usage.autoCompactBufferTokens > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: _ContextLegendRow(
+                          marker: Container(
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: tokens.borderStrong,
+                                width: 1,
+                              ),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(2),
+                              child: CustomPaint(
+                                painter: _DiagonalStripesPainter(
+                                  backgroundColor: tokens.bgSurface,
+                                  stripeColor: tokens.textSecondary.withValues(
+                                    alpha: 0.35,
+                                  ),
+                                  spacing: 3.75,
+                                  stripeWidth: 1.75,
+                                ),
+                              ),
+                            ),
+                          ),
+                          label: l10n.chatContextAutoCompactBuffer,
+                          tooltip: l10n.chatContextAutoCompactBufferHint,
+                          tokensText: formatContextTokenEstimate(
+                            usage.autoCompactBufferTokens,
+                          ),
+                          shareText: formatContextTokenShare(
+                            usage.autoCompactBufferTokens,
+                            usage.maxTokens,
+                          ),
+                          labelColor: tokens.textSecondary,
+                          valueColor: tokens.textSecondary,
+                          shareColor: tokens.textSecondary,
+                        ),
+                      ),
+                  ],
+                  const SizedBox(height: 14),
+                  FilledButton(
+                    key: const Key('compact-button'),
+                    onPressed: compactDisabled ? null : _handleCompactTap,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: tokens.bgSurface,
+                      foregroundColor: tokens.textPrimary,
+                      disabledBackgroundColor: tokens.bgSurface,
+                      disabledForegroundColor: tokens.textTertiary,
+                      minimumSize: const Size.fromHeight(44),
+                      elevation: 0,
+                      side: BorderSide.none,
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: (_submittingCompact || widget.compacting)
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: tokens.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                l10n.chatContextCompactingShort,
+                                style: TextStyle(
+                                  color: tokens.textPrimary,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Text(
+                            l10n.chatContextCompactAction,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                   ),
-                  _buildItemsSection(theme, tokens),
                   if (_compactResultMessage != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
@@ -593,39 +657,50 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
                         ),
                       ),
                     ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    key: const Key('context-refresh-usage-button'),
-                    onPressed: () {
-                      widget.onRefreshUsage?.call();
-                      if (widget.loadContextItems != null) _retryLoadItems();
-                    },
-                    child: Text(l10n.chatContextRefreshUsage),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: FilledButton(
-                    key: const Key('compact-button'),
-                    onPressed: compactDisabled ? null : _handleCompactTap,
-                    child: Text(
-                      widget.compacting
-                          ? l10n.chatContextCompacting
-                          : _submittingCompact
-                          ? l10n.chatContextCompactingShort
-                          : l10n.chatContextCompactAction,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: tokens.borderSubtle,
                     ),
                   ),
-                ),
-              ],
+                  MuseGroupCard(
+                    child: SwitchListTile(
+                      key: const Key('context-model-only-switch'),
+                      dense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 2,
+                      ),
+                      title: Text(
+                        l10n.chatContextModelOnly,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: tokens.textPrimary,
+                        ),
+                      ),
+                      subtitle: Text(
+                        l10n.chatContextModelOnlyHint,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: tokens.textTertiary,
+                        ),
+                      ),
+                      value: _showModelOnly,
+                      onChanged: _toggleModelOnly,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    l10n.chatContextItemsTitle,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: tokens.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _buildItemsSection(theme, tokens),
+                ],
+              ),
             ),
           ),
         ],
@@ -801,6 +876,176 @@ class _ContextUsageSheetState extends State<ContextUsageSheet> {
         ],
       ),
     );
+  }
+}
+
+class _ContextCompositionBar extends StatelessWidget {
+  const _ContextCompositionBar({required this.usage, required this.tokens});
+
+  final ContextUsage usage;
+  final KimiTokens tokens;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 2.0;
+        final parts = resolveContextBarParts(
+          usage,
+          maxWidth: constraints.maxWidth,
+          gap: gap,
+        );
+        final children = <Widget>[];
+        for (var i = 0; i < parts.length; i++) {
+          if (i > 0) children.add(const SizedBox(width: gap));
+          final part = parts[i];
+          final color = switch (part.kind) {
+            ContextBarPartKind.group =>
+              part.segment != null
+                  ? _segmentColor(part.segment!, tokens)
+                  : tokens.textTertiary,
+            ContextBarPartKind.free => tokens.bgSurface,
+            ContextBarPartKind.buffer => tokens.bgSurface,
+          };
+          children.add(
+            SizedBox(
+              width: part.width,
+              height: 12,
+              child: part.kind == ContextBarPartKind.buffer
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: CustomPaint(
+                        painter: _DiagonalStripesPainter(
+                          backgroundColor: tokens.bgSurface,
+                          stripeColor: tokens.textSecondary.withValues(
+                            alpha: 0.3,
+                          ),
+                        ),
+                      ),
+                    )
+                  : DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+            ),
+          );
+        }
+        return SizedBox(
+          key: const Key('context-usage-progress-bar'),
+          height: 12,
+          width: constraints.maxWidth,
+          child: Row(children: children),
+        );
+      },
+    );
+  }
+}
+
+class _ContextLegendRow extends StatelessWidget {
+  const _ContextLegendRow({
+    required this.marker,
+    required this.label,
+    required this.tooltip,
+    required this.tokensText,
+    required this.shareText,
+    required this.labelColor,
+    required this.valueColor,
+    required this.shareColor,
+  });
+
+  final Widget marker;
+  final String label;
+  final String tooltip;
+  final String tokensText;
+  final String shareText;
+  final Color labelColor;
+  final Color valueColor;
+  final Color shareColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(width: 12, height: 12, child: marker),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Tooltip(
+            message: tooltip,
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 14, color: labelColor, height: 1.3),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          tokensText,
+          key: const Key('context-row-tokens'),
+          style: TextStyle(fontSize: 13, color: valueColor, height: 1.3),
+        ),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 54,
+          child: Text(
+            shareText,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontSize: 13,
+              color: shareColor,
+              height: 1.3,
+              fontFeatures: const <ui.FontFeature>[
+                ui.FontFeature.tabularFigures(),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DiagonalStripesPainter extends CustomPainter {
+  const _DiagonalStripesPainter({
+    required this.backgroundColor,
+    required this.stripeColor,
+    this.spacing = 4.5,
+    this.stripeWidth = 2,
+  });
+
+  final Color backgroundColor;
+  final Color stripeColor;
+  final double spacing;
+  final double stripeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..color = backgroundColor);
+    canvas.save();
+    canvas.clipRect(rect);
+    final paint = Paint()
+      ..color = stripeColor
+      ..strokeWidth = stripeWidth;
+    for (double x = -size.height; x < size.width + size.height; x += spacing) {
+      canvas.drawLine(
+        Offset(x, size.height),
+        Offset(x + size.height, 0),
+        paint,
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _DiagonalStripesPainter oldDelegate) {
+    return oldDelegate.backgroundColor != backgroundColor ||
+        oldDelegate.stripeColor != stripeColor ||
+        oldDelegate.spacing != spacing ||
+        oldDelegate.stripeWidth != stripeWidth;
   }
 }
 

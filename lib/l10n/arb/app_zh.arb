@@ -986,10 +986,15 @@
   "chatCompactionLabel": "已压缩上下文",
   "chatCompactionManual": "手动压缩",
   "chatConfirm": "确定",
+  "chatContextAutoCompactBuffer": "自动压缩缓冲",
+  "chatContextAutoCompactBufferHint": "达到此缓冲区间时将自动触发上下文压缩",
   "chatContextBreakdown": "上下文构成",
-  "chatContextCompactAction": "压缩上下文（Compact）",
+  "chatContextCompactAction": "压缩上下文",
   "chatContextCompacting": "正在压缩上下文",
-  "chatContextCompactingShort": "压缩中…",
+  "chatContextCompactingShort": "正在压缩…",
+  "chatContextEmpty": "暂无上下文内容",
+  "chatContextFreeSpace": "可用空间",
+  "chatContextFreeSpaceHint": "触发自动压缩前仍可使用的空间",
   "chatContextItemsEmpty": "暂无上下文条目",
   "chatContextItemsLoadFailed": "条目加载失败：{error}",
   "@chatContextItemsLoadFailed": {
@@ -1036,7 +1041,23 @@
     }
   },
   "chatContextSubmittingCompact": "正在提交压缩请求…",
-  "chatContextUsageTitle": "上下文占用",
+  "chatContextTotalAmount": " · 共 {amount}",
+  "@chatContextTotalAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "chatContextUsageTitle": "上下文",
+  "chatContextUsedShare": "已用 {share}",
+  "@chatContextUsedShare": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      }
+    }
+  },
   "chatCopied": "已复制",
   "chatCopy": "复制",
   "chatDraftHint": "描述你想完成的任务…",
@@ -1611,6 +1632,14 @@
   "compCommandMutexBuiltinWhenSkills": "已选技能时不能再添加内置命令，请先移除已选技能",
   "compCommandMutexSkillWhenBuiltin": "已选命令时不能添加技能，请先移除当前命令",
   "compCommandMutexTag": "互斥",
+  "compCommandRemoveSkill": "移除技能 {name}",
+  "@compCommandRemoveSkill": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "compCommandSearchHint": "输入命令或搜索技能",
   "compCommandSkillAlreadyAdded": "「{name}」已添加",
   "@compCommandSkillAlreadyAdded": {
@@ -1625,6 +1654,8 @@
   "compDraftAutosaved": "草稿已自动保存",
   "compEditImage": "编辑图片",
   "compEditingStatus": "正在编辑…",
+  "compGoalAlreadyActive": "当前已有进行中的目标，可在目标卡片中管理",
+  "compGoalPlaceholder": "让智能体完成什么目标？",
   "compIdleStatus": "空闲",
   "compImageEditFailed": "图片编辑失败：{error}",
   "@compImageEditFailed": {
@@ -1689,6 +1720,8 @@
       }
     }
   },
+  "compPlanAlreadyActive": "计划模式已开启",
+  "compPlanPlaceholder": "让智能体先规划什么？",
   "compRestoreOriginalImage": "恢复原图",
   "compRetryUpload": "重传",
   "compSaveDraftAndClose": "保存草稿并关闭",
@@ -1708,6 +1741,9 @@
   "compThinkingLevelTitle": "思考等级",
   "compTyping": "正在输入…",
   "compUploadFailed": "上传失败",
+  "compWorkModeDismiss": "退出模式",
+  "compWorkModeGoalLabel": "目标",
+  "compWorkModePlanLabel": "计划",
   "draftCloudUnavailable": "云端草稿摘要暂不可用，显示本机草稿",
   "draftDeleteBody": "删除后无法恢复，确定删除这条草稿吗？",
   "draftDeleteCloudOnlyBody": "该草稿仅在云端摘要中存在，本地删除不影响其他设备已同步内容。",

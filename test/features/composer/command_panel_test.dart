@@ -170,7 +170,37 @@ void main() {
       expect(find.byKey(const Key('command-item-goal')), findsNothing);
     });
 
-    testWidgets('冲突的内置命令降权显示，点击时面板内提示且不关闭', (tester) async {
+    testWidgets('互斥内置命令（技能 vs compact）降权并提示，工作模式命令可自动切换', (tester) async {
+      await tester.pumpWidget(
+        _wrapPanel(
+          CommandPanel(
+            dataSource: _emptySkillsDataSource(),
+            currentCommandState: const ComposerCommandState(
+              mode: ComposerCommandModes.skill,
+              selectedSkills: <ComposerSkillItem>[
+                ComposerSkillItem(name: 'review', path: 'skills/review'),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final compactOpacity = tester.widget<Opacity>(
+        find
+            .ancestor(
+              of: find.byKey(const Key('command-item-compact')),
+              matching: find.byType(Opacity),
+            )
+            .first,
+      );
+      expect(compactOpacity.opacity, 0.5);
+      await tester.tap(find.byKey(const Key('command-item-compact')));
+      await tester.pump();
+      expect(find.byKey(const Key('command-conflict-notice')), findsOneWidget);
+      expect(find.byType(CommandPanel), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
       await tester.pumpWidget(
         _wrapPanel(
           CommandPanel(
@@ -191,22 +221,10 @@ void main() {
             )
             .first,
       );
-      expect(goalOpacity.opacity, 0.5);
-      final compactOpacity = tester.widget<Opacity>(
-        find
-            .ancestor(
-              of: find.byKey(const Key('command-item-compact')),
-              matching: find.byType(Opacity),
-            )
-            .first,
-      );
-      expect(compactOpacity.opacity, 1.0);
-
+      expect(goalOpacity.opacity, 1.0);
       await tester.tap(find.byKey(const Key('command-item-goal')));
       await tester.pump();
-      expect(find.byKey(const Key('command-conflict-notice')), findsOneWidget);
-      expect(find.textContaining('与已选命令互斥'), findsOneWidget);
-      expect(find.byType(CommandPanel), findsOneWidget);
+      expect(find.byKey(const Key('command-conflict-notice')), findsNothing);
     });
 
     testWidgets('已选内置命令时技能候选降权且点击只提示不添加', (tester) async {

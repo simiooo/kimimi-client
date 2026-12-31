@@ -106,6 +106,7 @@ class ChatDetailPage extends StatefulWidget {
     this.imageBytesLoader,
     this.attachmentMetaLoader,
     this.onLoadContextItems,
+    this.onLoadContextSummary,
     this.onCompact,
     this.onRefreshUsage,
     this.onShowModelContextOnlyChanged,
@@ -229,6 +230,7 @@ class ChatDetailPage extends StatefulWidget {
 
   /// 上下文条目加载回调（`GET /context/items` 注入）。
   final Future<List<Map<String, dynamic>>> Function()? onLoadContextItems;
+  final Future<ContextUsage> Function()? onLoadContextSummary;
   final ChatImageBytesLoader? imageBytesLoader;
   final BubbleAttachmentMetaLoader? attachmentMetaLoader;
 
@@ -2498,6 +2500,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     showContextUsageSheet(
       context,
       usage: usage,
+      loadContextUsage: widget.onLoadContextSummary,
       loadContextItems: widget.onLoadContextItems,
       initialShowModelContextOnly: _controller.showModelContextOnly,
       onShowModelContextOnlyChanged: (value) {

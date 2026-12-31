@@ -344,3 +344,155 @@ class ContextBucketItem {
     };
   }
 }
+
+/// 与官方 `formatTokens.ts` 一致的 1024 进制紧凑格式化（`1M`、`3.6k`、`100k`）。
+String formatContextTokensCompact(int tokens) {
+  if (tokens <= 0) return '0';
+  const m = 1024 * 1024;
+  if (tokens >= m) return '${_trimOneDecimal(tokens / m)}M';
+  if (tokens >= 1024) {
+    final k = tokens / 1024;
+    return '${k >= 100 ? k.round().toString() : _trimOneDecimal(k)}k';
+  }
+  return '$tokens';
+}
+
+String _trimOneDecimal(num value) {
+  final s = value.toStringAsFixed(1);
+  return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
+}
+
+/// 官方 `formatTokenEstimate`：`~3.6k`，0 时返回 `'0'`。
+String formatContextTokenEstimate(int tokens) {
+  if (tokens <= 0) return '0';
+  return '~${formatContextTokensCompact(tokens)}';
+}
+
+/// 官方 `formatTokenShare`：`0.1%` 以下且大于 0 显示 `<0.1%`，其余保留 1 位小数。
+String formatContextTokenShare(int tokens, int maxTokens) {
+  final pct = maxTokens > 0 ? (tokens / maxTokens) * 100 : 0.0;
+  if (pct > 0 && pct < 0.1) return '<0.1%';
+  return '${pct.toStringAsFixed(1)}%';
+}
+
+enum ContextBarPartKind { group, free, buffer }
+
+/// 上下文构成条单段（已解析像素宽度，保证总宽不超过可用宽度）。
+class ContextBarPart {
+  const ContextBarPart({required this.kind, required this.width, this.segment});
+
+  final ContextBarPartKind kind;
+  final double width;
+  final ContextSegment? segment;
+}
+
+/// 复刻官方 `ContextComposition.vue` 分段条布局：
+/// - 各角色段宽 `tokens / scale`，最小 4px；
+/// - 可用空间段填充剩余空间；
+/// - 自动压缩缓冲段位于右端、斜纹填充，`barFreeTokens` 为 0 时吸收尾部余量。
+List<ContextBarPart> resolveContextBarParts(
+  ContextUsage usage, {
+  required double maxWidth,
+  double gap = 2,
+  double minGroupWidth = 4,
+  double minBufferWidth = 2,
+}) {
+  if (maxWidth <= 0) return const <ContextBarPart>[];
+  final groups = usage.segments
+      .where((s) => s.tokens > 0)
+      .toList(growable: false);
+  final sumGroupTokens = groups.fold<int>(0, (sum, s) => sum + s.tokens);
+
+  if (!usage.hasMax) {
+    final scale = sumGroupTokens > 0 ? sumGroupTokens : 1;
+    final gapTotal = gap * (groups.isEmpty ? 0 : groups.length - 1);
+    final avail = math.max(0.0, maxWidth - gapTotal);
+    return <ContextBarPart>[
+      for (final s in groups)
+        ContextBarPart(
+          kind: ContextBarPartKind.group,
+          width: avail * (s.tokens / scale),
+          segment: s,
+        ),
+    ];
+  }
+
+  final max = usage.maxTokens;
+  final groupSum = math.max(sumGroupTokens, 0);
+  final unallocated = math.max(0, max - math.max(usage.usedTokens, groupSum));
+  final barBufferTokens = math.min(usage.autoCompactBufferTokens, unallocated);
+  final barFreeTokens = math.max(0, unallocated - barBufferTokens);
+
+  final parts =
+      <
+        ({
+          ContextBarPartKind kind,
+          ContextSegment? segment,
+          double ideal,
+          bool flexible,
+        })
+      >[];
+  for (final s in groups) {
+    parts.add((
+      kind: ContextBarPartKind.group,
+      segment: s,
+      ideal: s.tokens / max * maxWidth,
+      flexible: false,
+    ));
+  }
+  if (barFreeTokens > 0) {
+    parts.add((
+      kind: ContextBarPartKind.free,
+      segment: null,
+      ideal: barFreeTokens / max * maxWidth,
+      flexible: true,
+    ));
+  }
+  if (barBufferTokens > 0) {
+    parts.add((
+      kind: ContextBarPartKind.buffer,
+      segment: null,
+      ideal: barBufferTokens / max * maxWidth,
+      flexible: barFreeTokens <= 0,
+    ));
+  }
+  if (parts.isEmpty) {
+    return <ContextBarPart>[
+      ContextBarPart(kind: ContextBarPartKind.free, width: maxWidth),
+    ];
+  }
+
+  final gapTotal = gap * (parts.length - 1);
+  final avail = math.max(0.0, maxWidth - gapTotal);
+  final widths = List<double>.filled(parts.length, 0);
+  var fixedSum = 0.0;
+  for (var i = 0; i < parts.length; i++) {
+    if (parts[i].flexible) continue;
+    final minW = parts[i].kind == ContextBarPartKind.buffer
+        ? minBufferWidth
+        : minGroupWidth;
+    widths[i] = math.max(minW, parts[i].ideal).toDouble();
+    fixedSum += widths[i];
+  }
+  if (fixedSum >= avail && fixedSum > 0) {
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].flexible) continue;
+      widths[i] = widths[i] / fixedSum * avail;
+    }
+    fixedSum = avail;
+  }
+  final remainder = math.max(0.0, avail - fixedSum);
+  for (var i = 0; i < parts.length; i++) {
+    if (parts[i].flexible) {
+      widths[i] = remainder;
+    }
+  }
+  return <ContextBarPart>[
+    for (var i = 0; i < parts.length; i++)
+      ContextBarPart(
+        kind: parts[i].kind,
+        width: widths[i].clamp(0.0, maxWidth),
+        segment: parts[i].segment,
+      ),
+  ];
+}

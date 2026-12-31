@@ -986,10 +986,15 @@
   "chatCompactionLabel": "Context compacted",
   "chatCompactionManual": "Manual compaction",
   "chatConfirm": "Confirm",
+  "chatContextAutoCompactBuffer": "Auto-compact buffer",
+  "chatContextAutoCompactBufferHint": "Context compaction triggers automatically in this buffer zone",
   "chatContextBreakdown": "Context breakdown",
   "chatContextCompactAction": "Compact context",
   "chatContextCompacting": "Compacting context",
   "chatContextCompactingShort": "Compacting…",
+  "chatContextEmpty": "No context content yet",
+  "chatContextFreeSpace": "Free space",
+  "chatContextFreeSpaceHint": "Space available before auto-compaction triggers",
   "chatContextItemsEmpty": "No context items",
   "chatContextItemsLoadFailed": "Failed to load items: {error}",
   "@chatContextItemsLoadFailed": {
@@ -1036,7 +1041,23 @@
     }
   },
   "chatContextSubmittingCompact": "Requesting compaction…",
+  "chatContextTotalAmount": " · {amount} total",
+  "@chatContextTotalAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "chatContextUsageTitle": "Context",
+  "chatContextUsedShare": "Used {share}",
+  "@chatContextUsedShare": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      }
+    }
+  },
   "chatCopied": "Copied",
   "chatCopy": "Copy",
   "chatDraftHint": "Describe what you want to get done…",
@@ -1611,6 +1632,14 @@
   "compCommandMutexBuiltinWhenSkills": "Remove selected skills before adding a built-in command",
   "compCommandMutexSkillWhenBuiltin": "Remove the active command before adding a skill",
   "compCommandMutexTag": "Conflict",
+  "compCommandRemoveSkill": "Remove skill {name}",
+  "@compCommandRemoveSkill": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "compCommandSearchHint": "Type a command or search skills",
   "compCommandSkillAlreadyAdded": "\"{name}\" is already added",
   "@compCommandSkillAlreadyAdded": {
@@ -1625,6 +1654,8 @@
   "compDraftAutosaved": "Draft saved automatically",
   "compEditImage": "Edit image",
   "compEditingStatus": "Editing…",
+  "compGoalAlreadyActive": "A goal is already active. Manage it from the goal card",
+  "compGoalPlaceholder": "What should the agent achieve?",
   "compIdleStatus": "Idle",
   "compImageEditFailed": "Image edit failed: {error}",
   "@compImageEditFailed": {
@@ -1689,6 +1720,8 @@
       }
     }
   },
+  "compPlanAlreadyActive": "Plan mode is already on",
+  "compPlanPlaceholder": "What should the agent plan for?",
   "compRestoreOriginalImage": "Restore original",
   "compRetryUpload": "Retry",
   "compSaveDraftAndClose": "Save draft & close",
@@ -1708,6 +1741,9 @@
   "compThinkingLevelTitle": "Thinking level",
   "compTyping": "Typing…",
   "compUploadFailed": "Upload failed",
+  "compWorkModeDismiss": "Exit mode",
+  "compWorkModeGoalLabel": "Goal",
+  "compWorkModePlanLabel": "Plan",
   "draftCloudUnavailable": "Cloud draft summaries are unavailable. Showing local drafts",
   "draftDeleteBody": "This cannot be undone. Delete this draft?",
   "draftDeleteCloudOnlyBody": "This draft only exists in the cloud summary; removing it locally does not affect content synced on other devices.",

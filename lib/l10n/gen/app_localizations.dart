@@ -2663,6 +2663,18 @@ abstract class AppLocalizations {
   /// **'Confirm'**
   String get chatConfirm;
 
+  /// No description provided for @chatContextAutoCompactBuffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-compact buffer'**
+  String get chatContextAutoCompactBuffer;
+
+  /// No description provided for @chatContextAutoCompactBufferHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Context compaction triggers automatically in this buffer zone'**
+  String get chatContextAutoCompactBufferHint;
+
   /// No description provided for @chatContextBreakdown.
   ///
   /// In en, this message translates to:
@@ -2686,6 +2698,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Compacting…'**
   String get chatContextCompactingShort;
+
+  /// No description provided for @chatContextEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No context content yet'**
+  String get chatContextEmpty;
+
+  /// No description provided for @chatContextFreeSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Free space'**
+  String get chatContextFreeSpace;
+
+  /// No description provided for @chatContextFreeSpaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Space available before auto-compaction triggers'**
+  String get chatContextFreeSpaceHint;
 
   /// No description provided for @chatContextItemsEmpty.
   ///
@@ -2819,11 +2849,23 @@ abstract class AppLocalizations {
   /// **'Requesting compaction…'**
   String get chatContextSubmittingCompact;
 
+  /// No description provided for @chatContextTotalAmount.
+  ///
+  /// In en, this message translates to:
+  /// **' · {amount} total'**
+  String chatContextTotalAmount(String amount);
+
   /// No description provided for @chatContextUsageTitle.
   ///
   /// In en, this message translates to:
   /// **'Context'**
   String get chatContextUsageTitle;
+
+  /// No description provided for @chatContextUsedShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Used {share}'**
+  String chatContextUsedShare(String share);
 
   /// No description provided for @chatCopied.
   ///
@@ -4247,6 +4289,12 @@ abstract class AppLocalizations {
   /// **'Conflict'**
   String get compCommandMutexTag;
 
+  /// No description provided for @compCommandRemoveSkill.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove skill {name}'**
+  String compCommandRemoveSkill(String name);
+
   /// No description provided for @compCommandSearchHint.
   ///
   /// In en, this message translates to:
@@ -4288,6 +4336,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Editing…'**
   String get compEditingStatus;
+
+  /// No description provided for @compGoalAlreadyActive.
+  ///
+  /// In en, this message translates to:
+  /// **'A goal is already active. Manage it from the goal card'**
+  String get compGoalAlreadyActive;
+
+  /// No description provided for @compGoalPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'What should the agent achieve?'**
+  String get compGoalPlaceholder;
 
   /// No description provided for @compIdleStatus.
   ///
@@ -4403,6 +4463,18 @@ abstract class AppLocalizations {
   /// **'{names} online'**
   String compOnlineSummarySimple(String names);
 
+  /// No description provided for @compPlanAlreadyActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan mode is already on'**
+  String get compPlanAlreadyActive;
+
+  /// No description provided for @compPlanPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'What should the agent plan for?'**
+  String get compPlanPlaceholder;
+
   /// No description provided for @compRestoreOriginalImage.
   ///
   /// In en, this message translates to:
@@ -4516,6 +4588,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Upload failed'**
   String get compUploadFailed;
+
+  /// No description provided for @compWorkModeDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit mode'**
+  String get compWorkModeDismiss;
+
+  /// No description provided for @compWorkModeGoalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get compWorkModeGoalLabel;
+
+  /// No description provided for @compWorkModePlanLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get compWorkModePlanLabel;
 
   /// No description provided for @draftCloudUnavailable.
   ///

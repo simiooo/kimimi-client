@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -26,6 +28,12 @@ import 'command_panel.dart';
 import 'mention_panel.dart';
 import 'model_thinking_sheet.dart';
 
+typedef WorkModeSelectHandler = Future<String?> Function(String mode);
+typedef WorkModeSubmitHandler = Future<ComposerSubmitResult> Function(
+  String mode,
+  ComposerSubmitRequest request,
+);
+
 /// 纯 Widget 输入框（显式接收 controller，便于 widget test 直接注入内存实例）。
 ///
 /// 综合了文本 CRDT 编辑、mention/命令胶囊、横滑附件条、模型/思考 pill、
@@ -36,6 +44,10 @@ class ComposerBar extends StatefulWidget {
     required this.draftController,
     required this.onSubmit,
     this.onBuiltinAction,
+    this.armedWorkMode,
+    this.onSelectWorkMode,
+    this.onClearWorkMode,
+    this.onSubmitWorkMode,
     this.onStop,
     this.isSessionBusy = false,
     this.currentModel,
@@ -67,6 +79,14 @@ class ComposerBar extends StatefulWidget {
   final ComposerDraftController draftController;
   final PromptSubmitHandler onSubmit;
   final BuiltinActionSubmitHandler? onBuiltinAction;
+
+  /// 已内联激活的工作模式（`goal` / `plan`），由工作台控制器持久化。
+  final String? armedWorkMode;
+
+  /// 选择 `goal` / `plan` 工作模式；返回非空字符串表示拒绝原因（用于轻提示）。
+  final WorkModeSelectHandler? onSelectWorkMode;
+  final ValueChanged<String?>? onClearWorkMode;
+  final WorkModeSubmitHandler? onSubmitWorkMode;
   final VoidCallback? onStop;
   final bool isSessionBusy;
   final String? currentModel;
@@ -106,11 +126,11 @@ class ComposerBar extends StatefulWidget {
 
 class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
   late MentionTextEditingController _textController;
-  late final TextEditingController _commandArgController;
   final FocusNode _focusNode = FocusNode();
   late TextEditingValue _lastValue;
   bool _syncingFromDraft = false;
-  bool _syncingArg = false;
+  String? _localWorkMode;
+  bool _immediateCommandRunning = false;
 
   bool _sending = false;
   String? _sendError;
@@ -133,7 +153,6 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
         widget.draftController.selectedModel ?? widget.currentModel;
     _selectedThinking =
         widget.draftController.selectedThinking ?? widget.currentThinking;
-    _commandArgController = TextEditingController();
     final draft = widget.draftController;
     _textController = MentionTextEditingController(
       text: draft.displayText,
@@ -143,7 +162,6 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     _lastValue = _textController.value;
     _textController.addListener(_handleTextControllerChanged);
     draft.addListener(_handleDraftChanged);
-    _syncCommandArg(draft);
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -176,7 +194,7 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       draft.addListener(_handleDraftChanged);
       _selectedModel = draft.selectedModel ?? widget.currentModel;
       _selectedThinking = draft.selectedThinking ?? widget.currentThinking;
-      _syncCommandArg(draft);
+      _localWorkMode = null;
       _sendError = null;
       _retryPromptId = null;
     } else {
@@ -205,7 +223,6 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     widget.draftController.removeListener(_handleDraftChanged);
     unawaited(widget.draftController.flush());
     _textController.dispose();
-    _commandArgController.dispose();
     _focusNode.dispose();
     super.dispose();
   }
@@ -216,20 +233,6 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       unawaited(widget.draftController.flush());
-    }
-  }
-
-  void _syncCommandArg(ComposerDraftController draft) {
-    final argText = draft.commandState.builtinActionDraftArg ?? '';
-    if (_commandArgController.text == argText) return;
-    _syncingArg = true;
-    try {
-      _commandArgController.value = TextEditingValue(
-        text: argText,
-        selection: TextSelection.collapsed(offset: argText.length),
-      );
-    } finally {
-      _syncingArg = false;
     }
   }
 
@@ -264,7 +267,6 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     if (draftThinking != null && draftThinking.isNotEmpty) {
       _selectedThinking = draftThinking;
     }
-    _syncCommandArg(draft);
     setState(() {});
   }
 
@@ -390,6 +392,23 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     }
   }
 
+  String? get _effectiveWorkMode =>
+      widget.onSelectWorkMode != null ? widget.armedWorkMode : _localWorkMode;
+
+  void _clearWorkModeLocal() {
+    if (widget.onClearWorkMode != null) {
+      widget.onClearWorkMode!(null);
+    }
+    if (_localWorkMode != null) {
+      setState(() => _localWorkMode = null);
+    }
+  }
+
+  void _dismissWorkMode() {
+    _clearWorkModeLocal();
+    _focusNode.requestFocus();
+  }
+
   Future<void> _openCommandPanel({int? triggerOffset}) async {
     if (_panelOpen) return;
     _panelOpen = true;
@@ -399,29 +418,64 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
         context,
         dataSource: _mentionDataSource(),
         currentCommandState: widget.draftController.commandState,
+        armedWorkMode: _effectiveWorkMode,
+        stateListenable: widget.draftController,
+        liveCommandState: () => widget.draftController.commandState,
+        liveArmedWorkMode: () => _effectiveWorkMode,
       );
       if (!mounted) return;
       if (selection != null) {
         final draft = widget.draftController;
         final l10n = L10n.of(context);
+        final trigger = _commandTriggerOffset;
         final builtin = selection.builtin;
-        String? rejectionMessage;
-        var applied = false;
         if (builtin != null) {
+          _removeTriggerChar(trigger, '/');
+          if (isImmediateBuiltinCommand(builtin.action)) {
+            await _runImmediateBuiltin(builtin.action);
+            return;
+          }
+          if (isWorkModeBuiltinCommand(builtin.action)) {
+            if (_effectiveWorkMode != builtin.action) {
+              final selectHandler = widget.onSelectWorkMode;
+              if (selectHandler != null) {
+                final notice = await selectHandler(builtin.action);
+                if (!mounted) return;
+                if (notice != null && notice.trim().isNotEmpty) {
+                  _showCommandNotice(notice);
+                  return;
+                }
+              } else {
+                setState(() => _localWorkMode = builtin.action);
+              }
+            }
+            if (draft.commandState.isBuiltinActionMode) {
+              draft.clearCommandState();
+            }
+            _focusNode.requestFocus();
+            return;
+          }
+          // compact 等带参命令与内联工作模式互斥：校验通过后原子切换，失败不动当前模式。
           final rejection = draft.rejectionForBuiltinAction(builtin.action);
           if (rejection != null) {
-            rejectionMessage = composerCommandRejectionMessage(
-              l10n,
-              rejection,
-              attemptedBuiltinLabel: builtin.friendlyTitleFor(l10n),
+            _showCommandNotice(
+              composerCommandRejectionMessage(
+                l10n,
+                rejection,
+                attemptedBuiltinLabel: builtin.friendlyTitleFor(l10n),
+              ),
             );
-          } else {
-            applied = draft.trySelectBuiltinAction(
-              builtin.action,
-              displayLabel: builtin.displayLabel,
-              draftArg: '',
-            );
+            return;
           }
+          if (_effectiveWorkMode != null) {
+            _clearWorkModeLocal();
+          }
+          draft.trySelectBuiltinAction(
+            builtin.action,
+            displayLabel: builtin.displayLabel,
+            draftArg: '',
+          );
+          _focusNode.requestFocus();
         } else if (selection.skill != null) {
           final skill = selection.skill!;
           final rejection = draft.rejectionForSkill(
@@ -429,33 +483,87 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
             path: skill.path,
           );
           if (rejection != null) {
-            rejectionMessage = composerCommandRejectionMessage(
-              l10n,
-              rejection,
-              attemptedSkillName: skill.name,
+            _showCommandNotice(
+              composerCommandRejectionMessage(
+                l10n,
+                rejection,
+                attemptedSkillName: skill.name,
+              ),
             );
-          } else {
-            applied = draft.trySelectSkill(
-              name: skill.name,
-              path: skill.path,
-              sourceKind: 'skill',
-              args: '',
-            );
+            return;
           }
-        }
-        if (!applied) {
-          if (rejectionMessage != null) _showCommandNotice(rejectionMessage);
-          return;
-        }
-        final offset = _commandTriggerOffset;
-        if (offset != null) {
-          _removeTriggerChar(offset, '/');
+          final applied = draft.trySelectSkill(
+            name: skill.name,
+            path: skill.path,
+            sourceKind: 'skill',
+            args: '',
+          );
+          if (!applied) return;
+          _removeTriggerChar(trigger, '/');
+          _focusNode.requestFocus();
         }
       }
     } finally {
       _commandTriggerOffset = null;
       _panelOpen = false;
     }
+  }
+
+  Future<void> _runImmediateBuiltin(String action) async {
+    if (_immediateCommandRunning || _sending) return;
+    final handler = widget.onBuiltinAction;
+    if (handler == null) {
+      _showCommandNotice(L10n.current.compMissingBuiltinHandler);
+      return;
+    }
+    final promptId = Ulid().toString();
+    final snapshot = widget.draftController.snapshotForSend(promptId: promptId);
+    final request = ComposerSubmitRequest(
+      promptId: promptId,
+      scope: widget.draftController.scope,
+      wireText: '',
+      displayText: '',
+      content: const <Map<String, dynamic>>[],
+      skills: null,
+      commandAction: ComposerBuiltinAction(action: action, arg: ''),
+      delivery: snapshot.delivery,
+      clientYjsUpdate: '',
+      attachments: const [],
+      commandState: widget.draftController.commandState,
+    );
+    setState(() => _immediateCommandRunning = true);
+    try {
+      final result = await handler(action, '', request);
+      if (!mounted) return;
+      if (!result.isSuccess) {
+        final message = result.errorMessage?.trim() ?? '';
+        _showCommandNotice(
+          message.isEmpty ? L10n.current.compSendFailedRetry : message,
+        );
+      }
+    } catch (error) {
+      if (mounted) _showCommandNotice(_describeError(error));
+    } finally {
+      if (mounted) setState(() => _immediateCommandRunning = false);
+    }
+  }
+
+  KeyEventResult _handleComposerKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (event.logicalKey != LogicalKeyboardKey.backspace) {
+      return KeyEventResult.ignored;
+    }
+    if (_effectiveWorkMode == null) return KeyEventResult.ignored;
+    final selection = _textController.selection;
+    if (!selection.isValid ||
+        !selection.isCollapsed ||
+        selection.baseOffset != 0) {
+      return KeyEventResult.ignored;
+    }
+    _dismissWorkMode();
+    return KeyEventResult.handled;
   }
 
   void _showCommandNotice(String message) {
@@ -902,21 +1010,30 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
 
   bool get _canSendNow {
     final draft = widget.draftController;
+    if (_immediateCommandRunning) return false;
+    if (_effectiveWorkMode != null) {
+      return draft.displayText.trim().isNotEmpty && !_hasPendingAttachments;
+    }
+    final cmd = draft.commandState;
+    if (isWorkModeBuiltinCommand(cmd.builtinAction ?? '')) {
+      return draft.displayText.trim().isNotEmpty && !_hasPendingAttachments;
+    }
     final hasContent =
         draft.wireText.trim().isNotEmpty ||
         draft.attachments.isNotEmpty ||
-        draft.commandState.isActive;
+        cmd.isActive;
     return hasContent && !_hasPendingAttachments;
   }
 
   ComposerSubmitRequest _buildRequest(
     ComposerSnapshotForSend snapshot,
-    String promptId,
-  ) {
+    String promptId, {
+    String? builtinArgOverride,
+  }) {
     final action = snapshot.isBuiltinAction
         ? ComposerBuiltinAction(
             action: snapshot.builtinAction!,
-            arg: snapshot.builtinActionArg ?? '',
+            arg: builtinArgOverride ?? snapshot.builtinActionArg ?? '',
           )
         : null;
     return ComposerSubmitRequest(
@@ -948,7 +1065,17 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     if (snapshot.hasPendingAttachments && !widget.allowPendingAttachmentSend) {
       return;
     }
-    final request = _buildRequest(snapshot, promptId);
+    final workMode = _effectiveWorkMode;
+    final builtinArgOverride = snapshot.isBuiltinAction
+        ? (snapshot.displayText.trim().isNotEmpty
+              ? snapshot.displayText.trim()
+              : (snapshot.builtinActionArg ?? ''))
+        : null;
+    final request = _buildRequest(
+      snapshot,
+      promptId,
+      builtinArgOverride: workMode == null ? builtinArgOverride : null,
+    );
 
     // 同步闩锁：必须在第一个 await 之前置位，防同一帧连点。
     _sending = true;
@@ -956,7 +1083,23 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     if (mounted) setState(() {});
     try {
       ComposerSubmitResult result;
-      if (request.commandAction != null) {
+      if (workMode != null) {
+        final workModeHandler = widget.onSubmitWorkMode;
+        final builtinHandler = widget.onBuiltinAction;
+        if (workModeHandler != null) {
+          result = await workModeHandler(workMode, request);
+        } else if (builtinHandler != null) {
+          result = await builtinHandler(
+            workMode,
+            request.displayText.trim(),
+            request,
+          );
+        } else {
+          result = ComposerSubmitResult.failure(
+            L10n.current.compMissingBuiltinHandler,
+          );
+        }
+      } else if (request.commandAction != null) {
         final handler = widget.onBuiltinAction;
         if (handler == null) {
           result = ComposerSubmitResult.failure(
@@ -974,6 +1117,9 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       }
       if (!mounted) return;
       if (result.isSuccess) {
+        if (workMode != null) {
+          _clearWorkModeLocal();
+        }
         _retryPromptId = null;
         _sendError = null;
         await draft.applySendSuccess(
@@ -1015,6 +1161,8 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     final l10n = L10n.of(context);
     final draft = widget.draftController;
     final command = draft.commandState;
+    final workMode = _effectiveWorkMode;
+    final commandActive = command.isActive || workMode != null;
     final canSend = _canSendNow;
     final showStop = widget.isSessionBusy && widget.onStop != null && !canSend;
 
@@ -1048,7 +1196,6 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       if (_sendError != null) _buildErrorBar(tokens),
-                      if (command.isActive) _buildCommandBar(tokens, command),
                       if (draft.attachments.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
@@ -1087,32 +1234,57 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                             ],
                           ),
                         ),
-                      TextField(
-                        key: const Key('composer-text-field'),
-                        controller: _textController,
-                        focusNode: _focusNode,
-                        minLines: 3,
-                        maxLines: 8,
-                        textInputAction: TextInputAction.newline,
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          height: 1.45,
-                          color: tokens.textPrimary,
-                        ),
-                        decoration: InputDecoration(
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          hintText: l10n.compInputHint,
-                          hintStyle: TextStyle(color: tokens.textTertiary),
-                          contentPadding: const EdgeInsets.fromLTRB(
-                            20,
-                            14,
-                            20,
-                            4,
-                          ),
-                          isDense: false,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: <Widget>[
+                            if (commandActive) ...<Widget>[
+                              _buildInlineCommandPrefix(
+                                context,
+                                tokens,
+                                l10n,
+                                command,
+                                workMode,
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Expanded(
+                              child: Focus(
+                                onKeyEvent: _handleComposerKeyEvent,
+                                child: TextField(
+                                  key: const Key('composer-text-field'),
+                                  controller: _textController,
+                                  focusNode: _focusNode,
+                                  minLines: 3,
+                                  maxLines: 8,
+                                  textInputAction: TextInputAction.newline,
+                                  style: TextStyle(
+                                    fontSize: 15.5,
+                                    height: 1.45,
+                                    color: tokens.textPrimary,
+                                  ),
+                                  decoration: InputDecoration(
+                                    filled: false,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    hintText: _composerHintText(
+                                      l10n,
+                                      command,
+                                      workMode,
+                                    ),
+                                    hintStyle: TextStyle(
+                                      color: tokens.textTertiary,
+                                    ),
+                                    contentPadding: EdgeInsets.zero,
+                                    isDense: true,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       Padding(
@@ -1338,130 +1510,192 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildCommandBar(KimiTokens tokens, ComposerCommandState command) {
-    final l10n = L10n.of(context);
-    final builtin = command.isBuiltinActionMode;
-    final builtinHint = builtin
-        ? _builtinArgHint(command.builtinAction!, l10n)
-        : null;
-    final linkColor = kimiLinkColor(context);
-    final commandLabel = Text(
-      command.displayLabel,
-      key: const Key('composer-command-chip'),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 15.5,
-        fontWeight: FontWeight.w500,
-        color: linkColor,
-      ),
+  String _composerHintText(
+    AppLocalizations l10n,
+    ComposerCommandState command,
+    String? workMode,
+  ) {
+    if (workMode == 'goal') return l10n.compGoalPlaceholder;
+    if (workMode == 'plan') return l10n.compPlanPlaceholder;
+    if (command.isBuiltinActionMode) {
+      final action = command.builtinAction!;
+      if (action == 'goal') return l10n.compGoalPlaceholder;
+      if (action == 'plan') return l10n.compPlanPlaceholder;
+      final hint = _builtinArgHint(action, l10n);
+      if (hint != null && hint.trim().isNotEmpty) return hint;
+    }
+    return l10n.compInputHint;
+  }
+
+  Widget _buildInlineCommandPrefix(
+    BuildContext context,
+    KimiTokens tokens,
+    AppLocalizations l10n,
+    ComposerCommandState command,
+    String? workMode,
+  ) {
+    final maxPrefixWidth = math.min(
+      232.0,
+      math.max(160.0, MediaQuery.sizeOf(context).width * 0.52),
     );
+    final skills = command.selectedSkills;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 8, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                child: Wrap(
-                  key: const Key('composer-command-chips'),
-                  spacing: 8,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    _buildCommandChip(
-                      tokens,
-                      onTap: widget.draftController.clearCommandState,
-                      child: commandLabel,
-                    ),
-                    for (final skill in command.selectedSkills)
-                      _buildCommandChip(
-                        tokens,
-                        chipKey: Key('composer-skill-chip-${skill.name}'),
-                        onTap: () =>
-                            widget.draftController.removeSkill(skill.name),
-                        child: Text(
-                          '⚡ ${skill.name}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w500,
-                            color: linkColor,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+      padding: const EdgeInsets.only(right: 4),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxPrefixWidth),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            if (workMode != null || command.isBuiltinActionMode)
+              _buildBuiltinInlineBadge(tokens, l10n, command, workMode),
+            if (skills.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: workMode != null ? 4 : 0),
+                child: _buildSkillsInlineWrap(tokens, l10n, skills),
               ),
-              IconButton(
-                key: const Key('composer-command-clear'),
-                tooltip: l10n.commonClose,
-                onPressed: widget.draftController.clearCommandState,
-                visualDensity: VisualDensity.compact,
-                iconSize: 18,
-                icon: Icon(Icons.close, color: tokens.textTertiary),
-              ),
-            ],
-          ),
-          if (builtin && builtinHint != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 8, top: 2, bottom: 4),
-              child: TextField(
-                key: const Key('composer-command-arg-field'),
-                controller: _commandArgController,
-                onChanged: (value) {
-                  if (_syncingArg) return;
-                  widget.draftController.setBuiltinActionArg(value);
-                },
-                style: TextStyle(fontSize: 15.5, color: tokens.textPrimary),
-                decoration: InputDecoration(
-                  hintText: builtinHint,
-                  hintStyle: TextStyle(
-                    color: tokens.textTertiary,
-                    fontSize: 15.5,
-                  ),
-                  filled: false,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                ),
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildCommandChip(
-    KimiTokens tokens, {
-    Key? chipKey,
-    required VoidCallback onTap,
-    required Widget child,
-  }) {
-    return Material(
-      color: tokens.bgSurface,
-      shape: RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide.none,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: chipKey,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          child: child,
+  Widget _buildBuiltinInlineBadge(
+    KimiTokens tokens,
+    AppLocalizations l10n,
+    ComposerCommandState command,
+    String? workMode,
+  ) {
+    final action = workMode ?? command.builtinAction!;
+    ComposerBuiltinCommand? known;
+    for (final item in kComposerBuiltinCommands) {
+      if (item.action == action) {
+        known = item;
+        break;
+      }
+    }
+    final label = known != null
+        ? known.badgeLabelFor(l10n)
+        : command.displayLabel.replaceFirst(RegExp(r'^/+'), '');
+    final onRemove = workMode != null
+        ? _dismissWorkMode
+        : () {
+            widget.draftController.clearCommandState();
+            _focusNode.requestFocus();
+          };
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: <Widget>[
+        Icon(
+          composerCommandIcon(action),
+          key: const Key('composer-command-icon'),
+          size: 17,
+          color: tokens.textPrimary,
         ),
-      ),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            label,
+            key: const Key('composer-command-chip'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 14.5,
+              height: 1.2,
+              fontWeight: FontWeight.w600,
+              color: tokens.textPrimary,
+            ),
+          ),
+        ),
+        const SizedBox(width: 2),
+        Tooltip(
+          message: workMode != null
+              ? l10n.compWorkModeDismiss
+              : l10n.commonClose,
+          child: InkWell(
+            key: const Key('composer-command-clear'),
+            onTap: onRemove,
+            customBorder: const CircleBorder(),
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Icon(Icons.close, size: 15, color: tokens.textSecondary),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSkillsInlineWrap(
+    KimiTokens tokens,
+    AppLocalizations l10n,
+    List<ComposerSkillItem> skills,
+  ) {
+    return Wrap(
+      key: const Key('composer-command-chips'),
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: <Widget>[
+        for (final skill in skills)
+          Tooltip(
+            message: l10n.compCommandRemoveSkill(skill.name),
+            child: InkWell(
+              key: Key('composer-skill-chip-${skill.name}'),
+              onTap: () {
+                widget.draftController.removeSkill(skill.name);
+                _focusNode.requestFocus();
+              },
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: <Widget>[
+                    Icon(Icons.bolt, size: 14, color: tokens.textSecondary),
+                    const SizedBox(width: 2),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 110),
+                      child: Text(
+                        skill.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          height: 1.2,
+                          fontWeight: FontWeight.w600,
+                          color: tokens.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(Icons.close, size: 13, color: tokens.textSecondary),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (skills.isNotEmpty)
+          Tooltip(
+            message: l10n.commonClose,
+            child: InkWell(
+              key: const Key('composer-command-clear'),
+              onTap: () {
+                widget.draftController.clearCommandState();
+                _focusNode.requestFocus();
+              },
+              customBorder: const CircleBorder(),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(Icons.close, size: 15, color: tokens.textSecondary),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
