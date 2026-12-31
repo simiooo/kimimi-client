@@ -2651,12 +2651,15 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get gatewayMembersRowTitle => 'Gateway 成员与邀请';
+
+  @override
   String hostAccountCardSubtitle(String host) {
     return '仅作用于「$host」';
   }
 
   @override
-  String get hostAccountCardTitle => '账号与认证';
+  String get hostAccountCardTitle => 'Gateway 账户';
 
   @override
   String get hostAccountDisconnectedHint => '暂时连不上这台电脑，请确认电脑已开机且网络可达';
@@ -2665,13 +2668,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hostAccountLoggedInFallback => '已登录此电脑';
 
   @override
-  String get hostAccountLoginButton => '登录这台电脑';
+  String get hostAccountLoginButton => '登录 Gateway 账户';
 
   @override
-  String get hostAccountLogoutDone => '已退出这台电脑的登录';
+  String get hostAccountLogoutDone => '已退出 Gateway 登录';
 
   @override
-  String get hostAccountLogoutThisComputer => '退出这台电脑的登录';
+  String get hostAccountLogoutThisComputer => '退出 Gateway 登录';
 
   @override
   String get hostAccountRecheckButton => '重新检查连接';
@@ -2680,7 +2683,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hostAccountReconnectButton => '重新连接';
 
   @override
-  String get hostAccountSignInHint => '网络已连通，登录后才能使用这台电脑上的项目与功能';
+  String get hostAccountSignInHint => '登录 Gateway 账户后即可使用这台电脑上的项目与协同功能';
 
   @override
   String get hostAddComputer => '添加电脑';
@@ -2904,14 +2907,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hostLogoutConfirmAction => '退出';
 
   @override
-  String get hostLogoutConfirmBody => '退出后仅影响这台电脑，其他电脑连接和本机草稿都会保留。';
+  String get hostLogoutConfirmBody =>
+      '仅退出当前 Gateway 账户在这台电脑上的会话，其他设备与本机草稿不受影响。';
 
   @override
   String get hostLogoutConfirmNoAccount => '当前登录账号';
 
   @override
   String hostLogoutConfirmTitle(String host) {
-    return '退出在「$host」上的登录？';
+    return '退出「$host」的 Gateway 登录？';
   }
 
   @override
@@ -3074,6 +3078,242 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hostTestConnectionFailed => '检查连接失败，请检查网络与地址';
+
+  @override
+  String get kimiAccountLoggedOutSub => '登录后可使用 Kimi 订阅模型并同步套餐额度';
+
+  @override
+  String get kimiAccountLoggedOutTitle => '未登录 Kimi 官方账户';
+
+  @override
+  String get kimiAccountLoginAction => '登录 Kimi';
+
+  @override
+  String get kimiAccountLogoutAction => '退出登录';
+
+  @override
+  String get kimiAccountLogoutConfirmBody =>
+      '退出后，这台电脑上的 Kimi 订阅模型将断开，所有使用订阅模型的会话都会受影响。';
+
+  @override
+  String get kimiAccountLogoutConfirmTitle => '退出 Kimi 官方账户？';
+
+  @override
+  String get kimiAccountLogoutDone => '已退出 Kimi 官方账户';
+
+  @override
+  String get kimiAccountPageTitle => 'Kimi 官方账户';
+
+  @override
+  String get kimiAccountRegionCn => '中国大陆';
+
+  @override
+  String get kimiAccountRegionGlobal => '全球';
+
+  @override
+  String get kimiAccountRegionLabel => '站点';
+
+  @override
+  String get kimiAccountSectionEntry => '账户与套餐';
+
+  @override
+  String get kimiAccountStatusChecking => '检查中…';
+
+  @override
+  String get kimiAccountStatusLoggedIn => '已登录';
+
+  @override
+  String get kimiBoosterBalance => '余额';
+
+  @override
+  String get kimiBoosterMonthlyLimit => '每月上限';
+
+  @override
+  String get kimiBoosterMonthlyUsed => '本月已用';
+
+  @override
+  String get kimiBoosterTitle => '加油包';
+
+  @override
+  String get kimiBoosterUnlimited => '不限';
+
+  @override
+  String get kimiOauthCancelAction => '取消登录';
+
+  @override
+  String get kimiOauthCancelOtherConfirm => '取消正在进行的登录？';
+
+  @override
+  String get kimiOauthCancelled => '登录已取消';
+
+  @override
+  String get kimiOauthContinueFlow => '继续此流程';
+
+  @override
+  String get kimiOauthCopied => '已复制授权码';
+
+  @override
+  String get kimiOauthCopyCode => '复制';
+
+  @override
+  String get kimiOauthDenied => '授权被拒绝';
+
+  @override
+  String get kimiOauthExpired => '授权码已过期';
+
+  @override
+  String kimiOauthExpiresIn(String time) {
+    return '有效期剩余 $time';
+  }
+
+  @override
+  String get kimiOauthLoginSuccess => 'Kimi 官方账户登录成功';
+
+  @override
+  String get kimiOauthOpenBrowser => '打开浏览器授权';
+
+  @override
+  String get kimiOauthRestartAction => '重新发起登录';
+
+  @override
+  String get kimiOauthSharedInProgress => '另一管理员已发起登录';
+
+  @override
+  String get kimiOauthStepHint => '在任意设备的浏览器中完成授权即可';
+
+  @override
+  String get kimiOauthTitle => '登录 Kimi 官方账户';
+
+  @override
+  String get kimiOauthUserCodeLabel => '授权码';
+
+  @override
+  String get kimiOauthWaiting => '等待授权完成…';
+
+  @override
+  String get kimiPlanEmpty => '暂无用量数据';
+
+  @override
+  String get kimiPlanFreeHint => '当前套餐暂不支持 Kimi 模型，升级会员后可用';
+
+  @override
+  String get kimiPlanFreeTitle => '免费账户';
+
+  @override
+  String kimiPlanHourLimit(int n) {
+    return '$n 小时限额';
+  }
+
+  @override
+  String get kimiPlanMonthlyLimit => '每月限额';
+
+  @override
+  String get kimiPlanResetDone => '已重置';
+
+  @override
+  String kimiPlanResetsIn(String duration) {
+    return '$duration后重置';
+  }
+
+  @override
+  String get kimiPlanUsageTitle => '套餐用量';
+
+  @override
+  String kimiPlanUsedPct(int pct) {
+    return '已使用 $pct%';
+  }
+
+  @override
+  String get kimiPlanWeekLimit => '每周限额';
+
+  @override
+  String kimiResetCardAvailableCount(int count) {
+    return '可用 $count 张';
+  }
+
+  @override
+  String kimiResetCardConfirmTitle(String name) {
+    return '使用$name';
+  }
+
+  @override
+  String get kimiResetCardEmptyAvailable => '暂无可用重置卡';
+
+  @override
+  String get kimiResetCardEmptyHistory => '过去 90 天没有使用或过期的重置卡';
+
+  @override
+  String kimiResetCardExpireAt(String time) {
+    return '$time 到期';
+  }
+
+  @override
+  String kimiResetCardExpiredAt(String time) {
+    return '已于 $time 到期';
+  }
+
+  @override
+  String get kimiResetCardGotIt => '我知道了';
+
+  @override
+  String get kimiResetCardHistory => '历史记录';
+
+  @override
+  String get kimiResetCardHistoryFooter => '仅显示过去 90 天的记录';
+
+  @override
+  String get kimiResetCardHistoryTitle => '重置卡历史记录';
+
+  @override
+  String get kimiResetCardNoQuotaUsed => '当前额度未消耗，无需使用重置卡';
+
+  @override
+  String kimiResetCardRuleMonthly(String pct) {
+    return '恢复相当于套餐月额度 $pct 的可用额度，最多恢复至满额';
+  }
+
+  @override
+  String get kimiResetCardRuleMonthlyFallback => '按卡面比例恢复套餐月额度的可用额度，最多恢复至满额';
+
+  @override
+  String get kimiResetCardRuleSchedule => '各项额度的原自动恢复时间不变';
+
+  @override
+  String get kimiResetCardRuleWindows => 'Code 的 5 小时用量清零；旧版套餐的每周用量同时清零';
+
+  @override
+  String get kimiResetCardStatusExpired => '已过期';
+
+  @override
+  String get kimiResetCardStatusUsed => '已使用';
+
+  @override
+  String get kimiResetCardTitle => '额度重置卡';
+
+  @override
+  String get kimiResetCardToastFailed => '重置失败，请稍后重试';
+
+  @override
+  String get kimiResetCardToastRefreshed => '额度已自然恢复，未消耗重置卡';
+
+  @override
+  String get kimiResetCardToastSuccess => '重置成功，额度已恢复';
+
+  @override
+  String get kimiResetCardUse => '使用';
+
+  @override
+  String kimiResetCardUsedAt(String time) {
+    return '已于 $time 使用';
+  }
+
+  @override
+  String get kimiWorkspaceLabel => '账户空间';
+
+  @override
+  String kimiWorkspaceSwitchFailed(String msg) {
+    return '切换空间失败：$msg';
+  }
 
   @override
   String get languageChinese => '简体中文';
@@ -4076,6 +4316,362 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get projUserIdLabel => '用户 ID / 用户名';
+
+  @override
+  String get providerAddAction => '添加供应商';
+
+  @override
+  String get providerAddModel => '添加模型';
+
+  @override
+  String get providerAddTitle => '添加供应商';
+
+  @override
+  String get providerAddedToast => '已添加';
+
+  @override
+  String get providerAdminLockTag => '仅管理员';
+
+  @override
+  String get providerAdminOnlyHint => '此页面仅对这台电脑的 Gateway 管理员开放';
+
+  @override
+  String get providerAdvancedTitle => '模型配置';
+
+  @override
+  String get providerApiKeySetPlaceholder => '已设置，输入以更换';
+
+  @override
+  String get providerBreadcrumbParent => '模型供应商';
+
+  @override
+  String get providerBuiltinTag => '内置';
+
+  @override
+  String get providerCapDynamicTools => '动态加载工具';
+
+  @override
+  String get providerCapImageIn => '读图能力';
+
+  @override
+  String get providerCapVideoIn => '读视频能力';
+
+  @override
+  String get providerCapabilitiesLabel => '能力';
+
+  @override
+  String get providerCatalogApplyConfirm => '用所选目录替换当前模型列表？';
+
+  @override
+  String get providerCatalogCardTitle => 'models.dev 快速补全';
+
+  @override
+  String get providerCatalogEmpty => '没有匹配的供应商';
+
+  @override
+  String get providerCatalogLoadError => '目录加载失败，请检查网络后重试';
+
+  @override
+  String get providerCatalogNeedsUrlTag => '需填 Base URL';
+
+  @override
+  String get providerCatalogRejectedTag => '不可导入';
+
+  @override
+  String get providerCatalogSearchHint => '搜索供应商或模型';
+
+  @override
+  String get providerCatalogSheetTitle => '从 models.dev 选择供应商';
+
+  @override
+  String get providerColContext => '上下文';
+
+  @override
+  String get providerColDisplayName => '显示名';
+
+  @override
+  String get providerColModelId => '模型 ID';
+
+  @override
+  String get providerCustomGroup => '自定义供应商';
+
+  @override
+  String get providerDefaultModelLabel => '默认模型';
+
+  @override
+  String get providerDeleteAction => '删除供应商';
+
+  @override
+  String get providerDeleteConfirmAction => '确认删除';
+
+  @override
+  String providerDeleteConfirmBody(int count) {
+    return '将删除该供应商及其 $count 个模型配置。';
+  }
+
+  @override
+  String providerDeleteConfirmTitle(String name) {
+    return '删除 $name？';
+  }
+
+  @override
+  String get providerDeleteDefaultWarning => '当前全局默认模型来自此供应商，删除后请重新选择默认模型。';
+
+  @override
+  String get providerEditTitle => '编辑供应商';
+
+  @override
+  String get providerEffortAdd => '添加思考等级';
+
+  @override
+  String get providerEffortsLabel => '思考等级';
+
+  @override
+  String get providerEmptyCustom => '暂无自定义供应商';
+
+  @override
+  String get providerEmptyCustomHint => '点击「添加供应商」或从 models.dev 快速导入';
+
+  @override
+  String get providerErrorAlreadyExists => '同名或同 ID 供应商已存在，请直接编辑或更换 ID';
+
+  @override
+  String get providerErrorApiKeyRequired => 'API Key 不能为空';
+
+  @override
+  String get providerErrorAuthRequired => '请先登录这台电脑的 Gateway 账户';
+
+  @override
+  String get providerErrorBaseUrlInvalid => 'Base URL 格式无效或含环境变量占位符';
+
+  @override
+  String get providerErrorBaseUrlRequired => 'Base URL 不能为空';
+
+  @override
+  String get providerErrorCatalogUnavailable => 'models.dev 目录暂不可用，请稍后重试';
+
+  @override
+  String get providerErrorConflictBody =>
+      '在你编辑期间，此供应商已被其他人修改。可载入最新配置重新编辑，或保留当前输入并强制保存。';
+
+  @override
+  String get providerErrorConflictOverwrite => '强制覆盖保存';
+
+  @override
+  String get providerErrorConflictReload => '载入最新配置';
+
+  @override
+  String get providerErrorConflictTitle => '配置已被其他管理员更新';
+
+  @override
+  String get providerErrorContextInvalid => '上下文长度需为正整数';
+
+  @override
+  String get providerErrorContextRequired => '上下文长度不能为空';
+
+  @override
+  String providerErrorGeneric(String msg) {
+    return '操作失败：$msg';
+  }
+
+  @override
+  String get providerErrorIdDuplicate => '该标识 ID 已存在，请换一个';
+
+  @override
+  String get providerErrorIdInvalid => 'ID 需以字母或数字开头，只能包含字母、数字、\"-\"、\"_\" 和空格';
+
+  @override
+  String get providerErrorIdRequired => '标识 ID 不能为空';
+
+  @override
+  String get providerErrorManagedOauth => 'Kimi 订阅为 OAuth 托管，请通过登录或退出管理';
+
+  @override
+  String get providerErrorMaxOutputInvalid => '最大输出 Token 需为正整数或留空';
+
+  @override
+  String providerErrorModelDuplicate(String model) {
+    return '模型 $model 重复';
+  }
+
+  @override
+  String get providerErrorModelRequired => '模型 ID 不能为空';
+
+  @override
+  String get providerErrorNameRequired => '名称不能为空';
+
+  @override
+  String get providerErrorNetwork => '网络不稳定，请稍后重试';
+
+  @override
+  String get providerErrorNotFound => '供应商不存在或已被其他管理员移除';
+
+  @override
+  String get providerFetchModels => '获取模型列表';
+
+  @override
+  String get providerFetchModelsAuth => '认证失败，请检查 API Key';
+
+  @override
+  String providerFetchModelsDone(int count) {
+    return '已更新模型表（新增 $count 个模型）';
+  }
+
+  @override
+  String get providerFetchModelsEmpty => '该端点未返回任何模型';
+
+  @override
+  String providerFetchModelsHttp(int status) {
+    return '请求失败（HTTP $status）';
+  }
+
+  @override
+  String get providerFetchModelsNetwork => '请求失败，请检查网络与 Base URL';
+
+  @override
+  String get providerFetchModelsNoNew => '远端模型均已存在，无需更新';
+
+  @override
+  String get providerFetchModelsNotFound => '未找到模型列表端点，请检查 Base URL';
+
+  @override
+  String get providerFetchModelsParse => '响应格式无法识别';
+
+  @override
+  String get providerFetchModelsRequest => '获取模型列表失败';
+
+  @override
+  String get providerFetchModelsTimeout => '请求超时，请稍后重试';
+
+  @override
+  String get providerFetchModelsTooLarge => '模型列表响应过大';
+
+  @override
+  String get providerFetchModelsUnsupported => 'Vertex AI 不支持拉取模型列表';
+
+  @override
+  String get providerFieldIdLabel => '标识 ID';
+
+  @override
+  String get providerFieldName => '名称';
+
+  @override
+  String get providerFieldSource => '来源';
+
+  @override
+  String get providerFieldType => 'API 协议';
+
+  @override
+  String get providerGlobalDefaultModelLabel => '全局默认模型';
+
+  @override
+  String get providerGoGatewayLogin => '登录 Gateway 管理员账户';
+
+  @override
+  String get providerImportRegistryTitle => '从 api.json 源导入';
+
+  @override
+  String get providerKeyNotSet => '未设置 key';
+
+  @override
+  String get providerKimiSubscriptionName => 'Kimi 订阅';
+
+  @override
+  String get providerLoginToSeeModels => '登录后可见';
+
+  @override
+  String get providerManagedReadonly => '内置供应商，配置为只读';
+
+  @override
+  String get providerMaxOutputLabel => '最大输出 Token';
+
+  @override
+  String providerModelCount(int count) {
+    return '$count 个模型';
+  }
+
+  @override
+  String get providerModelNameHint => '可选';
+
+  @override
+  String get providerModelsLabel => '模型';
+
+  @override
+  String get providerOauthTag => 'OAuth';
+
+  @override
+  String get providerRefreshModelsDone => '模型已刷新';
+
+  @override
+  String providerRefreshModelsFailed(String msg) {
+    return '模型刷新失败：$msg';
+  }
+
+  @override
+  String get providerRegistryApiKeyLabel => '访问密钥（可选）';
+
+  @override
+  String get providerRegistryImportAction => '导入';
+
+  @override
+  String providerRegistryImportedToast(int count) {
+    return '已导入 $count 个供应商';
+  }
+
+  @override
+  String providerRegistryReadonlyHint(String host) {
+    return '来自 $host 的托管源，配置只读';
+  }
+
+  @override
+  String get providerRegistryUrlLabel => 'api.json 地址';
+
+  @override
+  String get providerRemoteUpdatedNotice => '其他管理员更新了此配置，列表已同步最新数据';
+
+  @override
+  String get providerRemoveModel => '移除模型';
+
+  @override
+  String get providerSaveAction => '保存';
+
+  @override
+  String providerSavedDefaultPartialError(String msg) {
+    return '供应商已保存，但默认模型更新失败：$msg';
+  }
+
+  @override
+  String get providerSavedToast => '已保存';
+
+  @override
+  String get providerSourceCatalog => '从 models.dev 添加';
+
+  @override
+  String get providerSourceManual => '手动添加';
+
+  @override
+  String get providerSourceOtherGroup => '其他方式';
+
+  @override
+  String get providerSourcePresetGroup => '预设供应商';
+
+  @override
+  String get providerSourceRegistry => 'api.json 源';
+
+  @override
+  String get providerStatusConnected => '已连接';
+
+  @override
+  String get providerStatusError => '错误';
+
+  @override
+  String get providerStatusUnconfigured => '未配置';
+
+  @override
+  String get providersManageEntry => '模型供应商';
+
+  @override
+  String get providersOverviewTitle => '模型供应商';
 
   @override
   String get queueDismissTooltip => '关闭提示';

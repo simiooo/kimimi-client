@@ -11,6 +11,8 @@ import '../domain/host_models.dart';
 import '../state/host_auth_summary_provider.dart';
 import '../state/hosts_providers.dart';
 import 'add_or_edit_host_page.dart';
+import '../../instance_admin/ui/kimi_account_page.dart';
+import '../../instance_admin/ui/providers_overview_page.dart';
 
 /// 删除电脑确认弹窗 + 删除逻辑（列表页与详情页共用）。
 ///
@@ -136,6 +138,8 @@ class HostDetailPage extends ConsumerStatefulWidget {
     this.onLoginRequested,
     this.onLogoutRequested,
     this.onOpenAccountAdmin,
+    this.onOpenKimiAccount,
+    this.onOpenProviders,
     this.onChangePasswordRequested,
     this.onOpenPermissionRules,
     this.onOpenGatewayAdmin,
@@ -163,8 +167,14 @@ class HostDetailPage extends ConsumerStatefulWidget {
   /// 退出这台电脑的登录（只影响该电脑实例）。
   final Future<void> Function()? onLogoutRequested;
 
-  /// 打开账号管理（仅管理员可见）。
+  /// 打开 Gateway 成员管理（仅管理员可见）。
   final VoidCallback? onOpenAccountAdmin;
+
+  /// 打开 Kimi 官方账户与套餐管理。
+  final VoidCallback? onOpenKimiAccount;
+
+  /// 打开模型供应商管理。
+  final VoidCallback? onOpenProviders;
 
   /// 修改密码（当前账号）。
   final Future<void> Function()? onChangePasswordRequested;
@@ -616,6 +626,13 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                     ),
                   ),
                   const SizedBox(height: kMuseSectionGap),
+                  _buildKimiAccountCard(
+                    tokens: tokens,
+                    l10n: l10n,
+                    host: current,
+                    summary: summary,
+                  ),
+                  const SizedBox(height: kMuseSectionGap),
                   _buildAccountCard(
                     tokens: tokens,
                     l10n: l10n,
@@ -686,6 +703,107 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
                 ],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool _showAdminOnlyTag(HostAuthSummary? summary) {
+    return summary != null &&
+        summary.connectionState ==
+            HostAuthConnectionState.connectedAuthenticated &&
+        summary.systemRole != 'admin';
+  }
+
+  Widget _buildKimiAccountCard({
+    required KimiTokens tokens,
+    required AppLocalizations l10n,
+    required AppHostProfile host,
+    HostAuthSummary? summary,
+  }) {
+    return MuseGroupCard(
+      key: const ValueKey('host-detail-kimi-account-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF161616),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'K',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      height: 1,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l10n.kimiAccountPageTitle,
+                    key: const ValueKey('host-detail-kimi-account-title'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: tokens.fontLg,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const MuseRowDivider(indent: 20),
+          MuseMenuRow(
+            key: const ValueKey('host-detail-kimi-account-entry'),
+            icon: Icons.speed_outlined,
+            title: l10n.kimiAccountSectionEntry,
+            trailingText: _showAdminOnlyTag(summary)
+                ? l10n.providerAdminLockTag
+                : null,
+            onTap:
+                widget.onOpenKimiAccount ??
+                () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          KimiOfficialAccountPage(hostId: host.hostId),
+                    ),
+                  );
+                },
+          ),
+          const MuseRowDivider(),
+          MuseMenuRow(
+            key: const ValueKey('host-detail-providers-entry'),
+            icon: Icons.view_in_ar_outlined,
+            title: l10n.providersManageEntry,
+            trailingText: _showAdminOnlyTag(summary)
+                ? l10n.providerAdminLockTag
+                : null,
+            onTap:
+                widget.onOpenProviders ??
+                () {
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          ProvidersOverviewPage(hostId: host.hostId),
+                    ),
+                  );
+                },
           ),
         ],
       ),
@@ -866,7 +984,7 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
           MuseMenuRow(
             key: const ValueKey('host-detail-account-admin'),
             icon: Icons.people_outline_rounded,
-            title: l10n.accountManagementTitle,
+            title: l10n.gatewayMembersRowTitle,
             onTap: widget.onOpenAccountAdmin ?? _showUnavailable,
           ),
         ],

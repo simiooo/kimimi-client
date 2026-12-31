@@ -1824,6 +1824,7 @@
       }
     }
   },
+  "gatewayMembersRowTitle": "Gateway members & invites",
   "hostAccountCardSubtitle": "Applies only to \"{host}\"",
   "@hostAccountCardSubtitle": {
     "placeholders": {
@@ -1832,15 +1833,15 @@
       }
     }
   },
-  "hostAccountCardTitle": "Account & sign-in",
+  "hostAccountCardTitle": "Gateway account",
   "hostAccountDisconnectedHint": "Can't reach this computer right now. Make sure it's on and the network is available.",
   "hostAccountLoggedInFallback": "Signed in on this computer",
-  "hostAccountLoginButton": "Sign in to this computer",
-  "hostAccountLogoutDone": "Signed out on this computer",
-  "hostAccountLogoutThisComputer": "Sign out on this computer",
+  "hostAccountLoginButton": "Sign in to Gateway",
+  "hostAccountLogoutDone": "Signed out of Gateway",
+  "hostAccountLogoutThisComputer": "Sign out of Gateway",
   "hostAccountRecheckButton": "Check connection again",
   "hostAccountReconnectButton": "Reconnect",
-  "hostAccountSignInHint": "Connected. Sign in to use projects and features on this computer.",
+  "hostAccountSignInHint": "Sign in to Gateway to use projects and collaboration on this computer",
   "hostAddComputer": "Add computer",
   "hostAddressHint": "e.g. 192.168.1.8:18800",
   "hostAddressIncompleteIp": "Incomplete IP address (use 4 numbers like 192.168.1.20)",
@@ -1946,9 +1947,9 @@
     }
   },
   "hostLogoutConfirmAction": "Sign out",
-  "hostLogoutConfirmBody": "Signing out only affects this computer. Your other computers and local drafts stay as they are.",
+  "hostLogoutConfirmBody": "Signs out only this Gateway session. Other devices and local drafts stay as they are.",
   "hostLogoutConfirmNoAccount": "Current account",
-  "hostLogoutConfirmTitle": "Sign out on \"{host}\"?",
+  "hostLogoutConfirmTitle": "Sign out of Gateway on \"{host}\"?",
   "@hostLogoutConfirmTitle": {
     "placeholders": {
       "host": {
@@ -2035,6 +2036,154 @@
   "hostStatusDisconnected": "Disconnected",
   "hostTagActive": "Active",
   "hostTestConnectionFailed": "Connection check failed. Check the network and address.",
+  "kimiAccountLoggedOutSub": "Sign in to use Kimi subscription models with synced quota",
+  "kimiAccountLoggedOutTitle": "Kimi account not signed in",
+  "kimiAccountLoginAction": "Sign in to Kimi",
+  "kimiAccountLogoutAction": "Sign out",
+  "kimiAccountLogoutConfirmBody": "Signing out disconnects Kimi subscription models on this computer for all sessions.",
+  "kimiAccountLogoutConfirmTitle": "Sign out of Kimi account?",
+  "kimiAccountLogoutDone": "Signed out of Kimi account",
+  "kimiAccountPageTitle": "Kimi account",
+  "kimiAccountRegionCn": "Mainland China",
+  "kimiAccountRegionGlobal": "Global",
+  "kimiAccountRegionLabel": "Region",
+  "kimiAccountSectionEntry": "Account & plan",
+  "kimiAccountStatusChecking": "Checking…",
+  "kimiAccountStatusLoggedIn": "Signed in",
+  "kimiBoosterBalance": "Balance",
+  "kimiBoosterMonthlyLimit": "Monthly cap",
+  "kimiBoosterMonthlyUsed": "Used this month",
+  "kimiBoosterTitle": "Extra usage",
+  "kimiBoosterUnlimited": "Unlimited",
+  "kimiOauthCancelAction": "Cancel sign-in",
+  "kimiOauthCancelOtherConfirm": "Cancel in-progress sign-in?",
+  "kimiOauthCancelled": "Sign-in cancelled",
+  "kimiOauthContinueFlow": "Continue",
+  "kimiOauthCopied": "Code copied",
+  "kimiOauthCopyCode": "Copy",
+  "kimiOauthDenied": "Authorization denied",
+  "kimiOauthExpired": "Code expired",
+  "kimiOauthExpiresIn": "Expires in {time}",
+  "@kimiOauthExpiresIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "kimiOauthLoginSuccess": "Signed in to Kimi account",
+  "kimiOauthOpenBrowser": "Open browser to authorize",
+  "kimiOauthRestartAction": "Start again",
+  "kimiOauthSharedInProgress": "Another admin started a sign-in",
+  "kimiOauthStepHint": "Authorize in a browser on any device",
+  "kimiOauthTitle": "Sign in to Kimi account",
+  "kimiOauthUserCodeLabel": "Code",
+  "kimiOauthWaiting": "Waiting for authorization…",
+  "kimiPlanEmpty": "No usage data",
+  "kimiPlanFreeHint": "Upgrade to unlock Kimi models",
+  "kimiPlanFreeTitle": "Free plan",
+  "kimiPlanHourLimit": "{n}-hour limit",
+  "@kimiPlanHourLimit": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "kimiPlanMonthlyLimit": "Monthly limit",
+  "kimiPlanResetDone": "Reset",
+  "kimiPlanResetsIn": "Resets in {duration}",
+  "@kimiPlanResetsIn": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "kimiPlanUsageTitle": "Plan usage",
+  "kimiPlanUsedPct": "{pct}% used",
+  "@kimiPlanUsedPct": {
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "kimiPlanWeekLimit": "Weekly limit",
+  "kimiResetCardAvailableCount": "{count} available",
+  "@kimiResetCardAvailableCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kimiResetCardConfirmTitle": "Use {name}",
+  "@kimiResetCardConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kimiResetCardEmptyAvailable": "No reset cards available",
+  "kimiResetCardEmptyHistory": "No used or expired cards in the last 90 days",
+  "kimiResetCardExpireAt": "Expires {time}",
+  "@kimiResetCardExpireAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "kimiResetCardExpiredAt": "Expired {time}",
+  "@kimiResetCardExpiredAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "kimiResetCardGotIt": "Got it",
+  "kimiResetCardHistory": "History",
+  "kimiResetCardHistoryFooter": "Showing the last 90 days only",
+  "kimiResetCardHistoryTitle": "Reset card history",
+  "kimiResetCardNoQuotaUsed": "No quota has been used, no need to reset",
+  "kimiResetCardRuleMonthly": "Restores {pct} of your monthly plan quota, up to full",
+  "@kimiResetCardRuleMonthly": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "kimiResetCardRuleMonthlyFallback": "Restores the card's share of monthly plan quota, up to full",
+  "kimiResetCardRuleSchedule": "Original reset schedules stay unchanged",
+  "kimiResetCardRuleWindows": "Resets Code 5-hour usage and weekly usage on legacy plans",
+  "kimiResetCardStatusExpired": "Expired",
+  "kimiResetCardStatusUsed": "Used",
+  "kimiResetCardTitle": "Quota reset card",
+  "kimiResetCardToastFailed": "Reset failed, please try again later",
+  "kimiResetCardToastRefreshed": "Quota had already recovered; card not used",
+  "kimiResetCardToastSuccess": "Quota reset successfully",
+  "kimiResetCardUse": "Use",
+  "kimiResetCardUsedAt": "Used {time}",
+  "@kimiResetCardUsedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "kimiWorkspaceLabel": "Workspace",
+  "kimiWorkspaceSwitchFailed": "Could not switch workspace: {msg}",
+  "@kimiWorkspaceSwitchFailed": {
+    "placeholders": {
+      "msg": {
+        "type": "String"
+      }
+    }
+  },
   "languageChinese": "Simplified Chinese",
   "languageEnglish": "English",
   "languageSystem": "System default",
@@ -2624,6 +2773,194 @@
   "projUnsavedTitle": "Unsaved changes",
   "projUntitled": "Untitled project",
   "projUserIdLabel": "User ID / Username",
+  "providerAddAction": "Add provider",
+  "providerAddModel": "Add model",
+  "providerAddTitle": "Add provider",
+  "providerAddedToast": "Added",
+  "providerAdminLockTag": "Admin only",
+  "providerAdminOnlyHint": "Only the Gateway admin of this computer can manage this",
+  "providerAdvancedTitle": "Model settings",
+  "providerApiKeySetPlaceholder": "Set — enter to replace",
+  "providerBreadcrumbParent": "Model providers",
+  "providerBuiltinTag": "Built-in",
+  "providerCapDynamicTools": "Dynamic tool loading",
+  "providerCapImageIn": "Image input",
+  "providerCapVideoIn": "Video input",
+  "providerCapabilitiesLabel": "Capabilities",
+  "providerCatalogApplyConfirm": "Replace current model list with catalog models?",
+  "providerCatalogCardTitle": "Quick fill from models.dev",
+  "providerCatalogEmpty": "No matching providers",
+  "providerCatalogLoadError": "Failed to load catalog. Check network and retry",
+  "providerCatalogNeedsUrlTag": "Base URL needed",
+  "providerCatalogRejectedTag": "Unsupported",
+  "providerCatalogSearchHint": "Search providers or models",
+  "providerCatalogSheetTitle": "Pick provider from models.dev",
+  "providerColContext": "Context",
+  "providerColDisplayName": "Display name",
+  "providerColModelId": "Model ID",
+  "providerCustomGroup": "Custom providers",
+  "providerDefaultModelLabel": "Default model",
+  "providerDeleteAction": "Delete provider",
+  "providerDeleteConfirmAction": "Delete",
+  "providerDeleteConfirmBody": "This removes the provider and its {count} model entries.",
+  "@providerDeleteConfirmBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerDeleteConfirmTitle": "Delete {name}?",
+  "@providerDeleteConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "providerDeleteDefaultWarning": "The global default model belongs to this provider. Pick a new default model afterwards.",
+  "providerEditTitle": "Edit provider",
+  "providerEffortAdd": "Add thinking level",
+  "providerEffortsLabel": "Thinking levels",
+  "providerEmptyCustom": "No custom providers",
+  "providerEmptyCustomHint": "Add a provider or import from models.dev",
+  "providerErrorAlreadyExists": "Provider with this ID already exists",
+  "providerErrorApiKeyRequired": "API Key is required",
+  "providerErrorAuthRequired": "Sign in to the Gateway account on this computer first",
+  "providerErrorBaseUrlInvalid": "Base URL is invalid or contains an env placeholder",
+  "providerErrorBaseUrlRequired": "Base URL is required",
+  "providerErrorCatalogUnavailable": "models.dev catalog is temporarily unavailable",
+  "providerErrorConflictBody": "This provider was updated by another admin while you were editing. Reload latest values or overwrite with your current form.",
+  "providerErrorConflictOverwrite": "Overwrite anyway",
+  "providerErrorConflictReload": "Reload latest",
+  "providerErrorConflictTitle": "Changed by another admin",
+  "providerErrorContextInvalid": "Context size must be a positive integer",
+  "providerErrorContextRequired": "Context size is required",
+  "providerErrorGeneric": "Operation failed: {msg}",
+  "@providerErrorGeneric": {
+    "placeholders": {
+      "msg": {
+        "type": "String"
+      }
+    }
+  },
+  "providerErrorIdDuplicate": "This ID already exists. Choose another",
+  "providerErrorIdInvalid": "ID must start with a letter or digit and only use letters, digits, \"-\", \"_\" or spaces",
+  "providerErrorIdRequired": "ID is required",
+  "providerErrorManagedOauth": "Kimi subscription is OAuth-managed; sign in or out instead",
+  "providerErrorMaxOutputInvalid": "Max output must be a positive integer or empty",
+  "providerErrorModelDuplicate": "Duplicate model {model}",
+  "@providerErrorModelDuplicate": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "providerErrorModelRequired": "Model ID is required",
+  "providerErrorNameRequired": "Name is required",
+  "providerErrorNetwork": "Network unstable. Please try again later",
+  "providerErrorNotFound": "Provider does not exist or was removed by another admin",
+  "providerFetchModels": "Fetch models",
+  "providerFetchModelsAuth": "Authentication failed. Check the API key",
+  "providerFetchModelsDone": "Updated model list ({count} added)",
+  "@providerFetchModelsDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerFetchModelsEmpty": "Endpoint returned no models",
+  "providerFetchModelsHttp": "Request failed (HTTP {status})",
+  "@providerFetchModelsHttp": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "providerFetchModelsNetwork": "Request failed. Check network and Base URL",
+  "providerFetchModelsNoNew": "All remote models already added",
+  "providerFetchModelsNotFound": "Models endpoint not found. Check Base URL",
+  "providerFetchModelsParse": "Unrecognized response format",
+  "providerFetchModelsRequest": "Could not fetch model list",
+  "providerFetchModelsTimeout": "Request timed out. Try again later",
+  "providerFetchModelsTooLarge": "Model list response is too large",
+  "providerFetchModelsUnsupported": "Fetching model list is not supported for Vertex AI",
+  "providerFieldIdLabel": "ID",
+  "providerFieldName": "Name",
+  "providerFieldSource": "Source",
+  "providerFieldType": "API protocol",
+  "providerGlobalDefaultModelLabel": "Global default model",
+  "providerGoGatewayLogin": "Sign in to a Gateway admin account",
+  "providerImportRegistryTitle": "Import from api.json",
+  "providerKeyNotSet": "Key not set",
+  "providerKimiSubscriptionName": "Kimi subscription",
+  "providerLoginToSeeModels": "Sign in to view models",
+  "providerManagedReadonly": "Built-in provider; settings are read-only",
+  "providerMaxOutputLabel": "Max output tokens",
+  "providerModelCount": "{count} models",
+  "@providerModelCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerModelNameHint": "Optional",
+  "providerModelsLabel": "Models",
+  "providerOauthTag": "OAuth",
+  "providerRefreshModelsDone": "Models refreshed",
+  "providerRefreshModelsFailed": "Failed to refresh models: {msg}",
+  "@providerRefreshModelsFailed": {
+    "placeholders": {
+      "msg": {
+        "type": "String"
+      }
+    }
+  },
+  "providerRegistryApiKeyLabel": "Access key (optional)",
+  "providerRegistryImportAction": "Import",
+  "providerRegistryImportedToast": "Imported {count} providers",
+  "@providerRegistryImportedToast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerRegistryReadonlyHint": "Managed by registry {host}; read-only",
+  "@providerRegistryReadonlyHint": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "providerRegistryUrlLabel": "api.json URL",
+  "providerRemoteUpdatedNotice": "Another admin updated this configuration. Latest values are shown.",
+  "providerRemoveModel": "Remove model",
+  "providerSaveAction": "Save",
+  "providerSavedDefaultPartialError": "Provider saved, but setting default model failed: {msg}",
+  "@providerSavedDefaultPartialError": {
+    "placeholders": {
+      "msg": {
+        "type": "String"
+      }
+    }
+  },
+  "providerSavedToast": "Saved",
+  "providerSourceCatalog": "From models.dev",
+  "providerSourceManual": "Manual",
+  "providerSourceOtherGroup": "Other",
+  "providerSourcePresetGroup": "Presets",
+  "providerSourceRegistry": "api.json source",
+  "providerStatusConnected": "Connected",
+  "providerStatusError": "Error",
+  "providerStatusUnconfigured": "Not configured",
+  "providersManageEntry": "Model providers",
+  "providersOverviewTitle": "Model providers",
   "queueDismissTooltip": "Dismiss",
   "queueEmptySubtitle": "No messages are queued",
   "queueEmptyText": "(No text content)",

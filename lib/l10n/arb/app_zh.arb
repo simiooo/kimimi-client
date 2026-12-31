@@ -1824,6 +1824,7 @@
       }
     }
   },
+  "gatewayMembersRowTitle": "Gateway 成员与邀请",
   "hostAccountCardSubtitle": "仅作用于「{host}」",
   "@hostAccountCardSubtitle": {
     "placeholders": {
@@ -1832,15 +1833,15 @@
       }
     }
   },
-  "hostAccountCardTitle": "账号与认证",
+  "hostAccountCardTitle": "Gateway 账户",
   "hostAccountDisconnectedHint": "暂时连不上这台电脑，请确认电脑已开机且网络可达",
   "hostAccountLoggedInFallback": "已登录此电脑",
-  "hostAccountLoginButton": "登录这台电脑",
-  "hostAccountLogoutDone": "已退出这台电脑的登录",
-  "hostAccountLogoutThisComputer": "退出这台电脑的登录",
+  "hostAccountLoginButton": "登录 Gateway 账户",
+  "hostAccountLogoutDone": "已退出 Gateway 登录",
+  "hostAccountLogoutThisComputer": "退出 Gateway 登录",
   "hostAccountRecheckButton": "重新检查连接",
   "hostAccountReconnectButton": "重新连接",
-  "hostAccountSignInHint": "网络已连通，登录后才能使用这台电脑上的项目与功能",
+  "hostAccountSignInHint": "登录 Gateway 账户后即可使用这台电脑上的项目与协同功能",
   "hostAddComputer": "添加电脑",
   "hostAddressHint": "例如 192.168.1.8:18800",
   "hostAddressIncompleteIp": "IP 地址没输完整，需 4 段数字（如 192.168.1.20）",
@@ -1946,9 +1947,9 @@
     }
   },
   "hostLogoutConfirmAction": "退出",
-  "hostLogoutConfirmBody": "退出后仅影响这台电脑，其他电脑连接和本机草稿都会保留。",
+  "hostLogoutConfirmBody": "仅退出当前 Gateway 账户在这台电脑上的会话，其他设备与本机草稿不受影响。",
   "hostLogoutConfirmNoAccount": "当前登录账号",
-  "hostLogoutConfirmTitle": "退出在「{host}」上的登录？",
+  "hostLogoutConfirmTitle": "退出「{host}」的 Gateway 登录？",
   "@hostLogoutConfirmTitle": {
     "placeholders": {
       "host": {
@@ -2035,6 +2036,154 @@
   "hostStatusDisconnected": "未连接",
   "hostTagActive": "当前",
   "hostTestConnectionFailed": "检查连接失败，请检查网络与地址",
+  "kimiAccountLoggedOutSub": "登录后可使用 Kimi 订阅模型并同步套餐额度",
+  "kimiAccountLoggedOutTitle": "未登录 Kimi 官方账户",
+  "kimiAccountLoginAction": "登录 Kimi",
+  "kimiAccountLogoutAction": "退出登录",
+  "kimiAccountLogoutConfirmBody": "退出后，这台电脑上的 Kimi 订阅模型将断开，所有使用订阅模型的会话都会受影响。",
+  "kimiAccountLogoutConfirmTitle": "退出 Kimi 官方账户？",
+  "kimiAccountLogoutDone": "已退出 Kimi 官方账户",
+  "kimiAccountPageTitle": "Kimi 官方账户",
+  "kimiAccountRegionCn": "中国大陆",
+  "kimiAccountRegionGlobal": "全球",
+  "kimiAccountRegionLabel": "站点",
+  "kimiAccountSectionEntry": "账户与套餐",
+  "kimiAccountStatusChecking": "检查中…",
+  "kimiAccountStatusLoggedIn": "已登录",
+  "kimiBoosterBalance": "余额",
+  "kimiBoosterMonthlyLimit": "每月上限",
+  "kimiBoosterMonthlyUsed": "本月已用",
+  "kimiBoosterTitle": "加油包",
+  "kimiBoosterUnlimited": "不限",
+  "kimiOauthCancelAction": "取消登录",
+  "kimiOauthCancelOtherConfirm": "取消正在进行的登录？",
+  "kimiOauthCancelled": "登录已取消",
+  "kimiOauthContinueFlow": "继续此流程",
+  "kimiOauthCopied": "已复制授权码",
+  "kimiOauthCopyCode": "复制",
+  "kimiOauthDenied": "授权被拒绝",
+  "kimiOauthExpired": "授权码已过期",
+  "kimiOauthExpiresIn": "有效期剩余 {time}",
+  "@kimiOauthExpiresIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "kimiOauthLoginSuccess": "Kimi 官方账户登录成功",
+  "kimiOauthOpenBrowser": "打开浏览器授权",
+  "kimiOauthRestartAction": "重新发起登录",
+  "kimiOauthSharedInProgress": "另一管理员已发起登录",
+  "kimiOauthStepHint": "在任意设备的浏览器中完成授权即可",
+  "kimiOauthTitle": "登录 Kimi 官方账户",
+  "kimiOauthUserCodeLabel": "授权码",
+  "kimiOauthWaiting": "等待授权完成…",
+  "kimiPlanEmpty": "暂无用量数据",
+  "kimiPlanFreeHint": "当前套餐暂不支持 Kimi 模型，升级会员后可用",
+  "kimiPlanFreeTitle": "免费账户",
+  "kimiPlanHourLimit": "{n} 小时限额",
+  "@kimiPlanHourLimit": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "kimiPlanMonthlyLimit": "每月限额",
+  "kimiPlanResetDone": "已重置",
+  "kimiPlanResetsIn": "{duration}后重置",
+  "@kimiPlanResetsIn": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "kimiPlanUsageTitle": "套餐用量",
+  "kimiPlanUsedPct": "已使用 {pct}%",
+  "@kimiPlanUsedPct": {
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "kimiPlanWeekLimit": "每周限额",
+  "kimiResetCardAvailableCount": "可用 {count} 张",
+  "@kimiResetCardAvailableCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kimiResetCardConfirmTitle": "使用{name}",
+  "@kimiResetCardConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kimiResetCardEmptyAvailable": "暂无可用重置卡",
+  "kimiResetCardEmptyHistory": "过去 90 天没有使用或过期的重置卡",
+  "kimiResetCardExpireAt": "{time} 到期",
+  "@kimiResetCardExpireAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "kimiResetCardExpiredAt": "已于 {time} 到期",
+  "@kimiResetCardExpiredAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "kimiResetCardGotIt": "我知道了",
+  "kimiResetCardHistory": "历史记录",
+  "kimiResetCardHistoryFooter": "仅显示过去 90 天的记录",
+  "kimiResetCardHistoryTitle": "重置卡历史记录",
+  "kimiResetCardNoQuotaUsed": "当前额度未消耗，无需使用重置卡",
+  "kimiResetCardRuleMonthly": "恢复相当于套餐月额度 {pct} 的可用额度，最多恢复至满额",
+  "@kimiResetCardRuleMonthly": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "kimiResetCardRuleMonthlyFallback": "按卡面比例恢复套餐月额度的可用额度，最多恢复至满额",
+  "kimiResetCardRuleSchedule": "各项额度的原自动恢复时间不变",
+  "kimiResetCardRuleWindows": "Code 的 5 小时用量清零；旧版套餐的每周用量同时清零",
+  "kimiResetCardStatusExpired": "已过期",
+  "kimiResetCardStatusUsed": "已使用",
+  "kimiResetCardTitle": "额度重置卡",
+  "kimiResetCardToastFailed": "重置失败，请稍后重试",
+  "kimiResetCardToastRefreshed": "额度已自然恢复，未消耗重置卡",
+  "kimiResetCardToastSuccess": "重置成功，额度已恢复",
+  "kimiResetCardUse": "使用",
+  "kimiResetCardUsedAt": "已于 {time} 使用",
+  "@kimiResetCardUsedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "kimiWorkspaceLabel": "账户空间",
+  "kimiWorkspaceSwitchFailed": "切换空间失败：{msg}",
+  "@kimiWorkspaceSwitchFailed": {
+    "placeholders": {
+      "msg": {
+        "type": "String"
+      }
+    }
+  },
   "languageChinese": "简体中文",
   "languageEnglish": "English",
   "languageSystem": "跟随系统",
@@ -2624,6 +2773,194 @@
   "projUnsavedTitle": "还有未保存的更改",
   "projUntitled": "未命名项目",
   "projUserIdLabel": "用户 ID / 用户名",
+  "providerAddAction": "添加供应商",
+  "providerAddModel": "添加模型",
+  "providerAddTitle": "添加供应商",
+  "providerAddedToast": "已添加",
+  "providerAdminLockTag": "仅管理员",
+  "providerAdminOnlyHint": "此页面仅对这台电脑的 Gateway 管理员开放",
+  "providerAdvancedTitle": "模型配置",
+  "providerApiKeySetPlaceholder": "已设置，输入以更换",
+  "providerBreadcrumbParent": "模型供应商",
+  "providerBuiltinTag": "内置",
+  "providerCapDynamicTools": "动态加载工具",
+  "providerCapImageIn": "读图能力",
+  "providerCapVideoIn": "读视频能力",
+  "providerCapabilitiesLabel": "能力",
+  "providerCatalogApplyConfirm": "用所选目录替换当前模型列表？",
+  "providerCatalogCardTitle": "models.dev 快速补全",
+  "providerCatalogEmpty": "没有匹配的供应商",
+  "providerCatalogLoadError": "目录加载失败，请检查网络后重试",
+  "providerCatalogNeedsUrlTag": "需填 Base URL",
+  "providerCatalogRejectedTag": "不可导入",
+  "providerCatalogSearchHint": "搜索供应商或模型",
+  "providerCatalogSheetTitle": "从 models.dev 选择供应商",
+  "providerColContext": "上下文",
+  "providerColDisplayName": "显示名",
+  "providerColModelId": "模型 ID",
+  "providerCustomGroup": "自定义供应商",
+  "providerDefaultModelLabel": "默认模型",
+  "providerDeleteAction": "删除供应商",
+  "providerDeleteConfirmAction": "确认删除",
+  "providerDeleteConfirmBody": "将删除该供应商及其 {count} 个模型配置。",
+  "@providerDeleteConfirmBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerDeleteConfirmTitle": "删除 {name}？",
+  "@providerDeleteConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "providerDeleteDefaultWarning": "当前全局默认模型来自此供应商，删除后请重新选择默认模型。",
+  "providerEditTitle": "编辑供应商",
+  "providerEffortAdd": "添加思考等级",
+  "providerEffortsLabel": "思考等级",
+  "providerEmptyCustom": "暂无自定义供应商",
+  "providerEmptyCustomHint": "点击「添加供应商」或从 models.dev 快速导入",
+  "providerErrorAlreadyExists": "同名或同 ID 供应商已存在，请直接编辑或更换 ID",
+  "providerErrorApiKeyRequired": "API Key 不能为空",
+  "providerErrorAuthRequired": "请先登录这台电脑的 Gateway 账户",
+  "providerErrorBaseUrlInvalid": "Base URL 格式无效或含环境变量占位符",
+  "providerErrorBaseUrlRequired": "Base URL 不能为空",
+  "providerErrorCatalogUnavailable": "models.dev 目录暂不可用，请稍后重试",
+  "providerErrorConflictBody": "在你编辑期间，此供应商已被其他人修改。可载入最新配置重新编辑，或保留当前输入并强制保存。",
+  "providerErrorConflictOverwrite": "强制覆盖保存",
+  "providerErrorConflictReload": "载入最新配置",
+  "providerErrorConflictTitle": "配置已被其他管理员更新",
+  "providerErrorContextInvalid": "上下文长度需为正整数",
+  "providerErrorContextRequired": "上下文长度不能为空",
+  "providerErrorGeneric": "操作失败：{msg}",
+  "@providerErrorGeneric": {
+    "placeholders": {
+      "msg": {
+        "type": "String"
+      }
+    }
+  },
+  "providerErrorIdDuplicate": "该标识 ID 已存在，请换一个",
+  "providerErrorIdInvalid": "ID 需以字母或数字开头，只能包含字母、数字、\"-\"、\"_\" 和空格",
+  "providerErrorIdRequired": "标识 ID 不能为空",
+  "providerErrorManagedOauth": "Kimi 订阅为 OAuth 托管，请通过登录或退出管理",
+  "providerErrorMaxOutputInvalid": "最大输出 Token 需为正整数或留空",
+  "providerErrorModelDuplicate": "模型 {model} 重复",
+  "@providerErrorModelDuplicate": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "providerErrorModelRequired": "模型 ID 不能为空",
+  "providerErrorNameRequired": "名称不能为空",
+  "providerErrorNetwork": "网络不稳定，请稍后重试",
+  "providerErrorNotFound": "供应商不存在或已被其他管理员移除",
+  "providerFetchModels": "获取模型列表",
+  "providerFetchModelsAuth": "认证失败，请检查 API Key",
+  "providerFetchModelsDone": "已更新模型表（新增 {count} 个模型）",
+  "@providerFetchModelsDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerFetchModelsEmpty": "该端点未返回任何模型",
+  "providerFetchModelsHttp": "请求失败（HTTP {status}）",
+  "@providerFetchModelsHttp": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "providerFetchModelsNetwork": "请求失败，请检查网络与 Base URL",
+  "providerFetchModelsNoNew": "远端模型均已存在，无需更新",
+  "providerFetchModelsNotFound": "未找到模型列表端点，请检查 Base URL",
+  "providerFetchModelsParse": "响应格式无法识别",
+  "providerFetchModelsRequest": "获取模型列表失败",
+  "providerFetchModelsTimeout": "请求超时，请稍后重试",
+  "providerFetchModelsTooLarge": "模型列表响应过大",
+  "providerFetchModelsUnsupported": "Vertex AI 不支持拉取模型列表",
+  "providerFieldIdLabel": "标识 ID",
+  "providerFieldName": "名称",
+  "providerFieldSource": "来源",
+  "providerFieldType": "API 协议",
+  "providerGlobalDefaultModelLabel": "全局默认模型",
+  "providerGoGatewayLogin": "登录 Gateway 管理员账户",
+  "providerImportRegistryTitle": "从 api.json 源导入",
+  "providerKeyNotSet": "未设置 key",
+  "providerKimiSubscriptionName": "Kimi 订阅",
+  "providerLoginToSeeModels": "登录后可见",
+  "providerManagedReadonly": "内置供应商，配置为只读",
+  "providerMaxOutputLabel": "最大输出 Token",
+  "providerModelCount": "{count} 个模型",
+  "@providerModelCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerModelNameHint": "可选",
+  "providerModelsLabel": "模型",
+  "providerOauthTag": "OAuth",
+  "providerRefreshModelsDone": "模型已刷新",
+  "providerRefreshModelsFailed": "模型刷新失败：{msg}",
+  "@providerRefreshModelsFailed": {
+    "placeholders": {
+      "msg": {
+        "type": "String"
+      }
+    }
+  },
+  "providerRegistryApiKeyLabel": "访问密钥（可选）",
+  "providerRegistryImportAction": "导入",
+  "providerRegistryImportedToast": "已导入 {count} 个供应商",
+  "@providerRegistryImportedToast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerRegistryReadonlyHint": "来自 {host} 的托管源，配置只读",
+  "@providerRegistryReadonlyHint": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "providerRegistryUrlLabel": "api.json 地址",
+  "providerRemoteUpdatedNotice": "其他管理员更新了此配置，列表已同步最新数据",
+  "providerRemoveModel": "移除模型",
+  "providerSaveAction": "保存",
+  "providerSavedDefaultPartialError": "供应商已保存，但默认模型更新失败：{msg}",
+  "@providerSavedDefaultPartialError": {
+    "placeholders": {
+      "msg": {
+        "type": "String"
+      }
+    }
+  },
+  "providerSavedToast": "已保存",
+  "providerSourceCatalog": "从 models.dev 添加",
+  "providerSourceManual": "手动添加",
+  "providerSourceOtherGroup": "其他方式",
+  "providerSourcePresetGroup": "预设供应商",
+  "providerSourceRegistry": "api.json 源",
+  "providerStatusConnected": "已连接",
+  "providerStatusError": "错误",
+  "providerStatusUnconfigured": "未配置",
+  "providersManageEntry": "模型供应商",
+  "providersOverviewTitle": "模型供应商",
   "queueDismissTooltip": "关闭提示",
   "queueEmptySubtitle": "当前没有排队中的消息",
   "queueEmptyText": "（无文本内容）",

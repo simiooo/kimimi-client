@@ -1,32 +1,106 @@
 {
-  "hostStatusDisconnected": {"zh": "未连接", "en": "Disconnected"},
-  "hostStatusConnectedUnauthenticated": {"zh": "已连接 · 未认证", "en": "Connected · Not signed in"},
-  "hostStatusConnectedAuthenticated": {"zh": "已连接 · 已认证", "en": "Connected · Signed in"},
-
-  "hostAccountCardTitle": {"zh": "账号与认证", "en": "Account & sign-in"},
-  "hostAccountCardSubtitle": {"zh": "仅作用于「{host}」", "en": "Applies only to \"{host}\""},
-  "hostAccountLoggedInFallback": {"zh": "已登录此电脑", "en": "Signed in on this computer"},
-  "hostAccountLogoutThisComputer": {"zh": "退出这台电脑的登录", "en": "Sign out on this computer"},
-  "hostAccountLogoutDone": {"zh": "已退出这台电脑的登录", "en": "Signed out on this computer"},
-  "hostAccountSignInHint": {"zh": "网络已连通，登录后才能使用这台电脑上的项目与功能", "en": "Connected. Sign in to use projects and features on this computer."},
-  "hostAccountLoginButton": {"zh": "登录这台电脑", "en": "Sign in to this computer"},
-  "hostAccountRecheckButton": {"zh": "重新检查连接", "en": "Check connection again"},
-  "hostAccountDisconnectedHint": {"zh": "暂时连不上这台电脑，请确认电脑已开机且网络可达", "en": "Can't reach this computer right now. Make sure it's on and the network is available."},
-  "hostAccountReconnectButton": {"zh": "重新连接", "en": "Reconnect"},
-
-  "hostLogoutConfirmTitle": {"zh": "退出在「{host}」上的登录？", "en": "Sign out on \"{host}\"?"},
-  "hostLogoutConfirmBody": {"zh": "退出后仅影响这台电脑，其他电脑连接和本机草稿都会保留。", "en": "Signing out only affects this computer. Your other computers and local drafts stay as they are."},
-  "hostLogoutConfirmAccount": {"zh": "当前账号：{account}", "en": "Current account: {account}"},
-  "hostLogoutConfirmNoAccount": {"zh": "当前登录账号", "en": "Current account"},
-  "hostLogoutConfirmAction": {"zh": "退出", "en": "Sign out"},
-
-  "hostDetailActionUnavailable": {"zh": "暂时无法执行此操作，请稍后再试", "en": "This action isn't available right now. Try again later."},
-  "permissionRulesTitle": {"zh": "权限规则说明", "en": "Permission rules"},
-
-  "projAuthRequiredTitle": {"zh": "需要先登录这台电脑", "en": "Sign in to this computer first"},
-  "projAuthRequiredBody": {"zh": "当前登录已失效或未登录，登录后即可查看项目", "en": "Your sign-in expired or you're not signed in. Sign in to view projects."},
-  "projGoLogin": {"zh": "去登录", "en": "Sign in"},
-  "projRecheck": {"zh": "重新检查", "en": "Check again"},
-  "projForbiddenMessage": {"zh": "当前账号没有查看项目的权限，可联系电脑管理员邀请你加入", "en": "This account doesn't have permission to view projects. Ask the computer's admin to invite you."},
-  "projReload": {"zh": "重新加载", "en": "Reload"}
+  "hostStatusDisconnected": {
+    "zh": "未连接",
+    "en": "Disconnected"
+  },
+  "hostStatusConnectedUnauthenticated": {
+    "zh": "已连接 · 未认证",
+    "en": "Connected · Not signed in"
+  },
+  "hostStatusConnectedAuthenticated": {
+    "zh": "已连接 · 已认证",
+    "en": "Connected · Signed in"
+  },
+  "hostAccountCardTitle": {
+    "zh": "Gateway 账户",
+    "en": "Gateway account"
+  },
+  "hostAccountCardSubtitle": {
+    "zh": "仅作用于「{host}」",
+    "en": "Applies only to \"{host}\""
+  },
+  "hostAccountLoggedInFallback": {
+    "zh": "已登录此电脑",
+    "en": "Signed in on this computer"
+  },
+  "hostAccountLogoutThisComputer": {
+    "zh": "退出 Gateway 登录",
+    "en": "Sign out of Gateway"
+  },
+  "hostAccountLogoutDone": {
+    "zh": "已退出 Gateway 登录",
+    "en": "Signed out of Gateway"
+  },
+  "hostAccountSignInHint": {
+    "zh": "登录 Gateway 账户后即可使用这台电脑上的项目与协同功能",
+    "en": "Sign in to Gateway to use projects and collaboration on this computer"
+  },
+  "hostAccountLoginButton": {
+    "zh": "登录 Gateway 账户",
+    "en": "Sign in to Gateway"
+  },
+  "hostAccountRecheckButton": {
+    "zh": "重新检查连接",
+    "en": "Check connection again"
+  },
+  "hostAccountDisconnectedHint": {
+    "zh": "暂时连不上这台电脑，请确认电脑已开机且网络可达",
+    "en": "Can't reach this computer right now. Make sure it's on and the network is available."
+  },
+  "hostAccountReconnectButton": {
+    "zh": "重新连接",
+    "en": "Reconnect"
+  },
+  "hostLogoutConfirmTitle": {
+    "zh": "退出「{host}」的 Gateway 登录？",
+    "en": "Sign out of Gateway on \"{host}\"?"
+  },
+  "hostLogoutConfirmBody": {
+    "zh": "仅退出当前 Gateway 账户在这台电脑上的会话，其他设备与本机草稿不受影响。",
+    "en": "Signs out only this Gateway session. Other devices and local drafts stay as they are."
+  },
+  "hostLogoutConfirmAccount": {
+    "zh": "当前账号：{account}",
+    "en": "Current account: {account}"
+  },
+  "hostLogoutConfirmNoAccount": {
+    "zh": "当前登录账号",
+    "en": "Current account"
+  },
+  "hostLogoutConfirmAction": {
+    "zh": "退出",
+    "en": "Sign out"
+  },
+  "hostDetailActionUnavailable": {
+    "zh": "暂时无法执行此操作，请稍后再试",
+    "en": "This action isn't available right now. Try again later."
+  },
+  "permissionRulesTitle": {
+    "zh": "权限规则说明",
+    "en": "Permission rules"
+  },
+  "projAuthRequiredTitle": {
+    "zh": "需要先登录这台电脑",
+    "en": "Sign in to this computer first"
+  },
+  "projAuthRequiredBody": {
+    "zh": "当前登录已失效或未登录，登录后即可查看项目",
+    "en": "Your sign-in expired or you're not signed in. Sign in to view projects."
+  },
+  "projGoLogin": {
+    "zh": "去登录",
+    "en": "Sign in"
+  },
+  "projRecheck": {
+    "zh": "重新检查",
+    "en": "Check again"
+  },
+  "projForbiddenMessage": {
+    "zh": "当前账号没有查看项目的权限，可联系电脑管理员邀请你加入",
+    "en": "This account doesn't have permission to view projects. Ask the computer's admin to invite you."
+  },
+  "projReload": {
+    "zh": "重新加载",
+    "en": "Reload"
+  }
 }

@@ -137,7 +137,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('已连接 · 已认证'), findsOneWidget);
-      expect(find.text('账号与认证'), findsOneWidget);
+      expect(find.text('Gateway 账户'), findsOneWidget);
       expect(find.text('仅作用于「家里电脑」'), findsOneWidget);
       expect(find.text('alice'), findsOneWidget);
       expect(find.text('管理员'), findsOneWidget);
@@ -355,10 +355,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('已连接 · 未认证'), findsOneWidget);
-    expect(find.text('网络已连通，登录后才能使用这台电脑上的项目与功能'), findsOneWidget);
+    expect(find.text('登录 Gateway 账户后即可使用这台电脑上的项目与协同功能'), findsOneWidget);
     final loginFinder = find.byKey(const ValueKey('host-detail-login-button'));
     expect(loginFinder, findsOneWidget);
-    expect(find.text('登录这台电脑'), findsOneWidget);
+    expect(find.text('登录 Gateway 账户'), findsOneWidget);
     await tapVisible(tester, loginFinder);
     expect(loginClicks, 1);
 
@@ -433,8 +433,11 @@ void main() {
     await tapVisible(tester, logoutFinder);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('host-logout-dialog')), findsOneWidget);
-    expect(find.text('退出在「家里电脑」上的登录？'), findsOneWidget);
-    expect(find.text('退出后仅影响这台电脑，其他电脑连接和本机草稿都会保留。'), findsOneWidget);
+    expect(find.text('退出「家里电脑」的 Gateway 登录？'), findsOneWidget);
+    expect(
+      find.text('仅退出当前 Gateway 账户在这台电脑上的会话，其他设备与本机草稿不受影响。'),
+      findsOneWidget,
+    );
     expect(find.text('当前账号：alice'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('host-detail-logout-cancel')));
@@ -461,7 +464,7 @@ void main() {
       find.byKey(const ValueKey('host-detail-login-button')),
       findsOneWidget,
     );
-    expect(find.text('已退出这台电脑的登录'), findsOneWidget);
+    expect(find.text('已退出 Gateway 登录'), findsOneWidget);
   });
 
   testWidgets('非管理员隐藏账号管理，未传权限回调时不显示权限行', (tester) async {
@@ -560,5 +563,56 @@ void main() {
     }
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
+  });
+
+  testWidgets('Kimi 官方账户与 Gateway 账户双卡独立命名且各自回调互不混淆', (tester) async {
+    await seedHost();
+    var kimiTaps = 0;
+    var provTaps = 0;
+    var gatewayAdminTaps = 0;
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      wrap(
+        HostDetailPage(
+          hostId: 'h1',
+          authSummaryOverride: _summary(
+            'h1',
+            HostAuthConnectionState.connectedAuthenticated,
+            userName: 'alice',
+            systemRole: 'admin',
+          ),
+          onOpenKimiAccount: () => kimiTaps++,
+          onOpenProviders: () => provTaps++,
+          onOpenAccountAdmin: () => gatewayAdminTaps++,
+        ),
+      ),
+    );
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+
+    expect(
+      find.byKey(const ValueKey('host-detail-kimi-account-card')),
+      findsOneWidget,
+    );
+    expect(find.text('Kimi 官方账户'), findsOneWidget);
+    expect(find.text('Gateway 账户'), findsOneWidget);
+
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('host-detail-kimi-account-entry')),
+    );
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('host-detail-providers-entry')),
+    );
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('host-detail-account-admin')),
+    );
+    expect(kimiTaps, 1);
+    expect(provTaps, 1);
+    expect(gatewayAdminTaps, 1);
   });
 }

@@ -680,9 +680,10 @@ Future<String> _resolveDefaultHostName(
 
 /// 管理员账号管理路由页（显式电脑实例上的账号、邀请码管理）。
 class AccountManagementRoutePage extends ConsumerWidget {
-  const AccountManagementRoutePage({super.key, this.hostId});
+  const AccountManagementRoutePage({super.key, this.hostId, this.headerTitle});
 
   final String? hostId;
+  final String? headerTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -731,6 +732,7 @@ class AccountManagementRoutePage extends ConsumerWidget {
       api: HttpAccountAdminApi(client: services.hostHub.apiClientFor(targetId)),
       currentUserId: session?.userId ?? '',
       baseUrl: baseUrl,
+      headerTitle: headerTitle,
     );
   }
 }
@@ -942,10 +944,7 @@ class HostDetailRoutePage extends ConsumerWidget {
       onLogoutRequested: logoutThisHost,
       onOpenAccountAdmin: () {
         context.push(
-          Uri(
-            path: '/settings/accounts',
-            queryParameters: <String, String>{'hostId': hostId},
-          ).toString(),
+          '/hosts/detail/${Uri.encodeComponent(hostId)}/gateway-members',
         );
       },
       onOpenGatewayAdmin: currentProfile != null

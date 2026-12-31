@@ -26,6 +26,7 @@ import 'package:kimi_client/l10n/l10n.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ulid/ulid.dart';
+import 'package:kimi_client/features/instance_admin/application/instance_admin_providers.dart';
 
 /// 会话详情全功能工作台：对话时间线 + CRDT 协同输入 + 附件上传 + 队列 +
 /// Swarm 子任务 + 侧聊 + 权限成员 + 预览。
@@ -96,9 +97,11 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       GlobalKey<ComposerBarState>();
   List<ComposerModelOption> _catalogModels = const <ComposerModelOption>[];
   bool _catalogRequested = false;
+  int _catalogLoadSeq = 0;
   String? _draftScrollScopeKey;
 
   Future<void> _loadModelCatalog(SessionWorkspaceController controller) async {
+    final seq = ++_catalogLoadSeq;
     try {
       final response = await controller.apiClient.get('/api/v1/models');
       final data = response.dataMap ?? const <String, dynamic>{};
@@ -128,7 +131,9 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
           ),
         );
       }
-      if (mounted) setState(() => _catalogModels = options);
+      if (mounted && seq == _catalogLoadSeq) {
+        setState(() => _catalogModels = options);
+      }
     } catch (_) {}
   }
 
@@ -337,6 +342,13 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
+    ref.listen<int>(modelCatalogEpochProvider, (previous, next) {
+      if (previous == next) return;
+      final controller = _controller;
+      if (controller != null && !controller.isDisposed) {
+        unawaited(_loadModelCatalog(controller));
+      }
+    });
     if (_loading) {
       return _buildLoadingSkeleton(context);
     }

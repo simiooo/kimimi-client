@@ -94,9 +94,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('host-card-h1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('host-detail-name')), findsOneWidget);
-    expect(find.text('Account & sign-in'), findsOneWidget);
+    expect(find.text('Gateway account'), findsOneWidget);
     expect(find.text('Applies only to "Home computer"'), findsOneWidget);
-    expect(find.text('Sign out on this computer'), findsOneWidget);
+    expect(find.text('Sign out of Gateway'), findsOneWidget);
     expect(find.text('Connected · Signed in'), findsOneWidget);
 
     final deleteFinder = find.byKey(const ValueKey('delete-host-h1'));

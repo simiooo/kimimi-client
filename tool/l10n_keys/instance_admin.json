@@ -1,0 +1,754 @@
+{
+  "kimiAccountPageTitle": {
+    "zh": "Kimi 官方账户",
+    "en": "Kimi account"
+  },
+  "kimiAccountSectionEntry": {
+    "zh": "账户与套餐",
+    "en": "Account & plan"
+  },
+  "providersManageEntry": {
+    "zh": "模型供应商",
+    "en": "Model providers"
+  },
+  "providersOverviewTitle": {
+    "zh": "模型供应商",
+    "en": "Model providers"
+  },
+  "kimiAccountLoggedOutTitle": {
+    "zh": "未登录 Kimi 官方账户",
+    "en": "Kimi account not signed in"
+  },
+  "kimiAccountLoggedOutSub": {
+    "zh": "登录后可使用 Kimi 订阅模型并同步套餐额度",
+    "en": "Sign in to use Kimi subscription models with synced quota"
+  },
+  "kimiAccountLoginAction": {
+    "zh": "登录 Kimi",
+    "en": "Sign in to Kimi"
+  },
+  "kimiAccountLogoutAction": {
+    "zh": "退出登录",
+    "en": "Sign out"
+  },
+  "kimiAccountLogoutConfirmTitle": {
+    "zh": "退出 Kimi 官方账户？",
+    "en": "Sign out of Kimi account?"
+  },
+  "kimiAccountLogoutConfirmBody": {
+    "zh": "退出后，这台电脑上的 Kimi 订阅模型将断开，所有使用订阅模型的会话都会受影响。",
+    "en": "Signing out disconnects Kimi subscription models on this computer for all sessions."
+  },
+  "kimiAccountStatusLoggedIn": {
+    "zh": "已登录",
+    "en": "Signed in"
+  },
+  "kimiAccountStatusChecking": {
+    "zh": "检查中…",
+    "en": "Checking…"
+  },
+  "kimiAccountRegionLabel": {
+    "zh": "站点",
+    "en": "Region"
+  },
+  "kimiAccountRegionCn": {
+    "zh": "中国大陆",
+    "en": "Mainland China"
+  },
+  "kimiAccountRegionGlobal": {
+    "zh": "全球",
+    "en": "Global"
+  },
+  "kimiPlanUsageTitle": {
+    "zh": "套餐用量",
+    "en": "Plan usage"
+  },
+  "kimiPlanHourLimit": {
+    "zh": "{n} 小时限额",
+    "en": "{n}-hour limit",
+    "types": {
+      "n": "int"
+    }
+  },
+  "kimiPlanWeekLimit": {
+    "zh": "每周限额",
+    "en": "Weekly limit"
+  },
+  "kimiPlanMonthlyLimit": {
+    "zh": "每月限额",
+    "en": "Monthly limit"
+  },
+  "kimiPlanUsedPct": {
+    "zh": "已使用 {pct}%",
+    "en": "{pct}% used",
+    "types": {
+      "pct": "int"
+    }
+  },
+  "kimiPlanResetsIn": {
+    "zh": "{duration}后重置",
+    "en": "Resets in {duration}"
+  },
+  "kimiPlanResetDone": {
+    "zh": "已重置",
+    "en": "Reset"
+  },
+  "kimiPlanEmpty": {
+    "zh": "暂无用量数据",
+    "en": "No usage data"
+  },
+  "kimiPlanFreeTitle": {
+    "zh": "免费账户",
+    "en": "Free plan"
+  },
+  "kimiPlanFreeHint": {
+    "zh": "当前套餐暂不支持 Kimi 模型，升级会员后可用",
+    "en": "Upgrade to unlock Kimi models"
+  },
+  "kimiBoosterTitle": {
+    "zh": "加油包",
+    "en": "Extra usage"
+  },
+  "kimiBoosterBalance": {
+    "zh": "余额",
+    "en": "Balance"
+  },
+  "kimiBoosterMonthlyUsed": {
+    "zh": "本月已用",
+    "en": "Used this month"
+  },
+  "kimiBoosterMonthlyLimit": {
+    "zh": "每月上限",
+    "en": "Monthly cap"
+  },
+  "kimiBoosterUnlimited": {
+    "zh": "不限",
+    "en": "Unlimited"
+  },
+  "kimiResetCardTitle": {
+    "zh": "额度重置卡",
+    "en": "Quota reset card"
+  },
+  "kimiResetCardAvailableCount": {
+    "zh": "可用 {count} 张",
+    "en": "{count} available",
+    "types": {
+      "count": "int"
+    }
+  },
+  "kimiResetCardEmptyAvailable": {
+    "zh": "暂无可用重置卡",
+    "en": "No reset cards available"
+  },
+  "kimiResetCardEmptyHistory": {
+    "zh": "过去 90 天没有使用或过期的重置卡",
+    "en": "No used or expired cards in the last 90 days"
+  },
+  "kimiResetCardHistory": {
+    "zh": "历史记录",
+    "en": "History"
+  },
+  "kimiResetCardHistoryTitle": {
+    "zh": "重置卡历史记录",
+    "en": "Reset card history"
+  },
+  "kimiResetCardHistoryFooter": {
+    "zh": "仅显示过去 90 天的记录",
+    "en": "Showing the last 90 days only"
+  },
+  "kimiResetCardExpireAt": {
+    "zh": "{time} 到期",
+    "en": "Expires {time}"
+  },
+  "kimiResetCardUsedAt": {
+    "zh": "已于 {time} 使用",
+    "en": "Used {time}"
+  },
+  "kimiResetCardExpiredAt": {
+    "zh": "已于 {time} 到期",
+    "en": "Expired {time}"
+  },
+  "kimiResetCardStatusUsed": {
+    "zh": "已使用",
+    "en": "Used"
+  },
+  "kimiResetCardStatusExpired": {
+    "zh": "已过期",
+    "en": "Expired"
+  },
+  "kimiResetCardUse": {
+    "zh": "使用",
+    "en": "Use"
+  },
+  "kimiResetCardConfirmTitle": {
+    "zh": "使用{name}",
+    "en": "Use {name}"
+  },
+  "kimiResetCardRuleMonthly": {
+    "zh": "恢复相当于套餐月额度 {pct} 的可用额度，最多恢复至满额",
+    "en": "Restores {pct} of your monthly plan quota, up to full"
+  },
+  "kimiResetCardRuleMonthlyFallback": {
+    "zh": "按卡面比例恢复套餐月额度的可用额度，最多恢复至满额",
+    "en": "Restores the card's share of monthly plan quota, up to full"
+  },
+  "kimiResetCardRuleWindows": {
+    "zh": "Code 的 5 小时用量清零；旧版套餐的每周用量同时清零",
+    "en": "Resets Code 5-hour usage and weekly usage on legacy plans"
+  },
+  "kimiResetCardRuleSchedule": {
+    "zh": "各项额度的原自动恢复时间不变",
+    "en": "Original reset schedules stay unchanged"
+  },
+  "kimiResetCardGotIt": {
+    "zh": "我知道了",
+    "en": "Got it"
+  },
+  "kimiResetCardToastSuccess": {
+    "zh": "重置成功，额度已恢复",
+    "en": "Quota reset successfully"
+  },
+  "kimiResetCardToastRefreshed": {
+    "zh": "额度已自然恢复，未消耗重置卡",
+    "en": "Quota had already recovered; card not used"
+  },
+  "kimiWorkspaceLabel": {
+    "zh": "账户空间",
+    "en": "Workspace"
+  },
+  "kimiWorkspaceSwitchFailed": {
+    "zh": "切换空间失败：{msg}",
+    "en": "Could not switch workspace: {msg}"
+  },
+  "kimiOauthTitle": {
+    "zh": "登录 Kimi 官方账户",
+    "en": "Sign in to Kimi account"
+  },
+  "kimiOauthStepHint": {
+    "zh": "在任意设备的浏览器中完成授权即可",
+    "en": "Authorize in a browser on any device"
+  },
+  "kimiOauthUserCodeLabel": {
+    "zh": "授权码",
+    "en": "Code"
+  },
+  "kimiOauthCopyCode": {
+    "zh": "复制",
+    "en": "Copy"
+  },
+  "kimiOauthCopied": {
+    "zh": "已复制授权码",
+    "en": "Code copied"
+  },
+  "kimiOauthOpenBrowser": {
+    "zh": "打开浏览器授权",
+    "en": "Open browser to authorize"
+  },
+  "kimiOauthWaiting": {
+    "zh": "等待授权完成…",
+    "en": "Waiting for authorization…"
+  },
+  "kimiOauthExpiresIn": {
+    "zh": "有效期剩余 {time}",
+    "en": "Expires in {time}"
+  },
+  "kimiOauthExpired": {
+    "zh": "授权码已过期",
+    "en": "Code expired"
+  },
+  "kimiOauthDenied": {
+    "zh": "授权被拒绝",
+    "en": "Authorization denied"
+  },
+  "kimiOauthCancelled": {
+    "zh": "登录已取消",
+    "en": "Sign-in cancelled"
+  },
+  "kimiOauthCancelAction": {
+    "zh": "取消登录",
+    "en": "Cancel sign-in"
+  },
+  "kimiOauthRestartAction": {
+    "zh": "重新发起登录",
+    "en": "Start again"
+  },
+  "kimiOauthSharedInProgress": {
+    "zh": "另一管理员已发起登录",
+    "en": "Another admin started a sign-in"
+  },
+  "kimiOauthContinueFlow": {
+    "zh": "继续此流程",
+    "en": "Continue"
+  },
+  "kimiOauthCancelOtherConfirm": {
+    "zh": "取消正在进行的登录？",
+    "en": "Cancel in-progress sign-in?"
+  },
+  "kimiOauthLoginSuccess": {
+    "zh": "Kimi 官方账户登录成功",
+    "en": "Signed in to Kimi account"
+  },
+  "providerBuiltinTag": {
+    "zh": "内置",
+    "en": "Built-in"
+  },
+  "providerOauthTag": {
+    "zh": "OAuth",
+    "en": "OAuth"
+  },
+  "providerKimiSubscriptionName": {
+    "zh": "Kimi 订阅",
+    "en": "Kimi subscription"
+  },
+  "providerLoginToSeeModels": {
+    "zh": "登录后可见",
+    "en": "Sign in to view models"
+  },
+  "providerManagedReadonly": {
+    "zh": "内置供应商，配置为只读",
+    "en": "Built-in provider; settings are read-only"
+  },
+  "providerModelCount": {
+    "zh": "{count} 个模型",
+    "en": "{count} models",
+    "types": {
+      "count": "int"
+    }
+  },
+  "providerCustomGroup": {
+    "zh": "自定义供应商",
+    "en": "Custom providers"
+  },
+  "providerAddAction": {
+    "zh": "添加供应商",
+    "en": "Add provider"
+  },
+  "providerEmptyCustom": {
+    "zh": "暂无自定义供应商",
+    "en": "No custom providers"
+  },
+  "providerEmptyCustomHint": {
+    "zh": "点击「添加供应商」或从 models.dev 快速导入",
+    "en": "Add a provider or import from models.dev"
+  },
+  "providerStatusConnected": {
+    "zh": "已连接",
+    "en": "Connected"
+  },
+  "providerStatusError": {
+    "zh": "错误",
+    "en": "Error"
+  },
+  "providerStatusUnconfigured": {
+    "zh": "未配置",
+    "en": "Not configured"
+  },
+  "providerKeyNotSet": {
+    "zh": "未设置 key",
+    "en": "Key not set"
+  },
+  "providerAddTitle": {
+    "zh": "添加供应商",
+    "en": "Add provider"
+  },
+  "providerEditTitle": {
+    "zh": "编辑供应商",
+    "en": "Edit provider"
+  },
+  "providerBreadcrumbParent": {
+    "zh": "模型供应商",
+    "en": "Model providers"
+  },
+  "providerFieldSource": {
+    "zh": "来源",
+    "en": "Source"
+  },
+  "providerSourcePresetGroup": {
+    "zh": "预设供应商",
+    "en": "Presets"
+  },
+  "providerSourceOtherGroup": {
+    "zh": "其他方式",
+    "en": "Other"
+  },
+  "providerSourceManual": {
+    "zh": "手动添加",
+    "en": "Manual"
+  },
+  "providerSourceCatalog": {
+    "zh": "从 models.dev 添加",
+    "en": "From models.dev"
+  },
+  "providerSourceRegistry": {
+    "zh": "api.json 源",
+    "en": "api.json source"
+  },
+  "providerFieldName": {
+    "zh": "名称",
+    "en": "Name"
+  },
+  "providerFieldIdLabel": {
+    "zh": "标识 ID",
+    "en": "ID"
+  },
+  "providerFieldType": {
+    "zh": "API 协议",
+    "en": "API protocol"
+  },
+  "providerApiKeySetPlaceholder": {
+    "zh": "已设置，输入以更换",
+    "en": "Set — enter to replace"
+  },
+  "providerDefaultModelLabel": {
+    "zh": "默认模型",
+    "en": "Default model"
+  },
+  "providerGlobalDefaultModelLabel": {
+    "zh": "全局默认模型",
+    "en": "Global default model"
+  },
+  "providerModelsLabel": {
+    "zh": "模型",
+    "en": "Models"
+  },
+  "providerColModelId": {
+    "zh": "模型 ID",
+    "en": "Model ID"
+  },
+  "providerColContext": {
+    "zh": "上下文",
+    "en": "Context"
+  },
+  "providerColDisplayName": {
+    "zh": "显示名",
+    "en": "Display name"
+  },
+  "providerModelNameHint": {
+    "zh": "可选",
+    "en": "Optional"
+  },
+  "providerAddModel": {
+    "zh": "添加模型",
+    "en": "Add model"
+  },
+  "providerRemoveModel": {
+    "zh": "移除模型",
+    "en": "Remove model"
+  },
+  "providerAdvancedTitle": {
+    "zh": "模型配置",
+    "en": "Model settings"
+  },
+  "providerMaxOutputLabel": {
+    "zh": "最大输出 Token",
+    "en": "Max output tokens"
+  },
+  "providerEffortsLabel": {
+    "zh": "思考等级",
+    "en": "Thinking levels"
+  },
+  "providerEffortAdd": {
+    "zh": "添加思考等级",
+    "en": "Add thinking level"
+  },
+  "providerCapabilitiesLabel": {
+    "zh": "能力",
+    "en": "Capabilities"
+  },
+  "providerCapImageIn": {
+    "zh": "读图能力",
+    "en": "Image input"
+  },
+  "providerCapVideoIn": {
+    "zh": "读视频能力",
+    "en": "Video input"
+  },
+  "providerCapDynamicTools": {
+    "zh": "动态加载工具",
+    "en": "Dynamic tool loading"
+  },
+  "providerFetchModels": {
+    "zh": "获取模型列表",
+    "en": "Fetch models"
+  },
+  "providerFetchModelsDone": {
+    "zh": "已更新模型表（新增 {count} 个模型）",
+    "en": "Updated model list ({count} added)",
+    "types": {
+      "count": "int"
+    }
+  },
+  "providerFetchModelsNoNew": {
+    "zh": "远端模型均已存在，无需更新",
+    "en": "All remote models already added"
+  },
+  "providerFetchModelsEmpty": {
+    "zh": "该端点未返回任何模型",
+    "en": "Endpoint returned no models"
+  },
+  "providerFetchModelsUnsupported": {
+    "zh": "Vertex AI 不支持拉取模型列表",
+    "en": "Fetching model list is not supported for Vertex AI"
+  },
+  "providerFetchModelsAuth": {
+    "zh": "认证失败，请检查 API Key",
+    "en": "Authentication failed. Check the API key"
+  },
+  "providerFetchModelsNotFound": {
+    "zh": "未找到模型列表端点，请检查 Base URL",
+    "en": "Models endpoint not found. Check Base URL"
+  },
+  "providerFetchModelsNetwork": {
+    "zh": "请求失败，请检查网络与 Base URL",
+    "en": "Request failed. Check network and Base URL"
+  },
+  "providerFetchModelsTimeout": {
+    "zh": "请求超时，请稍后重试",
+    "en": "Request timed out. Try again later"
+  },
+  "providerFetchModelsParse": {
+    "zh": "响应格式无法识别",
+    "en": "Unrecognized response format"
+  },
+  "providerFetchModelsTooLarge": {
+    "zh": "模型列表响应过大",
+    "en": "Model list response is too large"
+  },
+  "providerFetchModelsHttp": {
+    "zh": "请求失败（HTTP {status}）",
+    "en": "Request failed (HTTP {status})",
+    "types": {
+      "status": "int"
+    }
+  },
+  "providerFetchModelsRequest": {
+    "zh": "获取模型列表失败",
+    "en": "Could not fetch model list"
+  },
+  "providerCatalogCardTitle": {
+    "zh": "models.dev 快速补全",
+    "en": "Quick fill from models.dev"
+  },
+  "providerCatalogSheetTitle": {
+    "zh": "从 models.dev 选择供应商",
+    "en": "Pick provider from models.dev"
+  },
+  "providerCatalogSearchHint": {
+    "zh": "搜索供应商或模型",
+    "en": "Search providers or models"
+  },
+  "providerCatalogLoadError": {
+    "zh": "目录加载失败，请检查网络后重试",
+    "en": "Failed to load catalog. Check network and retry"
+  },
+  "providerCatalogEmpty": {
+    "zh": "没有匹配的供应商",
+    "en": "No matching providers"
+  },
+  "providerCatalogRejectedTag": {
+    "zh": "不可导入",
+    "en": "Unsupported"
+  },
+  "providerCatalogNeedsUrlTag": {
+    "zh": "需填 Base URL",
+    "en": "Base URL needed"
+  },
+  "providerCatalogApplyConfirm": {
+    "zh": "用所选目录替换当前模型列表？",
+    "en": "Replace current model list with catalog models?"
+  },
+  "providerSaveAction": {
+    "zh": "保存",
+    "en": "Save"
+  },
+  "providerSavedToast": {
+    "zh": "已保存",
+    "en": "Saved"
+  },
+  "providerAddedToast": {
+    "zh": "已添加",
+    "en": "Added"
+  },
+  "providerDeleteAction": {
+    "zh": "删除供应商",
+    "en": "Delete provider"
+  },
+  "providerDeleteConfirmTitle": {
+    "zh": "删除 {name}？",
+    "en": "Delete {name}?"
+  },
+  "providerDeleteConfirmBody": {
+    "zh": "将删除该供应商及其 {count} 个模型配置。",
+    "en": "This removes the provider and its {count} model entries.",
+    "types": {
+      "count": "int"
+    }
+  },
+  "providerDeleteDefaultWarning": {
+    "zh": "当前全局默认模型来自此供应商，删除后请重新选择默认模型。",
+    "en": "The global default model belongs to this provider. Pick a new default model afterwards."
+  },
+  "providerDeleteConfirmAction": {
+    "zh": "确认删除",
+    "en": "Delete"
+  },
+  "providerErrorNameRequired": {
+    "zh": "名称不能为空",
+    "en": "Name is required"
+  },
+  "providerErrorIdRequired": {
+    "zh": "标识 ID 不能为空",
+    "en": "ID is required"
+  },
+  "providerErrorIdInvalid": {
+    "zh": "ID 需以字母或数字开头，只能包含字母、数字、\"-\"、\"_\" 和空格",
+    "en": "ID must start with a letter or digit and only use letters, digits, \"-\", \"_\" or spaces"
+  },
+  "providerErrorIdDuplicate": {
+    "zh": "该标识 ID 已存在，请换一个",
+    "en": "This ID already exists. Choose another"
+  },
+  "providerErrorApiKeyRequired": {
+    "zh": "API Key 不能为空",
+    "en": "API Key is required"
+  },
+  "providerErrorBaseUrlRequired": {
+    "zh": "Base URL 不能为空",
+    "en": "Base URL is required"
+  },
+  "providerErrorBaseUrlInvalid": {
+    "zh": "Base URL 格式无效或含环境变量占位符",
+    "en": "Base URL is invalid or contains an env placeholder"
+  },
+  "providerErrorModelRequired": {
+    "zh": "模型 ID 不能为空",
+    "en": "Model ID is required"
+  },
+  "providerErrorModelDuplicate": {
+    "zh": "模型 {model} 重复",
+    "en": "Duplicate model {model}"
+  },
+  "providerErrorContextRequired": {
+    "zh": "上下文长度不能为空",
+    "en": "Context size is required"
+  },
+  "providerErrorContextInvalid": {
+    "zh": "上下文长度需为正整数",
+    "en": "Context size must be a positive integer"
+  },
+  "providerErrorMaxOutputInvalid": {
+    "zh": "最大输出 Token 需为正整数或留空",
+    "en": "Max output must be a positive integer or empty"
+  },
+  "providerErrorConflictTitle": {
+    "zh": "配置已被其他管理员更新",
+    "en": "Changed by another admin"
+  },
+  "providerErrorConflictBody": {
+    "zh": "在你编辑期间，此供应商已被其他人修改。可载入最新配置重新编辑，或保留当前输入并强制保存。",
+    "en": "This provider was updated by another admin while you were editing. Reload latest values or overwrite with your current form."
+  },
+  "providerErrorConflictReload": {
+    "zh": "载入最新配置",
+    "en": "Reload latest"
+  },
+  "providerErrorConflictOverwrite": {
+    "zh": "强制覆盖保存",
+    "en": "Overwrite anyway"
+  },
+  "providerRemoteUpdatedNotice": {
+    "zh": "其他管理员更新了此配置，列表已同步最新数据",
+    "en": "Another admin updated this configuration. Latest values are shown."
+  },
+  "providerAdminOnlyHint": {
+    "zh": "此页面仅对这台电脑的 Gateway 管理员开放",
+    "en": "Only the Gateway admin of this computer can manage this"
+  },
+  "providerAdminLockTag": {
+    "zh": "仅管理员",
+    "en": "Admin only"
+  },
+  "providerGoGatewayLogin": {
+    "zh": "登录 Gateway 管理员账户",
+    "en": "Sign in to a Gateway admin account"
+  },
+  "providerImportRegistryTitle": {
+    "zh": "从 api.json 源导入",
+    "en": "Import from api.json"
+  },
+  "providerRegistryUrlLabel": {
+    "zh": "api.json 地址",
+    "en": "api.json URL"
+  },
+  "providerRegistryApiKeyLabel": {
+    "zh": "访问密钥（可选）",
+    "en": "Access key (optional)"
+  },
+  "providerRegistryImportAction": {
+    "zh": "导入",
+    "en": "Import"
+  },
+  "providerRegistryImportedToast": {
+    "zh": "已导入 {count} 个供应商",
+    "en": "Imported {count} providers",
+    "types": {
+      "count": "int"
+    }
+  },
+  "providerRegistryReadonlyHint": {
+    "zh": "来自 {host} 的托管源，配置只读",
+    "en": "Managed by registry {host}; read-only"
+  },
+  "providerRefreshModelsDone": {
+    "zh": "模型已刷新",
+    "en": "Models refreshed"
+  },
+  "providerRefreshModelsFailed": {
+    "zh": "模型刷新失败：{msg}",
+    "en": "Failed to refresh models: {msg}"
+  },
+  "providerErrorAlreadyExists": {
+    "zh": "同名或同 ID 供应商已存在，请直接编辑或更换 ID",
+    "en": "Provider with this ID already exists"
+  },
+  "providerErrorManagedOauth": {
+    "zh": "Kimi 订阅为 OAuth 托管，请通过登录或退出管理",
+    "en": "Kimi subscription is OAuth-managed; sign in or out instead"
+  },
+  "providerErrorCatalogUnavailable": {
+    "zh": "models.dev 目录暂不可用，请稍后重试",
+    "en": "models.dev catalog is temporarily unavailable"
+  },
+  "providerErrorGeneric": {
+    "zh": "操作失败：{msg}",
+    "en": "Operation failed: {msg}"
+  },
+  "providerSavedDefaultPartialError": {
+    "zh": "供应商已保存，但默认模型更新失败：{msg}",
+    "en": "Provider saved, but setting default model failed: {msg}"
+  },
+  "providerErrorAuthRequired": {
+    "zh": "请先登录这台电脑的 Gateway 账户",
+    "en": "Sign in to the Gateway account on this computer first"
+  },
+  "providerErrorNetwork": {
+    "zh": "网络不稳定，请稍后重试",
+    "en": "Network unstable. Please try again later"
+  },
+  "providerErrorNotFound": {
+    "zh": "供应商不存在或已被其他管理员移除",
+    "en": "Provider does not exist or was removed by another admin"
+  },
+  "kimiResetCardNoQuotaUsed": {
+    "zh": "当前额度未消耗，无需使用重置卡",
+    "en": "No quota has been used, no need to reset"
+  },
+  "kimiResetCardToastFailed": {
+    "zh": "重置失败，请稍后重试",
+    "en": "Reset failed, please try again later"
+  },
+  "kimiAccountLogoutDone": {
+    "zh": "已退出 Kimi 官方账户",
+    "en": "Signed out of Kimi account"
+  }
+}

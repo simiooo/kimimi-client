@@ -1,92 +1,357 @@
 {
-  "accountManagementTitle": {"zh": "账号管理", "en": "Account management"},
-  "accountCreateTooltip": {"zh": "新建账号", "en": "Create account"},
-  "accountSectionTitle": {"zh": "成员账号", "en": "Members"},
-  "accountMemberCount": {"zh": "{count} 位成员", "en": "{count} members", "types": {"count": "int"}},
-  "accountRoleAdmin": {"zh": "管理员", "en": "Admin"},
-  "accountRoleMember": {"zh": "成员", "en": "Member"},
-  "accountMeSuffix": {"zh": "（我）", "en": " (you)"},
-  "accountDisabledTag": {"zh": " · 已停用", "en": " · Disabled"},
-  "accountListLoadFailed": {"zh": "加载失败 · 点重试", "en": "Failed to load · Tap to retry"},
-  "accountListForbidden": {"zh": "仅管理员账号可以管理成员", "en": "Only admins can manage members"},
-  "accountListEmpty": {"zh": "暂无成员", "en": "No members yet"},
-  "accountUserMenuTooltip": {"zh": "管理成员", "en": "Manage member"},
-
-  "accountInviteSectionTitle": {"zh": "邀请码", "en": "Invite codes"},
-  "accountInviteEmpty": {"zh": "暂无邀请码", "en": "No invite codes yet"},
-  "accountInviteCreateOpen": {"zh": "新建邀请", "en": "New invite"},
-  "accountInviteRoleMember": {"zh": "成员邀请", "en": "Member invite"},
-  "accountInviteRoleAdmin": {"zh": "管理员邀请", "en": "Admin invite"},
-  "accountInviteUsage": {"zh": "已用 {used}/{max} 次", "en": "{used} of {max} used", "types": {"used": "int", "max": "int"}},
-  "accountInviteExpiresAt": {"zh": "{month}月{day}日到期", "en": "Expires {month}/{day}", "types": {"month": "int", "day": "int"}},
-  "accountInviteExpired": {"zh": "已过期", "en": "Expired"},
-  "accountInviteRevoked": {"zh": "已撤销", "en": "Revoked"},
-  "accountInviteRevokeAction": {"zh": "撤销", "en": "Revoke"},
-  "accountInviteRevokedSnack": {"zh": "邀请码已撤销", "en": "Invite revoked"},
-  "accountCopiedSnack": {"zh": "已复制", "en": "Copied"},
-  "accountInviteCreateTitle": {"zh": "新建邀请", "en": "New invite"},
-  "accountInviteMaxUsesLabel": {"zh": "可使用次数", "en": "Number of uses"},
-  "accountInviteMaxUsesHint": {"zh": "默认 1 次", "en": "Default is 1"},
-  "accountInviteMaxUsesInvalid": {"zh": "请输入 1 到 999 之间的次数", "en": "Enter a number from 1 to 999"},
-  "accountInviteExpiryLabel": {"zh": "有效期", "en": "Valid for"},
-  "accountInviteExpiry24h": {"zh": "24 小时", "en": "24 hours"},
-  "accountInviteExpiry72h": {"zh": "72 小时", "en": "72 hours"},
-  "accountInviteExpiry7d": {"zh": "7 天", "en": "7 days"},
-  "accountInviteCreateSubmit": {"zh": "生成邀请码", "en": "Create invite code"},
-  "accountInviteCreating": {"zh": "生成中…", "en": "Creating…"},
-  "accountInviteCreatedTitle": {"zh": "邀请码已生成", "en": "Invite code created"},
-  "accountInviteCreatedHint": {"zh": "邀请码只显示这一次，请及时复制。", "en": "This code is shown only once. Copy it now."},
-  "accountInviteCopyCode": {"zh": "复制邀请码", "en": "Copy invite code"},
-  "accountInviteCopyLink": {"zh": "复制邀请链接", "en": "Copy invite link"},
-
-  "accountCreateTitle": {"zh": "新建账号", "en": "New account"},
-  "accountUsernameLabel": {"zh": "用户名", "en": "Username"},
-  "accountUsernameHint": {"zh": "输入用户名", "en": "Enter a username"},
-  "accountPasswordLabel": {"zh": "初始密码", "en": "Initial password"},
-  "accountPasswordHint": {"zh": "至少 8 位", "en": "At least 8 characters"},
-  "accountRoleLabel": {"zh": "角色", "en": "Role"},
-  "accountCreateSubmit": {"zh": "创建", "en": "Create"},
-  "accountCreating": {"zh": "创建中…", "en": "Creating…"},
-  "accountUsernameRequired": {"zh": "请输入用户名", "en": "Enter a username"},
-  "accountPasswordTooShort": {"zh": "密码至少 8 位", "en": "Password must be at least 8 characters"},
-  "accountCreatedSnack": {"zh": "账号已创建", "en": "Account created"},
-
-  "accountActionResetPassword": {"zh": "重置密码", "en": "Reset password"},
-  "accountActionPromote": {"zh": "设为管理员", "en": "Make admin"},
-  "accountActionDemote": {"zh": "改为成员", "en": "Make member"},
-  "accountActionEnable": {"zh": "启用账号", "en": "Enable account"},
-  "accountActionDisable": {"zh": "停用账号", "en": "Disable account"},
-  "accountResetPasswordTitle": {"zh": "重置密码", "en": "Reset password"},
-  "accountNewPasswordLabel": {"zh": "新密码", "en": "New password"},
-  "accountResetPasswordSubmit": {"zh": "确认重置", "en": "Reset"},
-  "accountResetPasswordDone": {"zh": "密码已重置，该成员需重新登录", "en": "Password reset. The member needs to sign in again."},
-  "accountDisableConfirmTitle": {"zh": "停用此账号？", "en": "Disable this account?"},
-  "accountDisableConfirmBody": {"zh": "停用后该成员将无法登录，之后可随时重新启用。", "en": "The member won't be able to sign in until you enable the account again."},
-  "accountDisableConfirmAction": {"zh": "停用", "en": "Disable"},
-  "accountDisabledSnack": {"zh": "账号已停用", "en": "Account disabled"},
-  "accountEnabledSnack": {"zh": "账号已启用", "en": "Account enabled"},
-  "accountPromotedSnack": {"zh": "已设为管理员", "en": "Now an admin"},
-  "accountDemotedSnack": {"zh": "已改为成员", "en": "Now a member"},
-
-  "accountErrorWeakPassword": {"zh": "密码太简单，请至少使用 8 位字符", "en": "That password is too weak. Use at least 8 characters."},
-  "accountErrorUsernameTaken": {"zh": "用户名已被使用", "en": "That username is already taken"},
-  "accountErrorUnauthorized": {"zh": "登录状态已失效，请重新登录", "en": "Your session has expired. Please sign in again."},
-  "accountErrorUserNotFound": {"zh": "该成员不存在或已被删除", "en": "That member no longer exists"},
-  "accountErrorLastAdmin": {"zh": "至少需要保留一名管理员", "en": "At least one admin must remain"},
-  "accountErrorCannotDisableSelf": {"zh": "不能停用自己的账号", "en": "You can't disable your own account"},
-  "accountErrorOldPasswordMismatch": {"zh": "当前密码不正确", "en": "Current password is incorrect"},
-  "accountErrorInvalidInput": {"zh": "请检查填写的内容", "en": "Please check what you entered"},
-  "accountErrorNetwork": {"zh": "网络连接失败，请稍后重试", "en": "Network connection failed. Please try again."},
-  "accountErrorUnknown": {"zh": "操作失败，请稍后重试", "en": "Something went wrong. Please try again."},
-
-  "changePasswordTitle": {"zh": "修改密码", "en": "Change password"},
-  "changePasswordOldLabel": {"zh": "当前密码", "en": "Current password"},
-  "changePasswordNewLabel": {"zh": "新密码", "en": "New password"},
-  "changePasswordConfirmLabel": {"zh": "确认新密码", "en": "Confirm new password"},
-  "changePasswordOldRequired": {"zh": "请输入当前密码", "en": "Enter your current password"},
-  "changePasswordNewHint": {"zh": "至少 8 位", "en": "At least 8 characters"},
-  "changePasswordMismatch": {"zh": "两次输入的新密码不一致", "en": "The new passwords don't match"},
-  "changePasswordSubmit": {"zh": "确认修改", "en": "Change password"},
-  "changePasswordSubmitting": {"zh": "修改中…", "en": "Saving…"},
-  "changePasswordSuccessSnack": {"zh": "密码已修改", "en": "Password changed"}
+  "accountManagementTitle": {
+    "zh": "账号管理",
+    "en": "Account management"
+  },
+  "accountCreateTooltip": {
+    "zh": "新建账号",
+    "en": "Create account"
+  },
+  "accountSectionTitle": {
+    "zh": "成员账号",
+    "en": "Members"
+  },
+  "accountMemberCount": {
+    "zh": "{count} 位成员",
+    "en": "{count} members",
+    "types": {
+      "count": "int"
+    }
+  },
+  "accountRoleAdmin": {
+    "zh": "管理员",
+    "en": "Admin"
+  },
+  "accountRoleMember": {
+    "zh": "成员",
+    "en": "Member"
+  },
+  "accountMeSuffix": {
+    "zh": "（我）",
+    "en": " (you)"
+  },
+  "accountDisabledTag": {
+    "zh": " · 已停用",
+    "en": " · Disabled"
+  },
+  "accountListLoadFailed": {
+    "zh": "加载失败 · 点重试",
+    "en": "Failed to load · Tap to retry"
+  },
+  "accountListForbidden": {
+    "zh": "仅管理员账号可以管理成员",
+    "en": "Only admins can manage members"
+  },
+  "accountListEmpty": {
+    "zh": "暂无成员",
+    "en": "No members yet"
+  },
+  "accountUserMenuTooltip": {
+    "zh": "管理成员",
+    "en": "Manage member"
+  },
+  "accountInviteSectionTitle": {
+    "zh": "邀请码",
+    "en": "Invite codes"
+  },
+  "accountInviteEmpty": {
+    "zh": "暂无邀请码",
+    "en": "No invite codes yet"
+  },
+  "accountInviteCreateOpen": {
+    "zh": "新建邀请",
+    "en": "New invite"
+  },
+  "accountInviteRoleMember": {
+    "zh": "成员邀请",
+    "en": "Member invite"
+  },
+  "accountInviteRoleAdmin": {
+    "zh": "管理员邀请",
+    "en": "Admin invite"
+  },
+  "accountInviteUsage": {
+    "zh": "已用 {used}/{max} 次",
+    "en": "{used} of {max} used",
+    "types": {
+      "used": "int",
+      "max": "int"
+    }
+  },
+  "accountInviteExpiresAt": {
+    "zh": "{month}月{day}日到期",
+    "en": "Expires {month}/{day}",
+    "types": {
+      "month": "int",
+      "day": "int"
+    }
+  },
+  "accountInviteExpired": {
+    "zh": "已过期",
+    "en": "Expired"
+  },
+  "accountInviteRevoked": {
+    "zh": "已撤销",
+    "en": "Revoked"
+  },
+  "accountInviteRevokeAction": {
+    "zh": "撤销",
+    "en": "Revoke"
+  },
+  "accountInviteRevokedSnack": {
+    "zh": "邀请码已撤销",
+    "en": "Invite revoked"
+  },
+  "accountCopiedSnack": {
+    "zh": "已复制",
+    "en": "Copied"
+  },
+  "accountInviteCreateTitle": {
+    "zh": "新建邀请",
+    "en": "New invite"
+  },
+  "accountInviteMaxUsesLabel": {
+    "zh": "可使用次数",
+    "en": "Number of uses"
+  },
+  "accountInviteMaxUsesHint": {
+    "zh": "默认 1 次",
+    "en": "Default is 1"
+  },
+  "accountInviteMaxUsesInvalid": {
+    "zh": "请输入 1 到 999 之间的次数",
+    "en": "Enter a number from 1 to 999"
+  },
+  "accountInviteExpiryLabel": {
+    "zh": "有效期",
+    "en": "Valid for"
+  },
+  "accountInviteExpiry24h": {
+    "zh": "24 小时",
+    "en": "24 hours"
+  },
+  "accountInviteExpiry72h": {
+    "zh": "72 小时",
+    "en": "72 hours"
+  },
+  "accountInviteExpiry7d": {
+    "zh": "7 天",
+    "en": "7 days"
+  },
+  "accountInviteCreateSubmit": {
+    "zh": "生成邀请码",
+    "en": "Create invite code"
+  },
+  "accountInviteCreating": {
+    "zh": "生成中…",
+    "en": "Creating…"
+  },
+  "accountInviteCreatedTitle": {
+    "zh": "邀请码已生成",
+    "en": "Invite code created"
+  },
+  "accountInviteCreatedHint": {
+    "zh": "邀请码只显示这一次，请及时复制。",
+    "en": "This code is shown only once. Copy it now."
+  },
+  "accountInviteCopyCode": {
+    "zh": "复制邀请码",
+    "en": "Copy invite code"
+  },
+  "accountInviteCopyLink": {
+    "zh": "复制邀请链接",
+    "en": "Copy invite link"
+  },
+  "accountCreateTitle": {
+    "zh": "新建账号",
+    "en": "New account"
+  },
+  "accountUsernameLabel": {
+    "zh": "用户名",
+    "en": "Username"
+  },
+  "accountUsernameHint": {
+    "zh": "输入用户名",
+    "en": "Enter a username"
+  },
+  "accountPasswordLabel": {
+    "zh": "初始密码",
+    "en": "Initial password"
+  },
+  "accountPasswordHint": {
+    "zh": "至少 8 位",
+    "en": "At least 8 characters"
+  },
+  "accountRoleLabel": {
+    "zh": "角色",
+    "en": "Role"
+  },
+  "accountCreateSubmit": {
+    "zh": "创建",
+    "en": "Create"
+  },
+  "accountCreating": {
+    "zh": "创建中…",
+    "en": "Creating…"
+  },
+  "accountUsernameRequired": {
+    "zh": "请输入用户名",
+    "en": "Enter a username"
+  },
+  "accountPasswordTooShort": {
+    "zh": "密码至少 8 位",
+    "en": "Password must be at least 8 characters"
+  },
+  "accountCreatedSnack": {
+    "zh": "账号已创建",
+    "en": "Account created"
+  },
+  "accountActionResetPassword": {
+    "zh": "重置密码",
+    "en": "Reset password"
+  },
+  "accountActionPromote": {
+    "zh": "设为管理员",
+    "en": "Make admin"
+  },
+  "accountActionDemote": {
+    "zh": "改为成员",
+    "en": "Make member"
+  },
+  "accountActionEnable": {
+    "zh": "启用账号",
+    "en": "Enable account"
+  },
+  "accountActionDisable": {
+    "zh": "停用账号",
+    "en": "Disable account"
+  },
+  "accountResetPasswordTitle": {
+    "zh": "重置密码",
+    "en": "Reset password"
+  },
+  "accountNewPasswordLabel": {
+    "zh": "新密码",
+    "en": "New password"
+  },
+  "accountResetPasswordSubmit": {
+    "zh": "确认重置",
+    "en": "Reset"
+  },
+  "accountResetPasswordDone": {
+    "zh": "密码已重置，该成员需重新登录",
+    "en": "Password reset. The member needs to sign in again."
+  },
+  "accountDisableConfirmTitle": {
+    "zh": "停用此账号？",
+    "en": "Disable this account?"
+  },
+  "accountDisableConfirmBody": {
+    "zh": "停用后该成员将无法登录，之后可随时重新启用。",
+    "en": "The member won't be able to sign in until you enable the account again."
+  },
+  "accountDisableConfirmAction": {
+    "zh": "停用",
+    "en": "Disable"
+  },
+  "accountDisabledSnack": {
+    "zh": "账号已停用",
+    "en": "Account disabled"
+  },
+  "accountEnabledSnack": {
+    "zh": "账号已启用",
+    "en": "Account enabled"
+  },
+  "accountPromotedSnack": {
+    "zh": "已设为管理员",
+    "en": "Now an admin"
+  },
+  "accountDemotedSnack": {
+    "zh": "已改为成员",
+    "en": "Now a member"
+  },
+  "accountErrorWeakPassword": {
+    "zh": "密码太简单，请至少使用 8 位字符",
+    "en": "That password is too weak. Use at least 8 characters."
+  },
+  "accountErrorUsernameTaken": {
+    "zh": "用户名已被使用",
+    "en": "That username is already taken"
+  },
+  "accountErrorUnauthorized": {
+    "zh": "登录状态已失效，请重新登录",
+    "en": "Your session has expired. Please sign in again."
+  },
+  "accountErrorUserNotFound": {
+    "zh": "该成员不存在或已被删除",
+    "en": "That member no longer exists"
+  },
+  "accountErrorLastAdmin": {
+    "zh": "至少需要保留一名管理员",
+    "en": "At least one admin must remain"
+  },
+  "accountErrorCannotDisableSelf": {
+    "zh": "不能停用自己的账号",
+    "en": "You can't disable your own account"
+  },
+  "accountErrorOldPasswordMismatch": {
+    "zh": "当前密码不正确",
+    "en": "Current password is incorrect"
+  },
+  "accountErrorInvalidInput": {
+    "zh": "请检查填写的内容",
+    "en": "Please check what you entered"
+  },
+  "accountErrorNetwork": {
+    "zh": "网络连接失败，请稍后重试",
+    "en": "Network connection failed. Please try again."
+  },
+  "accountErrorUnknown": {
+    "zh": "操作失败，请稍后重试",
+    "en": "Something went wrong. Please try again."
+  },
+  "changePasswordTitle": {
+    "zh": "修改密码",
+    "en": "Change password"
+  },
+  "changePasswordOldLabel": {
+    "zh": "当前密码",
+    "en": "Current password"
+  },
+  "changePasswordNewLabel": {
+    "zh": "新密码",
+    "en": "New password"
+  },
+  "changePasswordConfirmLabel": {
+    "zh": "确认新密码",
+    "en": "Confirm new password"
+  },
+  "changePasswordOldRequired": {
+    "zh": "请输入当前密码",
+    "en": "Enter your current password"
+  },
+  "changePasswordNewHint": {
+    "zh": "至少 8 位",
+    "en": "At least 8 characters"
+  },
+  "changePasswordMismatch": {
+    "zh": "两次输入的新密码不一致",
+    "en": "The new passwords don't match"
+  },
+  "changePasswordSubmit": {
+    "zh": "确认修改",
+    "en": "Change password"
+  },
+  "changePasswordSubmitting": {
+    "zh": "修改中…",
+    "en": "Saving…"
+  },
+  "changePasswordSuccessSnack": {
+    "zh": "密码已修改",
+    "en": "Password changed"
+  },
+  "gatewayMembersRowTitle": {
+    "zh": "Gateway 成员与邀请",
+    "en": "Gateway members & invites"
+  }
 }

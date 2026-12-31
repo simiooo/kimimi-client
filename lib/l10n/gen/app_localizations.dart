@@ -4793,6 +4793,12 @@ abstract class AppLocalizations {
   /// **'Session draft · {id}'**
   String draftTitleSession(String id);
 
+  /// No description provided for @gatewayMembersRowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gateway members & invites'**
+  String get gatewayMembersRowTitle;
+
   /// No description provided for @hostAccountCardSubtitle.
   ///
   /// In en, this message translates to:
@@ -4802,7 +4808,7 @@ abstract class AppLocalizations {
   /// No description provided for @hostAccountCardTitle.
   ///
   /// In en, this message translates to:
-  /// **'Account & sign-in'**
+  /// **'Gateway account'**
   String get hostAccountCardTitle;
 
   /// No description provided for @hostAccountDisconnectedHint.
@@ -4820,19 +4826,19 @@ abstract class AppLocalizations {
   /// No description provided for @hostAccountLoginButton.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to this computer'**
+  /// **'Sign in to Gateway'**
   String get hostAccountLoginButton;
 
   /// No description provided for @hostAccountLogoutDone.
   ///
   /// In en, this message translates to:
-  /// **'Signed out on this computer'**
+  /// **'Signed out of Gateway'**
   String get hostAccountLogoutDone;
 
   /// No description provided for @hostAccountLogoutThisComputer.
   ///
   /// In en, this message translates to:
-  /// **'Sign out on this computer'**
+  /// **'Sign out of Gateway'**
   String get hostAccountLogoutThisComputer;
 
   /// No description provided for @hostAccountRecheckButton.
@@ -4850,7 +4856,7 @@ abstract class AppLocalizations {
   /// No description provided for @hostAccountSignInHint.
   ///
   /// In en, this message translates to:
-  /// **'Connected. Sign in to use projects and features on this computer.'**
+  /// **'Sign in to Gateway to use projects and collaboration on this computer'**
   String get hostAccountSignInHint;
 
   /// No description provided for @hostAddComputer.
@@ -5276,7 +5282,7 @@ abstract class AppLocalizations {
   /// No description provided for @hostLogoutConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'Signing out only affects this computer. Your other computers and local drafts stay as they are.'**
+  /// **'Signs out only this Gateway session. Other devices and local drafts stay as they are.'**
   String get hostLogoutConfirmBody;
 
   /// No description provided for @hostLogoutConfirmNoAccount.
@@ -5288,7 +5294,7 @@ abstract class AppLocalizations {
   /// No description provided for @hostLogoutConfirmTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign out on \"{host}\"?'**
+  /// **'Sign out of Gateway on \"{host}\"?'**
   String hostLogoutConfirmTitle(String host);
 
   /// No description provided for @hostModeDirectHint.
@@ -5596,6 +5602,432 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connection check failed. Check the network and address.'**
   String get hostTestConnectionFailed;
+
+  /// No description provided for @kimiAccountLoggedOutSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to use Kimi subscription models with synced quota'**
+  String get kimiAccountLoggedOutSub;
+
+  /// No description provided for @kimiAccountLoggedOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kimi account not signed in'**
+  String get kimiAccountLoggedOutTitle;
+
+  /// No description provided for @kimiAccountLoginAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Kimi'**
+  String get kimiAccountLoginAction;
+
+  /// No description provided for @kimiAccountLogoutAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get kimiAccountLogoutAction;
+
+  /// No description provided for @kimiAccountLogoutConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing out disconnects Kimi subscription models on this computer for all sessions.'**
+  String get kimiAccountLogoutConfirmBody;
+
+  /// No description provided for @kimiAccountLogoutConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of Kimi account?'**
+  String get kimiAccountLogoutConfirmTitle;
+
+  /// No description provided for @kimiAccountLogoutDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out of Kimi account'**
+  String get kimiAccountLogoutDone;
+
+  /// No description provided for @kimiAccountPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kimi account'**
+  String get kimiAccountPageTitle;
+
+  /// No description provided for @kimiAccountRegionCn.
+  ///
+  /// In en, this message translates to:
+  /// **'Mainland China'**
+  String get kimiAccountRegionCn;
+
+  /// No description provided for @kimiAccountRegionGlobal.
+  ///
+  /// In en, this message translates to:
+  /// **'Global'**
+  String get kimiAccountRegionGlobal;
+
+  /// No description provided for @kimiAccountRegionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get kimiAccountRegionLabel;
+
+  /// No description provided for @kimiAccountSectionEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & plan'**
+  String get kimiAccountSectionEntry;
+
+  /// No description provided for @kimiAccountStatusChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get kimiAccountStatusChecking;
+
+  /// No description provided for @kimiAccountStatusLoggedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get kimiAccountStatusLoggedIn;
+
+  /// No description provided for @kimiBoosterBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get kimiBoosterBalance;
+
+  /// No description provided for @kimiBoosterMonthlyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly cap'**
+  String get kimiBoosterMonthlyLimit;
+
+  /// No description provided for @kimiBoosterMonthlyUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used this month'**
+  String get kimiBoosterMonthlyUsed;
+
+  /// No description provided for @kimiBoosterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra usage'**
+  String get kimiBoosterTitle;
+
+  /// No description provided for @kimiBoosterUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get kimiBoosterUnlimited;
+
+  /// No description provided for @kimiOauthCancelAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel sign-in'**
+  String get kimiOauthCancelAction;
+
+  /// No description provided for @kimiOauthCancelOtherConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel in-progress sign-in?'**
+  String get kimiOauthCancelOtherConfirm;
+
+  /// No description provided for @kimiOauthCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in cancelled'**
+  String get kimiOauthCancelled;
+
+  /// No description provided for @kimiOauthContinueFlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get kimiOauthContinueFlow;
+
+  /// No description provided for @kimiOauthCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get kimiOauthCopied;
+
+  /// No description provided for @kimiOauthCopyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get kimiOauthCopyCode;
+
+  /// No description provided for @kimiOauthDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorization denied'**
+  String get kimiOauthDenied;
+
+  /// No description provided for @kimiOauthExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Code expired'**
+  String get kimiOauthExpired;
+
+  /// No description provided for @kimiOauthExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires in {time}'**
+  String kimiOauthExpiresIn(String time);
+
+  /// No description provided for @kimiOauthLoginSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in to Kimi account'**
+  String get kimiOauthLoginSuccess;
+
+  /// No description provided for @kimiOauthOpenBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open browser to authorize'**
+  String get kimiOauthOpenBrowser;
+
+  /// No description provided for @kimiOauthRestartAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start again'**
+  String get kimiOauthRestartAction;
+
+  /// No description provided for @kimiOauthSharedInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Another admin started a sign-in'**
+  String get kimiOauthSharedInProgress;
+
+  /// No description provided for @kimiOauthStepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorize in a browser on any device'**
+  String get kimiOauthStepHint;
+
+  /// No description provided for @kimiOauthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Kimi account'**
+  String get kimiOauthTitle;
+
+  /// No description provided for @kimiOauthUserCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get kimiOauthUserCodeLabel;
+
+  /// No description provided for @kimiOauthWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for authorization…'**
+  String get kimiOauthWaiting;
+
+  /// No description provided for @kimiPlanEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No usage data'**
+  String get kimiPlanEmpty;
+
+  /// No description provided for @kimiPlanFreeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to unlock Kimi models'**
+  String get kimiPlanFreeHint;
+
+  /// No description provided for @kimiPlanFreeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free plan'**
+  String get kimiPlanFreeTitle;
+
+  /// No description provided for @kimiPlanHourLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}-hour limit'**
+  String kimiPlanHourLimit(int n);
+
+  /// No description provided for @kimiPlanMonthlyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly limit'**
+  String get kimiPlanMonthlyLimit;
+
+  /// No description provided for @kimiPlanResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get kimiPlanResetDone;
+
+  /// No description provided for @kimiPlanResetsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets in {duration}'**
+  String kimiPlanResetsIn(String duration);
+
+  /// No description provided for @kimiPlanUsageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan usage'**
+  String get kimiPlanUsageTitle;
+
+  /// No description provided for @kimiPlanUsedPct.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% used'**
+  String kimiPlanUsedPct(int pct);
+
+  /// No description provided for @kimiPlanWeekLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly limit'**
+  String get kimiPlanWeekLimit;
+
+  /// No description provided for @kimiResetCardAvailableCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} available'**
+  String kimiResetCardAvailableCount(int count);
+
+  /// No description provided for @kimiResetCardConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {name}'**
+  String kimiResetCardConfirmTitle(String name);
+
+  /// No description provided for @kimiResetCardEmptyAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No reset cards available'**
+  String get kimiResetCardEmptyAvailable;
+
+  /// No description provided for @kimiResetCardEmptyHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No used or expired cards in the last 90 days'**
+  String get kimiResetCardEmptyHistory;
+
+  /// No description provided for @kimiResetCardExpireAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {time}'**
+  String kimiResetCardExpireAt(String time);
+
+  /// No description provided for @kimiResetCardExpiredAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired {time}'**
+  String kimiResetCardExpiredAt(String time);
+
+  /// No description provided for @kimiResetCardGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get kimiResetCardGotIt;
+
+  /// No description provided for @kimiResetCardHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get kimiResetCardHistory;
+
+  /// No description provided for @kimiResetCardHistoryFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the last 90 days only'**
+  String get kimiResetCardHistoryFooter;
+
+  /// No description provided for @kimiResetCardHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset card history'**
+  String get kimiResetCardHistoryTitle;
+
+  /// No description provided for @kimiResetCardNoQuotaUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'No quota has been used, no need to reset'**
+  String get kimiResetCardNoQuotaUsed;
+
+  /// No description provided for @kimiResetCardRuleMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Restores {pct} of your monthly plan quota, up to full'**
+  String kimiResetCardRuleMonthly(String pct);
+
+  /// No description provided for @kimiResetCardRuleMonthlyFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Restores the card\'s share of monthly plan quota, up to full'**
+  String get kimiResetCardRuleMonthlyFallback;
+
+  /// No description provided for @kimiResetCardRuleSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Original reset schedules stay unchanged'**
+  String get kimiResetCardRuleSchedule;
+
+  /// No description provided for @kimiResetCardRuleWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets Code 5-hour usage and weekly usage on legacy plans'**
+  String get kimiResetCardRuleWindows;
+
+  /// No description provided for @kimiResetCardStatusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get kimiResetCardStatusExpired;
+
+  /// No description provided for @kimiResetCardStatusUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get kimiResetCardStatusUsed;
+
+  /// No description provided for @kimiResetCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quota reset card'**
+  String get kimiResetCardTitle;
+
+  /// No description provided for @kimiResetCardToastFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset failed, please try again later'**
+  String get kimiResetCardToastFailed;
+
+  /// No description provided for @kimiResetCardToastRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Quota had already recovered; card not used'**
+  String get kimiResetCardToastRefreshed;
+
+  /// No description provided for @kimiResetCardToastSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Quota reset successfully'**
+  String get kimiResetCardToastSuccess;
+
+  /// No description provided for @kimiResetCardUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get kimiResetCardUse;
+
+  /// No description provided for @kimiResetCardUsedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Used {time}'**
+  String kimiResetCardUsedAt(String time);
+
+  /// No description provided for @kimiWorkspaceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace'**
+  String get kimiWorkspaceLabel;
+
+  /// No description provided for @kimiWorkspaceSwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not switch workspace: {msg}'**
+  String kimiWorkspaceSwitchFailed(String msg);
 
   /// No description provided for @languageChinese.
   ///
@@ -7438,6 +7870,672 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'User ID / Username'**
   String get projUserIdLabel;
+
+  /// No description provided for @providerAddAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add provider'**
+  String get providerAddAction;
+
+  /// No description provided for @providerAddModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add model'**
+  String get providerAddModel;
+
+  /// No description provided for @providerAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add provider'**
+  String get providerAddTitle;
+
+  /// No description provided for @providerAddedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get providerAddedToast;
+
+  /// No description provided for @providerAdminLockTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin only'**
+  String get providerAdminLockTag;
+
+  /// No description provided for @providerAdminOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the Gateway admin of this computer can manage this'**
+  String get providerAdminOnlyHint;
+
+  /// No description provided for @providerAdvancedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Model settings'**
+  String get providerAdvancedTitle;
+
+  /// No description provided for @providerApiKeySetPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Set — enter to replace'**
+  String get providerApiKeySetPlaceholder;
+
+  /// No description provided for @providerBreadcrumbParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Model providers'**
+  String get providerBreadcrumbParent;
+
+  /// No description provided for @providerBuiltinTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in'**
+  String get providerBuiltinTag;
+
+  /// No description provided for @providerCapDynamicTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamic tool loading'**
+  String get providerCapDynamicTools;
+
+  /// No description provided for @providerCapImageIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Image input'**
+  String get providerCapImageIn;
+
+  /// No description provided for @providerCapVideoIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Video input'**
+  String get providerCapVideoIn;
+
+  /// No description provided for @providerCapabilitiesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Capabilities'**
+  String get providerCapabilitiesLabel;
+
+  /// No description provided for @providerCatalogApplyConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace current model list with catalog models?'**
+  String get providerCatalogApplyConfirm;
+
+  /// No description provided for @providerCatalogCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick fill from models.dev'**
+  String get providerCatalogCardTitle;
+
+  /// No description provided for @providerCatalogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching providers'**
+  String get providerCatalogEmpty;
+
+  /// No description provided for @providerCatalogLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load catalog. Check network and retry'**
+  String get providerCatalogLoadError;
+
+  /// No description provided for @providerCatalogNeedsUrlTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL needed'**
+  String get providerCatalogNeedsUrlTag;
+
+  /// No description provided for @providerCatalogRejectedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported'**
+  String get providerCatalogRejectedTag;
+
+  /// No description provided for @providerCatalogSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search providers or models'**
+  String get providerCatalogSearchHint;
+
+  /// No description provided for @providerCatalogSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick provider from models.dev'**
+  String get providerCatalogSheetTitle;
+
+  /// No description provided for @providerColContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Context'**
+  String get providerColContext;
+
+  /// No description provided for @providerColDisplayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get providerColDisplayName;
+
+  /// No description provided for @providerColModelId.
+  ///
+  /// In en, this message translates to:
+  /// **'Model ID'**
+  String get providerColModelId;
+
+  /// No description provided for @providerCustomGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom providers'**
+  String get providerCustomGroup;
+
+  /// No description provided for @providerDefaultModelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model'**
+  String get providerDefaultModelLabel;
+
+  /// No description provided for @providerDeleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete provider'**
+  String get providerDeleteAction;
+
+  /// No description provided for @providerDeleteConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get providerDeleteConfirmAction;
+
+  /// No description provided for @providerDeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the provider and its {count} model entries.'**
+  String providerDeleteConfirmBody(int count);
+
+  /// No description provided for @providerDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String providerDeleteConfirmTitle(String name);
+
+  /// No description provided for @providerDeleteDefaultWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The global default model belongs to this provider. Pick a new default model afterwards.'**
+  String get providerDeleteDefaultWarning;
+
+  /// No description provided for @providerEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit provider'**
+  String get providerEditTitle;
+
+  /// No description provided for @providerEffortAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add thinking level'**
+  String get providerEffortAdd;
+
+  /// No description provided for @providerEffortsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking levels'**
+  String get providerEffortsLabel;
+
+  /// No description provided for @providerEmptyCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'No custom providers'**
+  String get providerEmptyCustom;
+
+  /// No description provided for @providerEmptyCustomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a provider or import from models.dev'**
+  String get providerEmptyCustomHint;
+
+  /// No description provided for @providerErrorAlreadyExists.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider with this ID already exists'**
+  String get providerErrorAlreadyExists;
+
+  /// No description provided for @providerErrorApiKeyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'API Key is required'**
+  String get providerErrorApiKeyRequired;
+
+  /// No description provided for @providerErrorAuthRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to the Gateway account on this computer first'**
+  String get providerErrorAuthRequired;
+
+  /// No description provided for @providerErrorBaseUrlInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL is invalid or contains an env placeholder'**
+  String get providerErrorBaseUrlInvalid;
+
+  /// No description provided for @providerErrorBaseUrlRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL is required'**
+  String get providerErrorBaseUrlRequired;
+
+  /// No description provided for @providerErrorCatalogUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'models.dev catalog is temporarily unavailable'**
+  String get providerErrorCatalogUnavailable;
+
+  /// No description provided for @providerErrorConflictBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This provider was updated by another admin while you were editing. Reload latest values or overwrite with your current form.'**
+  String get providerErrorConflictBody;
+
+  /// No description provided for @providerErrorConflictOverwrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrite anyway'**
+  String get providerErrorConflictOverwrite;
+
+  /// No description provided for @providerErrorConflictReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload latest'**
+  String get providerErrorConflictReload;
+
+  /// No description provided for @providerErrorConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed by another admin'**
+  String get providerErrorConflictTitle;
+
+  /// No description provided for @providerErrorContextInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Context size must be a positive integer'**
+  String get providerErrorContextInvalid;
+
+  /// No description provided for @providerErrorContextRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Context size is required'**
+  String get providerErrorContextRequired;
+
+  /// No description provided for @providerErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Operation failed: {msg}'**
+  String providerErrorGeneric(String msg);
+
+  /// No description provided for @providerErrorIdDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This ID already exists. Choose another'**
+  String get providerErrorIdDuplicate;
+
+  /// No description provided for @providerErrorIdInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'ID must start with a letter or digit and only use letters, digits, \"-\", \"_\" or spaces'**
+  String get providerErrorIdInvalid;
+
+  /// No description provided for @providerErrorIdRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'ID is required'**
+  String get providerErrorIdRequired;
+
+  /// No description provided for @providerErrorManagedOauth.
+  ///
+  /// In en, this message translates to:
+  /// **'Kimi subscription is OAuth-managed; sign in or out instead'**
+  String get providerErrorManagedOauth;
+
+  /// No description provided for @providerErrorMaxOutputInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Max output must be a positive integer or empty'**
+  String get providerErrorMaxOutputInvalid;
+
+  /// No description provided for @providerErrorModelDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate model {model}'**
+  String providerErrorModelDuplicate(String model);
+
+  /// No description provided for @providerErrorModelRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Model ID is required'**
+  String get providerErrorModelRequired;
+
+  /// No description provided for @providerErrorNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Name is required'**
+  String get providerErrorNameRequired;
+
+  /// No description provided for @providerErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network unstable. Please try again later'**
+  String get providerErrorNetwork;
+
+  /// No description provided for @providerErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider does not exist or was removed by another admin'**
+  String get providerErrorNotFound;
+
+  /// No description provided for @providerFetchModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch models'**
+  String get providerFetchModels;
+
+  /// No description provided for @providerFetchModelsAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication failed. Check the API key'**
+  String get providerFetchModelsAuth;
+
+  /// No description provided for @providerFetchModelsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated model list ({count} added)'**
+  String providerFetchModelsDone(int count);
+
+  /// No description provided for @providerFetchModelsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Endpoint returned no models'**
+  String get providerFetchModelsEmpty;
+
+  /// No description provided for @providerFetchModelsHttp.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed (HTTP {status})'**
+  String providerFetchModelsHttp(int status);
+
+  /// No description provided for @providerFetchModelsNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed. Check network and Base URL'**
+  String get providerFetchModelsNetwork;
+
+  /// No description provided for @providerFetchModelsNoNew.
+  ///
+  /// In en, this message translates to:
+  /// **'All remote models already added'**
+  String get providerFetchModelsNoNew;
+
+  /// No description provided for @providerFetchModelsNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Models endpoint not found. Check Base URL'**
+  String get providerFetchModelsNotFound;
+
+  /// No description provided for @providerFetchModelsParse.
+  ///
+  /// In en, this message translates to:
+  /// **'Unrecognized response format'**
+  String get providerFetchModelsParse;
+
+  /// No description provided for @providerFetchModelsRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not fetch model list'**
+  String get providerFetchModelsRequest;
+
+  /// No description provided for @providerFetchModelsTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Request timed out. Try again later'**
+  String get providerFetchModelsTimeout;
+
+  /// No description provided for @providerFetchModelsTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Model list response is too large'**
+  String get providerFetchModelsTooLarge;
+
+  /// No description provided for @providerFetchModelsUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching model list is not supported for Vertex AI'**
+  String get providerFetchModelsUnsupported;
+
+  /// No description provided for @providerFieldIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'ID'**
+  String get providerFieldIdLabel;
+
+  /// No description provided for @providerFieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get providerFieldName;
+
+  /// No description provided for @providerFieldSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get providerFieldSource;
+
+  /// No description provided for @providerFieldType.
+  ///
+  /// In en, this message translates to:
+  /// **'API protocol'**
+  String get providerFieldType;
+
+  /// No description provided for @providerGlobalDefaultModelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Global default model'**
+  String get providerGlobalDefaultModelLabel;
+
+  /// No description provided for @providerGoGatewayLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to a Gateway admin account'**
+  String get providerGoGatewayLogin;
+
+  /// No description provided for @providerImportRegistryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from api.json'**
+  String get providerImportRegistryTitle;
+
+  /// No description provided for @providerKeyNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Key not set'**
+  String get providerKeyNotSet;
+
+  /// No description provided for @providerKimiSubscriptionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Kimi subscription'**
+  String get providerKimiSubscriptionName;
+
+  /// No description provided for @providerLoginToSeeModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to view models'**
+  String get providerLoginToSeeModels;
+
+  /// No description provided for @providerManagedReadonly.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in provider; settings are read-only'**
+  String get providerManagedReadonly;
+
+  /// No description provided for @providerMaxOutputLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Max output tokens'**
+  String get providerMaxOutputLabel;
+
+  /// No description provided for @providerModelCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} models'**
+  String providerModelCount(int count);
+
+  /// No description provided for @providerModelNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get providerModelNameHint;
+
+  /// No description provided for @providerModelsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Models'**
+  String get providerModelsLabel;
+
+  /// No description provided for @providerOauthTag.
+  ///
+  /// In en, this message translates to:
+  /// **'OAuth'**
+  String get providerOauthTag;
+
+  /// No description provided for @providerRefreshModelsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Models refreshed'**
+  String get providerRefreshModelsDone;
+
+  /// No description provided for @providerRefreshModelsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to refresh models: {msg}'**
+  String providerRefreshModelsFailed(String msg);
+
+  /// No description provided for @providerRegistryApiKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key (optional)'**
+  String get providerRegistryApiKeyLabel;
+
+  /// No description provided for @providerRegistryImportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get providerRegistryImportAction;
+
+  /// No description provided for @providerRegistryImportedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count} providers'**
+  String providerRegistryImportedToast(int count);
+
+  /// No description provided for @providerRegistryReadonlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed by registry {host}; read-only'**
+  String providerRegistryReadonlyHint(String host);
+
+  /// No description provided for @providerRegistryUrlLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'api.json URL'**
+  String get providerRegistryUrlLabel;
+
+  /// No description provided for @providerRemoteUpdatedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Another admin updated this configuration. Latest values are shown.'**
+  String get providerRemoteUpdatedNotice;
+
+  /// No description provided for @providerRemoveModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove model'**
+  String get providerRemoveModel;
+
+  /// No description provided for @providerSaveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get providerSaveAction;
+
+  /// No description provided for @providerSavedDefaultPartialError.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider saved, but setting default model failed: {msg}'**
+  String providerSavedDefaultPartialError(String msg);
+
+  /// No description provided for @providerSavedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get providerSavedToast;
+
+  /// No description provided for @providerSourceCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'From models.dev'**
+  String get providerSourceCatalog;
+
+  /// No description provided for @providerSourceManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get providerSourceManual;
+
+  /// No description provided for @providerSourceOtherGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get providerSourceOtherGroup;
+
+  /// No description provided for @providerSourcePresetGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get providerSourcePresetGroup;
+
+  /// No description provided for @providerSourceRegistry.
+  ///
+  /// In en, this message translates to:
+  /// **'api.json source'**
+  String get providerSourceRegistry;
+
+  /// No description provided for @providerStatusConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get providerStatusConnected;
+
+  /// No description provided for @providerStatusError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get providerStatusError;
+
+  /// No description provided for @providerStatusUnconfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Not configured'**
+  String get providerStatusUnconfigured;
+
+  /// No description provided for @providersManageEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Model providers'**
+  String get providersManageEntry;
+
+  /// No description provided for @providersOverviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Model providers'**
+  String get providersOverviewTitle;
 
   /// No description provided for @queueDismissTooltip.
   ///

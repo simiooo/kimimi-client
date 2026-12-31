@@ -16,11 +16,13 @@ class AccountManagementPage extends StatefulWidget {
     required this.api,
     this.currentUserId = '',
     this.baseUrl = '',
+    this.headerTitle,
   });
 
   final AccountAdminApi api;
   final String currentUserId;
   final String baseUrl;
+  final String? headerTitle;
 
   @override
   State<AccountManagementPage> createState() => _AccountManagementPageState();
@@ -398,6 +400,18 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
             64,
           ),
           children: [
+            if (widget.headerTitle != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
+                child: Text(
+                  widget.headerTitle!,
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+              ),
             _centered(_buildMembersSection(tokens, l10n)),
             const SizedBox(height: kMuseSectionGap),
             _centered(_buildInvitesSection(tokens, l10n)),

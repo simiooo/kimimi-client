@@ -9,6 +9,9 @@ import 'package:kimi_client/app/shell/app_shell.dart';
 import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
+import 'package:kimi_client/features/instance_admin/ui/kimi_account_page.dart';
+import 'package:kimi_client/features/instance_admin/ui/provider_form_page.dart';
+import 'package:kimi_client/features/instance_admin/ui/providers_overview_page.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/core/deep_link/session_deep_link.dart';
 import 'package:kimi_client/l10n/l10n.dart';
@@ -80,6 +83,40 @@ class AppRouter {
           path: '/hosts/detail/:hostId',
           builder: (context, state) =>
               HostDetailRoutePage(hostId: state.pathParameters['hostId'] ?? ''),
+        ),
+        GoRoute(
+          path: '/hosts/detail/:hostId/kimi-account',
+          builder: (context, state) => KimiOfficialAccountPage(
+            hostId: state.pathParameters['hostId'] ?? '',
+          ),
+        ),
+        GoRoute(
+          path: '/hosts/detail/:hostId/providers',
+          builder: (context, state) => ProvidersOverviewPage(
+            hostId: state.pathParameters['hostId'] ?? '',
+          ),
+        ),
+        GoRoute(
+          path: '/hosts/detail/:hostId/providers/new',
+          builder: (context, state) => ProviderFormPage(
+            hostId: state.pathParameters['hostId'] ?? '',
+            initialPresetKey:
+                state.uri.queryParameters['preset'] ?? 'kimi-for-coding',
+          ),
+        ),
+        GoRoute(
+          path: '/hosts/detail/:hostId/providers/edit',
+          builder: (context, state) => ProviderFormPage(
+            hostId: state.pathParameters['hostId'] ?? '',
+            providerId: state.uri.queryParameters['providerId'],
+          ),
+        ),
+        GoRoute(
+          path: '/hosts/detail/:hostId/gateway-members',
+          builder: (context, state) => AccountManagementRoutePage(
+            hostId: state.pathParameters['hostId'],
+            headerTitle: L10n.of(context).gatewayMembersRowTitle,
+          ),
         ),
         GoRoute(
           path: '/login',

@@ -2738,12 +2738,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get gatewayMembersRowTitle => 'Gateway members & invites';
+
+  @override
   String hostAccountCardSubtitle(String host) {
     return 'Applies only to \"$host\"';
   }
 
   @override
-  String get hostAccountCardTitle => 'Account & sign-in';
+  String get hostAccountCardTitle => 'Gateway account';
 
   @override
   String get hostAccountDisconnectedHint =>
@@ -2753,13 +2756,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hostAccountLoggedInFallback => 'Signed in on this computer';
 
   @override
-  String get hostAccountLoginButton => 'Sign in to this computer';
+  String get hostAccountLoginButton => 'Sign in to Gateway';
 
   @override
-  String get hostAccountLogoutDone => 'Signed out on this computer';
+  String get hostAccountLogoutDone => 'Signed out of Gateway';
 
   @override
-  String get hostAccountLogoutThisComputer => 'Sign out on this computer';
+  String get hostAccountLogoutThisComputer => 'Sign out of Gateway';
 
   @override
   String get hostAccountRecheckButton => 'Check connection again';
@@ -2769,7 +2772,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostAccountSignInHint =>
-      'Connected. Sign in to use projects and features on this computer.';
+      'Sign in to Gateway to use projects and collaboration on this computer';
 
   @override
   String get hostAddComputer => 'Add computer';
@@ -3019,14 +3022,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostLogoutConfirmBody =>
-      'Signing out only affects this computer. Your other computers and local drafts stay as they are.';
+      'Signs out only this Gateway session. Other devices and local drafts stay as they are.';
 
   @override
   String get hostLogoutConfirmNoAccount => 'Current account';
 
   @override
   String hostLogoutConfirmTitle(String host) {
-    return 'Sign out on \"$host\"?';
+    return 'Sign out of Gateway on \"$host\"?';
   }
 
   @override
@@ -3203,6 +3206,249 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get hostTestConnectionFailed =>
       'Connection check failed. Check the network and address.';
+
+  @override
+  String get kimiAccountLoggedOutSub =>
+      'Sign in to use Kimi subscription models with synced quota';
+
+  @override
+  String get kimiAccountLoggedOutTitle => 'Kimi account not signed in';
+
+  @override
+  String get kimiAccountLoginAction => 'Sign in to Kimi';
+
+  @override
+  String get kimiAccountLogoutAction => 'Sign out';
+
+  @override
+  String get kimiAccountLogoutConfirmBody =>
+      'Signing out disconnects Kimi subscription models on this computer for all sessions.';
+
+  @override
+  String get kimiAccountLogoutConfirmTitle => 'Sign out of Kimi account?';
+
+  @override
+  String get kimiAccountLogoutDone => 'Signed out of Kimi account';
+
+  @override
+  String get kimiAccountPageTitle => 'Kimi account';
+
+  @override
+  String get kimiAccountRegionCn => 'Mainland China';
+
+  @override
+  String get kimiAccountRegionGlobal => 'Global';
+
+  @override
+  String get kimiAccountRegionLabel => 'Region';
+
+  @override
+  String get kimiAccountSectionEntry => 'Account & plan';
+
+  @override
+  String get kimiAccountStatusChecking => 'Checking…';
+
+  @override
+  String get kimiAccountStatusLoggedIn => 'Signed in';
+
+  @override
+  String get kimiBoosterBalance => 'Balance';
+
+  @override
+  String get kimiBoosterMonthlyLimit => 'Monthly cap';
+
+  @override
+  String get kimiBoosterMonthlyUsed => 'Used this month';
+
+  @override
+  String get kimiBoosterTitle => 'Extra usage';
+
+  @override
+  String get kimiBoosterUnlimited => 'Unlimited';
+
+  @override
+  String get kimiOauthCancelAction => 'Cancel sign-in';
+
+  @override
+  String get kimiOauthCancelOtherConfirm => 'Cancel in-progress sign-in?';
+
+  @override
+  String get kimiOauthCancelled => 'Sign-in cancelled';
+
+  @override
+  String get kimiOauthContinueFlow => 'Continue';
+
+  @override
+  String get kimiOauthCopied => 'Code copied';
+
+  @override
+  String get kimiOauthCopyCode => 'Copy';
+
+  @override
+  String get kimiOauthDenied => 'Authorization denied';
+
+  @override
+  String get kimiOauthExpired => 'Code expired';
+
+  @override
+  String kimiOauthExpiresIn(String time) {
+    return 'Expires in $time';
+  }
+
+  @override
+  String get kimiOauthLoginSuccess => 'Signed in to Kimi account';
+
+  @override
+  String get kimiOauthOpenBrowser => 'Open browser to authorize';
+
+  @override
+  String get kimiOauthRestartAction => 'Start again';
+
+  @override
+  String get kimiOauthSharedInProgress => 'Another admin started a sign-in';
+
+  @override
+  String get kimiOauthStepHint => 'Authorize in a browser on any device';
+
+  @override
+  String get kimiOauthTitle => 'Sign in to Kimi account';
+
+  @override
+  String get kimiOauthUserCodeLabel => 'Code';
+
+  @override
+  String get kimiOauthWaiting => 'Waiting for authorization…';
+
+  @override
+  String get kimiPlanEmpty => 'No usage data';
+
+  @override
+  String get kimiPlanFreeHint => 'Upgrade to unlock Kimi models';
+
+  @override
+  String get kimiPlanFreeTitle => 'Free plan';
+
+  @override
+  String kimiPlanHourLimit(int n) {
+    return '$n-hour limit';
+  }
+
+  @override
+  String get kimiPlanMonthlyLimit => 'Monthly limit';
+
+  @override
+  String get kimiPlanResetDone => 'Reset';
+
+  @override
+  String kimiPlanResetsIn(String duration) {
+    return 'Resets in $duration';
+  }
+
+  @override
+  String get kimiPlanUsageTitle => 'Plan usage';
+
+  @override
+  String kimiPlanUsedPct(int pct) {
+    return '$pct% used';
+  }
+
+  @override
+  String get kimiPlanWeekLimit => 'Weekly limit';
+
+  @override
+  String kimiResetCardAvailableCount(int count) {
+    return '$count available';
+  }
+
+  @override
+  String kimiResetCardConfirmTitle(String name) {
+    return 'Use $name';
+  }
+
+  @override
+  String get kimiResetCardEmptyAvailable => 'No reset cards available';
+
+  @override
+  String get kimiResetCardEmptyHistory =>
+      'No used or expired cards in the last 90 days';
+
+  @override
+  String kimiResetCardExpireAt(String time) {
+    return 'Expires $time';
+  }
+
+  @override
+  String kimiResetCardExpiredAt(String time) {
+    return 'Expired $time';
+  }
+
+  @override
+  String get kimiResetCardGotIt => 'Got it';
+
+  @override
+  String get kimiResetCardHistory => 'History';
+
+  @override
+  String get kimiResetCardHistoryFooter => 'Showing the last 90 days only';
+
+  @override
+  String get kimiResetCardHistoryTitle => 'Reset card history';
+
+  @override
+  String get kimiResetCardNoQuotaUsed =>
+      'No quota has been used, no need to reset';
+
+  @override
+  String kimiResetCardRuleMonthly(String pct) {
+    return 'Restores $pct of your monthly plan quota, up to full';
+  }
+
+  @override
+  String get kimiResetCardRuleMonthlyFallback =>
+      'Restores the card\'s share of monthly plan quota, up to full';
+
+  @override
+  String get kimiResetCardRuleSchedule =>
+      'Original reset schedules stay unchanged';
+
+  @override
+  String get kimiResetCardRuleWindows =>
+      'Resets Code 5-hour usage and weekly usage on legacy plans';
+
+  @override
+  String get kimiResetCardStatusExpired => 'Expired';
+
+  @override
+  String get kimiResetCardStatusUsed => 'Used';
+
+  @override
+  String get kimiResetCardTitle => 'Quota reset card';
+
+  @override
+  String get kimiResetCardToastFailed => 'Reset failed, please try again later';
+
+  @override
+  String get kimiResetCardToastRefreshed =>
+      'Quota had already recovered; card not used';
+
+  @override
+  String get kimiResetCardToastSuccess => 'Quota reset successfully';
+
+  @override
+  String get kimiResetCardUse => 'Use';
+
+  @override
+  String kimiResetCardUsedAt(String time) {
+    return 'Used $time';
+  }
+
+  @override
+  String get kimiWorkspaceLabel => 'Workspace';
+
+  @override
+  String kimiWorkspaceSwitchFailed(String msg) {
+    return 'Could not switch workspace: $msg';
+  }
 
   @override
   String get languageChinese => 'Simplified Chinese';
@@ -4238,6 +4484,383 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projUserIdLabel => 'User ID / Username';
+
+  @override
+  String get providerAddAction => 'Add provider';
+
+  @override
+  String get providerAddModel => 'Add model';
+
+  @override
+  String get providerAddTitle => 'Add provider';
+
+  @override
+  String get providerAddedToast => 'Added';
+
+  @override
+  String get providerAdminLockTag => 'Admin only';
+
+  @override
+  String get providerAdminOnlyHint =>
+      'Only the Gateway admin of this computer can manage this';
+
+  @override
+  String get providerAdvancedTitle => 'Model settings';
+
+  @override
+  String get providerApiKeySetPlaceholder => 'Set — enter to replace';
+
+  @override
+  String get providerBreadcrumbParent => 'Model providers';
+
+  @override
+  String get providerBuiltinTag => 'Built-in';
+
+  @override
+  String get providerCapDynamicTools => 'Dynamic tool loading';
+
+  @override
+  String get providerCapImageIn => 'Image input';
+
+  @override
+  String get providerCapVideoIn => 'Video input';
+
+  @override
+  String get providerCapabilitiesLabel => 'Capabilities';
+
+  @override
+  String get providerCatalogApplyConfirm =>
+      'Replace current model list with catalog models?';
+
+  @override
+  String get providerCatalogCardTitle => 'Quick fill from models.dev';
+
+  @override
+  String get providerCatalogEmpty => 'No matching providers';
+
+  @override
+  String get providerCatalogLoadError =>
+      'Failed to load catalog. Check network and retry';
+
+  @override
+  String get providerCatalogNeedsUrlTag => 'Base URL needed';
+
+  @override
+  String get providerCatalogRejectedTag => 'Unsupported';
+
+  @override
+  String get providerCatalogSearchHint => 'Search providers or models';
+
+  @override
+  String get providerCatalogSheetTitle => 'Pick provider from models.dev';
+
+  @override
+  String get providerColContext => 'Context';
+
+  @override
+  String get providerColDisplayName => 'Display name';
+
+  @override
+  String get providerColModelId => 'Model ID';
+
+  @override
+  String get providerCustomGroup => 'Custom providers';
+
+  @override
+  String get providerDefaultModelLabel => 'Default model';
+
+  @override
+  String get providerDeleteAction => 'Delete provider';
+
+  @override
+  String get providerDeleteConfirmAction => 'Delete';
+
+  @override
+  String providerDeleteConfirmBody(int count) {
+    return 'This removes the provider and its $count model entries.';
+  }
+
+  @override
+  String providerDeleteConfirmTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get providerDeleteDefaultWarning =>
+      'The global default model belongs to this provider. Pick a new default model afterwards.';
+
+  @override
+  String get providerEditTitle => 'Edit provider';
+
+  @override
+  String get providerEffortAdd => 'Add thinking level';
+
+  @override
+  String get providerEffortsLabel => 'Thinking levels';
+
+  @override
+  String get providerEmptyCustom => 'No custom providers';
+
+  @override
+  String get providerEmptyCustomHint =>
+      'Add a provider or import from models.dev';
+
+  @override
+  String get providerErrorAlreadyExists =>
+      'Provider with this ID already exists';
+
+  @override
+  String get providerErrorApiKeyRequired => 'API Key is required';
+
+  @override
+  String get providerErrorAuthRequired =>
+      'Sign in to the Gateway account on this computer first';
+
+  @override
+  String get providerErrorBaseUrlInvalid =>
+      'Base URL is invalid or contains an env placeholder';
+
+  @override
+  String get providerErrorBaseUrlRequired => 'Base URL is required';
+
+  @override
+  String get providerErrorCatalogUnavailable =>
+      'models.dev catalog is temporarily unavailable';
+
+  @override
+  String get providerErrorConflictBody =>
+      'This provider was updated by another admin while you were editing. Reload latest values or overwrite with your current form.';
+
+  @override
+  String get providerErrorConflictOverwrite => 'Overwrite anyway';
+
+  @override
+  String get providerErrorConflictReload => 'Reload latest';
+
+  @override
+  String get providerErrorConflictTitle => 'Changed by another admin';
+
+  @override
+  String get providerErrorContextInvalid =>
+      'Context size must be a positive integer';
+
+  @override
+  String get providerErrorContextRequired => 'Context size is required';
+
+  @override
+  String providerErrorGeneric(String msg) {
+    return 'Operation failed: $msg';
+  }
+
+  @override
+  String get providerErrorIdDuplicate =>
+      'This ID already exists. Choose another';
+
+  @override
+  String get providerErrorIdInvalid =>
+      'ID must start with a letter or digit and only use letters, digits, \"-\", \"_\" or spaces';
+
+  @override
+  String get providerErrorIdRequired => 'ID is required';
+
+  @override
+  String get providerErrorManagedOauth =>
+      'Kimi subscription is OAuth-managed; sign in or out instead';
+
+  @override
+  String get providerErrorMaxOutputInvalid =>
+      'Max output must be a positive integer or empty';
+
+  @override
+  String providerErrorModelDuplicate(String model) {
+    return 'Duplicate model $model';
+  }
+
+  @override
+  String get providerErrorModelRequired => 'Model ID is required';
+
+  @override
+  String get providerErrorNameRequired => 'Name is required';
+
+  @override
+  String get providerErrorNetwork => 'Network unstable. Please try again later';
+
+  @override
+  String get providerErrorNotFound =>
+      'Provider does not exist or was removed by another admin';
+
+  @override
+  String get providerFetchModels => 'Fetch models';
+
+  @override
+  String get providerFetchModelsAuth =>
+      'Authentication failed. Check the API key';
+
+  @override
+  String providerFetchModelsDone(int count) {
+    return 'Updated model list ($count added)';
+  }
+
+  @override
+  String get providerFetchModelsEmpty => 'Endpoint returned no models';
+
+  @override
+  String providerFetchModelsHttp(int status) {
+    return 'Request failed (HTTP $status)';
+  }
+
+  @override
+  String get providerFetchModelsNetwork =>
+      'Request failed. Check network and Base URL';
+
+  @override
+  String get providerFetchModelsNoNew => 'All remote models already added';
+
+  @override
+  String get providerFetchModelsNotFound =>
+      'Models endpoint not found. Check Base URL';
+
+  @override
+  String get providerFetchModelsParse => 'Unrecognized response format';
+
+  @override
+  String get providerFetchModelsRequest => 'Could not fetch model list';
+
+  @override
+  String get providerFetchModelsTimeout => 'Request timed out. Try again later';
+
+  @override
+  String get providerFetchModelsTooLarge => 'Model list response is too large';
+
+  @override
+  String get providerFetchModelsUnsupported =>
+      'Fetching model list is not supported for Vertex AI';
+
+  @override
+  String get providerFieldIdLabel => 'ID';
+
+  @override
+  String get providerFieldName => 'Name';
+
+  @override
+  String get providerFieldSource => 'Source';
+
+  @override
+  String get providerFieldType => 'API protocol';
+
+  @override
+  String get providerGlobalDefaultModelLabel => 'Global default model';
+
+  @override
+  String get providerGoGatewayLogin => 'Sign in to a Gateway admin account';
+
+  @override
+  String get providerImportRegistryTitle => 'Import from api.json';
+
+  @override
+  String get providerKeyNotSet => 'Key not set';
+
+  @override
+  String get providerKimiSubscriptionName => 'Kimi subscription';
+
+  @override
+  String get providerLoginToSeeModels => 'Sign in to view models';
+
+  @override
+  String get providerManagedReadonly =>
+      'Built-in provider; settings are read-only';
+
+  @override
+  String get providerMaxOutputLabel => 'Max output tokens';
+
+  @override
+  String providerModelCount(int count) {
+    return '$count models';
+  }
+
+  @override
+  String get providerModelNameHint => 'Optional';
+
+  @override
+  String get providerModelsLabel => 'Models';
+
+  @override
+  String get providerOauthTag => 'OAuth';
+
+  @override
+  String get providerRefreshModelsDone => 'Models refreshed';
+
+  @override
+  String providerRefreshModelsFailed(String msg) {
+    return 'Failed to refresh models: $msg';
+  }
+
+  @override
+  String get providerRegistryApiKeyLabel => 'Access key (optional)';
+
+  @override
+  String get providerRegistryImportAction => 'Import';
+
+  @override
+  String providerRegistryImportedToast(int count) {
+    return 'Imported $count providers';
+  }
+
+  @override
+  String providerRegistryReadonlyHint(String host) {
+    return 'Managed by registry $host; read-only';
+  }
+
+  @override
+  String get providerRegistryUrlLabel => 'api.json URL';
+
+  @override
+  String get providerRemoteUpdatedNotice =>
+      'Another admin updated this configuration. Latest values are shown.';
+
+  @override
+  String get providerRemoveModel => 'Remove model';
+
+  @override
+  String get providerSaveAction => 'Save';
+
+  @override
+  String providerSavedDefaultPartialError(String msg) {
+    return 'Provider saved, but setting default model failed: $msg';
+  }
+
+  @override
+  String get providerSavedToast => 'Saved';
+
+  @override
+  String get providerSourceCatalog => 'From models.dev';
+
+  @override
+  String get providerSourceManual => 'Manual';
+
+  @override
+  String get providerSourceOtherGroup => 'Other';
+
+  @override
+  String get providerSourcePresetGroup => 'Presets';
+
+  @override
+  String get providerSourceRegistry => 'api.json source';
+
+  @override
+  String get providerStatusConnected => 'Connected';
+
+  @override
+  String get providerStatusError => 'Error';
+
+  @override
+  String get providerStatusUnconfigured => 'Not configured';
+
+  @override
+  String get providersManageEntry => 'Model providers';
+
+  @override
+  String get providersOverviewTitle => 'Model providers';
 
   @override
   String get queueDismissTooltip => 'Dismiss';
