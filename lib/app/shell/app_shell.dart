@@ -130,74 +130,78 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (!isWide) {
       if (isDetail) return widget.child;
       final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
-      return Scaffold(
-        backgroundColor: tokens.bgCanvas,
-        extendBody: true,
-        body: Stack(
-          children: [
-            Positioned.fill(child: widget.child),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: bottomInset + 12,
-              child: Center(
-                child: KeyedSubtree(
-                  key: const ValueKey('shell-bottom-nav'),
+      return _wrapMainTabBackScope(
+        context,
+        mainTab: mainTab,
+        child: Scaffold(
+          backgroundColor: tokens.bgCanvas,
+          extendBody: true,
+          body: Stack(
+            children: [
+              Positioned.fill(child: widget.child),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: bottomInset + 12,
+                child: Center(
                   child: KeyedSubtree(
-                    key: const ValueKey('shell-bottom-bar-cluster'),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(40),
-                        boxShadow: kFloatingSoftShadow,
-                      ),
-                      child: Material(
-                        color: tokens.bgElevated,
-                        shape: const StadiumBorder(),
-                        elevation: 0,
-                        clipBehavior: Clip.antiAlias,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            M3FloatingToolbar(
-                              toolbarKey: const ValueKey(
-                                'app-floating-toolbar',
+                    key: const ValueKey('shell-bottom-nav'),
+                    child: KeyedSubtree(
+                      key: const ValueKey('shell-bottom-bar-cluster'),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(40),
+                          boxShadow: kFloatingSoftShadow,
+                        ),
+                        child: Material(
+                          color: tokens.bgElevated,
+                          shape: const StadiumBorder(),
+                          elevation: 0,
+                          clipBehavior: Clip.antiAlias,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              M3FloatingToolbar(
+                                toolbarKey: const ValueKey(
+                                  'app-floating-toolbar',
+                                ),
+                                elevation: 0,
+                                color: Colors.transparent,
+                                internalPadding: const EdgeInsets.fromLTRB(
+                                  8,
+                                  8,
+                                  2,
+                                  8,
+                                ),
+                                actions: [
+                                  for (final tab in ShellTab.values)
+                                    M3FloatingToolbarAction(
+                                      icon: tab.icon,
+                                      label: tab == mainTab
+                                          ? tab.labelOf(l10n)
+                                          : null,
+                                      semanticLabel: tab.labelOf(l10n),
+                                      tooltip: tab.labelOf(l10n),
+                                      selected: tab == mainTab,
+                                      onPressed: () => _selectTab(tab.index),
+                                    ),
+                                ],
                               ),
-                              elevation: 0,
-                              color: Colors.transparent,
-                              internalPadding: const EdgeInsets.fromLTRB(
-                                8,
-                                8,
-                                2,
-                                8,
+                              _InlineNotificationBell(
+                                unreadCount: notificationsUnread,
+                                onPressed: () => context.push('/notifications'),
                               ),
-                              actions: [
-                                for (final tab in ShellTab.values)
-                                  M3FloatingToolbarAction(
-                                    icon: tab.icon,
-                                    label: tab == mainTab
-                                        ? tab.labelOf(l10n)
-                                        : null,
-                                    semanticLabel: tab.labelOf(l10n),
-                                    tooltip: tab.labelOf(l10n),
-                                    selected: tab == mainTab,
-                                    onPressed: () => _selectTab(tab.index),
-                                  ),
-                              ],
-                            ),
-                            _InlineNotificationBell(
-                              unreadCount: notificationsUnread,
-                              onPressed: () => context.push('/notifications'),
-                            ),
-                            const SizedBox(width: 6),
-                          ],
+                              const SizedBox(width: 6),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
@@ -208,40 +212,64 @@ class _AppShellState extends ConsumerState<AppShell> {
             child: _buildTabContent(activeTab),
           )
         : widget.child;
-    return Scaffold(
-      backgroundColor: tokens.bgCanvas,
-      body: Row(
-        children: [
-          NavigationRail(
-            key: const ValueKey('shell-navigation-rail'),
-            selectedIndex: activeTab.index,
-            labelType: NavigationRailLabelType.all,
-            minWidth: 72,
-            backgroundColor: tokens.bgCanvas,
-            trailing: const Padding(
-              padding: EdgeInsets.only(top: 12),
-              child: NotificationsRailButton(),
+    return _wrapMainTabBackScope(
+      context,
+      mainTab: mainTab,
+      child: Scaffold(
+        backgroundColor: tokens.bgCanvas,
+        body: Row(
+          children: [
+            NavigationRail(
+              key: const ValueKey('shell-navigation-rail'),
+              selectedIndex: activeTab.index,
+              labelType: NavigationRailLabelType.all,
+              minWidth: 72,
+              backgroundColor: tokens.bgCanvas,
+              trailing: const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: NotificationsRailButton(),
+              ),
+              indicatorColor: tokens.brandSoft,
+              onDestinationSelected: _selectTab,
+              destinations: [
+                for (final tab in ShellTab.values)
+                  NavigationRailDestination(
+                    icon: Icon(tab.icon),
+                    selectedIcon: Icon(tab.icon, color: tokens.brand),
+                    label: Text(tab.labelOf(l10n)),
+                  ),
+              ],
             ),
-            indicatorColor: tokens.brandSoft,
-            onDestinationSelected: _selectTab,
-            destinations: [
-              for (final tab in ShellTab.values)
-                NavigationRailDestination(
-                  icon: Icon(tab.icon),
-                  selectedIcon: Icon(tab.icon, color: tokens.brand),
-                  label: Text(tab.labelOf(l10n)),
-                ),
-            ],
-          ),
-          VerticalDivider(width: 1, color: tokens.borderSubtle),
-          SizedBox(
-            width: (width * 0.32).clamp(340.0, 380.0).toDouble(),
-            child: leftContent,
-          ),
-          VerticalDivider(width: 1, color: tokens.borderSubtle),
-          Expanded(child: isDetail ? widget.child : const _DetailEmptyState()),
-        ],
+            VerticalDivider(width: 1, color: tokens.borderSubtle),
+            SizedBox(
+              width: (width * 0.32).clamp(340.0, 380.0).toDouble(),
+              child: leftContent,
+            ),
+            VerticalDivider(width: 1, color: tokens.borderSubtle),
+            Expanded(
+              child: isDetail ? widget.child : const _DetailEmptyState(),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _wrapMainTabBackScope(
+    BuildContext context, {
+    required ShellTab? mainTab,
+    required Widget child,
+  }) {
+    final isNonHomeMainTab =
+        mainTab == ShellTab.hosts || mainTab == ShellTab.settings;
+    return PopScope(
+      canPop: !isNonHomeMainTab,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        ref.read(shellActiveTabProvider.notifier).select(ShellTab.projects);
+        context.go(ShellTab.projects.location);
+      },
+      child: child,
     );
   }
 }
