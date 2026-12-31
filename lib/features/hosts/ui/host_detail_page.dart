@@ -975,7 +975,10 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
           MuseMenuRow(
             key: const ValueKey('host-detail-permission-rules'),
             icon: Icons.verified_user_outlined,
-            title: l10n.permissionRulesTitle,
+            title: l10n.permissionManageTitle,
+            trailingText: _showAdminOnlyTag(summary)
+                ? l10n.providerAdminLockTag
+                : null,
             onTap: widget.onOpenPermissionRules,
           ),
         ],

@@ -15,7 +15,6 @@ import 'package:kimi_client/features/hosts/domain/host_auth_connection_status.da
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/notifications/notifications_feature.dart';
 import 'package:kimi_client/features/hosts/state/host_auth_summary_provider.dart';
-import 'package:kimi_client/features/session_acl/ui/permission_overview_card.dart';
 import 'package:kimi_client/features/onboarding/onboarding_feature.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/settings/settings_feature.dart';
@@ -977,12 +976,9 @@ class HostDetailRoutePage extends ConsumerWidget {
         openLogin();
       },
       onOpenPermissionRules: () {
-        var role = ref.read(hostAuthSummaryProvider(hostId)).value?.systemRole;
-        role ??= services
-            .authManagerFor(hostId: hostId, baseUrl: baseUrl)
-            .session
-            ?.systemRole;
-        unawaited(showPermissionOverviewSheet(context, systemRole: role));
+        context.push(
+          '/hosts/detail/${Uri.encodeComponent(hostId)}/permissions',
+        );
       },
     );
   }

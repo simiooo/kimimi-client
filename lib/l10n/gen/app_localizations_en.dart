@@ -3717,6 +3717,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbUnrecognizedInput => 'Couldn\'t recognize this input';
 
   @override
+  String get permAccessDenied => 'Blocked';
+
+  @override
+  String get permAccessDeniedSub =>
+      'Cannot use projects or sessions on this computer';
+
+  @override
+  String get permAccessInherit => 'Follow defaults & project rules';
+
+  @override
+  String get permAccessReadOnly => 'Read-only on this computer';
+
+  @override
+  String get permAccessReadOnlySub =>
+      'Can view only, even with project edit rights';
+
+  @override
+  String get permChooseRole => 'Choose permission role';
+
+  @override
+  String get permCollapseProjects => 'Hide project access';
+
+  @override
   String permConclusionLine(String outcome, String source) {
     return 'You now: $outcome · $source';
   }
@@ -3724,6 +3747,81 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get permConclusionUnknown =>
       'Your role info is incomplete; the rules are below';
+
+  @override
+  String get permExpandProjects => 'Project access';
+
+  @override
+  String get permFollowInstanceDefault => 'Follow computer default';
+
+  @override
+  String get permGroupClearRole => 'None';
+
+  @override
+  String get permGroupCreate => 'New group';
+
+  @override
+  String permGroupDeleteConfirm(String name) {
+    return 'Delete \"$name\"? All of its project grants will also be removed.';
+  }
+
+  @override
+  String get permGroupDescLabel => 'Note (optional)';
+
+  @override
+  String get permGroupDuplicate => 'Group name already exists';
+
+  @override
+  String get permGroupEditTitle => 'Edit group';
+
+  @override
+  String get permGroupManageMembers => 'Members';
+
+  @override
+  String permGroupMembersLabel(int count) {
+    return '$count members';
+  }
+
+  @override
+  String get permGroupMergeNote =>
+      'Highest of personal and group role applies; groups grant read or write only';
+
+  @override
+  String get permGroupNameLabel => 'Group name';
+
+  @override
+  String get permGroupNotFound => 'This group has already been deleted';
+
+  @override
+  String get permGroupProjectGrants => 'Project access';
+
+  @override
+  String get permGroupUserInvalid =>
+      'Some selected users no longer exist; nothing saved';
+
+  @override
+  String get permGroupsEmpty => 'No groups yet. Create one above.';
+
+  @override
+  String get permInstancePolicyLabel => 'Default member access';
+
+  @override
+  String get permInstancePolicySub =>
+      'Applies to projects without member settings';
+
+  @override
+  String get permLastAdminBlocked => 'Cannot demote or disable the last admin';
+
+  @override
+  String get permLastOwnerBlocked => 'At least one project owner must remain';
+
+  @override
+  String get permLoadFailed => 'Could not load permissions';
+
+  @override
+  String permMemberCountUnit(int count) {
+    return '$count project grants';
+  }
 
   @override
   String get permOutcomeAdminFull => 'Full access as admin';
@@ -3799,6 +3897,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permOverviewSessionTitle => 'Session permissions';
 
   @override
+  String get permPolicyAdminOnly => 'Admins only';
+
+  @override
+  String get permPolicyAdminOnlySub => 'Members cannot access by default';
+
+  @override
+  String get permPolicyOpen => 'Members read & write';
+
+  @override
+  String get permPolicyOpenSub =>
+      'Members can read & write (no member management)';
+
+  @override
+  String get permPolicyViewer => 'Members read-only';
+
+  @override
+  String get permPolicyViewerSub => 'Members can view by default';
+
+  @override
+  String get permProjectRoleEditor => 'Editor';
+
+  @override
+  String get permProjectRoleNone => 'Not a member';
+
+  @override
+  String get permProjectRoleOwner => 'Owner';
+
+  @override
+  String get permProjectRoleViewer => 'Viewer';
+
+  @override
+  String get permProjectRolesLabel => 'Project roles';
+
+  @override
+  String get permRemoveRole => 'Remove personal role';
+
+  @override
+  String get permRoleAdmin => 'Admin';
+
+  @override
+  String get permRoleMember => 'Member';
+
+  @override
+  String get permSaveChanges => 'Save changes';
+
+  @override
+  String get permSavedToast => 'Permission rules saved and effective now';
+
+  @override
   String get permSheetTitle => 'Permission rules';
 
   @override
@@ -3815,6 +3962,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permSourceSessionRestricted => 'Restricted by session member list';
+
+  @override
+  String get permStatusTagBlocked => 'Blocked';
+
+  @override
+  String get permStatusTagCustomDefault => 'Custom default';
+
+  @override
+  String get permStatusTagReadOnly => 'Read-only';
+
+  @override
+  String get permSystemRoleAdminNote => 'Admins always have full access';
+
+  @override
+  String get permSystemRoleLabel => 'System role';
+
+  @override
+  String get permTabDefault => 'Default rule';
+
+  @override
+  String get permTabGroups => 'Groups';
+
+  @override
+  String get permTabMembers => 'Members';
+
+  @override
+  String get permUserAccessLabel => 'Personal access rule';
+
+  @override
+  String get permUserDefaultLabel => 'Personal default access';
+
+  @override
+  String get permissionManageTitle => 'Permissions';
 
   @override
   String get permissionRulesTitle => 'Permission rules';

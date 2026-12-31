@@ -2297,6 +2297,13 @@
   "onbSubtitle": "随时连上你的电脑",
   "onbTitle": "灵感，接着聊",
   "onbUnrecognizedInput": "没认出这段内容",
+  "permAccessDenied": "禁止访问",
+  "permAccessDeniedSub": "不能使用这台电脑上的项目与会话",
+  "permAccessInherit": "跟随默认与项目规则",
+  "permAccessReadOnly": "全电脑只读",
+  "permAccessReadOnlySub": "即使项目给了编辑权限也只能看",
+  "permChooseRole": "选择权限角色",
+  "permCollapseProjects": "收起项目权限",
   "permConclusionLine": "我当前：{outcome} · {source}",
   "@permConclusionLine": {
     "placeholders": {
@@ -2309,6 +2316,49 @@
     }
   },
   "permConclusionUnknown": "当前角色未完整获取，规则如下",
+  "permExpandProjects": "设置项目权限",
+  "permFollowInstanceDefault": "跟随电脑默认",
+  "permGroupClearRole": "不授予",
+  "permGroupCreate": "新建用户组",
+  "permGroupDeleteConfirm": "删除「{name}」？将同时移除该组的所有项目授权。",
+  "@permGroupDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "permGroupDescLabel": "备注（可选）",
+  "permGroupDuplicate": "组名称已存在",
+  "permGroupEditTitle": "编辑用户组",
+  "permGroupManageMembers": "管理成员",
+  "permGroupMembersLabel": "{count} 人",
+  "@permGroupMembersLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "permGroupMergeNote": "个人与组角色取较高者；组仅授予只读或读写",
+  "permGroupNameLabel": "组名称",
+  "permGroupNotFound": "该用户组已被删除",
+  "permGroupProjectGrants": "项目权限",
+  "permGroupUserInvalid": "包含不存在的成员，未保存",
+  "permGroupsEmpty": "暂无用户组，点上方按钮创建",
+  "permInstancePolicyLabel": "成员默认权限",
+  "permInstancePolicySub": "作用于未单独设置成员的项目",
+  "permLastAdminBlocked": "不能降级或停用最后一名管理员",
+  "permLastOwnerBlocked": "需至少保留一名项目所有者，无法移除或降级",
+  "permLoadFailed": "权限数据加载失败",
+  "permMemberCountUnit": "{count} 个项目授权",
+  "@permMemberCountUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "permOutcomeAdminFull": "系统管理员全权",
   "permOutcomeManageOnly": "可管理权限但不可发言",
   "permOutcomeNoAccess": "无访问权限",
@@ -2345,12 +2395,39 @@
   "permOverviewSessionMembers": "当前：指定成员",
   "permOverviewSessionNotInList": "我不在名单内",
   "permOverviewSessionTitle": "会话权限",
+  "permPolicyAdminOnly": "仅管理员可用",
+  "permPolicyAdminOnlySub": "普通成员默认不可访问",
+  "permPolicyOpen": "成员默认可读写",
+  "permPolicyOpenSub": "普通成员可读写（不含成员管理）",
+  "permPolicyViewer": "成员默认可看",
+  "permPolicyViewerSub": "普通成员默认只读查看",
+  "permProjectRoleEditor": "可读写",
+  "permProjectRoleNone": "未加入",
+  "permProjectRoleOwner": "所有者",
+  "permProjectRoleViewer": "只读",
+  "permProjectRolesLabel": "各项目角色",
+  "permRemoveRole": "移除（不设个人角色）",
+  "permRoleAdmin": "管理员",
+  "permRoleMember": "普通成员",
+  "permSaveChanges": "保存修改",
+  "permSavedToast": "权限规则已保存，立即生效",
   "permSheetTitle": "权限规则说明",
   "permSourceInstanceAdmin": "来自实例管理员",
   "permSourceNotJoined": "未加入项目",
   "permSourceProjectRole": "来自项目角色",
   "permSourceSessionMembers": "来自会话成员名单",
   "permSourceSessionRestricted": "被会话成员限制",
+  "permStatusTagBlocked": "已限制",
+  "permStatusTagCustomDefault": "自定义默认",
+  "permStatusTagReadOnly": "只读",
+  "permSystemRoleAdminNote": "管理员始终拥有全部权限",
+  "permSystemRoleLabel": "系统角色",
+  "permTabDefault": "默认规则",
+  "permTabGroups": "用户组",
+  "permTabMembers": "成员",
+  "permUserAccessLabel": "个人访问规则",
+  "permUserDefaultLabel": "个人默认权限",
+  "permissionManageTitle": "权限管理",
   "permissionRulesTitle": "权限规则说明",
   "pickerErrorHint": "可以重试，或手动输入文件夹路径",
   "prevCloseTab": "关闭标签",

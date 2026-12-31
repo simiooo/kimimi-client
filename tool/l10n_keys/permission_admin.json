@@ -1,0 +1,235 @@
+{
+  "permissionManageTitle": {
+    "zh": "权限管理",
+    "en": "Permissions"
+  },
+  "permTabDefault": {
+    "zh": "默认规则",
+    "en": "Default rule"
+  },
+  "permTabMembers": {
+    "zh": "成员",
+    "en": "Members"
+  },
+  "permTabGroups": {
+    "zh": "用户组",
+    "en": "Groups"
+  },
+  "permInstancePolicyLabel": {
+    "zh": "成员默认权限",
+    "en": "Default member access"
+  },
+  "permInstancePolicySub": {
+    "zh": "作用于未单独设置成员的项目",
+    "en": "Applies to projects without member settings"
+  },
+  "permPolicyAdminOnly": {
+    "zh": "仅管理员可用",
+    "en": "Admins only"
+  },
+  "permPolicyAdminOnlySub": {
+    "zh": "普通成员默认不可访问",
+    "en": "Members cannot access by default"
+  },
+  "permPolicyViewer": {
+    "zh": "成员默认可看",
+    "en": "Members read-only"
+  },
+  "permPolicyViewerSub": {
+    "zh": "普通成员默认只读查看",
+    "en": "Members can view by default"
+  },
+  "permPolicyOpen": {
+    "zh": "成员默认可读写",
+    "en": "Members read & write"
+  },
+  "permPolicyOpenSub": {
+    "zh": "普通成员可读写（不含成员管理）",
+    "en": "Members can read & write (no member management)"
+  },
+  "permSaveChanges": {
+    "zh": "保存修改",
+    "en": "Save changes"
+  },
+  "permSavedToast": {
+    "zh": "权限规则已保存，立即生效",
+    "en": "Permission rules saved and effective now"
+  },
+  "permRoleAdmin": {
+    "zh": "管理员",
+    "en": "Admin"
+  },
+  "permRoleMember": {
+    "zh": "普通成员",
+    "en": "Member"
+  },
+  "permSystemRoleLabel": {
+    "zh": "系统角色",
+    "en": "System role"
+  },
+  "permSystemRoleAdminNote": {
+    "zh": "管理员始终拥有全部权限",
+    "en": "Admins always have full access"
+  },
+  "permUserAccessLabel": {
+    "zh": "个人访问规则",
+    "en": "Personal access rule"
+  },
+  "permAccessInherit": {
+    "zh": "跟随默认与项目规则",
+    "en": "Follow defaults & project rules"
+  },
+  "permAccessReadOnly": {
+    "zh": "全电脑只读",
+    "en": "Read-only on this computer"
+  },
+  "permAccessReadOnlySub": {
+    "zh": "即使项目给了编辑权限也只能看",
+    "en": "Can view only, even with project edit rights"
+  },
+  "permAccessDenied": {
+    "zh": "禁止访问",
+    "en": "Blocked"
+  },
+  "permAccessDeniedSub": {
+    "zh": "不能使用这台电脑上的项目与会话",
+    "en": "Cannot use projects or sessions on this computer"
+  },
+  "permUserDefaultLabel": {
+    "zh": "个人默认权限",
+    "en": "Personal default access"
+  },
+  "permFollowInstanceDefault": {
+    "zh": "跟随电脑默认",
+    "en": "Follow computer default"
+  },
+  "permProjectRolesLabel": {
+    "zh": "各项目角色",
+    "en": "Project roles"
+  },
+  "permGroupMergeNote": {
+    "zh": "个人与组角色取较高者；组仅授予只读或读写",
+    "en": "Highest of personal and group role applies; groups grant read or write only"
+  },
+  "permProjectRoleOwner": {
+    "zh": "所有者",
+    "en": "Owner"
+  },
+  "permProjectRoleEditor": {
+    "zh": "可读写",
+    "en": "Editor"
+  },
+  "permProjectRoleViewer": {
+    "zh": "只读",
+    "en": "Viewer"
+  },
+  "permProjectRoleNone": {
+    "zh": "未加入",
+    "en": "Not a member"
+  },
+  "permChooseRole": {
+    "zh": "选择权限角色",
+    "en": "Choose permission role"
+  },
+  "permGroupCreate": {
+    "zh": "新建用户组",
+    "en": "New group"
+  },
+  "permGroupEditTitle": {
+    "zh": "编辑用户组",
+    "en": "Edit group"
+  },
+  "permGroupNameLabel": {
+    "zh": "组名称",
+    "en": "Group name"
+  },
+  "permGroupDescLabel": {
+    "zh": "备注（可选）",
+    "en": "Note (optional)"
+  },
+  "permGroupMembersLabel": {
+    "zh": "{count} 人",
+    "en": "{count} members",
+    "types": {
+      "count": "int"
+    }
+  },
+  "permGroupManageMembers": {
+    "zh": "管理成员",
+    "en": "Members"
+  },
+  "permGroupProjectGrants": {
+    "zh": "项目权限",
+    "en": "Project access"
+  },
+  "permGroupDeleteConfirm": {
+    "zh": "删除「{name}」？将同时移除该组的所有项目授权。",
+    "en": "Delete \"{name}\"? All of its project grants will also be removed.",
+    "types": {
+      "name": "String"
+    }
+  },
+  "permGroupDuplicate": {
+    "zh": "组名称已存在",
+    "en": "Group name already exists"
+  },
+  "permGroupUserInvalid": {
+    "zh": "包含不存在的成员，未保存",
+    "en": "Some selected users no longer exist; nothing saved"
+  },
+  "permGroupNotFound": {
+    "zh": "该用户组已被删除",
+    "en": "This group has already been deleted"
+  },
+  "permLastOwnerBlocked": {
+    "zh": "需至少保留一名项目所有者，无法移除或降级",
+    "en": "At least one project owner must remain"
+  },
+  "permLastAdminBlocked": {
+    "zh": "不能降级或停用最后一名管理员",
+    "en": "Cannot demote or disable the last admin"
+  },
+  "permLoadFailed": {
+    "zh": "权限数据加载失败",
+    "en": "Could not load permissions"
+  },
+  "permMemberCountUnit": {
+    "zh": "{count} 个项目授权",
+    "en": "{count} project grants",
+    "types": {
+      "count": "int"
+    }
+  },
+  "permCollapseProjects": {
+    "zh": "收起项目权限",
+    "en": "Hide project access"
+  },
+  "permExpandProjects": {
+    "zh": "设置项目权限",
+    "en": "Project access"
+  },
+  "permGroupClearRole": {
+    "zh": "不授予",
+    "en": "None"
+  },
+  "permStatusTagReadOnly": {
+    "zh": "只读",
+    "en": "Read-only"
+  },
+  "permStatusTagBlocked": {
+    "zh": "已限制",
+    "en": "Blocked"
+  },
+  "permStatusTagCustomDefault": {
+    "zh": "自定义默认",
+    "en": "Custom default"
+  },
+  "permGroupsEmpty": {
+    "zh": "暂无用户组，点上方按钮创建",
+    "en": "No groups yet. Create one above."
+  },
+  "permRemoveRole": {
+    "zh": "移除（不设个人角色）",
+    "en": "Remove personal role"
+  }
+}

@@ -2297,6 +2297,13 @@
   "onbSubtitle": "Connect to your computer anytime",
   "onbTitle": "Ideas, continued",
   "onbUnrecognizedInput": "Couldn't recognize this input",
+  "permAccessDenied": "Blocked",
+  "permAccessDeniedSub": "Cannot use projects or sessions on this computer",
+  "permAccessInherit": "Follow defaults & project rules",
+  "permAccessReadOnly": "Read-only on this computer",
+  "permAccessReadOnlySub": "Can view only, even with project edit rights",
+  "permChooseRole": "Choose permission role",
+  "permCollapseProjects": "Hide project access",
   "permConclusionLine": "You now: {outcome} · {source}",
   "@permConclusionLine": {
     "placeholders": {
@@ -2309,6 +2316,49 @@
     }
   },
   "permConclusionUnknown": "Your role info is incomplete; the rules are below",
+  "permExpandProjects": "Project access",
+  "permFollowInstanceDefault": "Follow computer default",
+  "permGroupClearRole": "None",
+  "permGroupCreate": "New group",
+  "permGroupDeleteConfirm": "Delete \"{name}\"? All of its project grants will also be removed.",
+  "@permGroupDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "permGroupDescLabel": "Note (optional)",
+  "permGroupDuplicate": "Group name already exists",
+  "permGroupEditTitle": "Edit group",
+  "permGroupManageMembers": "Members",
+  "permGroupMembersLabel": "{count} members",
+  "@permGroupMembersLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "permGroupMergeNote": "Highest of personal and group role applies; groups grant read or write only",
+  "permGroupNameLabel": "Group name",
+  "permGroupNotFound": "This group has already been deleted",
+  "permGroupProjectGrants": "Project access",
+  "permGroupUserInvalid": "Some selected users no longer exist; nothing saved",
+  "permGroupsEmpty": "No groups yet. Create one above.",
+  "permInstancePolicyLabel": "Default member access",
+  "permInstancePolicySub": "Applies to projects without member settings",
+  "permLastAdminBlocked": "Cannot demote or disable the last admin",
+  "permLastOwnerBlocked": "At least one project owner must remain",
+  "permLoadFailed": "Could not load permissions",
+  "permMemberCountUnit": "{count} project grants",
+  "@permMemberCountUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "permOutcomeAdminFull": "Full access as admin",
   "permOutcomeManageOnly": "Can manage access, cannot post",
   "permOutcomeNoAccess": "No access",
@@ -2345,12 +2395,39 @@
   "permOverviewSessionMembers": "Current: selected members",
   "permOverviewSessionNotInList": "Not on the list",
   "permOverviewSessionTitle": "Session permissions",
+  "permPolicyAdminOnly": "Admins only",
+  "permPolicyAdminOnlySub": "Members cannot access by default",
+  "permPolicyOpen": "Members read & write",
+  "permPolicyOpenSub": "Members can read & write (no member management)",
+  "permPolicyViewer": "Members read-only",
+  "permPolicyViewerSub": "Members can view by default",
+  "permProjectRoleEditor": "Editor",
+  "permProjectRoleNone": "Not a member",
+  "permProjectRoleOwner": "Owner",
+  "permProjectRoleViewer": "Viewer",
+  "permProjectRolesLabel": "Project roles",
+  "permRemoveRole": "Remove personal role",
+  "permRoleAdmin": "Admin",
+  "permRoleMember": "Member",
+  "permSaveChanges": "Save changes",
+  "permSavedToast": "Permission rules saved and effective now",
   "permSheetTitle": "Permission rules",
   "permSourceInstanceAdmin": "From instance admin",
   "permSourceNotJoined": "Not joined to project",
   "permSourceProjectRole": "From project role",
   "permSourceSessionMembers": "From session member list",
   "permSourceSessionRestricted": "Restricted by session member list",
+  "permStatusTagBlocked": "Blocked",
+  "permStatusTagCustomDefault": "Custom default",
+  "permStatusTagReadOnly": "Read-only",
+  "permSystemRoleAdminNote": "Admins always have full access",
+  "permSystemRoleLabel": "System role",
+  "permTabDefault": "Default rule",
+  "permTabGroups": "Groups",
+  "permTabMembers": "Members",
+  "permUserAccessLabel": "Personal access rule",
+  "permUserDefaultLabel": "Personal default access",
+  "permissionManageTitle": "Permissions",
   "permissionRulesTitle": "Permission rules",
   "pickerErrorHint": "Try again, or enter the folder path manually",
   "prevCloseTab": "Close tab",

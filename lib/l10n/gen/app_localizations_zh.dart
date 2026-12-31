@@ -3570,12 +3570,105 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onbUnrecognizedInput => '没认出这段内容';
 
   @override
+  String get permAccessDenied => '禁止访问';
+
+  @override
+  String get permAccessDeniedSub => '不能使用这台电脑上的项目与会话';
+
+  @override
+  String get permAccessInherit => '跟随默认与项目规则';
+
+  @override
+  String get permAccessReadOnly => '全电脑只读';
+
+  @override
+  String get permAccessReadOnlySub => '即使项目给了编辑权限也只能看';
+
+  @override
+  String get permChooseRole => '选择权限角色';
+
+  @override
+  String get permCollapseProjects => '收起项目权限';
+
+  @override
   String permConclusionLine(String outcome, String source) {
     return '我当前：$outcome · $source';
   }
 
   @override
   String get permConclusionUnknown => '当前角色未完整获取，规则如下';
+
+  @override
+  String get permExpandProjects => '设置项目权限';
+
+  @override
+  String get permFollowInstanceDefault => '跟随电脑默认';
+
+  @override
+  String get permGroupClearRole => '不授予';
+
+  @override
+  String get permGroupCreate => '新建用户组';
+
+  @override
+  String permGroupDeleteConfirm(String name) {
+    return '删除「$name」？将同时移除该组的所有项目授权。';
+  }
+
+  @override
+  String get permGroupDescLabel => '备注（可选）';
+
+  @override
+  String get permGroupDuplicate => '组名称已存在';
+
+  @override
+  String get permGroupEditTitle => '编辑用户组';
+
+  @override
+  String get permGroupManageMembers => '管理成员';
+
+  @override
+  String permGroupMembersLabel(int count) {
+    return '$count 人';
+  }
+
+  @override
+  String get permGroupMergeNote => '个人与组角色取较高者；组仅授予只读或读写';
+
+  @override
+  String get permGroupNameLabel => '组名称';
+
+  @override
+  String get permGroupNotFound => '该用户组已被删除';
+
+  @override
+  String get permGroupProjectGrants => '项目权限';
+
+  @override
+  String get permGroupUserInvalid => '包含不存在的成员，未保存';
+
+  @override
+  String get permGroupsEmpty => '暂无用户组，点上方按钮创建';
+
+  @override
+  String get permInstancePolicyLabel => '成员默认权限';
+
+  @override
+  String get permInstancePolicySub => '作用于未单独设置成员的项目';
+
+  @override
+  String get permLastAdminBlocked => '不能降级或停用最后一名管理员';
+
+  @override
+  String get permLastOwnerBlocked => '需至少保留一名项目所有者，无法移除或降级';
+
+  @override
+  String get permLoadFailed => '权限数据加载失败';
+
+  @override
+  String permMemberCountUnit(int count) {
+    return '$count 个项目授权';
+  }
 
   @override
   String get permOutcomeAdminFull => '系统管理员全权';
@@ -3651,6 +3744,54 @@ class AppLocalizationsZh extends AppLocalizations {
   String get permOverviewSessionTitle => '会话权限';
 
   @override
+  String get permPolicyAdminOnly => '仅管理员可用';
+
+  @override
+  String get permPolicyAdminOnlySub => '普通成员默认不可访问';
+
+  @override
+  String get permPolicyOpen => '成员默认可读写';
+
+  @override
+  String get permPolicyOpenSub => '普通成员可读写（不含成员管理）';
+
+  @override
+  String get permPolicyViewer => '成员默认可看';
+
+  @override
+  String get permPolicyViewerSub => '普通成员默认只读查看';
+
+  @override
+  String get permProjectRoleEditor => '可读写';
+
+  @override
+  String get permProjectRoleNone => '未加入';
+
+  @override
+  String get permProjectRoleOwner => '所有者';
+
+  @override
+  String get permProjectRoleViewer => '只读';
+
+  @override
+  String get permProjectRolesLabel => '各项目角色';
+
+  @override
+  String get permRemoveRole => '移除（不设个人角色）';
+
+  @override
+  String get permRoleAdmin => '管理员';
+
+  @override
+  String get permRoleMember => '普通成员';
+
+  @override
+  String get permSaveChanges => '保存修改';
+
+  @override
+  String get permSavedToast => '权限规则已保存，立即生效';
+
+  @override
   String get permSheetTitle => '权限规则说明';
 
   @override
@@ -3667,6 +3808,39 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get permSourceSessionRestricted => '被会话成员限制';
+
+  @override
+  String get permStatusTagBlocked => '已限制';
+
+  @override
+  String get permStatusTagCustomDefault => '自定义默认';
+
+  @override
+  String get permStatusTagReadOnly => '只读';
+
+  @override
+  String get permSystemRoleAdminNote => '管理员始终拥有全部权限';
+
+  @override
+  String get permSystemRoleLabel => '系统角色';
+
+  @override
+  String get permTabDefault => '默认规则';
+
+  @override
+  String get permTabGroups => '用户组';
+
+  @override
+  String get permTabMembers => '成员';
+
+  @override
+  String get permUserAccessLabel => '个人访问规则';
+
+  @override
+  String get permUserDefaultLabel => '个人默认权限';
+
+  @override
+  String get permissionManageTitle => '权限管理';
 
   @override
   String get permissionRulesTitle => '权限规则说明';

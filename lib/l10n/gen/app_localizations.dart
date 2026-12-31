@@ -6521,6 +6521,48 @@ abstract class AppLocalizations {
   /// **'Couldn\'t recognize this input'**
   String get onbUnrecognizedInput;
 
+  /// No description provided for @permAccessDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get permAccessDenied;
+
+  /// No description provided for @permAccessDeniedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot use projects or sessions on this computer'**
+  String get permAccessDeniedSub;
+
+  /// No description provided for @permAccessInherit.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow defaults & project rules'**
+  String get permAccessInherit;
+
+  /// No description provided for @permAccessReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only on this computer'**
+  String get permAccessReadOnly;
+
+  /// No description provided for @permAccessReadOnlySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Can view only, even with project edit rights'**
+  String get permAccessReadOnlySub;
+
+  /// No description provided for @permChooseRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose permission role'**
+  String get permChooseRole;
+
+  /// No description provided for @permCollapseProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide project access'**
+  String get permCollapseProjects;
+
   /// No description provided for @permConclusionLine.
   ///
   /// In en, this message translates to:
@@ -6532,6 +6574,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your role info is incomplete; the rules are below'**
   String get permConclusionUnknown;
+
+  /// No description provided for @permExpandProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Project access'**
+  String get permExpandProjects;
+
+  /// No description provided for @permFollowInstanceDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow computer default'**
+  String get permFollowInstanceDefault;
+
+  /// No description provided for @permGroupClearRole.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get permGroupClearRole;
+
+  /// No description provided for @permGroupCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'New group'**
+  String get permGroupCreate;
+
+  /// No description provided for @permGroupDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"? All of its project grants will also be removed.'**
+  String permGroupDeleteConfirm(String name);
+
+  /// No description provided for @permGroupDescLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get permGroupDescLabel;
+
+  /// No description provided for @permGroupDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Group name already exists'**
+  String get permGroupDuplicate;
+
+  /// No description provided for @permGroupEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit group'**
+  String get permGroupEditTitle;
+
+  /// No description provided for @permGroupManageMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get permGroupManageMembers;
+
+  /// No description provided for @permGroupMembersLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} members'**
+  String permGroupMembersLabel(int count);
+
+  /// No description provided for @permGroupMergeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest of personal and group role applies; groups grant read or write only'**
+  String get permGroupMergeNote;
+
+  /// No description provided for @permGroupNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Group name'**
+  String get permGroupNameLabel;
+
+  /// No description provided for @permGroupNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This group has already been deleted'**
+  String get permGroupNotFound;
+
+  /// No description provided for @permGroupProjectGrants.
+  ///
+  /// In en, this message translates to:
+  /// **'Project access'**
+  String get permGroupProjectGrants;
+
+  /// No description provided for @permGroupUserInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Some selected users no longer exist; nothing saved'**
+  String get permGroupUserInvalid;
+
+  /// No description provided for @permGroupsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No groups yet. Create one above.'**
+  String get permGroupsEmpty;
+
+  /// No description provided for @permInstancePolicyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Default member access'**
+  String get permInstancePolicyLabel;
+
+  /// No description provided for @permInstancePolicySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to projects without member settings'**
+  String get permInstancePolicySub;
+
+  /// No description provided for @permLastAdminBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot demote or disable the last admin'**
+  String get permLastAdminBlocked;
+
+  /// No description provided for @permLastOwnerBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one project owner must remain'**
+  String get permLastOwnerBlocked;
+
+  /// No description provided for @permLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load permissions'**
+  String get permLoadFailed;
+
+  /// No description provided for @permMemberCountUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} project grants'**
+  String permMemberCountUnit(int count);
 
   /// No description provided for @permOutcomeAdminFull.
   ///
@@ -6665,6 +6839,102 @@ abstract class AppLocalizations {
   /// **'Session permissions'**
   String get permOverviewSessionTitle;
 
+  /// No description provided for @permPolicyAdminOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Admins only'**
+  String get permPolicyAdminOnly;
+
+  /// No description provided for @permPolicyAdminOnlySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Members cannot access by default'**
+  String get permPolicyAdminOnlySub;
+
+  /// No description provided for @permPolicyOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Members read & write'**
+  String get permPolicyOpen;
+
+  /// No description provided for @permPolicyOpenSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Members can read & write (no member management)'**
+  String get permPolicyOpenSub;
+
+  /// No description provided for @permPolicyViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Members read-only'**
+  String get permPolicyViewer;
+
+  /// No description provided for @permPolicyViewerSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Members can view by default'**
+  String get permPolicyViewerSub;
+
+  /// No description provided for @permProjectRoleEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Editor'**
+  String get permProjectRoleEditor;
+
+  /// No description provided for @permProjectRoleNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a member'**
+  String get permProjectRoleNone;
+
+  /// No description provided for @permProjectRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get permProjectRoleOwner;
+
+  /// No description provided for @permProjectRoleViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer'**
+  String get permProjectRoleViewer;
+
+  /// No description provided for @permProjectRolesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Project roles'**
+  String get permProjectRolesLabel;
+
+  /// No description provided for @permRemoveRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove personal role'**
+  String get permRemoveRole;
+
+  /// No description provided for @permRoleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get permRoleAdmin;
+
+  /// No description provided for @permRoleMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get permRoleMember;
+
+  /// No description provided for @permSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get permSaveChanges;
+
+  /// No description provided for @permSavedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission rules saved and effective now'**
+  String get permSavedToast;
+
   /// No description provided for @permSheetTitle.
   ///
   /// In en, this message translates to:
@@ -6700,6 +6970,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restricted by session member list'**
   String get permSourceSessionRestricted;
+
+  /// No description provided for @permStatusTagBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get permStatusTagBlocked;
+
+  /// No description provided for @permStatusTagCustomDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom default'**
+  String get permStatusTagCustomDefault;
+
+  /// No description provided for @permStatusTagReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only'**
+  String get permStatusTagReadOnly;
+
+  /// No description provided for @permSystemRoleAdminNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Admins always have full access'**
+  String get permSystemRoleAdminNote;
+
+  /// No description provided for @permSystemRoleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'System role'**
+  String get permSystemRoleLabel;
+
+  /// No description provided for @permTabDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default rule'**
+  String get permTabDefault;
+
+  /// No description provided for @permTabGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get permTabGroups;
+
+  /// No description provided for @permTabMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get permTabMembers;
+
+  /// No description provided for @permUserAccessLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal access rule'**
+  String get permUserAccessLabel;
+
+  /// No description provided for @permUserDefaultLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal default access'**
+  String get permUserDefaultLabel;
+
+  /// No description provided for @permissionManageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get permissionManageTitle;
 
   /// No description provided for @permissionRulesTitle.
   ///
