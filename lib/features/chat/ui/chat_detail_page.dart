@@ -1677,85 +1677,119 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                   onRefresh: widget.onRefreshSessionAccess,
                                 ),
                               ),
-                            _buildFloatingLayers(context, state),
-                            if ((state.todos.isNotEmpty && !_todoExpanded) ||
-                                backgroundTaskCount > 0 ||
-                                swarmActiveCount > 0 ||
-                                (_showJumpToBottom &&
-                                    !showSkeleton &&
-                                    !showHistoryError))
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  0,
-                                  16,
-                                  6,
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final contentWidth = constraints.maxWidth - 32;
+                                final hasCompactTodoBar =
+                                    state.todos.isNotEmpty && !_todoExpanded;
+                                final putTodoInStatusBar =
+                                    hasCompactTodoBar &&
+                                    contentWidth >= 300 &&
+                                    (backgroundTaskCount <= 0 &&
+                                            swarmActiveCount <= 0 ||
+                                        contentWidth >= 520);
+                                return Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
-                                    Expanded(
-                                      child: Row(
-                                        children: [
-                                          if (state.todos.isNotEmpty &&
-                                              !_todoExpanded)
-                                            Flexible(
-                                              flex: 3,
-                                              child: Align(
-                                                alignment: Alignment.centerLeft,
-                                                child: ChatTodoFloatingWidget(
-                                                  todos: state.todos,
-                                                  expanded: _todoExpanded,
-                                                  onExpandedChanged: (value) =>
-                                                      setState(
-                                                        () => _todoExpanded =
-                                                            value,
-                                                      ),
-                                                ),
-                                              ),
-                                            ),
-                                          if (backgroundTaskCount > 0 ||
-                                              swarmActiveCount > 0) ...[
-                                            if (state.todos.isNotEmpty &&
-                                                !_todoExpanded)
-                                              const SizedBox(width: 6),
-                                            Flexible(
-                                              flex: 2,
-                                              child: Align(
-                                                alignment: Alignment.centerLeft,
-                                                child: ChatWorkActivityPills(
-                                                  backgroundTaskCount:
-                                                      backgroundTaskCount,
-                                                  backgroundTasks:
-                                                      resolvedBackgroundTasks,
-                                                  onStopBackgroundTask: widget
-                                                      .onStopBackgroundTask,
-                                                  swarmActiveCount:
-                                                      swarmActiveCount,
-                                                  onOpenSwarm:
-                                                      widget.onOpenSwarm,
-                                                  swarmController:
-                                                      swarmController,
-                                                  clock: widget.clock,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
+                                    _buildFloatingLayers(
+                                      context,
+                                      state,
+                                      includeCompactTodo:
+                                          hasCompactTodoBar &&
+                                          !putTodoInStatusBar,
                                     ),
-                                    if (_showJumpToBottom &&
-                                        !showSkeleton &&
-                                        !showHistoryError)
+                                    if (putTodoInStatusBar ||
+                                        backgroundTaskCount > 0 ||
+                                        swarmActiveCount > 0 ||
+                                        (_showJumpToBottom &&
+                                            !showSkeleton &&
+                                            !showHistoryError))
                                       Padding(
-                                        padding: const EdgeInsets.only(left: 8),
-                                        child: _JumpToBottomPill(
-                                          onTap: _jumpToBottom,
+                                        padding: const EdgeInsets.fromLTRB(
+                                          16,
+                                          0,
+                                          16,
+                                          6,
+                                        ),
+                                        child: Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                          children: [
+                                            Expanded(
+                                              child: Row(
+                                                children: [
+                                                  if (putTodoInStatusBar)
+                                                    Flexible(
+                                                      flex: 3,
+                                                      child: Align(
+                                                        alignment: Alignment
+                                                            .centerLeft,
+                                                        child: ChatTodoFloatingWidget(
+                                                          todos: state.todos,
+                                                          expanded:
+                                                              _todoExpanded,
+                                                          onExpandedChanged:
+                                                              (
+                                                                value,
+                                                              ) => setState(
+                                                                () =>
+                                                                    _todoExpanded =
+                                                                        value,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  if (backgroundTaskCount > 0 ||
+                                                      swarmActiveCount > 0) ...[
+                                                    if (putTodoInStatusBar)
+                                                      const SizedBox(width: 6),
+                                                    Flexible(
+                                                      flex: 2,
+                                                      child: Align(
+                                                        alignment: Alignment
+                                                            .centerLeft,
+                                                        child: ChatWorkActivityPills(
+                                                          backgroundTaskCount:
+                                                              backgroundTaskCount,
+                                                          backgroundTasks:
+                                                              resolvedBackgroundTasks,
+                                                          onStopBackgroundTask:
+                                                              widget
+                                                                  .onStopBackgroundTask,
+                                                          swarmActiveCount:
+                                                              swarmActiveCount,
+                                                          onOpenSwarm: widget
+                                                              .onOpenSwarm,
+                                                          swarmController:
+                                                              swarmController,
+                                                          clock: widget.clock,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                            ),
+                                            if (_showJumpToBottom &&
+                                                !showSkeleton &&
+                                                !showHistoryError)
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                  left: 8,
+                                                ),
+                                                child: _JumpToBottomPill(
+                                                  onTap: _jumpToBottom,
+                                                ),
+                                              ),
+                                          ],
                                         ),
                                       ),
                                   ],
-                                ),
-                              ),
+                                );
+                              },
+                            ),
                             if (widget.composer == null)
                               ChatMetaBar(
                                 usage: usage,
@@ -1912,7 +1946,11 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     _controller.updateState(_controller.state.copyWith(towerMode: enabled));
   }
 
-  Widget _buildFloatingLayers(BuildContext context, ConversationState state) {
+  Widget _buildFloatingLayers(
+    BuildContext context,
+    ConversationState state, {
+    bool includeCompactTodo = false,
+  }) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
     final layers = <Widget>[
@@ -1944,7 +1982,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           statusLabel: l10n.modeStatusOn,
           onTurnOff: () => _setTowerMode(false),
         ),
-      if (state.todos.isNotEmpty && _todoExpanded)
+      if (state.todos.isNotEmpty && (_todoExpanded || includeCompactTodo))
         ChatTodoFloatingWidget(
           todos: state.todos,
           expanded: _todoExpanded,

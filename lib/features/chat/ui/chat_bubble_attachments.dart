@@ -211,6 +211,7 @@ class BubbleAttachmentGallery extends ConsumerStatefulWidget {
     this.loadBytes,
     this.metaLoader,
     this.maxWidth = 264,
+    this.heroScope,
   });
 
   final List<Map<String, dynamic>> attachments;
@@ -220,6 +221,7 @@ class BubbleAttachmentGallery extends ConsumerStatefulWidget {
   final ChatImageBytesLoader? loadBytes;
   final BubbleAttachmentMetaLoader? metaLoader;
   final double maxWidth;
+  final String? heroScope;
 
   @override
   ConsumerState<BubbleAttachmentGallery> createState() =>
@@ -273,13 +275,15 @@ class _BubbleAttachmentGalleryState
         spacing: 6,
         runSpacing: 6,
         children: <Widget>[
-          for (final attachment in attachments)
-            if (bubbleAttachmentIsImage(attachment))
+          for (var index = 0; index < attachments.length; index++)
+            if (bubbleAttachmentIsImage(attachments[index]))
               _BubbleImageThumb(
                 key: ValueKey<String>(
-                  'bubble-img-${bubbleAttachmentFileId(attachment)}-${bubbleAttachmentImageSrc(attachment, sessionId: widget.sessionId) ?? ''}',
+                  'bubble-img-${bubbleAttachmentFileId(attachments[index])}-${bubbleAttachmentImageSrc(attachments[index], sessionId: widget.sessionId) ?? ''}',
                 ),
-                attachment: attachment,
+                heroTag:
+                    'bubble-img-hero-${widget.heroScope ?? identityHashCode(this)}-$index-${bubbleAttachmentFileId(attachments[index])}',
+                attachment: attachments[index],
                 sessionId: widget.sessionId,
                 workspaceId: widget.workspaceId,
                 hostId: widget.hostId,
@@ -290,8 +294,8 @@ class _BubbleAttachmentGalleryState
               )
             else
               _BubbleFileChip(
-                attachment: attachment,
-                onTap: () => _openFileDetail(attachment),
+                attachment: attachments[index],
+                onTap: () => _openFileDetail(attachments[index]),
               ),
         ],
       ),
@@ -310,6 +314,7 @@ class _BubbleImageThumb extends ConsumerStatefulWidget {
     required this.cacheEpoch,
     required this.single,
     this.metaLoader,
+    this.heroTag,
   });
 
   final Map<String, dynamic> attachment;
@@ -320,6 +325,7 @@ class _BubbleImageThumb extends ConsumerStatefulWidget {
   final int cacheEpoch;
   final bool single;
   final BubbleAttachmentMetaLoader? metaLoader;
+  final String? heroTag;
 
   @override
   ConsumerState<_BubbleImageThumb> createState() => _BubbleImageThumbState();
@@ -410,7 +416,13 @@ class _BubbleImageThumbState extends ConsumerState<_BubbleImageThumb> {
   void _openViewer(Uint8List bytes, String name) {
     final lower = name.toLowerCase();
     final isSvg = lower.endsWith('.svg');
-    openChatImagePreview(context, bytes: bytes, isSvg: isSvg, fileName: name);
+    openChatImagePreview(
+      context,
+      bytes: bytes,
+      isSvg: isSvg,
+      fileName: name,
+      heroTag: widget.heroTag,
+    );
   }
 
   @override
@@ -427,13 +439,16 @@ class _BubbleImageThumbState extends ConsumerState<_BubbleImageThumb> {
       content = GestureDetector(
         key: const Key('bubble-image-thumb'),
         onTap: () => _openViewer(bytes, name),
-        child: Image.memory(
-          bytes,
-          fit: BoxFit.cover,
-          cacheWidth: (width * MediaQuery.devicePixelRatioOf(context)).round(),
-          gaplessPlayback: true,
-          filterQuality: FilterQuality.medium,
-          errorBuilder: (context, error, stack) => _errorState(tokens, l10n),
+        child: _wrapHero(
+          Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            cacheWidth: (width * MediaQuery.devicePixelRatioOf(context))
+                .round(),
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.medium,
+            errorBuilder: (context, error, stack) => _errorState(tokens, l10n),
+          ),
         ),
       );
     } else if (_loading) {
@@ -460,6 +475,12 @@ class _BubbleImageThumbState extends ConsumerState<_BubbleImageThumb> {
         child: content,
       ),
     );
+  }
+
+  Widget _wrapHero(Widget child) {
+    final tag = widget.heroTag;
+    if (tag == null || tag.isEmpty) return child;
+    return Hero(tag: tag, child: child);
   }
 
   Widget _errorState(KimiTokens tokens, AppLocalizations l10n) {

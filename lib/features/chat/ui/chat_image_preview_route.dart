@@ -13,11 +13,13 @@ class ChatImagePreviewArgs {
     required this.bytes,
     required this.isSvg,
     this.fileName = '',
+    this.heroTag,
   });
 
   final Uint8List bytes;
   final bool isSvg;
   final String fileName;
+  final String? heroTag;
 }
 
 /// 统一图片预览入口：优先推入 GoRouter 注册的 `/image-preview` 路由，
@@ -27,6 +29,7 @@ Future<void> openChatImagePreview(
   required Uint8List bytes,
   required bool isSvg,
   String fileName = '',
+  String? heroTag,
 }) {
   if (GoRouter.maybeOf(context) != null) {
     return context.push<void>(
@@ -35,6 +38,7 @@ Future<void> openChatImagePreview(
         bytes: bytes,
         isSvg: isSvg,
         fileName: fileName,
+        heroTag: heroTag,
       ),
     );
   }
@@ -44,6 +48,7 @@ Future<void> openChatImagePreview(
         bytes: bytes,
         isSvg: isSvg,
         fileName: fileName,
+        heroTag: heroTag,
       ),
     ),
   );
@@ -57,10 +62,13 @@ Widget buildChatImagePreviewRoutePage(GoRouterState state) {
       bytes: extra.bytes,
       isSvg: extra.isSvg,
       fileName: extra.fileName,
+      heroTag: extra.heroTag,
     );
   }
   if (extra is Widget) {
-    return Scaffold(backgroundColor: Colors.black, body: extra);
+    return ImagePreviewBackGuard(
+      child: Scaffold(backgroundColor: Colors.black, body: extra),
+    );
   }
   return const Scaffold(backgroundColor: Colors.black, body: SizedBox.shrink());
 }
