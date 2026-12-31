@@ -3182,7 +3182,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatOffline.
   ///
   /// In en, this message translates to:
-  /// **'You\'re offline. Check your connection.'**
+  /// **'Realtime connection lost. Tap to reconnect.'**
   String get chatOffline;
 
   /// No description provided for @chatOfflineQueued.

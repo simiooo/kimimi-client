@@ -1808,7 +1808,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatNoticeFallbackTitle => 'Notice';
 
   @override
-  String get chatOffline => 'You\'re offline. Check your connection.';
+  String get chatOffline => 'Realtime connection lost. Tap to reconnect.';
 
   @override
   String get chatOfflineQueued =>

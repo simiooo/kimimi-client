@@ -7,13 +7,13 @@ import 'package:kimi_client/app/services/app_services.dart';
 import 'package:kimi_client/core/api/host_api_client.dart';
 import 'package:kimi_client/core/connection/link_quality_monitor.dart';
 import 'package:kimi_client/core/db/database.dart';
-import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/hosts/data/secure_credential_store.dart';
 import 'package:kimi_client/features/hosts/domain/host_auth_connection_status.dart';
 import 'package:kimi_client/features/hosts/domain/host_models.dart';
 import 'package:kimi_client/features/hosts/state/host_auth_summary_provider.dart';
 import 'package:kimi_client/features/hosts/state/hosts_providers.dart';
 
+import '../auth/auth_test_support.dart';
 import '../../core/api/fake_http_client_adapter.dart';
 import 'host_test_support.dart';
 
@@ -289,5 +289,146 @@ void main() {
     container.invalidate(hostAuthSummaryProvider('h1'));
     summary = await container.read(hostAuthSummaryProvider('h1').future);
     expect(summary.connectionState, HostAuthConnectionState.disconnected);
+  });
+
+  test('网关模式：403 权限不足不算未认证，返回未连接', () async {
+    await seedHost();
+    final authStore = InMemoryAuthCredentialStore();
+    await authStore.write(AuthCredentialKeys.accessToken('h1'), 'gw-token');
+    final hub = HostSessionHub(
+      db: db,
+      apiClientFactory:
+          ({
+            required String baseUrl,
+            required String? Function()? accessTokenProvider,
+            required LinkQualityMonitor qualityMonitor,
+            required String hostKey,
+          }) {
+            final adapter = FakeHttpClientAdapter()
+              ..fallback = (_) => FakeHttpClientAdapter.responseJson(
+                <String, dynamic>{'code': 40301, 'msg': 'forbidden'},
+                statusCode: 403,
+              );
+            return HostApiClient(
+              baseUrl: baseUrl,
+              accessTokenProvider: accessTokenProvider,
+              linkQualityProvider: qualityMonitor,
+              httpClientAdapter: adapter,
+              hostKey: hostKey,
+            );
+          },
+    );
+    final services = AppServices.create(
+      db: db,
+      secureCredentialStore: credentials,
+      authCredentialStore: authStore,
+      hostProbeClient: probe,
+      hostHub: hub,
+      enableNetworkIO: true,
+    );
+    addTearDown(services.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        hostRepositoryProvider.overrideWithValue(repo),
+        appServicesProvider.overrideWithValue(services),
+      ],
+    );
+    addTearDown(container.dispose);
+    probe.onProbe = (url, token, timeout) async =>
+        const HostProbeResult(reachable: true, isGateway: true, latencyMs: 5);
+
+    final summary = await _readSummary(container, 'h1');
+    expect(summary.connectionState, HostAuthConnectionState.disconnected);
+  });
+
+  test('网关模式：401 后刷新遇弱网/重启不清凭据、显示未连接，恢复后自动认证', () async {
+    await seedHost();
+    final authStore = InMemoryAuthCredentialStore();
+    await authStore.write(AuthCredentialKeys.accessToken('h1'), 'a-stored');
+    await authStore.write(AuthCredentialKeys.refreshToken('h1'), 'r-stored');
+    final fakeApi = FakeAuthApi();
+    var refreshHealthy = false;
+    fakeApi.onRefresh = () async {
+      if (!refreshHealthy) throw networkException(msg: 'gateway restarting');
+      return sampleSession(
+        accessToken: 'a-new',
+        refreshToken: 'r-new',
+        username: 'alice',
+      );
+    };
+
+    final hub = HostSessionHub(
+      db: db,
+      apiClientFactory:
+          ({
+            required String baseUrl,
+            required String? Function()? accessTokenProvider,
+            required LinkQualityMonitor qualityMonitor,
+            required String hostKey,
+          }) {
+            final adapter = FakeHttpClientAdapter()
+              ..fallback = (request) {
+                final auth = request.headers['Authorization']?.toString() ?? '';
+                final ok = refreshHealthy && auth.contains('a-new');
+                return FakeHttpClientAdapter.responseJson(
+                  ok
+                      ? <String, dynamic>{
+                          'code': 0,
+                          'msg': 'ok',
+                          'data': <String, dynamic>{
+                            'user_id': 'u_1',
+                            'username': 'alice',
+                          },
+                        }
+                      : <String, dynamic>{'code': 40101, 'msg': 'expired'},
+                  statusCode: ok ? 200 : 401,
+                );
+              };
+            return HostApiClient(
+              baseUrl: baseUrl,
+              accessTokenProvider: accessTokenProvider,
+              linkQualityProvider: qualityMonitor,
+              httpClientAdapter: adapter,
+              hostKey: hostKey,
+            );
+          },
+    );
+    final services = AppServices.create(
+      db: db,
+      secureCredentialStore: credentials,
+      authCredentialStore: authStore,
+      hostProbeClient: probe,
+      hostHub: hub,
+      authApiBuilder: (_) => fakeApi,
+      enableNetworkIO: true,
+    );
+    addTearDown(services.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        hostRepositoryProvider.overrideWithValue(repo),
+        appServicesProvider.overrideWithValue(services),
+      ],
+    );
+    addTearDown(container.dispose);
+    probe.onProbe = (url, token, timeout) async =>
+        const HostProbeResult(reachable: true, isGateway: true, latencyMs: 5);
+
+    var summary = await _readSummary(container, 'h1');
+    expect(summary.connectionState, HostAuthConnectionState.disconnected);
+    expect(
+      await authStore.read(AuthCredentialKeys.refreshToken('h1')),
+      'r-stored',
+    );
+    expect(services.tokenFor('h1'), 'a-stored');
+
+    refreshHealthy = true;
+    container.invalidate(hostAuthSummaryProvider('h1'));
+    summary = await container.read(hostAuthSummaryProvider('h1').future);
+    expect(
+      summary.connectionState,
+      HostAuthConnectionState.connectedAuthenticated,
+    );
+    expect(summary.userName, 'alice');
+    expect(services.tokenFor('h1'), 'a-new');
   });
 }

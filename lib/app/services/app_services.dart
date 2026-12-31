@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:kimi_client/app/di/host_runtime.dart';
 import 'package:kimi_client/app/di/host_session_hub.dart';
+import 'package:kimi_client/core/api/auth_refresh.dart';
 import 'package:kimi_client/core/api/host_api_client.dart';
 import 'package:kimi_client/core/db/database.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
@@ -160,8 +161,10 @@ class AuthTokenBroker {
       );
       if (storedRefresh == null || storedRefresh.isEmpty) {
         tokensByHost[hostId] = null;
+        throw hardAuthRefreshError();
       }
-      throw StateError('refresh token failed');
+      // 存储里仍有 refresh token，说明只是网络/5xx 刷新未成功：抛临时异常。
+      throw const TransientAuthRefreshException();
     }
     tokensByHost[hostId] = token;
     final session = manager.session;
@@ -248,7 +251,15 @@ class AppServices {
 
   Future<void> Function(String raw)? _deepLinkHandler;
 
-  String? tokenFor(String hostId) => broker.tokenSync(hostId);
+  String? tokenFor(String hostId) {
+    final cached = broker.tokenSync(hostId);
+    if (cached != null && cached.isNotEmpty) return cached;
+    // 内存 token 若被意外清空而存储仍在，后台异步回填；首请求若遇 401 由刷新重放兜底。
+    unawaited(
+      broker.loadToken(hostId).then<void>((_) {}, onError: (Object _) {}),
+    );
+    return cached;
+  }
 
   String ownerUserKeyFor(String hostId) => broker.ownerKeyFor(hostId);
 
@@ -290,7 +301,7 @@ class AppServices {
       hostId: host.hostId,
       mode: isDirect ? 'direct' : 'gateway',
       baseUrl: baseUrl,
-      tokenProvider: () => broker.tokensByHost[host.hostId],
+      tokenProvider: () => tokenFor(host.hostId),
       refreshToken: isDirect
           ? null
           : () => broker.refreshAccessTokenFor(host.hostId),
@@ -302,7 +313,21 @@ class AppServices {
     try {
       await broker.refreshAccessTokenFor(hostId);
       return true;
-    } catch (_) {
+    } on TransientAuthRefreshException {
+      rethrow;
+    } catch (error) {
+      if (isHardAuthFailureError(error)) return false;
+      // 服务端 401 清掉了存储 refresh token 时才算硬失效；其余保留凭证重试。
+      try {
+        final stored = await authCredentialStore.read(
+          AuthCredentialKeys.refreshToken(hostId),
+        );
+        if (stored != null && stored.isNotEmpty) {
+          throw const TransientAuthRefreshException();
+        }
+      } on TransientAuthRefreshException {
+        rethrow;
+      } catch (_) {}
       return false;
     }
   }

@@ -458,16 +458,26 @@ class ConversationReducer {
     Map<String, dynamic> frame,
   ) {
     final status = readString(frame['status']) ?? state.agentStatus;
+    final model = readString(frame['model']);
+    final thinking = readString(frame['thinking']);
+    final permissionMode = readString(frame['permission_mode']);
     return state.copyWith(
       agentStatus: status,
-      compacting: readBool(frame['compacting']) ?? false,
+      compacting: readBool(frame['compacting']) ?? state.compacting,
       pendingCompaction: readMap(frame['pending_compaction']),
-      model: readString(frame['model']),
-      thinking: readString(frame['thinking']),
-      permissionMode: readString(frame['permission_mode']),
-      planMode: readBool(frame['plan_mode']) ?? false,
-      swarmMode: readBool(frame['swarm_mode']) ?? false,
-      towerMode: readBool(frame['tower_mode']) ?? false,
+      // agent 句柄未就绪时上游会省略 model/thinking/permission_mode：保留已知配置，
+      // 避免重连瞬间把输入框模型冲成「选择模型」。pending_compaction 省略则表示已清空，不保留。
+      model: (model != null && model.trim().isNotEmpty) ? model : state.model,
+      thinking: (thinking != null && thinking.trim().isNotEmpty)
+          ? thinking
+          : state.thinking,
+      permissionMode:
+          (permissionMode != null && permissionMode.trim().isNotEmpty)
+          ? permissionMode
+          : state.permissionMode,
+      planMode: readBool(frame['plan_mode']) ?? state.planMode,
+      swarmMode: readBool(frame['swarm_mode']) ?? state.swarmMode,
+      towerMode: readBool(frame['tower_mode']) ?? state.towerMode,
       profileRevision: readInt(frame['profile_revision']),
       retryInfo: status == 'running' ? state.retryInfo : null,
     );

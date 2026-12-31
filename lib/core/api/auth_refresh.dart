@@ -1,11 +1,45 @@
 import 'dart:async';
 
+import 'exceptions.dart';
+import 'models.dart';
+
 /// 底层 refresh token 执行函数：成功后返回新的 access token，
 /// 并在返回前把新 token 写回本地凭据存储。
 typedef TokenRefreshFn = Future<String> Function();
 
 /// 跳登录回调：刷新失败时触发一次。
 typedef AuthFailedCallback = void Function();
+
+/// 临时性 token 刷新失败（断网 / 超时 / 5xx / 服务重启窗口）：
+/// 不代表 refresh token 失效，调用方应保持凭证并退避重试，绝不清 token 或跳登录。
+class TransientAuthRefreshException implements Exception {
+  const TransientAuthRefreshException();
+
+  @override
+  String toString() => 'TransientAuthRefreshException';
+}
+
+/// 只有服务端明确 401 鉴权拒绝才算硬失效；网络/超时/取消/5xx 一律为临时故障。
+bool isHardAuthFailureError(Object error) {
+  if (error is! GatewayApiException) return false;
+  if (error.kind == ApiErrorKind.network ||
+      error.kind == ApiErrorKind.timeout ||
+      error.kind == ApiErrorKind.cancelled) {
+    return false;
+  }
+  if (error.httpStatus == 401 || error.kind == ApiErrorKind.unauthorized) {
+    return true;
+  }
+  return error.code == 40101 || (error.code >= 40100 && error.code < 40200);
+}
+
+GatewayApiException hardAuthRefreshError([
+  String msg = 'refresh token rejected',
+]) {
+  return GatewayApiException(
+    ApiError.fromEnvelope(code: 40101, msg: msg, httpStatus: 401),
+  );
+}
 
 /// 单飞 access token 刷新协调器（PLAN §4.4(B)）。
 ///
@@ -43,7 +77,10 @@ class TokenRefreshCoordinator {
       },
       onError: (Object error, StackTrace stackTrace) {
         if (identical(_inFlight, future)) _inFlight = null;
-        _notifyAuthFailedOnce();
+        // 只在服务端明确 401 时回调跳登录；断网/5xx/重启窗口绝不误清登录态。
+        if (isHardAuthFailureError(error)) {
+          _notifyAuthFailedOnce();
+        }
         if (!completer.isCompleted) {
           completer.completeError(error, stackTrace);
         }

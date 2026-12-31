@@ -8,7 +8,7 @@ import '../domain/json_read.dart';
 import 'chat_context_usage_sheet.dart';
 import 'chat_models.dart';
 
-/// 底部弱网/离线提示黄条（`online` 不显示）。
+/// 连接状态提示胶囊内容（外层为 Muse 白容器；`online` 不显示）。
 class ConnectionBannerWidget extends StatelessWidget {
   const ConnectionBannerWidget({
     super.key,
@@ -25,21 +25,17 @@ class ConnectionBannerWidget extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final tokens = KimiTokens.of(context);
-    final theme = Theme.of(context);
     final l10n = L10n.of(context);
     final String text;
-    var showSpinner = false;
+    final bool reconnecting = data.kind == ConnectionBannerKind.reconnecting;
     switch (data.kind) {
       case ConnectionBannerKind.reconnecting:
         text = data.message ?? l10n.chatReconnecting;
-        showSpinner = true;
         break;
       case ConnectionBannerKind.offline:
-        if (data.outboxPendingCount > 0) {
-          text = l10n.chatOfflineQueued;
-        } else {
-          text = data.message ?? l10n.chatOffline;
-        }
+        text = data.outboxPendingCount > 0
+            ? l10n.chatOfflineQueued
+            : (data.message ?? l10n.chatOffline);
         break;
       case ConnectionBannerKind.stale:
         text = data.message ?? l10n.chatSyncing;
@@ -47,55 +43,73 @@ class ConnectionBannerWidget extends StatelessWidget {
       case ConnectionBannerKind.online:
         return const SizedBox.shrink();
     }
-    return Container(
-      key: const Key('connection-banner'),
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      color: tokens.warning.withValues(alpha: 0.14),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       child: Row(
+        key: const Key('connection-banner'),
         children: [
-          if (showSpinner)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: SizedBox(
-                key: const Key('connection-reconnecting-spinner'),
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(
-                  strokeWidth: 1.6,
-                  color: tokens.warning,
-                ),
-              ),
-            )
-          else
-            Container(
-              width: 8,
-              height: 8,
-              margin: const EdgeInsets.only(right: 8),
-              decoration: BoxDecoration(
-                color: tokens.warning,
-                shape: BoxShape.circle,
-              ),
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: tokens.bgSurface,
+              shape: BoxShape.circle,
             ),
+            alignment: Alignment.center,
+            child: reconnecting
+                ? const SizedBox(
+                    key: Key('connection-reconnecting-spinner'),
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    data.kind == ConnectionBannerKind.stale
+                        ? Icons.sync_rounded
+                        : Icons.wifi_off_rounded,
+                    size: 16,
+                    color: tokens.textPrimary,
+                  ),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               text,
               key: const Key('connection-banner-text'),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: tokens.warning,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.3,
+                color: tokens.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
+          const SizedBox(width: 8),
           TextButton(
             key: const Key('connection-reconnect-button'),
             style: TextButton.styleFrom(
-              minimumSize: const Size(48, 30),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              foregroundColor: tokens.warning,
+              minimumSize: const Size(56, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              backgroundColor: onReconnect != null
+                  ? tokens.textPrimary
+                  : tokens.bgSurface,
+              foregroundColor: onReconnect != null
+                  ? tokens.bgElevated
+                  : tokens.textSecondary,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(999),
+              ),
             ),
             onPressed: onReconnect,
-            child: Text(l10n.chatReconnectNow),
+            child: Text(
+              l10n.chatReconnectNow,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),

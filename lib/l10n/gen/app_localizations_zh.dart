@@ -1740,7 +1740,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatNoticeFallbackTitle => '提示';
 
   @override
-  String get chatOffline => '当前离线，请检查网络连接';
+  String get chatOffline => '实时连接已断开，可手动重连';
 
   @override
   String get chatOfflineQueued => '离线中，消息将保存在本机并在恢复后自动发送';

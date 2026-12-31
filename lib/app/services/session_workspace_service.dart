@@ -375,12 +375,15 @@ class SessionWorkspaceController extends ChangeNotifier {
         _connection = snapshot;
         _notify();
         if (snapshot.isOnline && !wasOnline) {
-          unawaited(refreshSessionAccess());
+          // 重连上线：强制恢复会话写锁/权限状态、补齐模型等元信息，
+          // 并静默重拉历史补齐断线期间已发出的消息与回复（不闪全屏骨架）。
+          unawaited(refreshSessionAccess(force: true));
           final sid = _sessionId;
           if (sid != null) {
-            unawaited(
-              _hydrateContextAndQueue(sid, _activeAgentId, _historyLoadSeq),
-            );
+            final agent = _activeAgentId;
+            unawaited(refreshHistory());
+            unawaited(_fetchSessionMeta(sid, agent));
+            unawaited(_hydrateContextAndQueue(sid, agent, _historyLoadSeq));
           }
         }
       }, onError: (Object _, StackTrace _) {});
@@ -879,7 +882,7 @@ class SessionWorkspaceController extends ChangeNotifier {
       }
     }
     final metaFuture = includeSessionMeta
-        ? _fetchSessionMeta(sid, agentId, seq)
+        ? _fetchSessionMeta(sid, agentId)
         : Future<void>.value();
     if (hydrateAuxState) {
       unawaited(_hydrateContextAndQueue(sid, agentId, seq));
@@ -968,15 +971,11 @@ class SessionWorkspaceController extends ChangeNotifier {
     return error.code >= 40100 && error.code < 40200;
   }
 
-  Future<void> _fetchSessionMeta(
-    String sessionId,
-    String agentId,
-    int seq,
-  ) async {
+  Future<void> _fetchSessionMeta(String sessionId, String agentId) async {
     if (!deps.isGateway) return;
     try {
       final response = await deps.apiClient.get('/api/v1/sessions/$sessionId');
-      if (_disposed || seq != _historyLoadSeq) return;
+      if (_disposed || _sessionId != sessionId) return;
       final data = response.dataMap;
       if (data == null) return;
       final rawSession = data['session'];

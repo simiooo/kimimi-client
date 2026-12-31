@@ -560,8 +560,8 @@
     "en": "Offline — messages are saved on this device and sent when back online"
   },
   "chatOffline": {
-    "zh": "当前离线，请检查网络连接",
-    "en": "You're offline. Check your connection."
+    "zh": "实时连接已断开，可手动重连",
+    "en": "Realtime connection lost. Tap to reconnect."
   },
   "chatSyncing": {
     "zh": "连接不稳定，正在同步状态…",

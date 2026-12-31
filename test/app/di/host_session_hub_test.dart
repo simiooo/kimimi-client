@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
+import 'package:kimi_client/core/api/auth_refresh.dart';
 import 'package:kimi_client/app/di/host_session_hub.dart';
 import 'package:kimi_client/core/connection/link_quality_monitor.dart';
 import 'package:kimi_client/core/api/host_api_client.dart';
@@ -157,7 +158,7 @@ void main() {
     final hub = HostSessionHub(db: db, adapterFactory: () => adapter);
     var failedA = 0;
     var failedB = 0;
-    Future<String> failingRefresh() async => throw StateError('refresh failed');
+    Future<String> failingRefresh() async => throw hardAuthRefreshError();
 
     hub.configureHost(
       hostId: 'h1',

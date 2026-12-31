@@ -99,6 +99,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
   bool _catalogRequested = false;
   int _catalogLoadSeq = 0;
   String? _draftScrollScopeKey;
+  bool _manualReconnecting = false;
 
   Future<void> _loadModelCatalog(SessionWorkspaceController controller) async {
     final seq = ++_catalogLoadSeq;
@@ -477,6 +478,35 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     );
   }
 
+  Future<void> _manualReconnectSession(
+    SessionWorkspaceController controller,
+  ) async {
+    if (_manualReconnecting) return;
+    final hostId = controller.deps.hostId.trim().isNotEmpty
+        ? controller.deps.hostId
+        : (widget.hostId ?? '').trim();
+    if (hostId.isEmpty) return;
+    setState(() => _manualReconnecting = true);
+    try {
+      final services = ref.read(appServicesProvider);
+      // 先确保内存 token 已从安全存储回填，再触发 socket 立即重连与 HTTP 探活。
+      await services.readAccessToken(hostId);
+      await services.reconnectHostNow(
+        hostId,
+        host: ref.read(hostProfileProvider(hostId)),
+      );
+    } catch (_) {
+      // 探活/重连失败由连接快照如实反馈，允许用户再次点击重连。
+    } finally {
+      if (mounted) {
+        setState(() => _manualReconnecting = false);
+        if (!controller.isDisposed) {
+          unawaited(controller.refreshHistory());
+        }
+      }
+    }
+  }
+
   Widget _buildChatDetail(
     BuildContext context,
     SessionWorkspaceController controller,
@@ -487,8 +517,15 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     final sid = controller.sessionId;
     final draft = controller.draftController;
     final connection = controller.connection;
+    if (_manualReconnecting && (connection?.isOnline ?? false)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _manualReconnecting = false);
+      });
+    }
     ConnectionBannerData? banner;
-    if (connection != null && !connection.isOnline) {
+    if (_manualReconnecting) {
+      banner = const ConnectionBannerData.reconnecting();
+    } else if (connection != null && !connection.isOnline) {
       if (connection.phase == ConnectionPhase.offline ||
           connection.phase == ConnectionPhase.disconnected) {
         banner = const ConnectionBannerData.offline();
@@ -549,6 +586,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       commandPort: controller.commandPort,
       onlineMembers: onlineMembers.isEmpty ? null : onlineMembers,
       connectionBanner: banner,
+      onReconnect: () => unawaited(_manualReconnectSession(controller)),
       onBack: widget.onBack ?? () => Navigator.of(context).maybePop(),
       onPermissionModeChanged: (mode) {
         unawaited(

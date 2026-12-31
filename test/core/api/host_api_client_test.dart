@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kimi_client/core/api/auth_refresh.dart';
 import 'package:kimi_client/core/api/ban_guard.dart';
 import 'package:kimi_client/core/api/exceptions.dart';
 import 'package:kimi_client/core/api/host_api_client.dart';
@@ -189,7 +190,29 @@ void main() {
       client.close();
     });
 
-    test('请求未携带 token 的 401 不触发 refresh', () async {
+    test('请求未携带 token 的 401 允许刷新一次恢复并带新 token 重放', () async {
+      final adapter = FakeHttpClientAdapter()
+        ..enqueueJson(_err(40101), statusCode: 401)
+        ..enqueueJson(_ok(<String, dynamic>{'id': 'ok'}), statusCode: 200);
+      var refreshCalls = 0;
+      final client = HostApiClient(
+        baseUrl: 'http://host.test',
+        httpClientAdapter: adapter,
+        refreshToken: () async {
+          refreshCalls++;
+          return 'recovered-token';
+        },
+        delayScheduler: RecordingDelayScheduler(),
+        random: math.Random(4),
+      );
+      final response = await client.get('/sessions');
+      expect(response.dataMap?['id'], 'ok');
+      expect(refreshCalls, 1);
+      expect(adapter.requestCount, 2);
+      client.close();
+    });
+
+    test('skip_auth 接口的 401 不触发 refresh', () async {
       final adapter = FakeHttpClientAdapter()
         ..enqueueJson(_err(40101), statusCode: 401);
       var refreshCalls = 0;
@@ -201,10 +224,10 @@ void main() {
           return 'x';
         },
         delayScheduler: RecordingDelayScheduler(),
-        random: math.Random(4),
+        random: math.Random(44),
       );
       await expectLater(
-        client.get('/sessions'),
+        client.get('/auth/login', extra: <String, dynamic>{'skip_auth': true}),
         throwsA(isA<GatewayApiException>()),
       );
       expect(refreshCalls, 0);
@@ -212,7 +235,7 @@ void main() {
       client.close();
     });
 
-    test('refresh 失败：停止重放，保留 unauthorized，只触发一次 onAuthFailed', () async {
+    test('硬 401 refresh 失败：停止重放，保留 unauthorized，只触发一次 onAuthFailed', () async {
       final adapter = FakeHttpClientAdapter()
         ..enqueueJson(_err(40101), statusCode: 401);
       var refreshCalls = 0;
@@ -223,7 +246,7 @@ void main() {
         accessTokenProvider: () => 'old-token',
         refreshToken: () async {
           refreshCalls++;
-          throw StateError('refresh rejected');
+          throw hardAuthRefreshError();
         },
         onAuthFailed: () => authFailedCalls++,
         delayScheduler: RecordingDelayScheduler(),
@@ -241,6 +264,39 @@ void main() {
       );
       expect(refreshCalls, 1);
       expect(authFailedCalls, 1);
+      expect(adapter.requestCount, 1);
+      client.close();
+    });
+
+    test('弱网 refresh 失败：不回调 onAuthFailed，不冒用旧 token 重放', () async {
+      final adapter = FakeHttpClientAdapter()
+        ..enqueueJson(_err(40101), statusCode: 401);
+      var refreshCalls = 0;
+      var authFailedCalls = 0;
+      final client = HostApiClient(
+        baseUrl: 'http://host.test',
+        httpClientAdapter: adapter,
+        accessTokenProvider: () => 'old-token',
+        refreshToken: () async {
+          refreshCalls++;
+          throw GatewayApiException(ApiError.network(msg: 'socket hang up'));
+        },
+        onAuthFailed: () => authFailedCalls++,
+        delayScheduler: RecordingDelayScheduler(),
+        random: math.Random(6),
+      );
+      await expectLater(
+        client.get('/sessions'),
+        throwsA(
+          isA<GatewayApiException>().having(
+            (e) => e.kind,
+            'kind',
+            ApiErrorKind.unauthorized,
+          ),
+        ),
+      );
+      expect(refreshCalls, 1);
+      expect(authFailedCalls, 0);
       expect(adapter.requestCount, 1);
       client.close();
     });

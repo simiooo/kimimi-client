@@ -1176,7 +1176,7 @@
   "chatNoMessages": "No messages yet",
   "chatNoModels": "No models available",
   "chatNoticeFallbackTitle": "Notice",
-  "chatOffline": "You're offline. Check your connection.",
+  "chatOffline": "Realtime connection lost. Tap to reconnect.",
   "chatOfflineQueued": "Offline — messages are saved on this device and sent when back online",
   "chatOnlineCount": "{count} online",
   "@chatOnlineCount": {

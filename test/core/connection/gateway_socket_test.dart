@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kimi_client/core/api/auth_refresh.dart';
 import 'package:kimi_client/core/connection/connection_state.dart';
 import 'package:kimi_client/core/connection/gateway_socket.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -343,6 +344,54 @@ void main() {
     expect(factory.channels.length, greaterThan(countAtLock));
     expect(socket.current.authRequired, isFalse);
 
+    socket.dispose();
+  });
+
+  test('临时刷新失败不进入鉴权冷却锁，Gateway 恢复后自动重连上线', () async {
+    var serviceReady = false;
+    var authCalls = 0;
+    final factory = FakeChannelFactory(
+      builder: (_, _, _, _) {
+        final c = FakeWebSocketChannel(completeReady: false);
+        if (serviceReady) {
+          Future<void>.microtask(() => c.markReady());
+        } else {
+          Future<void>.microtask(
+            () => c.markReadyError(Exception('401 Unauthorized')),
+          );
+        }
+        return c;
+      },
+    );
+    final socket = GatewaySocket(
+      urlBuilder: () => Uri.parse('wss://example.test/api/v1/ws'),
+      tokenProvider: () async => 'token',
+      channelFactory: factory.call,
+      pingInterval: const Duration(hours: 1),
+      staleTimeout: const Duration(hours: 1),
+      digestInterval: const Duration(hours: 1),
+      backoffBase: const Duration(milliseconds: 10),
+      backoffCap: const Duration(milliseconds: 30),
+      onAuthRequired: () async {
+        authCalls++;
+        if (!serviceReady) throw const TransientAuthRefreshException();
+        return true;
+      },
+      listenConnectivity: false,
+    );
+
+    unawaited(socket.connect());
+    // 连续经历多轮临时失败（超过 maxAuthRefreshAttempts=2）仍不得进入 offline 冷却锁。
+    await waitUntil(() => authCalls >= 4);
+    expect(socket.current.authRequired, isFalse);
+    expect(socket.current.phase, isNot(ConnectionPhase.offline));
+
+    serviceReady = true;
+    await waitUntil(
+      () => socket.current.phase == ConnectionPhase.online,
+      timeout: const Duration(seconds: 3),
+    );
+    expect(socket.current.authRequired, isFalse);
     socket.dispose();
   });
 

@@ -162,7 +162,7 @@ void main() {
       expect(state.profileRevision, 7);
     });
 
-    test('agent 帧替换客户端副本：缺省 optional 字段被清除', () {
+    test('agent 帧更新状态：省略 model/thinking/permission 保留，pending 字段省略即清空', () {
       var state = ConversationReducer.applyUpstreamFrame(
         const ConversationState(),
         'agent',
@@ -194,9 +194,9 @@ void main() {
       expect(state.agentStatus, 'idle');
       expect(state.compacting, isFalse);
       expect(state.pendingCompaction, isNull);
-      expect(state.model, isNull);
-      expect(state.thinking, isNull);
-      expect(state.permissionMode, isNull);
+      expect(state.model, 'k2.5');
+      expect(state.thinking, 'low');
+      expect(state.permissionMode, 'yolo');
       expect(state.planMode, isFalse);
       expect(state.swarmMode, isFalse);
       expect(state.profileRevision, isNull);
@@ -490,6 +490,47 @@ void main() {
       );
       final after = ConversationReducer.tickExpiry(state, 999999999);
       expect(identical(after, state), isTrue);
+    });
+  });
+
+  group('agent 部分状态帧保留配置', () {
+    test('缺字段或空字符串的 agent 帧不清掉模型、思考、权限与模式', () {
+      var state = const ConversationState();
+      state = ConversationReducer.applyUpstreamFrame(state, 'agent', {
+        'status': 'idle',
+        'model': 'k3.2-flash',
+        'thinking': 'high',
+        'permission_mode': 'auto',
+        'plan_mode': true,
+        'swarm_mode': true,
+      });
+      expect(state.model, 'k3.2-flash');
+      expect(state.thinking, 'high');
+      expect(state.permissionMode, 'auto');
+      expect(state.planMode, isTrue);
+
+      state = ConversationReducer.applyUpstreamFrame(state, 'agent', {
+        'status': 'running',
+        'model': null,
+        'thinking': '',
+      });
+      expect(state.agentStatus, 'running');
+      expect(state.model, 'k3.2-flash');
+      expect(state.thinking, 'high');
+      expect(state.permissionMode, 'auto');
+      expect(state.planMode, isTrue);
+      expect(state.swarmMode, isTrue);
+
+      state = ConversationReducer.applyUpstreamFrame(state, 'agent', {
+        'model': 'k3.1-pro',
+        'thinking': 'max',
+        'permission_mode': 'manual',
+        'plan_mode': false,
+      });
+      expect(state.model, 'k3.1-pro');
+      expect(state.thinking, 'max');
+      expect(state.permissionMode, 'manual');
+      expect(state.planMode, isFalse);
     });
   });
 }

@@ -611,12 +611,13 @@ class HostApiClient {
         replayableBody: replayableBody,
       );
     } on GatewayApiException catch (error) {
+      // 即使首请求因内存 token 尚未回填而未带 Authorization，401 也允许先静默刷新/恢复一次并重放。
       final couldRefresh =
           error.kind == ApiErrorKind.unauthorized &&
           error.httpStatus == 401 &&
-          sentWithToken &&
           replayableBody &&
           !_isAuthEndpoint(path) &&
+          baseOptions.extra[extraSkipAuth] != true &&
           baseOptions.extra[extraAuthReplayed] != true;
       final coordinator = _refreshCoordinator;
       if (!couldRefresh || coordinator == null) rethrow;
@@ -625,7 +626,7 @@ class HostApiClient {
       try {
         newToken = await coordinator.refreshAccessToken();
       } catch (_) {
-        // 刷新失败：coordinator 已触发一次 onAuthFailed（跳登录），
+        // 刷新失败（仅硬 401 已由 coordinator 上报登出）：
         // 这里停止重放并保留原始 unauthorized 错误，绝不重试旧 token。
         throw error;
       }

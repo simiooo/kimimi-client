@@ -1,3 +1,5 @@
+import '../api/auth_refresh.dart';
+
 import 'dart:async';
 // ignore_for_file: prefer_initializing_formals
 import 'dart:convert';
@@ -510,6 +512,14 @@ class GatewaySocket implements SyncTransport {
       bool refreshed = false;
       try {
         refreshed = await handler();
+      } on TransientAuthRefreshException {
+        // 网络抖动 / 服务重启导致的临时刷新失败：不累计鉴权失败次数、
+        // 不进入永久停连锁，按短退避自动重试。
+        if (_disposed) return;
+        _authRequired = false;
+        _lastError = 'auth_refresh_retry';
+        _scheduleTransientRetry();
+        return;
       } catch (_) {
         refreshed = false;
       }
@@ -539,6 +549,27 @@ class GatewaySocket implements SyncTransport {
     });
     _authRefreshFuture = tracked;
     await tracked;
+  }
+
+  void _scheduleTransientRetry() {
+    if (_disposed || _manualDisconnect) return;
+    final retryIndex = _attempt;
+    _attempt++;
+    final delay = fullJitterBackoff(
+      attempt: retryIndex,
+      base: _backoffBase,
+      cap: const Duration(seconds: 5),
+      random: _random,
+    );
+    _phase = ConnectionPhase.reconnecting;
+    _nextRetryAtMs = _nowMs() + delay.inMilliseconds;
+    _publish();
+    _cancelReconnectTimer();
+    _reconnectTimer = Timer(delay, () {
+      _reconnectTimer = null;
+      if (_disposed || _manualDisconnect) return;
+      unawaited(_startConnect(reconnecting: true));
+    });
   }
 
   void _scheduleReconnectAfterFailure(Object? error, {int? closeCode}) {

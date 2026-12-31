@@ -471,12 +471,18 @@ class _HostDetailPageState extends ConsumerState<HostDetailPage> {
     final summary =
         widget.authSummaryOverride ??
         ref.watch(hostAuthSummaryProvider(widget.hostId)).value;
-    final connectionState =
+    final rawConnectionState =
         summary?.connectionState ??
         resolveHostAuthConnectionState(
           connected: runtime.online == true,
           authenticated: false,
         );
+    final connectionState =
+        runtime.online == false &&
+            rawConnectionState !=
+                HostAuthConnectionState.connectedUnauthenticated
+        ? HostAuthConnectionState.disconnected
+        : rawConnectionState;
     final statusLabel = hostAuthConnectionLabel(connectionState, l10n);
     final statusColor = switch (connectionState) {
       HostAuthConnectionState.disconnected => tokens.textTertiary,

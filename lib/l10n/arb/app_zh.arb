@@ -1176,7 +1176,7 @@
   "chatNoMessages": "暂无消息",
   "chatNoModels": "暂无可用模型",
   "chatNoticeFallbackTitle": "提示",
-  "chatOffline": "当前离线，请检查网络连接",
+  "chatOffline": "实时连接已断开，可手动重连",
   "chatOfflineQueued": "离线中，消息将保存在本机并在恢复后自动发送",
   "chatOnlineCount": "{count} 人在线",
   "@chatOnlineCount": {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/di/app_providers.dart';
 import '../../../app/services/app_services.dart';
 import '../../../core/api/exceptions.dart';
+import '../../../core/api/auth_refresh.dart';
 import '../../../core/api/models.dart';
 import '../data/secure_credential_store.dart';
 import '../domain/host_auth_connection_status.dart';
@@ -35,13 +36,29 @@ final hostAuthSummaryLoaderProvider = Provider<HostAuthSummaryLoader>((ref) {
   return (hostId) => _loadHostAuthSummary(ref, hostId);
 });
 
+/// 底层 socket 在线状态流（仅 true/false 翻转时发射，用于自动触发摘要重新校验）。
+final _hostSocketOnlineFlipProvider = StreamProvider.autoDispose
+    .family<bool, String>((ref, hostId) {
+      try {
+        final services = ref.read(appServicesProvider);
+        final stream = services.runtimeManager
+            .runtimeFor(hostId)
+            ?.connectionSnapshots;
+        if (stream == null) return const Stream<bool>.empty();
+        return stream.map((s) => s.isOnline).distinct();
+      } catch (_) {
+        return const Stream<bool>.empty();
+      }
+    });
+
 /// 电脑连接 + 认证合并三态的权威状态源（卡片、详情、设置共用）。
 final hostAuthSummaryProvider = FutureProvider.autoDispose
     .family<HostAuthSummary, String>((ref, hostId) {
+      // 监听底层 socket 在线/离线翻转（distinct），自动重算摘要，无需各页面手动 invalidate。
+      ref.watch(_hostSocketOnlineFlipProvider(hostId));
       final loader = ref.watch(hostAuthSummaryLoaderProvider);
       return loader(hostId);
     });
-
 HostAuthSummary _summary(
   String hostId,
   HostAuthConnectionState state, {
@@ -140,12 +157,18 @@ Map<String, dynamic>? _meMap(Map<String, dynamic>? data) {
 
 bool _isAuthFailure(GatewayApiException error) {
   if (error.code == 42010) return false;
-  if (error.httpStatus == 401 || error.kind == ApiErrorKind.unauthorized) {
+  if (error.kind == ApiErrorKind.network ||
+      error.kind == ApiErrorKind.timeout ||
+      error.kind == ApiErrorKind.cancelled) {
+    return false;
+  }
+  if (error.httpStatus == 401 ||
+      error.kind == ApiErrorKind.unauthorized ||
+      error.code == 40101) {
     return true;
   }
-  if (error.code == 40101) return true;
-  if (error.httpStatus == 403) return true;
-  return false;
+  // 仅 401xx 段里的纯鉴权码算登出；40105/40106 等业务码与 403 权限不足都不算未登录。
+  return error.code >= 40100 && error.code <= 40104;
 }
 
 Future<HostAuthSummary> _loadHostAuthSummary(Ref ref, String hostId) async {
@@ -199,6 +222,22 @@ Future<HostAuthSummary> _loadDirectSummary(
   );
 }
 
+Future<HostAuthSummary> _fetchMeSummary(
+  AppServices services,
+  String hostId,
+) async {
+  final client = services.hostHub.apiClientFor(hostId);
+  final response = await client.get('/api/v1/auth/me');
+  final map = _meMap(response.dataMap);
+  return _summary(
+    hostId,
+    HostAuthConnectionState.connectedAuthenticated,
+    userName: _nonEmpty(map?['username']),
+    systemRole: _nonEmpty(map?['system_role'] ?? map?['systemRole']),
+    userId: _nonEmpty(map?['user_id'] ?? map?['userId']),
+  );
+}
+
 Future<HostAuthSummary> _loadGatewaySummary(
   AppServices services,
   AppHostProfile host,
@@ -207,40 +246,55 @@ Future<HostAuthSummary> _loadGatewaySummary(
   try {
     await services.readAccessToken(host.hostId);
   } catch (_) {
-    // token 预热失败时仍继续探活，/auth/me 会给出未认证结论。
+    // token 预热失败时仍继续探活。
   }
   final reachable = await _probeReachable(services, baseUrl);
-  if (!reachable) return _disconnected(host.hostId);
+  if (!reachable) {
+    // 网络/服务不可达：只要未由服务端明确判定凭证失效，就显示「未连接」而非「未认证」。
+    return _disconnected(host.hostId);
+  }
   try {
     services.configureHost(host);
   } catch (_) {
-    return _summary(
-      host.hostId,
-      HostAuthConnectionState.connectedUnauthenticated,
-    );
+    return _disconnected(host.hostId);
   }
   try {
-    final client = services.hostHub.apiClientFor(host.hostId);
-    final response = await client.get('/api/v1/auth/me');
-    final map = _meMap(response.dataMap);
-    return _summary(
-      host.hostId,
-      HostAuthConnectionState.connectedAuthenticated,
-      userName: _nonEmpty(map?['username']),
-      systemRole: _nonEmpty(map?['system_role'] ?? map?['systemRole']),
-      userId: _nonEmpty(map?['user_id'] ?? map?['userId']),
-    );
+    return await _fetchMeSummary(services, host.hostId);
   } on GatewayApiException catch (error) {
-    if (_isAuthFailure(error)) {
+    if (!_isAuthFailure(error)) {
+      return error.code == 42010
+          ? _summary(
+              host.hostId,
+              HostAuthConnectionState.connectedAuthenticated,
+            )
+          : _disconnected(host.hostId);
+    }
+  } catch (_) {
+    return _disconnected(host.hostId);
+  }
+
+  // 首次 401：先尝试静默刷新一次 token 再重试；临时失败/不可达返回「未连接」，只有服务端明确拒绝 refresh 才判「未认证」。
+  try {
+    final refreshed = await services.refreshHostToken(host.hostId);
+    if (!refreshed) {
       return _summary(
         host.hostId,
         HostAuthConnectionState.connectedUnauthenticated,
       );
     }
-    if (error.code == 42010) {
+  } on TransientAuthRefreshException {
+    return _disconnected(host.hostId);
+  } catch (_) {
+    return _disconnected(host.hostId);
+  }
+
+  try {
+    return await _fetchMeSummary(services, host.hostId);
+  } on GatewayApiException catch (error) {
+    if (_isAuthFailure(error)) {
       return _summary(
         host.hostId,
-        HostAuthConnectionState.connectedAuthenticated,
+        HostAuthConnectionState.connectedUnauthenticated,
       );
     }
     return _disconnected(host.hostId);

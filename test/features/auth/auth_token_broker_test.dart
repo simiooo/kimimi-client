@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_client/app/services/app_services.dart';
+import 'package:kimi_client/core/api/auth_refresh.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
 
@@ -102,7 +103,7 @@ void main() {
       api.onRefresh = () async => throw networkException();
       await expectLater(
         broker.refreshAccessTokenFor('h1'),
-        throwsA(isA<StateError>()),
+        throwsA(isA<TransientAuthRefreshException>()),
       );
       expect(broker.tokenSync('h1'), 'access-old');
       expect(await store.read(AuthCredentialKeys.refreshToken('h1')), 'r-old');
@@ -110,7 +111,13 @@ void main() {
       api.onRefresh = () async => throw unauthorizedException();
       await expectLater(
         broker.refreshAccessTokenFor('h1'),
-        throwsA(isA<StateError>()),
+        throwsA(
+          isA<Object>().having(
+            isHardAuthFailureError,
+            'isHardAuthFailureError',
+            isTrue,
+          ),
+        ),
       );
       expect(broker.tokenSync('h1'), isNull);
       expect(await store.read(AuthCredentialKeys.refreshToken('h1')), isNull);

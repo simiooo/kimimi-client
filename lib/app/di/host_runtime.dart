@@ -80,7 +80,7 @@ class HostRuntime {
     if (refreshCallback != null) {
       refreshToken = () async {
         final ok = await refreshCallback();
-        if (!ok) throw StateError('auth refresh failed');
+        if (!ok) throw hardAuthRefreshError('auth refresh failed');
         final token = tokenProvider?.call();
         if (token == null || token.isEmpty) {
           throw StateError('empty token after refresh');
@@ -170,6 +170,8 @@ class HostRuntime {
     if (cb == null) return false;
     try {
       return await cb();
+    } on TransientAuthRefreshException {
+      rethrow;
     } catch (_) {
       return false;
     }

@@ -108,7 +108,15 @@ class _HostsPageState extends ConsumerState<HostsPage> {
     HostRuntimeState runtime,
     HostAuthSummary? summary,
   ) {
-    if (summary != null) return summary.connectionState;
+    if (summary != null) {
+      // 实时通道离线时不把 HTTP 可达显示成「已连接」（已确认凭证被拒除外）。
+      if (runtime.online == false &&
+          summary.connectionState !=
+              HostAuthConnectionState.connectedUnauthenticated) {
+        return HostAuthConnectionState.disconnected;
+      }
+      return summary.connectionState;
+    }
     if (runtime.online == false) return HostAuthConnectionState.disconnected;
     if (runtime.online == true) {
       return resolveHostAuthConnectionState(
