@@ -9,6 +9,7 @@ import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/notifications/notifications_feature.dart';
 import 'package:kimi_client/features/hosts/state/host_auth_summary_provider.dart';
 import 'package:kimi_client/features/session_acl/ui/permission_overview_card.dart';
+import 'package:kimi_client/features/chat/ui/chat_image_preview_route.dart';
 import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/features/settings/settings_feature.dart';
 import 'package:kimi_client/features/update/application/app_update_controller.dart';
@@ -124,6 +125,11 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   Widget _buildShellContent(BuildContext context) {
+    // 图片预览路由在 ShellRoute 内层 Navigator 内与会话页共享 Navigator 以支持 Hero，
+    // 但展示时全屏直通，不渲染底部 Tab 栏或平板左侧栏。
+    if (widget.location == kChatImagePreviewRoutePath) {
+      return widget.child;
+    }
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
     final width = MediaQuery.sizeOf(context).width;

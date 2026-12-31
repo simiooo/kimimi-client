@@ -294,7 +294,6 @@ class _UserMessageWidget extends StatelessWidget {
                             padding: const EdgeInsets.only(bottom: 6),
                             child: BubbleAttachmentGallery(
                               attachments: entry.attachments,
-                              heroScope: entry.itemId,
                               hostId: actions.hostId,
                               sessionId: actions.sessionId,
                               workspaceId: actions.workspaceId,
@@ -1578,7 +1577,6 @@ class OptimisticBubbleWidget extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 6),
                       child: BubbleAttachmentGallery(
                         attachments: entry.attachmentsPreview,
-                        heroScope: entry.promptId,
                         hostId: actions.hostId,
                         sessionId: actions.sessionId,
                         workspaceId: actions.workspaceId,

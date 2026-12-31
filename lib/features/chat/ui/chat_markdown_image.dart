@@ -13,6 +13,7 @@ import '../../../core/api/exceptions.dart';
 import '../../../core/api/host_api_client.dart';
 import '../../../l10n/l10n.dart';
 import '../../hosts/state/hosts_providers.dart';
+import 'chat_image_flight_transition.dart';
 import '../../preview/preview_feature.dart';
 import 'chat_image_preview_route.dart';
 import 'chat_image_source.dart';
@@ -899,13 +900,13 @@ class ChatMarkdownImageViewer extends StatefulWidget {
     required this.bytes,
     required this.isSvg,
     this.fileName = '',
-    this.heroTag,
+    this.sourceRect,
   });
 
   final Uint8List bytes;
   final bool isSvg;
   final String fileName;
-  final String? heroTag;
+  final Rect? sourceRect;
 
   @override
   State<ChatMarkdownImageViewer> createState() =>
@@ -946,56 +947,50 @@ class _ChatMarkdownImageViewerState extends State<ChatMarkdownImageViewer> {
             fit: BoxFit.contain,
             gaplessPlayback: true,
           );
-    return ImagePreviewBackGuard(
-      child: Scaffold(
-        key: const ValueKey('chat-md-image-viewer'),
-        backgroundColor: Colors.black,
-        body: Stack(
-          children: <Widget>[
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onDoubleTap: _toggleZoom,
-                child: InteractiveViewer(
-                  key: const ValueKey('chat-md-image-viewer-zoom'),
-                  transformationController: _transformationController,
-                  minScale: 0.5,
-                  maxScale: 8.0,
-                  panEnabled: true,
-                  scaleEnabled: true,
-                  child: Center(
-                    child: widget.heroTag != null
-                        ? Hero(tag: widget.heroTag!, child: image)
-                        : image,
-                  ),
-                ),
+    final viewer = Scaffold(
+      key: const ValueKey('chat-md-image-viewer'),
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onDoubleTap: _toggleZoom,
+              child: InteractiveViewer(
+                key: const ValueKey('chat-md-image-viewer-zoom'),
+                transformationController: _transformationController,
+                minScale: 0.5,
+                maxScale: 8.0,
+                panEnabled: true,
+                scaleEnabled: true,
+                child: Center(child: image),
               ),
             ),
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: Semantics(
-                    button: true,
-                    label: l10n.commonBack,
-                    child: Material(
-                      color: Colors.white,
-                      shape: const CircleBorder(),
-                      clipBehavior: Clip.antiAlias,
-                      elevation: 0,
-                      child: InkWell(
-                        key: const ValueKey('chat-md-image-viewer-back'),
-                        customBorder: const CircleBorder(),
-                        onTap: () => Navigator.of(context).maybePop(),
-                        child: const SizedBox(
-                          width: 40,
-                          height: 40,
-                          child: Icon(
-                            Icons.arrow_back_rounded,
-                            size: 20,
-                            color: Colors.black87,
-                          ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Semantics(
+                  button: true,
+                  label: l10n.commonBack,
+                  child: Material(
+                    color: Colors.white,
+                    shape: const CircleBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    elevation: 0,
+                    child: InkWell(
+                      key: const ValueKey('chat-md-image-viewer-back'),
+                      customBorder: const CircleBorder(),
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: const SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Icon(
+                          Icons.arrow_back_rounded,
+                          size: 20,
+                          color: Colors.black87,
                         ),
                       ),
                     ),
@@ -1003,30 +998,38 @@ class _ChatMarkdownImageViewerState extends State<ChatMarkdownImageViewer> {
                 ),
               ),
             ),
-            if (widget.fileName.isNotEmpty)
-              SafeArea(
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      bottom: 16,
-                      left: 24,
-                      right: 24,
-                    ),
-                    child: Text(
-                      widget.fileName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xB3FFFFFF),
-                        fontSize: 12,
-                      ),
+          ),
+          if (widget.fileName.isNotEmpty)
+            SafeArea(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    bottom: 16,
+                    left: 24,
+                    right: 24,
+                  ),
+                  child: Text(
+                    widget.fileName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xB3FFFFFF),
+                      fontSize: 12,
                     ),
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
+      ),
+    );
+    return ImagePreviewBackGuard(
+      child: ChatImageFlightTransition(
+        bytes: widget.bytes,
+        isSvg: widget.isSvg,
+        sourceRect: widget.sourceRect,
+        child: viewer,
       ),
     );
   }

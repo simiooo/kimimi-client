@@ -45,7 +45,7 @@ void main() {
         bytes: _tinyPng,
         isSvg: false,
         fileName: 'demo.png',
-        heroTag: 'test-hero-1',
+        sourceRect: const Rect.fromLTWH(20, 300, 112, 112),
       ),
     );
     for (var i = 0; i < 30; i++) {

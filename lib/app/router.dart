@@ -73,10 +73,6 @@ class AppRouter {
           ),
         ),
         GoRoute(
-          path: kChatImagePreviewRoutePath,
-          builder: (context, state) => buildChatImagePreviewRoutePage(state),
-        ),
-        GoRoute(
           path: '/notifications',
           builder: (context, state) => const NotificationsRoutePage(),
         ),
@@ -158,6 +154,18 @@ class AppRouter {
           builder: (context, state, child) =>
               AppShell(location: state.uri.path, child: child),
           routes: <RouteBase>[
+            GoRoute(
+              path: kChatImagePreviewRoutePath,
+              pageBuilder: (context, state) => CustomTransitionPage<void>(
+                key: state.pageKey,
+                opaque: false,
+                transitionDuration: const Duration(milliseconds: 320),
+                reverseTransitionDuration: const Duration(milliseconds: 280),
+                transitionsBuilder: (context, animation, secondary, child) =>
+                    child,
+                child: buildChatImagePreviewRoutePage(state),
+              ),
+            ),
             _shellChildRoute(
               path: '/projects',
               builder: (context, state) => const ProjectsTabPage(),
