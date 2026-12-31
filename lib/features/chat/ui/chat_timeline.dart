@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/fluid_expand.dart';
 import '../../../app/ui/gentle_sheet.dart';
 import '../../../app/ui/kimi_mascot_loader.dart';
 import '../../../l10n/l10n.dart';
@@ -395,6 +396,8 @@ class _AssistantMessageWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final showActions = !entry.isStreaming && entry.text.isNotEmpty;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return Align(
       alignment: Alignment.centerLeft,
       child: KeyedSubtree(
@@ -407,24 +410,53 @@ class _AssistantMessageWidget extends StatelessWidget {
               onSecondaryTap: entry.text.isEmpty
                   ? null
                   : () => _showCopyMenu(context),
-              child: entry.text.isEmpty && entry.isStreaming
-                  ? KimiLogoLoadingIndicator(text: l10n.chatAssistantReplying)
-                  : ChatMarkdown(
-                      entry.text,
-                      isStreaming: entry.isStreaming,
-                      hostId: actions.hostId,
-                      sessionId: actions.sessionId,
-                      workspaceId: actions.workspaceId,
-                      imageBytesLoader: actions.imageBytesLoader,
+              child: reduceMotion
+                  ? (entry.text.isEmpty && entry.isStreaming
+                        ? KimiLogoLoadingIndicator(
+                            text: l10n.chatAssistantReplying,
+                          )
+                        : ChatMarkdown(
+                            entry.text,
+                            isStreaming: entry.isStreaming,
+                            hostId: actions.hostId,
+                            sessionId: actions.sessionId,
+                            workspaceId: actions.workspaceId,
+                            imageBytesLoader: actions.imageBytesLoader,
+                          ))
+                  : AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      layoutBuilder: (currentChild, previousChildren) => Stack(
+                        alignment: AlignmentDirectional.topStart,
+                        children: <Widget>[...previousChildren, ?currentChild],
+                      ),
+                      child: entry.text.isEmpty && entry.isStreaming
+                          ? KimiLogoLoadingIndicator(
+                              key: ValueKey(
+                                'assistant-loading-${entry.itemId}',
+                              ),
+                              text: l10n.chatAssistantReplying,
+                            )
+                          : ChatMarkdown(
+                              key: ValueKey('assistant-md-${entry.itemId}'),
+                              entry.text,
+                              isStreaming: entry.isStreaming,
+                              hostId: actions.hostId,
+                              sessionId: actions.sessionId,
+                              workspaceId: actions.workspaceId,
+                              imageBytesLoader: actions.imageBytesLoader,
+                            ),
                     ),
             ),
-            if (showActions)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: _AssistantActionFooter(
-                  key: ValueKey('assistant-actions-${entry.itemId}'),
-                  itemId: entry.itemId,
-                  text: entry.text,
+            if (entry.text.isNotEmpty)
+              FluidExpand(
+                expanded: showActions,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: _AssistantActionFooter(
+                    key: ValueKey('assistant-actions-${entry.itemId}'),
+                    itemId: entry.itemId,
+                    text: entry.text,
+                  ),
                 ),
               ),
           ],

@@ -339,7 +339,7 @@ void main() {
           ),
         ),
       );
-      await pumpFrames(tester);
+      await pumpFrames(tester, frames: 20);
       expect(find.byType(ChatMarkdown), findsOneWidget);
       expect(find.byType(ChatCodeBlock), findsOneWidget);
       expect(find.text('dart'), findsOneWidget);
@@ -385,7 +385,7 @@ void main() {
           ),
         ),
       );
-      await pumpFrames(tester);
+      await pumpFrames(tester, frames: 20);
       expect(tester.takeException(), isNull);
       expect(find.byType(ChatCodeBlock), findsOneWidget);
       expect(find.text('dart'), findsOneWidget);
@@ -644,7 +644,7 @@ void main() {
       expect(find.byKey(const Key('chat-jump-to-bottom')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('chat-jump-to-bottom')));
-      await pumpFrames(tester);
+      await pumpFrames(tester, frames: 20);
       expect(find.byKey(const Key('chat-jump-to-bottom')), findsNothing);
       expect(position.pixels, closeTo(position.maxScrollExtent, 1));
 

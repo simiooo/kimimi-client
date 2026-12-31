@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -303,7 +304,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     with WidgetsBindingObserver {
   late final ChatAnchorScrollController _scrollController;
   ChatViewController? _ownedController;
-  ChatViewController? _boundController;
   bool _autoFollow = true;
   bool _showJumpToBottom = false;
   bool _todoExpanded = false;
@@ -325,6 +325,19 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
   double _bottomOverlayHeight = 150;
   bool _bottomMeasureScheduled = false;
+  bool _initialBottomPinScheduled = false;
+  bool _jumpAnimating = false;
+
+  List<UiTimelineEntry>? _timelineCache;
+  Object? _projTurns;
+  Object? _projOptimistic;
+  Object? _projQueue;
+  Object? _projSettledPromptIds;
+  Object? _projLastNotice;
+  Set<String>? _projExpandedIds;
+  bool? _projShowModelContextOnly;
+  String? _projLocale;
+  bool? _projActivityRunFolding;
   final GlobalKey _bottomOverlayKey = GlobalKey();
   bool _userTouchActive = false;
 
@@ -366,6 +379,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     _scrollController = ChatAnchorScrollController(
       shouldCompensate: () =>
           mounted && !_restoring && !_userInteractingWithList,
+      shouldFollowContent: () =>
+          mounted && _autoFollow && !_restoring && !_userInteractingWithList,
     );
     _scrollController.addListener(_handleScroll);
     _initialRestoreDone = _scopeKey == null;
@@ -376,7 +391,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       );
     }
     _autoFollow = _controller.uiPrefs.stickyScrollBottom;
-    _bindController();
   }
 
   @override
@@ -472,21 +486,10 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     });
   }
 
-  void _bindController() {
-    _controller.addListener(_onControllerChanged);
-    _boundController = _controller;
-  }
-
-  void _unbindController() {
-    _boundController?.removeListener(_onControllerChanged);
-    _boundController = null;
-  }
-
   @override
   void didUpdateWidget(covariant ChatDetailPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.controller != oldWidget.controller) {
-      _unbindController();
       if (widget.controller == null && _ownedController == null) {
         _ownedController = ChatViewController(
           initialState: widget.state,
@@ -498,7 +501,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         _ownedController = null;
       }
       _autoFollow = _controller.uiPrefs.stickyScrollBottom;
-      _bindController();
     } else if (widget.controller == null && _ownedController != null) {
       if (widget.stateStream != oldWidget.stateStream) {
         _ownedController!.attachStream(widget.stateStream);
@@ -562,6 +564,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     _autoFollow = _controller.uiPrefs.stickyScrollBottom;
     _showJumpToBottom = false;
     _restoring = store != null && nextScope != null;
+    _initialBottomPinScheduled = false;
   }
 
   @override
@@ -591,7 +594,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     _saveDebounce = null;
     _persistOnDispose();
     _restoreToken++;
-    _unbindController();
     _ownedController?.dispose();
     _ownedController = null;
     _scrollController.removeListener(_handleScroll);
@@ -599,12 +601,42 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     super.dispose();
   }
 
-  void _onControllerChanged() {
-    if (!mounted) return;
-    if (_restoring) return;
-    if (_autoFollow) {
-      _scheduleScrollToBottom();
+  List<UiTimelineEntry> _projectTimelineCached(
+    ConversationState state, {
+    required String locale,
+    required bool activityRunFolding,
+  }) {
+    final cached = _timelineCache;
+    final expandedIds = state.ui.expandedIds;
+    if (cached != null &&
+        identical(_projTurns, state.turns) &&
+        identical(_projOptimistic, state.optimistic) &&
+        identical(_projQueue, state.queue) &&
+        identical(_projSettledPromptIds, state.settledPromptIds) &&
+        identical(_projLastNotice, state.lastNotice) &&
+        _projExpandedIds != null &&
+        setEquals(_projExpandedIds, expandedIds) &&
+        _projShowModelContextOnly == state.ui.showModelContextOnly &&
+        _projLocale == locale &&
+        _projActivityRunFolding == activityRunFolding) {
+      return cached;
     }
+    final next = projectTimeline(
+      state,
+      locale: locale,
+      activityRunFolding: activityRunFolding,
+    );
+    _projTurns = state.turns;
+    _projOptimistic = state.optimistic;
+    _projQueue = state.queue;
+    _projSettledPromptIds = state.settledPromptIds;
+    _projLastNotice = state.lastNotice;
+    _projExpandedIds = expandedIds;
+    _projShowModelContextOnly = state.ui.showModelContextOnly;
+    _projLocale = locale;
+    _projActivityRunFolding = activityRunFolding;
+    _timelineCache = next;
+    return next;
   }
 
   void _scheduleScrollToBottom() {
@@ -787,6 +819,12 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   void _handleScroll() {
     if (!_scrollController.hasClients) return;
     if (_restoring) return;
+    if (_jumpAnimating) {
+      if (_showJumpToBottom && mounted) {
+        setState(() => _showJumpToBottom = false);
+      }
+      return;
+    }
     final position = _scrollController.position;
     final distance = position.maxScrollExtent - position.pixels;
     final nearBottom = distance <= 80;
@@ -815,13 +853,36 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     _restoring = false;
     _initialRestoreDone = true;
     _userInterruptedRestore = true;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    _jumpAnimating = !reduceMotion;
     setState(() {
       _autoFollow = true;
       _showJumpToBottom = false;
     });
     _syncStickyPref(true);
     if (_scrollController.hasClients) {
-      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+      if (reduceMotion) {
+        _scrollController.pinToBottom();
+      } else {
+        final target = _scrollController.position.maxScrollExtent;
+        _scrollController
+            .animateTo(
+              target,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+            )
+            .then((_) {
+              _jumpAnimating = false;
+              if (!mounted ||
+                  !_autoFollow ||
+                  _userInteractingWithList ||
+                  !_scrollController.hasClients) {
+                return;
+              }
+              _scrollController.pinToBottom();
+            });
+      }
     }
     _persistCurrent(followBottomOverride: true);
   }
@@ -1215,10 +1276,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       if (box is! RenderBox || !box.attached || !box.hasSize) return;
       final height = box.size.height;
       if ((height - _bottomOverlayHeight).abs() < 0.5) return;
-      final keepPinned =
-          _autoFollow && !_restoring && !_userInteractingWithList;
       setState(() => _bottomOverlayHeight = height);
-      if (keepPinned) _scheduleScrollToBottom();
     });
   }
 
@@ -1255,7 +1313,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     _scheduleNoticePresentation(state);
 
     final effectiveLocale = resolveChatLocale(context, widget.locale);
-    final entries = projectTimeline(
+    final entries = _projectTimelineCached(
       state,
       locale: effectiveLocale,
       activityRunFolding: widget.activityRunFolding,
@@ -1444,7 +1502,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     if (!showSkeleton && !showHistoryError && items.isNotEmpty) {
       _maybeStartRestore();
     }
-    if (_autoFollow && !_restoring) {
+    if (_autoFollow && !_restoring && !_initialBottomPinScheduled) {
+      _initialBottomPinScheduled = true;
       _scheduleScrollToBottom();
     }
 
@@ -1484,6 +1543,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                 key: _listViewportKey,
                                 onPointerDown: (_) {
                                   _userTouchActive = true;
+                                  _jumpAnimating = false;
                                   _scrollSettleToken++;
                                   if (_restoring) {
                                     _userInterruptedRestore = true;
@@ -1497,6 +1557,11 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                 },
                                 child: NotificationListener<ScrollNotification>(
                                   onNotification: (notification) {
+                                    if (notification.depth != 0 ||
+                                        notification.metrics.axis !=
+                                            Axis.vertical) {
+                                      return false;
+                                    }
                                     if (notification
                                             is ScrollStartNotification &&
                                         notification.dragDetails != null) {
@@ -1508,6 +1573,18 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                             ScrollDirection.idle) {
                                       FocusManager.instance.primaryFocus
                                           ?.unfocus();
+                                    }
+                                    if (notification
+                                            is ScrollUpdateNotification &&
+                                        notification.dragDetails != null) {
+                                      final currentScope = FocusScope.of(
+                                        context,
+                                      );
+                                      if (!currentScope.hasPrimaryFocus &&
+                                          currentScope.hasFocus) {
+                                        FocusManager.instance.primaryFocus
+                                            ?.unfocus();
+                                      }
                                     }
                                     if (_restoring) {
                                       if (notification
@@ -1531,54 +1608,64 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                     return false;
                                   },
                                   child: SelectionArea(
-                                    child: ListView.builder(
-                                      key: const ValueKey('chat-history-list'),
-                                      controller: _scrollController,
-                                      keyboardDismissBehavior:
-                                          ScrollViewKeyboardDismissBehavior
-                                              .onDrag,
-                                      padding: EdgeInsets.fromLTRB(
-                                        16,
-                                        listTopPadding,
-                                        16,
-                                        bottomOverlayHeight + 8,
-                                      ),
-                                      itemCount: items.length,
-                                      findChildIndexCallback: (key) {
-                                        if (key is ValueKey<String> &&
-                                            key.value.startsWith(
-                                              'chat-scroll-item-',
-                                            )) {
-                                          final itemKey = key.value.substring(
-                                            'chat-scroll-item-'.length,
-                                          );
-                                          final index = itemKeys.indexOf(
-                                            itemKey,
-                                          );
-                                          return index >= 0 ? index : null;
-                                        }
-                                        return null;
-                                      },
-                                      itemBuilder: (context, index) {
-                                        final itemKey = itemKeys[index];
-                                        final globalKey = _itemGlobalKeys
-                                            .putIfAbsent(
-                                              itemKey,
-                                              () => GlobalKey(
-                                                debugLabel:
-                                                    'chat-scroll-item-$itemKey',
-                                              ),
+                                    child: ScrollConfiguration(
+                                      behavior: ScrollConfiguration.of(context)
+                                          .copyWith(
+                                            keyboardDismissBehavior:
+                                                ScrollViewKeyboardDismissBehavior
+                                                    .manual,
+                                          ),
+                                      child: ListView.builder(
+                                        key: const ValueKey(
+                                          'chat-history-list',
+                                        ),
+                                        controller: _scrollController,
+                                        keyboardDismissBehavior:
+                                            ScrollViewKeyboardDismissBehavior
+                                                .manual,
+                                        padding: EdgeInsets.fromLTRB(
+                                          16,
+                                          listTopPadding,
+                                          16,
+                                          bottomOverlayHeight + 8,
+                                        ),
+                                        itemCount: items.length,
+                                        findChildIndexCallback: (key) {
+                                          if (key is ValueKey<String> &&
+                                              key.value.startsWith(
+                                                'chat-scroll-item-',
+                                              )) {
+                                            final itemKey = key.value.substring(
+                                              'chat-scroll-item-'.length,
                                             );
-                                        return KeyedSubtree(
-                                          key: ValueKey<String>(
-                                            'chat-scroll-item-$itemKey',
-                                          ),
-                                          child: KeyedSubtree(
-                                            key: globalKey,
-                                            child: items[index],
-                                          ),
-                                        );
-                                      },
+                                            final index = itemKeys.indexOf(
+                                              itemKey,
+                                            );
+                                            return index >= 0 ? index : null;
+                                          }
+                                          return null;
+                                        },
+                                        itemBuilder: (context, index) {
+                                          final itemKey = itemKeys[index];
+                                          final globalKey = _itemGlobalKeys
+                                              .putIfAbsent(
+                                                itemKey,
+                                                () => GlobalKey(
+                                                  debugLabel:
+                                                      'chat-scroll-item-$itemKey',
+                                                ),
+                                              );
+                                          return KeyedSubtree(
+                                            key: ValueKey<String>(
+                                              'chat-scroll-item-$itemKey',
+                                            ),
+                                            child: KeyedSubtree(
+                                              key: globalKey,
+                                              child: items[index],
+                                            ),
+                                          );
+                                        },
+                                      ),
                                     ),
                                   ),
                                 ),

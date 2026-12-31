@@ -137,7 +137,7 @@ void main() {
 
     // 点回到底部后恢复跟随并保存 followBottom=true。
     await tester.tap(find.byKey(const Key('chat-jump-to-bottom')));
-    await pumpFrames(tester, frames: 5);
+    await pumpFrames(tester, frames: 20);
     expect(position.pixels, closeTo(position.maxScrollExtent, 1));
     expect(find.byKey(const Key('chat-jump-to-bottom')), findsNothing);
     expect(store.data['s1']!.followBottom, isTrue);
@@ -418,7 +418,7 @@ void main() {
     );
     expect(
       listView.keyboardDismissBehavior,
-      ScrollViewKeyboardDismissBehavior.onDrag,
+      ScrollViewKeyboardDismissBehavior.manual,
     );
 
     draftFocusNode.requestFocus();

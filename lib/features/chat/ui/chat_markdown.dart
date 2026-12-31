@@ -13,7 +13,8 @@ import 'chat_markdown_image.dart';
 
 /// 助手正文 Markdown 渲染（`gpt_markdown` 1.4.2 封装）。
 ///
-/// 关闭 reveal 动画避免流式未闭合代码块闪烁抖动；代码块提供语言标签、
+/// 启用增量分段缓存上的流式 reveal（文字按词淡入、代码块/表格块级过渡），
+/// 历史消息挂载即全量显示，已定型段落复用缓存不重建；代码块提供语言标签、
 /// 复制按钮与超长折叠。
 class ChatMarkdown extends StatelessWidget {
   const ChatMarkdown(
@@ -150,8 +151,12 @@ class ChatMarkdown extends StatelessWidget {
           data,
           style: style,
           isStreaming: isStreaming,
-          animation: GptMarkdownAnimation.none,
-          blockAnimation: GptMarkdownBlockAnimation.none,
+          animation: GptMarkdownAnimation.fade,
+          blockAnimation: GptMarkdownBlockAnimation.growIn,
+          charactersPerSecond: 320,
+          revealFadeSeconds: 0.2,
+          blockAnimationDuration: const Duration(milliseconds: 200),
+          blockAnimationCurve: Curves.easeOutCubic,
           onLinkTap:
               onLinkTap ??
               (url, title) => unawaited(

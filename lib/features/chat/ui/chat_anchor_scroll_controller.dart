@@ -9,9 +9,15 @@ import 'package:material_ui/material_ui.dart';
 /// - 仅在列表完全静止（IdleScrollActivity）时补偿：拖拽/按住/惯性滑动期间不干预手指跟手与物理模拟，
 ///   且补偿后返回 true 一次确认尺寸，避免触发 Viewport 额外重排循环。
 class ChatAnchorScrollController extends ScrollController {
-  ChatAnchorScrollController({required this.shouldCompensate});
+  ChatAnchorScrollController({
+    required this.shouldCompensate,
+    this.shouldFollowContent,
+  });
 
   final bool Function() shouldCompensate;
+
+  /// 内容或底部内边距尺寸变化时是否保持贴底（同一布局帧内补偿偏移）。
+  final bool Function()? shouldFollowContent;
 
   bool isUserInteractingWithList({bool touchActive = false}) {
     for (final p in positions) {
@@ -95,22 +101,34 @@ class _ChatAnchorScrollPosition extends ScrollPositionWithSingleContext {
     ScrollMetrics oldPosition,
     ScrollMetrics newPosition,
   ) {
-    final viewport = newPosition.viewportDimension;
-    if (_compensatedViewportDimension != null &&
-        (viewport - _compensatedViewportDimension!).abs() < 0.5) {
-      return super.correctForNewDimensions(oldPosition, newPosition);
-    }
-    final viewportDelta = oldPosition.viewportDimension - viewport;
-    if (viewportDelta.abs() > 0.01 &&
-        owner.shouldCompensate() &&
-        activity is IdleScrollActivity) {
-      final target = (pixels + viewportDelta)
-          .clamp(newPosition.minScrollExtent, newPosition.maxScrollExtent)
-          .toDouble();
-      _compensatedViewportDimension = viewport;
-      if ((target - pixels).abs() > 0.01) {
-        correctPixels(target);
-        return false;
+    if (activity is IdleScrollActivity) {
+      if (owner.shouldFollowContent?.call() ?? false) {
+        final distanceFromBottom = oldPosition.maxScrollExtent - pixels;
+        final target = (newPosition.maxScrollExtent - distanceFromBottom)
+            .clamp(newPosition.minScrollExtent, newPosition.maxScrollExtent)
+            .toDouble();
+        if ((target - pixels).abs() > 0.01) {
+          correctPixels(target);
+          return false;
+        }
+      }
+
+      final viewport = newPosition.viewportDimension;
+      final viewportDelta = oldPosition.viewportDimension - viewport;
+      final skipViewport =
+          _compensatedViewportDimension != null &&
+          (viewport - _compensatedViewportDimension!).abs() < 0.5;
+      if (!skipViewport &&
+          viewportDelta.abs() > 0.01 &&
+          owner.shouldCompensate()) {
+        _compensatedViewportDimension = viewport;
+        final target = (pixels + viewportDelta)
+            .clamp(newPosition.minScrollExtent, newPosition.maxScrollExtent)
+            .toDouble();
+        if ((target - pixels).abs() > 0.01) {
+          correctPixels(target);
+          return false;
+        }
       }
     }
     return super.correctForNewDimensions(oldPosition, newPosition);
