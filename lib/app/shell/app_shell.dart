@@ -374,7 +374,49 @@ class ProjectsTabPage extends ConsumerWidget {
       return null;
     }
 
+    Future<void> openProjectEditor(
+      ProjectItem? project, {
+      String? hostId,
+    }) async {
+      final effectiveHostId = (hostId ?? project?.hostId ?? '').trim();
+      final uri = Uri(
+        path: project == null ? '/projects/new' : '/projects/edit',
+        queryParameters: <String, String>{
+          if (project != null && project.workspaceId.trim().isNotEmpty)
+            'workspaceId': project.workspaceId,
+          if (effectiveHostId.isNotEmpty) 'hostId': effectiveHostId,
+        },
+      );
+      final result = await context.push<ProjectItem>(
+        uri.toString(),
+        extra: project,
+      );
+      if (!context.mounted || result == null) return;
+      ref.read(projectsListProvider.notifier).upsertProject(result);
+    }
+
+    Future<void> openMembers(ProjectItem project, ProjectMembersTab tab) async {
+      final hostId = project.hostId.trim();
+      final uri = Uri(
+        path: '/projects/members',
+        queryParameters: <String, String>{
+          'tab': tab.name,
+          if (hostId.isNotEmpty) 'hostId': hostId,
+        },
+      );
+      await context.push<void>(uri.toString(), extra: project);
+      if (!context.mounted) return;
+      await ref.read(projectsListProvider.notifier).refresh();
+    }
+
     return ProjectsListPage(
+      onOpenProjectEditor: (project) {
+        unawaited(openProjectEditor(project, hostId: project?.hostId));
+      },
+      onCreateProjectForHost: (hostId) {
+        unawaited(openProjectEditor(null, hostId: hostId));
+      },
+      onOpenMembers: openMembers,
       onOpenProject: (project) {
         final hostId = project.hostId.trim();
         final uri = Uri(

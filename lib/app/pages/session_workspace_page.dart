@@ -594,6 +594,8 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
       onLoadContextItems: controller.loadContextItems,
       onRespondInteraction: controller.respondInteraction,
       onOpenQueue: () => unawaited(_openQueue(context, controller)),
+      onWithdrawPrompt: (promptId) =>
+          unawaited(_withdrawQueuedPromptFromTimeline(controller, promptId)),
       onRefreshHistory: () => unawaited(controller.refreshHistory()),
       onLoadOlderHistory: () => controller.loadOlderHistory(),
       onRefreshRequested: () => unawaited(controller.refreshHistory()),
@@ -1180,12 +1182,61 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
         return rawRev is int ? rawRev : int.tryParse('${rawRev ?? ''}') ?? 0;
       },
       onReloadQueue: () => controller.reloadQueue(),
+      onPromptsWithdrawn: (texts) =>
+          _restoreWithdrawnTextsToComposer(controller, texts),
     );
     unawaited(queueController.reload());
     try {
       await showQueueSheet(context, controller: queueController);
     } finally {
       queueController.dispose();
+    }
+  }
+
+  void _restoreWithdrawnTextsToComposer(
+    SessionWorkspaceController controller,
+    List<String> texts,
+  ) {
+    final draft = controller.draftController;
+    if (draft == null) return;
+    final nextText = mergeWithdrawnTextsIntoDraft(draft.displayText, texts);
+    if (nextText == draft.displayText) return;
+    draft.applyDisplayEdit(
+      nextText,
+      baseOffset: nextText.length,
+      extentOffset: nextText.length,
+      notify: true,
+    );
+    unawaited(draft.flush());
+  }
+
+  Future<void> _withdrawQueuedPromptFromTimeline(
+    SessionWorkspaceController controller,
+    String promptId,
+  ) async {
+    final sid = controller.sessionId;
+    if (sid == null) return;
+    String? text;
+    for (final item in controller.state.queue.queued) {
+      if (item.promptId == promptId) {
+        text = item.textPreview;
+        break;
+      }
+    }
+    text ??= controller.state.optimisticOf(promptId)?.text;
+    try {
+      final ok = await controller.commandPort.abortQueuedPrompt(
+        sessionId: sid,
+        promptId: promptId,
+        agentId: controller.activeAgentId,
+      );
+      if (!mounted) return;
+      if (ok && text != null && text.trim().isNotEmpty) {
+        _restoreWithdrawnTextsToComposer(controller, <String>[text]);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _showSnack(L10n.current.queueErrorWithdrawFailed);
     }
   }
 

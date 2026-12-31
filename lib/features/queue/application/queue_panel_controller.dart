@@ -31,6 +31,7 @@ class QueuePanelController extends ChangeNotifier {
     this.clock,
     this.staleAfter = const Duration(minutes: 60),
     this.steerCooldown = const Duration(seconds: 3),
+    this.onPromptsWithdrawn,
   }) : _authoritative = initialSnapshot,
        _items = List<QueuedPromptItem>.of(initialSnapshot.queued) {
     final stream = queueStream;
@@ -51,6 +52,9 @@ class QueuePanelController extends ChangeNotifier {
   final DateTime Function()? clock;
   final Duration staleAfter;
   final Duration steerCooldown;
+
+  /// 确认撤回成功后回调被撤回文本列表（供输入框回填），失败或未撤回不触发。
+  final ValueChanged<List<String>>? onPromptsWithdrawn;
 
   QueueSnapshot _authoritative;
   List<QueuedPromptItem> _items;
@@ -409,10 +413,21 @@ class QueuePanelController extends ChangeNotifier {
 
   /// 撤回单条排队消息。上游 40402（已开始/已不存在）返回 false 时不报错，
   /// 静默移除并提示；网络异常保留行并显示错误供重试。
+  String _textForPrompt(String promptId) {
+    for (final item in _items) {
+      if (item.promptId == promptId) return item.textPreview;
+    }
+    for (final item in _authoritative.queued) {
+      if (item.promptId == promptId) return item.textPreview;
+    }
+    return '';
+  }
+
   Future<void> abortPrompt(String promptId) async {
     final port = commandPort;
     if (port == null) return;
     if (!canAbort(promptId)) return;
+    final targetText = _textForPrompt(promptId);
     _pendingIds.add(promptId);
     _errorMessage = null;
     _noticeMessage = null;
@@ -423,6 +438,9 @@ class QueuePanelController extends ChangeNotifier {
         promptId: promptId,
         agentId: agentId,
       );
+      if (ok && targetText.trim().isNotEmpty) {
+        onPromptsWithdrawn?.call(<String>[targetText]);
+      }
       if (_disposed) return;
       _removeLocally(promptId);
       if (ok) {
@@ -446,22 +464,29 @@ class QueuePanelController extends ChangeNotifier {
     if (port == null) return;
     final ids = currentIds;
     if (ids.isEmpty) return;
+    final textById = <String, String>{
+      for (final item in _authoritative.queued) item.promptId: item.textPreview,
+      for (final item in _items) item.promptId: item.textPreview,
+    };
+    final withdrawnTexts = <String>[];
     _errorMessage = null;
     _noticeMessage = null;
     var failed = 0;
     for (var start = 0; start < ids.length; start += 6) {
       final batch = ids.sublist(start, math.min(start + 6, ids.length));
+      final batchWithdrawn = <String, String>{};
       await Future.wait(
         batch.map((id) async {
           if (_pendingIds.contains(id)) return;
           _pendingIds.add(id);
           _safeNotify();
           try {
-            await port.abortQueuedPrompt(
+            final ok = await port.abortQueuedPrompt(
               sessionId: sessionId,
               promptId: id,
               agentId: agentId,
             );
+            if (ok) batchWithdrawn[id] = textById[id] ?? '';
             if (_disposed) return;
             _removeLocally(id);
           } catch (_) {
@@ -472,7 +497,17 @@ class QueuePanelController extends ChangeNotifier {
           }
         }),
       );
-      if (_disposed) return;
+      for (final id in batch) {
+        final value = batchWithdrawn[id];
+        if (value != null) withdrawnTexts.add(value);
+      }
+    }
+    final nonEmptyTexts = <String>[
+      for (final text in withdrawnTexts)
+        if (text.trim().isNotEmpty) text,
+    ];
+    if (nonEmptyTexts.isNotEmpty) {
+      onPromptsWithdrawn?.call(nonEmptyTexts);
     }
     if (_disposed) return;
     if (failed > 0) {

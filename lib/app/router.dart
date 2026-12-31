@@ -9,6 +9,7 @@ import 'package:kimi_client/app/shell/app_shell.dart';
 import 'package:kimi_client/core/db/daos.dart';
 import 'package:kimi_client/features/auth/auth_feature.dart';
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
+import 'package:kimi_client/features/projects/projects_feature.dart';
 import 'package:kimi_client/core/deep_link/session_deep_link.dart';
 import 'package:kimi_client/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,6 +85,63 @@ class AppRouter {
             token: state.uri.queryParameters['token'] ?? '',
             returnTo: state.uri.queryParameters['returnTo'],
           ),
+        ),
+        GoRoute(
+          path: '/projects/new',
+          builder: (context, state) {
+            final hostId = state.uri.queryParameters['hostId']?.trim() ?? '';
+            return ProjectEditorPage(
+              project: null,
+              hostId: hostId.isEmpty ? null : hostId,
+            );
+          },
+        ),
+        GoRoute(
+          path: '/projects/edit',
+          builder: (context, state) {
+            final query = state.uri.queryParameters;
+            final hostId = query['hostId']?.trim() ?? '';
+            final project = state.extra is ProjectItem
+                ? state.extra as ProjectItem
+                : ProjectItem(
+                    workspaceId: query['workspaceId'] ?? '',
+                    hostId: hostId,
+                    name: query['name'] ?? '',
+                    root: query['root'] ?? '',
+                  );
+            return ProjectEditorPage(
+              project: project,
+              hostId: hostId.isEmpty
+                  ? (project.hostId.isEmpty ? null : project.hostId)
+                  : hostId,
+            );
+          },
+        ),
+        GoRoute(
+          path: '/projects/members',
+          builder: (context, state) {
+            final query = state.uri.queryParameters;
+            final hostId = query['hostId']?.trim() ?? '';
+            final project = state.extra is ProjectItem
+                ? state.extra as ProjectItem
+                : ProjectItem(
+                    workspaceId: query['workspaceId'] ?? '',
+                    hostId: hostId,
+                    name: query['name'] ?? '',
+                  );
+            final tabParam = query['tab'] ?? '';
+            final tab = ProjectMembersTab.values.firstWhere(
+              (value) => value.name == tabParam,
+              orElse: () => ProjectMembersTab.members,
+            );
+            return ProjectMembersPage(
+              project: project,
+              initialTab: tab,
+              hostId: hostId.isEmpty
+                  ? (project.hostId.isEmpty ? null : project.hostId)
+                  : hostId,
+            );
+          },
         ),
         ShellRoute(
           builder: (context, state, child) =>
