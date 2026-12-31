@@ -194,7 +194,7 @@ void main() {
         .first;
     expect(barBox, findsOneWidget);
     final barColor = tester.widget<ColoredBox>(barBox).color;
-    expect(barColor, const Color(0xFFFFFFFF));
+    expect(barColor, const Color(0xFFF3F4F6));
 
     final shortTab = find.byKey(const Key('side-chat-tab-short'));
     final longTab = find.byKey(const Key('side-chat-tab-long'));

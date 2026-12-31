@@ -64,7 +64,7 @@ class ChatMarkdown extends StatelessWidget {
       color: tokens.textPrimary,
       backgroundColor: isDark
           ? const Color(0x1AFFFFFF)
-          : const Color(0xFFF2F4F7),
+          : const Color(0xFFE6EAF0),
       borderColor: Colors.transparent,
       borderWidth: 0.0,
       borderRadius: const Radius.circular(8),
@@ -292,7 +292,7 @@ class _ChatCodeBlockState extends State<ChatCodeBlock> {
                 ),
                 DecoratedBox(
                   decoration: ShapeDecoration(
-                    color: tokens.bgElevated,
+                    color: tokens.bgSurface,
                     shape: RoundedSuperellipseBorder(
                       borderRadius: BorderRadius.circular(999),
                     ),

@@ -248,7 +248,6 @@ class _UserMessageWidget extends StatelessWidget {
                 ),
                 decoration: ShapeDecoration(
                   color: tokens.bgElevated,
-                  shadows: kChatBubbleSoftShadow,
                   shape: RoundedSuperellipseBorder(
                     borderRadius: BorderRadius.circular(tokens.radiusLg),
                   ),
@@ -1596,7 +1595,6 @@ class OptimisticBubbleWidget extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: ShapeDecoration(
                 color: tokens.bgElevated,
-                shadows: kChatBubbleSoftShadow,
                 shape: RoundedSuperellipseBorder(
                   borderRadius: BorderRadius.circular(tokens.radiusLg),
                 ),

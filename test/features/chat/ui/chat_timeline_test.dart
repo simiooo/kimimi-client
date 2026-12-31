@@ -729,7 +729,7 @@ void main() {
       expect(menuCopy, findsNothing);
     });
 
-    testWidgets('普通系统提示卡使用浅灰超椭圆底色，不与白色正文画布融为一体', (tester) async {
+    testWidgets('普通系统提示卡使用白色超椭圆卡与灰色正文画布区分', (tester) async {
       await setTestSurface(tester, const Size(390, 844));
       await tester.pumpWidget(
         wrapTestApp(
@@ -759,7 +759,7 @@ void main() {
       final card = tester.widget<Material>(
         find.byKey(const ValueKey('notice-card-notification:bg-done')),
       );
-      expect(card.color, const Color(0xFFF5F6F8));
+      expect(card.color, const Color(0xFFFFFFFF));
       final shape = card.shape as RoundedSuperellipseBorder;
       expect(shape.borderRadius.resolve(TextDirection.ltr).topLeft.x, 20);
     });
@@ -804,6 +804,7 @@ void main() {
         );
         final decoration = container.decoration as ShapeDecoration;
         expect(decoration.color, const Color(0xFFFFFFFF));
+        expect(decoration.shadows, isNull);
         final shape = decoration.shape as RoundedSuperellipseBorder;
         final radius = shape.borderRadius.resolve(TextDirection.ltr).topLeft.x;
         expect(radius, greaterThanOrEqualTo(24));

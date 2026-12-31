@@ -309,11 +309,11 @@ void main() {
       final statusContainer = tester.widget<Container>(statusFinder);
       expect(statusContainer.color, isNotNull);
       expect(statusContainer.color!.a, 1.0);
-      expect(statusContainer.color, const Color(0xFFFFFFFF));
+      expect(statusContainer.color, const Color(0xFFF3F4F6));
       final scaffold = tester.widget<Scaffold>(
         find.ancestor(of: statusFinder, matching: find.byType(Scaffold)).first,
       );
-      expect(scaffold.backgroundColor, const Color(0xFFFFFFFF));
+      expect(scaffold.backgroundColor, const Color(0xFFF3F4F6));
 
       final statusRect = tester.getRect(statusFinder);
       final composerRect = tester.getRect(composerFinder);

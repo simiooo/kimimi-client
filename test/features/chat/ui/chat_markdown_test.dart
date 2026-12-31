@@ -74,7 +74,7 @@ void main() {
       find.byKey(const Key('chat-blockquote-card')),
     );
     final quoteDecoration = quoteCard.decoration as ShapeDecoration;
-    expect(quoteDecoration.color, const Color(0xFFF5F6F8));
+    expect(quoteDecoration.color, tokens.bgElevated);
     final quoteShape = quoteDecoration.shape as RoundedSuperellipseBorder;
     expect(quoteShape.borderRadius.resolve(TextDirection.ltr).topLeft.x, 20);
     expect(sheet.blockQuote?.textStyle?.color, tokens.textSecondary);
@@ -98,7 +98,7 @@ void main() {
     expect(inline.fontSizeFactor, 0.9);
     expect(inline.fontWeight, FontWeight.w400);
     expect(inline.color, tokens.textPrimary);
-    expect(inline.backgroundColor, const Color(0xFFF2F4F7));
+    expect(inline.backgroundColor, const Color(0xFFE6EAF0));
     expect(inline.borderColor, Colors.transparent);
     expect(inline.borderWidth, 0.0);
     expect(inline.borderRadius, const Radius.circular(8));
@@ -117,7 +117,7 @@ void main() {
     for (final span in codeSpans) {
       expect(span.codeStyle.borderWidth, 0.0);
       expect(span.codeStyle.borderColor, Colors.transparent);
-      expect(span.codeStyle.backgroundColor, const Color(0xFFF2F4F7));
+      expect(span.codeStyle.backgroundColor, const Color(0xFFE6EAF0));
       expect(span.codeStyle.fontFamily, 'monospace');
     }
 
@@ -133,7 +133,7 @@ void main() {
         .whereType<ShapeDecoration>()
         .toList(growable: false);
     expect(shapeDecorations, isNotEmpty);
-    expect(shapeDecorations.first.color, const Color(0xFFF5F6F8));
+    expect(shapeDecorations.first.color, tokens.bgElevated);
     final shape = shapeDecorations.first.shape;
     expect(shape, isA<RoundedSuperellipseBorder>());
     expect(
