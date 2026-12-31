@@ -8,9 +8,16 @@ import '../domain/json_read.dart';
 /// 收缩态只显示一行当前进行中步骤（无进行中显示下一待办，全部完成显示完成摘要）；
 /// 点击展开详情模式，进行中/待开始/已完成用同色图标与状态标签区分，再次点击折叠。
 class ChatTodoFloatingWidget extends StatefulWidget {
-  const ChatTodoFloatingWidget({super.key, required this.todos});
+  const ChatTodoFloatingWidget({
+    super.key,
+    required this.todos,
+    this.expanded,
+    this.onExpandedChanged,
+  });
 
   final List<Map<String, dynamic>> todos;
+  final bool? expanded;
+  final ValueChanged<bool>? onExpandedChanged;
 
   @override
   State<ChatTodoFloatingWidget> createState() => _ChatTodoFloatingWidgetState();
@@ -19,11 +26,22 @@ class ChatTodoFloatingWidget extends StatefulWidget {
 class _ChatTodoFloatingWidgetState extends State<ChatTodoFloatingWidget> {
   bool _expanded = false;
 
+  bool get _isExpanded => widget.expanded ?? _expanded;
+
+  void _toggleExpanded() {
+    final next = !_isExpanded;
+    if (widget.expanded == null) {
+      setState(() => _expanded = next);
+    }
+    widget.onExpandedChanged?.call(next);
+  }
+
   @override
   void didUpdateWidget(covariant ChatTodoFloatingWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.todos.isEmpty && _expanded) {
+    if (widget.todos.isEmpty && _isExpanded) {
       _expanded = false;
+      widget.onExpandedChanged?.call(false);
     }
   }
 
@@ -31,6 +49,7 @@ class _ChatTodoFloatingWidgetState extends State<ChatTodoFloatingWidget> {
   Widget build(BuildContext context) {
     final todos = widget.todos;
     if (todos.isEmpty) return const SizedBox.shrink();
+    final expanded = _isExpanded;
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
     var done = 0;
@@ -60,24 +79,24 @@ class _ChatTodoFloatingWidgetState extends State<ChatTodoFloatingWidget> {
     return Align(
       alignment: Alignment.centerLeft,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: _expanded ? 290 : 264),
+        constraints: BoxConstraints(maxWidth: expanded ? 290 : 264),
         child: Material(
           key: const ValueKey('chat-todo-floating'),
           color: tokens.bgElevated,
           elevation: 0,
           shape: RoundedSuperellipseBorder(
-            borderRadius: BorderRadius.circular(_expanded ? 20 : 999),
+            borderRadius: BorderRadius.circular(expanded ? 20 : 999),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             key: const Key('chat-todo-floating-toggle'),
-            onTap: () => setState(() => _expanded = !_expanded),
+            onTap: _toggleExpanded,
             child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: 12,
-                vertical: _expanded ? 10 : 7,
+                vertical: expanded ? 10 : 7,
               ),
-              child: _expanded
+              child: expanded
                   ? _buildDetail(context, tokens, l10n, done)
                   : _buildCompact(context, tokens, lineTitle, done),
             ),

@@ -137,7 +137,8 @@ void main() {
       expect(focused.borderSide.style, BorderStyle.none);
       final filled = light.filledButtonTheme.style!;
       expect(filled.minimumSize!.resolve({})!.height, greaterThanOrEqualTo(40));
-      expect(filled.backgroundColor!.resolve({}), KimiTokens.light().brand);
+      expect(light.colorScheme.primary, KimiTokens.light().brand);
+      expect(light.colorScheme.onPrimary, Colors.white);
       expect(
         light.textTheme.bodyMedium?.fontFamilyFallback,
         contains('PingFang SC'),

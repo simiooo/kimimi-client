@@ -60,8 +60,8 @@ abstract final class KimiTheme {
               onSecondary: Colors.white,
               primaryContainer: t.brandSoft,
               onPrimaryContainer: t.brand,
-              secondaryContainer: t.brandSoft,
-              onSecondaryContainer: t.brand,
+              secondaryContainer: t.bgSurface,
+              onSecondaryContainer: t.textPrimary,
               surfaceTint: Colors.transparent,
               surface: t.bgElevated,
               onSurface: t.textPrimary,
@@ -222,9 +222,7 @@ abstract final class KimiTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: t.brand,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: t.brand.withValues(alpha: 0.35),
+          disabledBackgroundColor: t.bgSurface,
           disabledForegroundColor: t.textTertiary,
           minimumSize: buttonMinSize,
           padding: buttonPadding,

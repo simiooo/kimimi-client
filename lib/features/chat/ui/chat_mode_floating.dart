@@ -147,7 +147,9 @@ class _ChatModeFloatingPillState extends State<ChatModeFloatingPill> {
                   widget.onTurnOff();
                 },
                 style: FilledButton.styleFrom(
+                  backgroundColor: tokens.bgSurface,
                   foregroundColor: tokens.textPrimary,
+                  iconColor: tokens.textPrimary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 9,
@@ -170,7 +172,7 @@ class _ChatModeFloatingPillState extends State<ChatModeFloatingPill> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: tokens.textPrimary,
                     side: BorderSide.none,
-                    backgroundColor: tokens.bgCanvas,
+                    backgroundColor: tokens.bgSurface,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 9,

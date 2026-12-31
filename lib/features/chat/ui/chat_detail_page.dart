@@ -304,6 +304,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   ChatViewController? _boundController;
   bool _autoFollow = true;
   bool _showJumpToBottom = false;
+  bool _todoExpanded = false;
   String? _localPermissionMode;
   String? _compactPromptId;
   String? _compactIdempotencyKey;
@@ -553,6 +554,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     }
     _restoreToken++;
     _restoredScopeKey = null;
+    _todoExpanded = false;
     _userInterruptedRestore = false;
     _lastCaptured = null;
     _autoFollow = _controller.uiPrefs.stickyScrollBottom;
@@ -1676,7 +1678,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                 ),
                               ),
                             _buildFloatingLayers(context, state),
-                            if (backgroundTaskCount > 0 ||
+                            if ((state.todos.isNotEmpty && !_todoExpanded) ||
+                                backgroundTaskCount > 0 ||
                                 swarmActiveCount > 0 ||
                                 (_showJumpToBottom &&
                                     !showSkeleton &&
@@ -1689,34 +1692,67 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                   6,
                                 ),
                                 child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
                                   crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
-                                    if (backgroundTaskCount > 0 ||
-                                        swarmActiveCount > 0)
-                                      Flexible(
-                                        child: ChatWorkActivityPills(
-                                          backgroundTaskCount:
-                                              backgroundTaskCount,
-                                          backgroundTasks:
-                                              resolvedBackgroundTasks,
-                                          onStopBackgroundTask:
-                                              widget.onStopBackgroundTask,
-                                          swarmActiveCount: swarmActiveCount,
-                                          onOpenSwarm: widget.onOpenSwarm,
-                                          swarmController: swarmController,
-                                          clock: widget.clock,
-                                        ),
-                                      )
-                                    else
-                                      const SizedBox.shrink(),
+                                    Expanded(
+                                      child: Row(
+                                        children: [
+                                          if (state.todos.isNotEmpty &&
+                                              !_todoExpanded)
+                                            Flexible(
+                                              flex: 3,
+                                              child: Align(
+                                                alignment: Alignment.centerLeft,
+                                                child: ChatTodoFloatingWidget(
+                                                  todos: state.todos,
+                                                  expanded: _todoExpanded,
+                                                  onExpandedChanged: (value) =>
+                                                      setState(
+                                                        () => _todoExpanded =
+                                                            value,
+                                                      ),
+                                                ),
+                                              ),
+                                            ),
+                                          if (backgroundTaskCount > 0 ||
+                                              swarmActiveCount > 0) ...[
+                                            if (state.todos.isNotEmpty &&
+                                                !_todoExpanded)
+                                              const SizedBox(width: 6),
+                                            Flexible(
+                                              flex: 2,
+                                              child: Align(
+                                                alignment: Alignment.centerLeft,
+                                                child: ChatWorkActivityPills(
+                                                  backgroundTaskCount:
+                                                      backgroundTaskCount,
+                                                  backgroundTasks:
+                                                      resolvedBackgroundTasks,
+                                                  onStopBackgroundTask: widget
+                                                      .onStopBackgroundTask,
+                                                  swarmActiveCount:
+                                                      swarmActiveCount,
+                                                  onOpenSwarm:
+                                                      widget.onOpenSwarm,
+                                                  swarmController:
+                                                      swarmController,
+                                                  clock: widget.clock,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
                                     if (_showJumpToBottom &&
                                         !showSkeleton &&
-                                        !showHistoryError) ...[
-                                      const SizedBox(width: 8),
-                                      _JumpToBottomPill(onTap: _jumpToBottom),
-                                    ],
+                                        !showHistoryError)
+                                      Padding(
+                                        padding: const EdgeInsets.only(left: 8),
+                                        child: _JumpToBottomPill(
+                                          onTap: _jumpToBottom,
+                                        ),
+                                      ),
                                   ],
                                 ),
                               ),
@@ -1908,7 +1944,12 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           statusLabel: l10n.modeStatusOn,
           onTurnOff: () => _setTowerMode(false),
         ),
-      if (state.todos.isNotEmpty) ChatTodoFloatingWidget(todos: state.todos),
+      if (state.todos.isNotEmpty && _todoExpanded)
+        ChatTodoFloatingWidget(
+          todos: state.todos,
+          expanded: _todoExpanded,
+          onExpandedChanged: (value) => setState(() => _todoExpanded = value),
+        ),
     ];
     final queued = state.queue.queued;
     if (queued.isNotEmpty) {
@@ -2604,7 +2645,11 @@ class _JumpToBottomPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.arrow_downward, size: 14, color: tokens.brand),
+                Icon(
+                  Icons.arrow_downward,
+                  size: 14,
+                  color: tokens.textSecondary,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   l10n.chatBackToBottom,
