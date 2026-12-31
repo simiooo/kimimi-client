@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1198,57 +1199,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     if (items.isEmpty && !showSkeleton && !showHistoryError) {
       addItem('empty', _buildEmptyState(context));
     }
-    final projectName = widget.projectName?.trim() ?? '';
-    if (projectName.isNotEmpty && !showSkeleton && !showHistoryError) {
-      itemKeys.insert(0, 'subtitle');
-      items.insert(
-        0,
-        Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Material(
-              color: tokens.bgElevated,
-              shape: const StadiumBorder(),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        color: _statusDotColor(tokens, state, status),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Flexible(
-                      child: Text(
-                        projectName,
-                        key: const Key('chat-subtitle'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(
-                              color: tokens.textSecondary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
     final banner = widget.connectionBanner;
     final showConnectionBanner =
         !showSkeleton &&
@@ -1288,245 +1238,283 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     }
 
     _scheduleBottomOverlayMeasure();
-    return Scaffold(
-      backgroundColor: kimiChatCanvasColor(context),
-      body: SafeArea(
-        top: false,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 860),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    child: showSkeleton
-                        ? _ChatHistorySkeleton(
-                            key: const ValueKey('chat-history-skeleton'),
-                            topPadding: listTopPadding,
-                          )
-                        : showHistoryError
-                        ? _buildHistoryErrorView(context)
-                        : AnimatedOpacity(
-                            opacity: _restoring ? 0.0 : 1.0,
-                            duration: const Duration(milliseconds: 150),
-                            child: Listener(
-                              key: _listViewportKey,
-                              onPointerDown: (_) {
-                                if (_restoring) {
-                                  _userInterruptedRestore = true;
-                                }
-                              },
-                              child: NotificationListener<ScrollNotification>(
-                                onNotification: (notification) {
-                                  if (notification is UserScrollNotification &&
-                                      notification.direction !=
-                                          ScrollDirection.idle) {
-                                    FocusManager.instance.primaryFocus
-                                        ?.unfocus();
-                                  }
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: kimiSystemOverlayStyle(Theme.of(context).brightness),
+      child: Scaffold(
+        backgroundColor: kimiChatCanvasColor(context),
+        body: SafeArea(
+          top: false,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 860),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      child: showSkeleton
+                          ? _ChatHistorySkeleton(
+                              key: const ValueKey('chat-history-skeleton'),
+                              topPadding: listTopPadding,
+                            )
+                          : showHistoryError
+                          ? _buildHistoryErrorView(context)
+                          : AnimatedOpacity(
+                              opacity: _restoring ? 0.0 : 1.0,
+                              duration: const Duration(milliseconds: 150),
+                              child: Listener(
+                                key: _listViewportKey,
+                                onPointerDown: (_) {
                                   if (_restoring) {
+                                    _userInterruptedRestore = true;
+                                  }
+                                },
+                                child: NotificationListener<ScrollNotification>(
+                                  onNotification: (notification) {
                                     if (notification
-                                            is ScrollStartNotification &&
-                                        notification.dragDetails != null) {
-                                      _userInterruptedRestore = true;
-                                    } else if (notification
                                             is UserScrollNotification &&
                                         notification.direction !=
                                             ScrollDirection.idle) {
-                                      _userInterruptedRestore = true;
+                                      FocusManager.instance.primaryFocus
+                                          ?.unfocus();
                                     }
-                                  }
-                                  return false;
-                                },
-                                child: ListView.builder(
-                                  key: const ValueKey('chat-history-list'),
-                                  controller: _scrollController,
-                                  keyboardDismissBehavior:
-                                      ScrollViewKeyboardDismissBehavior.onDrag,
-                                  padding: EdgeInsets.fromLTRB(
-                                    16,
-                                    listTopPadding,
-                                    16,
-                                    bottomOverlayHeight + 8,
-                                  ),
-                                  itemCount: items.length,
-                                  findChildIndexCallback: (key) {
-                                    if (key is ValueKey<String> &&
-                                        key.value.startsWith(
-                                          'chat-scroll-item-',
-                                        )) {
-                                      final itemKey = key.value.substring(
-                                        'chat-scroll-item-'.length,
-                                      );
-                                      final index = itemKeys.indexOf(itemKey);
-                                      return index >= 0 ? index : null;
+                                    if (_restoring) {
+                                      if (notification
+                                              is ScrollStartNotification &&
+                                          notification.dragDetails != null) {
+                                        _userInterruptedRestore = true;
+                                      } else if (notification
+                                              is UserScrollNotification &&
+                                          notification.direction !=
+                                              ScrollDirection.idle) {
+                                        _userInterruptedRestore = true;
+                                      }
                                     }
-                                    return null;
+                                    return false;
                                   },
-                                  itemBuilder: (context, index) {
-                                    final itemKey = itemKeys[index];
-                                    final globalKey = _itemGlobalKeys
-                                        .putIfAbsent(
-                                          itemKey,
-                                          () => GlobalKey(
-                                            debugLabel:
-                                                'chat-scroll-item-$itemKey',
-                                          ),
+                                  child: ListView.builder(
+                                    key: const ValueKey('chat-history-list'),
+                                    controller: _scrollController,
+                                    keyboardDismissBehavior:
+                                        ScrollViewKeyboardDismissBehavior
+                                            .onDrag,
+                                    padding: EdgeInsets.fromLTRB(
+                                      16,
+                                      listTopPadding,
+                                      16,
+                                      bottomOverlayHeight + 8,
+                                    ),
+                                    itemCount: items.length,
+                                    findChildIndexCallback: (key) {
+                                      if (key is ValueKey<String> &&
+                                          key.value.startsWith(
+                                            'chat-scroll-item-',
+                                          )) {
+                                        final itemKey = key.value.substring(
+                                          'chat-scroll-item-'.length,
                                         );
-                                    return KeyedSubtree(
-                                      key: ValueKey<String>(
-                                        'chat-scroll-item-$itemKey',
-                                      ),
-                                      child: KeyedSubtree(
-                                        key: globalKey,
-                                        child: items[index],
-                                      ),
-                                    );
-                                  },
+                                        final index = itemKeys.indexOf(itemKey);
+                                        return index >= 0 ? index : null;
+                                      }
+                                      return null;
+                                    },
+                                    itemBuilder: (context, index) {
+                                      final itemKey = itemKeys[index];
+                                      final globalKey = _itemGlobalKeys
+                                          .putIfAbsent(
+                                            itemKey,
+                                            () => GlobalKey(
+                                              debugLabel:
+                                                  'chat-scroll-item-$itemKey',
+                                            ),
+                                          );
+                                      return KeyedSubtree(
+                                        key: ValueKey<String>(
+                                          'chat-scroll-item-$itemKey',
+                                        ),
+                                        child: KeyedSubtree(
+                                          key: globalKey,
+                                          child: items[index],
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
+                    ),
                   ),
                 ),
               ),
-            ),
-            if (showConnectionBanner)
               Positioned(
-                top: listTopPadding - 2,
-                left: 16,
-                right: 16,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 440),
-                    child: Material(
-                      elevation: 0,
-                      color: tokens.bgElevated,
-                      shape: RoundedSuperellipseBorder(
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: ConnectionBannerWidget(
-                        data: banner,
-                        onReconnect: widget.onReconnect,
+                key: const ValueKey('chat-header-scrim'),
+                top: 0,
+                left: 0,
+                right: 0,
+                height: listTopPadding + 10,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: <Color>[
+                          kimiChatCanvasColor(context),
+                          kimiChatCanvasColor(context).withValues(alpha: 0.95),
+                          kimiChatCanvasColor(context).withValues(alpha: 0),
+                        ],
+                        stops: const <double>[0.0, 0.68, 1.0],
                       ),
                     ),
                   ),
                 ),
               ),
-            Positioned(
-              top: safeTop + kMuseHeaderTopOffset,
-              left: 16,
-              right: 16,
-              child: _buildFloatingHeader(context, state, status),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: NotificationListener<SizeChangedLayoutNotification>(
-                onNotification: (_) {
-                  _scheduleBottomOverlayMeasure();
-                  return true;
-                },
-                child: SizeChangedLayoutNotifier(
+              if (showConnectionBanner)
+                Positioned(
+                  top: listTopPadding - 2,
+                  left: 16,
+                  right: 16,
                   child: Center(
                     child: ConstrainedBox(
-                      key: const ValueKey('chat-bottom-overlay'),
-                      constraints: const BoxConstraints(maxWidth: 860),
-                      child: Column(
-                        key: _bottomOverlayKey,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (!widget.sessionWritable &&
-                              !showSkeleton &&
-                              !showHistoryError)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-                              child: SessionAccessBanner(
-                                holderLabel: widget.sessionLockHolderName,
-                                onTakeover: widget.onTakeoverSession,
-                                onRefresh: widget.onRefreshSessionAccess,
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Material(
+                        elevation: 0,
+                        color: tokens.bgElevated,
+                        shape: RoundedSuperellipseBorder(
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: ConnectionBannerWidget(
+                          data: banner,
+                          onReconnect: widget.onReconnect,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Positioned(
+                top: safeTop + kMuseHeaderTopOffset,
+                left: 16,
+                right: 16,
+                child: _buildFloatingHeader(context, state, status),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: NotificationListener<SizeChangedLayoutNotification>(
+                  onNotification: (_) {
+                    _scheduleBottomOverlayMeasure();
+                    return true;
+                  },
+                  child: SizeChangedLayoutNotifier(
+                    child: Center(
+                      child: ConstrainedBox(
+                        key: const ValueKey('chat-bottom-overlay'),
+                        constraints: const BoxConstraints(maxWidth: 860),
+                        child: Column(
+                          key: _bottomOverlayKey,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (!widget.sessionWritable &&
+                                !showSkeleton &&
+                                !showHistoryError)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  0,
+                                  12,
+                                  6,
+                                ),
+                                child: SessionAccessBanner(
+                                  holderLabel: widget.sessionLockHolderName,
+                                  onTakeover: widget.onTakeoverSession,
+                                  onRefresh: widget.onRefreshSessionAccess,
+                                ),
                               ),
-                            ),
-                          _buildFloatingLayers(context, state),
-                          if (backgroundTaskCount > 0 ||
-                              swarmActiveCount > 0 ||
-                              (_showJumpToBottom &&
-                                  !showSkeleton &&
-                                  !showHistoryError))
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  if (backgroundTaskCount > 0 ||
-                                      swarmActiveCount > 0)
-                                    Flexible(
-                                      child: ChatWorkActivityPills(
-                                        backgroundTaskCount:
-                                            backgroundTaskCount,
-                                        backgroundTasks:
-                                            resolvedBackgroundTasks,
-                                        onStopBackgroundTask:
-                                            widget.onStopBackgroundTask,
-                                        swarmActiveCount: swarmActiveCount,
-                                        onOpenSwarm: widget.onOpenSwarm,
-                                        swarmController: swarmController,
-                                        clock: widget.clock,
-                                      ),
-                                    )
-                                  else
-                                    const SizedBox.shrink(),
-                                  if (_showJumpToBottom &&
-                                      !showSkeleton &&
-                                      !showHistoryError) ...[
-                                    const SizedBox(width: 8),
-                                    _JumpToBottomPill(onTap: _jumpToBottom),
+                            _buildFloatingLayers(context, state),
+                            if (backgroundTaskCount > 0 ||
+                                swarmActiveCount > 0 ||
+                                (_showJumpToBottom &&
+                                    !showSkeleton &&
+                                    !showHistoryError))
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  6,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    if (backgroundTaskCount > 0 ||
+                                        swarmActiveCount > 0)
+                                      Flexible(
+                                        child: ChatWorkActivityPills(
+                                          backgroundTaskCount:
+                                              backgroundTaskCount,
+                                          backgroundTasks:
+                                              resolvedBackgroundTasks,
+                                          onStopBackgroundTask:
+                                              widget.onStopBackgroundTask,
+                                          swarmActiveCount: swarmActiveCount,
+                                          onOpenSwarm: widget.onOpenSwarm,
+                                          swarmController: swarmController,
+                                          clock: widget.clock,
+                                        ),
+                                      )
+                                    else
+                                      const SizedBox.shrink(),
+                                    if (_showJumpToBottom &&
+                                        !showSkeleton &&
+                                        !showHistoryError) ...[
+                                      const SizedBox(width: 8),
+                                      _JumpToBottomPill(onTap: _jumpToBottom),
+                                    ],
                                   ],
-                                ],
+                                ),
                               ),
-                            ),
-                          if (widget.composer == null)
-                            ChatMetaBar(
-                              usage: usage,
-                              modelPillLabel: _modelPillLabel(state),
-                              onTapModel: _handleModelPillTap,
-                              onTapContext: () =>
-                                  _openContextSheet(usage, state),
-                            ),
-                          if (widget.composer == null ||
-                              !kAnimatedConversationPhases.contains(
-                                status.phase,
-                              ))
-                            ConversationStatusBar(
-                              status: status,
-                              state: state,
-                              nowMs: nowMs,
-                              showStopButton: busy && widget.composer == null,
-                              onStop: _showStopScopeSheet,
-                              onRetryNow: widget.onRetryNow,
-                            ),
-                          widget.composer ??
-                              FallbackComposer(
-                                isRunning: busy || _controller.userHalting,
-                                onSend: widget.onSendMessage,
+                            if (widget.composer == null)
+                              ChatMetaBar(
+                                usage: usage,
+                                modelPillLabel: _modelPillLabel(state),
+                                onTapModel: _handleModelPillTap,
+                                onTapContext: () =>
+                                    _openContextSheet(usage, state),
+                              ),
+                            if (widget.composer == null ||
+                                !kAnimatedConversationPhases.contains(
+                                  status.phase,
+                                ))
+                              ConversationStatusBar(
+                                status: status,
+                                state: state,
+                                nowMs: nowMs,
+                                showStopButton: busy && widget.composer == null,
                                 onStop: _showStopScopeSheet,
-                                hintText: widget.isDraftNew
-                                    ? l10n.chatDraftHint
-                                    : l10n.chatInputHint,
+                                onRetryNow: widget.onRetryNow,
                               ),
-                        ],
+                            widget.composer ??
+                                FallbackComposer(
+                                  isRunning: busy || _controller.userHalting,
+                                  onSend: widget.onSendMessage,
+                                  onStop: _showStopScopeSheet,
+                                  hintText: widget.isDraftNew
+                                      ? l10n.chatDraftHint
+                                      : l10n.chatInputHint,
+                                ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1892,6 +1880,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     final members = widget.onlineMembers ?? const <PresenceMember>[];
     final permission = _effectivePermissionMode(state);
     final (permIcon, permColor) = _permissionIcon(permission, tokens);
+    final projectName = widget.projectName?.trim() ?? '';
     return Row(
       children: [
         MuseCircleButton(
@@ -1900,7 +1889,56 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           tooltip: l10n.commonBack,
           onPressed: widget.onBack ?? () => Navigator.of(context).maybePop(),
         ),
-        const Spacer(),
+        if (projectName.isNotEmpty) ...[
+          const SizedBox(width: 8),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 190),
+                child: Material(
+                  color: tokens.bgElevated,
+                  shape: const StadiumBorder(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: _statusDotColor(tokens, state, status),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            projectName,
+                            key: const Key('chat-subtitle'),
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(
+                                  color: tokens.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ] else
+          const Spacer(),
         MuseActionCapsule(
           children: [
             if (members.isNotEmpty)

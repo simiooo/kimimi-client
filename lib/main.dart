@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:kimi_client/app/theme/kimi_theme.dart';
 
 import 'package:kimi_client/app/services/app_services.dart';
 import 'package:kimi_client/app/shell/app_root.dart';
@@ -18,6 +20,9 @@ Future<void> main() async {
   } catch (_) {
     onboardingCompleted = false;
   }
+  SystemChrome.setSystemUIOverlayStyle(
+    kimiSystemOverlayStyle(Brightness.light),
+  );
   runApp(
     KimimiApp(services: services, onboardingCompleted: onboardingCompleted),
   );

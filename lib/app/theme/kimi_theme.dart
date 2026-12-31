@@ -1,8 +1,24 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'kimi_tokens.dart';
 
 export 'kimi_tokens.dart';
+
+/// 与画布/卡片亮度匹配的系统状态栏与导航栏样式（保证浅色主题下时钟与电量为深色可见图标）。
+SystemUiOverlayStyle kimiSystemOverlayStyle(Brightness brightness) {
+  final isLightTheme = brightness == Brightness.light;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: isLightTheme ? Brightness.dark : Brightness.light,
+    statusBarBrightness: isLightTheme ? Brightness.light : Brightness.dark,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarIconBrightness: isLightTheme
+        ? Brightness.dark
+        : Brightness.light,
+  );
+}
 
 /// 中文友好的系统字体回退栈（不引入外网字体下载）。
 const List<String> kimiFontFallback = <String>[
@@ -148,6 +164,7 @@ abstract final class KimiTheme {
       textTheme: baseTextTheme,
       extensions: <ThemeExtension<dynamic>>[t],
       appBarTheme: AppBarThemeData(
+        systemOverlayStyle: kimiSystemOverlayStyle(brightness),
         backgroundColor: t.bgCanvas,
         foregroundColor: t.textPrimary,
         surfaceTintColor: Colors.transparent,
