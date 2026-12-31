@@ -83,8 +83,7 @@ Future<SessionWorkspaceController> _readyController(
   while (controller.state.turns.length != initialCount) {
     if (DateTime.now().isAfter(deadline)) {
       throw StateError(
-        'initial turns timeout: got ' +
-            controller.state.turns.length.toString(),
+        'initial turns timeout: got ${controller.state.turns.length}',
       );
     }
     await Future<void>.delayed(const Duration(milliseconds: 10));
