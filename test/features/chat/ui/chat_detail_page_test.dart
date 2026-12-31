@@ -346,13 +346,31 @@ void main() {
         ),
       );
       await pumpFrames(tester);
-      expect(find.byKey(const Key('goal-card')), findsOneWidget);
+      expect(find.byKey(const Key('goal-card')), findsNothing);
       expect(find.byKey(const ValueKey('chat-goal-floating')), findsOneWidget);
       expect(find.text('完成客户端会话详情页并保证全部测试通过'), findsWidgets);
       expect(find.text('进行中'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('goal-pause-button')));
-      await tester.tap(find.byKey(const Key('goal-resume-button')));
-      await tester.tap(find.byKey(const Key('goal-cancel-button')));
+      await tester.tap(find.byKey(const Key('goal-floating-pause-button')));
+      await pumpFrames(tester);
+
+      await tester.pumpWidget(
+        wrapTestApp(
+          ChatDetailPage(
+            sessionId: 's1',
+            title: 'T',
+            state: state.copyWith(
+              goal: <String, dynamic>{
+                'objective': '完成客户端会话详情页并保证全部测试通过',
+                'status': 'paused',
+              },
+            ),
+            onGoalControl: controls.add,
+          ),
+        ),
+      );
+      await pumpFrames(tester);
+      await tester.tap(find.byKey(const Key('goal-floating-resume-button')));
+      await tester.tap(find.byKey(const Key('goal-floating-cancel-button')));
       await pumpFrames(tester);
       expect(controls, ['pause', 'resume', 'cancel']);
 

@@ -209,7 +209,7 @@ class BubbleAttachmentGallery extends ConsumerStatefulWidget {
     this.workspaceId,
     this.loadBytes,
     this.metaLoader,
-    this.maxWidth = 296,
+    this.maxWidth = 264,
   });
 
   final List<Map<String, dynamic>> attachments;
@@ -269,8 +269,8 @@ class _BubbleAttachmentGalleryState
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: widget.maxWidth),
       child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: 6,
+        runSpacing: 6,
         children: <Widget>[
           for (final attachment in attachments)
             if (bubbleAttachmentIsImage(attachment))
@@ -422,8 +422,8 @@ class _BubbleImageThumbState extends ConsumerState<_BubbleImageThumb> {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
     final name = bubbleAttachmentName(widget.attachment, l10n);
-    final width = widget.single ? 196.0 : 128.0;
-    final height = widget.single ? 148.0 : 96.0;
+    final width = widget.single ? 112.0 : 80.0;
+    final height = widget.single ? 112.0 : 80.0;
 
     Widget content;
     final bytes = _bytes;
@@ -435,8 +435,6 @@ class _BubbleImageThumbState extends ConsumerState<_BubbleImageThumb> {
           bytes,
           fit: BoxFit.cover,
           cacheWidth: (width * MediaQuery.devicePixelRatioOf(context)).round(),
-          cacheHeight: (height * MediaQuery.devicePixelRatioOf(context))
-              .round(),
           gaplessPlayback: true,
           filterQuality: FilterQuality.medium,
           errorBuilder: (context, error, stack) => _errorState(tokens, l10n),
@@ -460,7 +458,7 @@ class _BubbleImageThumbState extends ConsumerState<_BubbleImageThumb> {
       child: Material(
         color: tokens.bgCanvas,
         shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(14),
         ),
         clipBehavior: Clip.antiAlias,
         child: content,

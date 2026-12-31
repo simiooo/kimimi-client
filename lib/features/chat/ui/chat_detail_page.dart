@@ -31,6 +31,7 @@ import 'chat_model_picker_sheet.dart';
 import 'chat_models.dart';
 import 'chat_header_thinking.dart';
 import 'chat_status_widgets.dart';
+import 'chat_goal_floating.dart';
 import 'chat_todo_floating.dart';
 import 'session_access_banner.dart';
 import 'chat_bubble_attachments.dart' show BubbleAttachmentMetaLoader;
@@ -1124,18 +1125,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         ),
       );
     }
-    if (state.goal != null) {
-      addItem(
-        'goal',
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: GoalCard(
-            goal: state.goal!,
-            onGoalControl: widget.onGoalControl,
-          ),
-        ),
-      );
-    }
     final turnById = <String, ChatTurn>{
       for (final turn in state.turns) turn.turnId: turn,
     };
@@ -1767,86 +1756,10 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       );
     }
     if (state.goal != null) {
-      final goal = state.goal!;
-      final objective =
-          readString(goal['objective']) ??
-          readString(goal['title']) ??
-          l10n.chatGoalUntitled;
-      final status = readString(goal['status']) ?? 'active';
-      final paused = status == 'paused';
       layers.add(
-        Container(
-          key: const ValueKey('chat-goal-floating'),
-          decoration: BoxDecoration(
-            color: tokens.bgElevated,
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: kFloatingSoftShadow,
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            shape: const StadiumBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 16, right: 8),
-              child: Row(
-                children: [
-                  Icon(Icons.flag_outlined, size: 17, color: tokens.brand),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      objective,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w500,
-                        color: tokens.textPrimary,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    key: ValueKey(
-                      paused
-                          ? 'goal-floating-resume-button'
-                          : 'goal-floating-pause-button',
-                    ),
-                    tooltip: paused ? l10n.chatGoalResume : l10n.chatGoalPause,
-                    onPressed: widget.onGoalControl == null
-                        ? null
-                        : () => widget.onGoalControl!.call(
-                            paused ? 'resume' : 'pause',
-                          ),
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    iconSize: 18,
-                    icon: Icon(
-                      paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                      color: tokens.textSecondary,
-                    ),
-                  ),
-                  IconButton(
-                    key: const ValueKey('goal-floating-cancel-button'),
-                    tooltip: l10n.commonCancel,
-                    onPressed: widget.onGoalControl == null
-                        ? null
-                        : () => widget.onGoalControl!.call('cancel'),
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
-                    ),
-                    iconSize: 18,
-                    icon: Icon(Icons.close, color: tokens.textTertiary),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        ChatGoalFloatingWidget(
+          goal: state.goal!,
+          onGoalControl: widget.onGoalControl,
         ),
       );
     }

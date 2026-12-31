@@ -57,32 +57,29 @@ class _ChatTodoFloatingWidgetState extends State<ChatTodoFloatingWidget> {
         (allDone ? l10n.todoAllDoneCompact : firstPendingTitle) ??
         l10n.chatTodoTitle;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: _expanded ? 290 : 264),
-          child: Material(
-            key: const ValueKey('chat-todo-floating'),
-            color: tokens.bgElevated,
-            elevation: 0,
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(_expanded ? 20 : 999),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              key: const Key('chat-todo-floating-toggle'),
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: _expanded ? 10 : 7,
-                ),
-                child: _expanded
-                    ? _buildDetail(context, tokens, l10n, done)
-                    : _buildCompact(context, tokens, lineTitle, done),
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: _expanded ? 290 : 264),
+        child: Material(
+          key: const ValueKey('chat-todo-floating'),
+          color: tokens.bgElevated,
+          elevation: 0,
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(_expanded ? 20 : 999),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const Key('chat-todo-floating-toggle'),
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: _expanded ? 10 : 7,
               ),
+              child: _expanded
+                  ? _buildDetail(context, tokens, l10n, done)
+                  : _buildCompact(context, tokens, lineTitle, done),
             ),
           ),
         ),

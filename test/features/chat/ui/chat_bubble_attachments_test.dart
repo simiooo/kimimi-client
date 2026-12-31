@@ -100,6 +100,17 @@ void main() {
     expect(find.byKey(const Key('bubble-image-thumb')), findsOneWidget);
     // 图片缩略图内部显示真实 Image，而不是只有文件名胶囊。
     expect(find.byType(Image), findsWidgets);
+    final thumbImage = tester.widget<Image>(
+      find.descendant(
+        of: find.byKey(const Key('bubble-image-thumb')),
+        matching: find.byType(Image),
+      ),
+    );
+    expect(thumbImage.fit, BoxFit.cover);
+    expect(
+      tester.getSize(find.byKey(const Key('bubble-image-thumb'))).width,
+      lessThanOrEqualTo(120.0),
+    );
 
     // 非图片附件仍是单行省略胶囊，禁止换行。
     final fileText = find.text('季度汇总报表-2026-final.pdf');
@@ -176,7 +187,7 @@ void main() {
     );
 
     final rect = tester.getRect(find.byType(BubbleAttachmentGallery));
-    expect(rect.width, lessThanOrEqualTo(296.0));
+    expect(rect.width, lessThanOrEqualTo(264.0));
     expect(find.byKey(const Key('bubble-image-thumb')), findsNWidgets(3));
     expect(tester.takeException(), isNull);
   });
