@@ -1385,6 +1385,132 @@ abstract class AppLocalizations {
   /// **'Untitled session'**
   String get adminUnnamedSession;
 
+  /// No description provided for @adminUpdateApplyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get adminUpdateApplyButton;
+
+  /// No description provided for @adminUpdateApplying.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating and restarting connection service…'**
+  String get adminUpdateApplying;
+
+  /// No description provided for @adminUpdateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} available'**
+  String adminUpdateAvailable(String version);
+
+  /// No description provided for @adminUpdateCheckButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get adminUpdateCheckButton;
+
+  /// No description provided for @adminUpdateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get adminUpdateChecking;
+
+  /// No description provided for @adminUpdateConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get adminUpdateConfirmAction;
+
+  /// No description provided for @adminUpdateConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates to {version}. Only the connection service on your computer restarts briefly (about 5–15 seconds). Running Kimi CLI tasks are not interrupted or restarted, and a failed start rolls back automatically.'**
+  String adminUpdateConfirmBody(String version);
+
+  /// No description provided for @adminUpdateConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update background service'**
+  String get adminUpdateConfirmTitle;
+
+  /// No description provided for @adminUpdateCurrentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Current {version}'**
+  String adminUpdateCurrentVersion(String version);
+
+  /// No description provided for @adminUpdateDetailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Detail: {detail}'**
+  String adminUpdateDetailLabel(String detail);
+
+  /// No description provided for @adminUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Update didn\'t complete; current version is still running'**
+  String get adminUpdateFailed;
+
+  /// No description provided for @adminUpdateLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load update status'**
+  String get adminUpdateLoadFailed;
+
+  /// No description provided for @adminUpdatePlatformUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic update package is unavailable for this platform'**
+  String get adminUpdatePlatformUnsupported;
+
+  /// No description provided for @adminUpdatePollingReconnectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Brief disconnection during restart is normal; reconnecting…'**
+  String get adminUpdatePollingReconnectHint;
+
+  /// No description provided for @adminUpdateRolledBack.
+  ///
+  /// In en, this message translates to:
+  /// **'New version failed to start; restored {version}'**
+  String adminUpdateRolledBack(String version);
+
+  /// No description provided for @adminUpdateSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated to {version}'**
+  String adminUpdateSucceeded(String version);
+
+  /// No description provided for @adminUpdateSupervisedRequiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Change serve to supervise in the startup command on your computer and restart the service to enable one-tap updates here (works on Windows, macOS, and Linux).'**
+  String get adminUpdateSupervisedRequiredBody;
+
+  /// No description provided for @adminUpdateSupervisedRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed update mode not enabled'**
+  String get adminUpdateSupervisedRequiredTitle;
+
+  /// No description provided for @adminUpdateTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Timed out confirming update status; refresh later to check'**
+  String get adminUpdateTimedOut;
+
+  /// No description provided for @adminUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version update'**
+  String get adminUpdateTitle;
+
+  /// No description provided for @adminUpdateUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re up to date'**
+  String get adminUpdateUpToDate;
+
   /// No description provided for @adminUserLabel.
   ///
   /// In en, this message translates to:

@@ -728,6 +728,82 @@ class AppLocalizationsZh extends AppLocalizations {
   String get adminUnnamedSession => '未命名会话';
 
   @override
+  String get adminUpdateApplyButton => '立即更新';
+
+  @override
+  String get adminUpdateApplying => '正在更新并重启连接服务…';
+
+  @override
+  String adminUpdateAvailable(String version) {
+    return '发现新版本 $version';
+  }
+
+  @override
+  String get adminUpdateCheckButton => '检查更新';
+
+  @override
+  String get adminUpdateChecking => '正在检查更新…';
+
+  @override
+  String get adminUpdateConfirmAction => '开始更新';
+
+  @override
+  String adminUpdateConfirmBody(String version) {
+    return '将更新到 $version。更新只会短暂重启电脑上的连接服务（约 5–15 秒），不会中断或重启 Kimi CLI 正在运行的任务；若新版本启动异常会自动恢复原版本。';
+  }
+
+  @override
+  String get adminUpdateConfirmTitle => '更新电脑端后台服务';
+
+  @override
+  String adminUpdateCurrentVersion(String version) {
+    return '当前版本 $version';
+  }
+
+  @override
+  String adminUpdateDetailLabel(String detail) {
+    return '详情：$detail';
+  }
+
+  @override
+  String get adminUpdateFailed => '更新未完成，当前版本继续运行';
+
+  @override
+  String get adminUpdateLoadFailed => '无法读取版本更新状态';
+
+  @override
+  String get adminUpdatePlatformUnsupported => '当前平台暂未提供自动更新包';
+
+  @override
+  String get adminUpdatePollingReconnectHint => '重启期间短暂断连属正常现象，正在自动恢复连接…';
+
+  @override
+  String adminUpdateRolledBack(String version) {
+    return '新版本启动异常，已自动恢复原版本 $version';
+  }
+
+  @override
+  String adminUpdateSucceeded(String version) {
+    return '已更新到 $version';
+  }
+
+  @override
+  String get adminUpdateSupervisedRequiredBody =>
+      '将电脑上启动命令里的 serve 改为 supervise 并重启服务后，即可在此一键更新（Windows、macOS、Linux 通用）。';
+
+  @override
+  String get adminUpdateSupervisedRequiredTitle => '未开启托管更新模式';
+
+  @override
+  String get adminUpdateTimedOut => '更新状态确认超时，请稍后刷新查看';
+
+  @override
+  String get adminUpdateTitle => '版本更新';
+
+  @override
+  String get adminUpdateUpToDate => '已是最新版本';
+
+  @override
   String adminUserLabel(String id) {
     return '用户 $id';
   }

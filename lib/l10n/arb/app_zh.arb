@@ -479,6 +479,69 @@
   "adminTagSlowClient": "慢客户端",
   "adminUnknownDevice": "未知设备",
   "adminUnnamedSession": "未命名会话",
+  "adminUpdateApplyButton": "立即更新",
+  "adminUpdateApplying": "正在更新并重启连接服务…",
+  "adminUpdateAvailable": "发现新版本 {version}",
+  "@adminUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminUpdateCheckButton": "检查更新",
+  "adminUpdateChecking": "正在检查更新…",
+  "adminUpdateConfirmAction": "开始更新",
+  "adminUpdateConfirmBody": "将更新到 {version}。更新只会短暂重启电脑上的连接服务（约 5–15 秒），不会中断或重启 Kimi CLI 正在运行的任务；若新版本启动异常会自动恢复原版本。",
+  "@adminUpdateConfirmBody": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminUpdateConfirmTitle": "更新电脑端后台服务",
+  "adminUpdateCurrentVersion": "当前版本 {version}",
+  "@adminUpdateCurrentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminUpdateDetailLabel": "详情：{detail}",
+  "@adminUpdateDetailLabel": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "adminUpdateFailed": "更新未完成，当前版本继续运行",
+  "adminUpdateLoadFailed": "无法读取版本更新状态",
+  "adminUpdatePlatformUnsupported": "当前平台暂未提供自动更新包",
+  "adminUpdatePollingReconnectHint": "重启期间短暂断连属正常现象，正在自动恢复连接…",
+  "adminUpdateRolledBack": "新版本启动异常，已自动恢复原版本 {version}",
+  "@adminUpdateRolledBack": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminUpdateSucceeded": "已更新到 {version}",
+  "@adminUpdateSucceeded": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminUpdateSupervisedRequiredBody": "将电脑上启动命令里的 serve 改为 supervise 并重启服务后，即可在此一键更新（Windows、macOS、Linux 通用）。",
+  "adminUpdateSupervisedRequiredTitle": "未开启托管更新模式",
+  "adminUpdateTimedOut": "更新状态确认超时，请稍后刷新查看",
+  "adminUpdateTitle": "版本更新",
+  "adminUpdateUpToDate": "已是最新版本",
   "adminUserLabel": "用户 {id}",
   "@adminUserLabel": {
     "placeholders": {

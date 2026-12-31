@@ -352,4 +352,61 @@ class FakeAdminGatewayApi implements AdminGatewayApi {
       'state': 'available',
     };
   }
+
+  Map<String, dynamic> selfUpdateStatusResponse = <String, dynamic>{
+    'supervised': true,
+    'current_version': '0.2.0-alpha.12',
+    'state': 'idle',
+  };
+  Map<String, dynamic> checkSelfUpdateResponse = <String, dynamic>{
+    'current_version': '0.2.0-alpha.12',
+    'latest_version': '0.2.0-alpha.12',
+    'update_available': false,
+    'platform_supported': true,
+  };
+  Map<String, dynamic> applySelfUpdateResponse = <String, dynamic>{};
+  Object? selfUpdateStatusError;
+  Object? checkSelfUpdateError;
+  Object? applySelfUpdateError;
+  int selfUpdateStatusCalls = 0;
+  final List<Object> selfUpdateStatusScript = <Object>[];
+  final List<Map<String, dynamic>> applySelfUpdateBodies =
+      <Map<String, dynamic>>[];
+
+  @override
+  Future<Map<String, dynamic>> selfUpdateStatus() async {
+    selfUpdateStatusCalls++;
+    calls.add('selfUpdateStatus');
+    if (selfUpdateStatusScript.isNotEmpty) {
+      final next = selfUpdateStatusScript.removeAt(0);
+      if (next is Map<String, dynamic> Function()) return next();
+      if (next is Exception) throw next;
+      if (next is Error) throw next;
+      return Map<String, dynamic>.from(next as Map<String, dynamic>);
+    }
+    final err = selfUpdateStatusError;
+    if (err != null) throw err;
+    return Map<String, dynamic>.from(selfUpdateStatusResponse);
+  }
+
+  @override
+  Future<Map<String, dynamic>> checkSelfUpdate() async {
+    calls.add('checkSelfUpdate');
+    final err = checkSelfUpdateError;
+    if (err != null) throw err;
+    return Map<String, dynamic>.from(checkSelfUpdateResponse);
+  }
+
+  @override
+  Future<Map<String, dynamic>> applySelfUpdate({
+    String version = 'latest',
+  }) async {
+    applySelfUpdateBodies.add(<String, dynamic>{'version': version});
+    calls.add('applySelfUpdate');
+    final err = applySelfUpdateError;
+    if (err != null) throw err;
+    return applySelfUpdateResponse.isEmpty
+        ? Map<String, dynamic>.from(selfUpdateStatusResponse)
+        : Map<String, dynamic>.from(applySelfUpdateResponse);
+  }
 }

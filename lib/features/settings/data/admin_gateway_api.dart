@@ -52,6 +52,12 @@ abstract interface class AdminGatewayApi {
   Future<Map<String, dynamic>> queues();
 
   Future<Map<String, dynamic>> retryRiverJob(String riverJobId);
+
+  Future<Map<String, dynamic>> selfUpdateStatus();
+
+  Future<Map<String, dynamic>> checkSelfUpdate();
+
+  Future<Map<String, dynamic>> applySelfUpdate({String version = 'latest'});
 }
 
 /// 生产实现：包装 [HostApiClient] 的 JSON 包络接口；
@@ -193,6 +199,33 @@ class HttpAdminGatewayApi implements AdminGatewayApi {
     final response = await client.post(
       '/api/v1/admin/queues/$riverJobId:retry',
       data: <String, dynamic>{},
+    );
+    return _asMap(response);
+  }
+
+  @override
+  Future<Map<String, dynamic>> selfUpdateStatus() async {
+    final response = await client.get('/api/v1/admin/update');
+    return _asMap(response);
+  }
+
+  @override
+  Future<Map<String, dynamic>> checkSelfUpdate() async {
+    final response = await client.post(
+      '/api/v1/admin/update:check',
+      data: const <String, dynamic>{},
+      receiveTimeout: const Duration(seconds: 35),
+    );
+    return _asMap(response);
+  }
+
+  @override
+  Future<Map<String, dynamic>> applySelfUpdate({
+    String version = 'latest',
+  }) async {
+    final response = await client.post(
+      '/api/v1/admin/update',
+      data: <String, dynamic>{'version': version},
     );
     return _asMap(response);
   }

@@ -4,6 +4,7 @@ import '../../../app/theme/kimi_theme.dart';
 import '../../../l10n/l10n.dart';
 import '../data/admin_gateway_api.dart';
 import '../domain/settings_formatters.dart';
+import 'admin_update_card.dart';
 import 'admin_widgets.dart';
 
 /// 概览 Tab：Gateway 版本、各聚合指标与进程健康摘要三探针。
@@ -151,6 +152,11 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
           ),
           SizedBox(height: tokens.space4),
           _ProcessHealthCard(process: process),
+          SizedBox(height: tokens.space4),
+          AdminUpdateCard(
+            api: widget.api,
+            onUpdated: () => _load(showLoading: false),
+          ),
         ],
       ),
     );

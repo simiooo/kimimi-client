@@ -747,6 +747,88 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminUnnamedSession => 'Untitled session';
 
   @override
+  String get adminUpdateApplyButton => 'Update now';
+
+  @override
+  String get adminUpdateApplying =>
+      'Updating and restarting connection service…';
+
+  @override
+  String adminUpdateAvailable(String version) {
+    return 'Version $version available';
+  }
+
+  @override
+  String get adminUpdateCheckButton => 'Check for updates';
+
+  @override
+  String get adminUpdateChecking => 'Checking for updates…';
+
+  @override
+  String get adminUpdateConfirmAction => 'Update';
+
+  @override
+  String adminUpdateConfirmBody(String version) {
+    return 'Updates to $version. Only the connection service on your computer restarts briefly (about 5–15 seconds). Running Kimi CLI tasks are not interrupted or restarted, and a failed start rolls back automatically.';
+  }
+
+  @override
+  String get adminUpdateConfirmTitle => 'Update background service';
+
+  @override
+  String adminUpdateCurrentVersion(String version) {
+    return 'Current $version';
+  }
+
+  @override
+  String adminUpdateDetailLabel(String detail) {
+    return 'Detail: $detail';
+  }
+
+  @override
+  String get adminUpdateFailed =>
+      'Update didn\'t complete; current version is still running';
+
+  @override
+  String get adminUpdateLoadFailed => 'Could not load update status';
+
+  @override
+  String get adminUpdatePlatformUnsupported =>
+      'Automatic update package is unavailable for this platform';
+
+  @override
+  String get adminUpdatePollingReconnectHint =>
+      'Brief disconnection during restart is normal; reconnecting…';
+
+  @override
+  String adminUpdateRolledBack(String version) {
+    return 'New version failed to start; restored $version';
+  }
+
+  @override
+  String adminUpdateSucceeded(String version) {
+    return 'Updated to $version';
+  }
+
+  @override
+  String get adminUpdateSupervisedRequiredBody =>
+      'Change serve to supervise in the startup command on your computer and restart the service to enable one-tap updates here (works on Windows, macOS, and Linux).';
+
+  @override
+  String get adminUpdateSupervisedRequiredTitle =>
+      'Managed update mode not enabled';
+
+  @override
+  String get adminUpdateTimedOut =>
+      'Timed out confirming update status; refresh later to check';
+
+  @override
+  String get adminUpdateTitle => 'Version update';
+
+  @override
+  String get adminUpdateUpToDate => 'You\'re up to date';
+
+  @override
   String adminUserLabel(String id) {
     return 'User $id';
   }

@@ -479,6 +479,69 @@
   "adminTagSlowClient": "Slow client",
   "adminUnknownDevice": "Unknown device",
   "adminUnnamedSession": "Untitled session",
+  "adminUpdateApplyButton": "Update now",
+  "adminUpdateApplying": "Updating and restarting connection service…",
+  "adminUpdateAvailable": "Version {version} available",
+  "@adminUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminUpdateCheckButton": "Check for updates",
+  "adminUpdateChecking": "Checking for updates…",
+  "adminUpdateConfirmAction": "Update",
+  "adminUpdateConfirmBody": "Updates to {version}. Only the connection service on your computer restarts briefly (about 5–15 seconds). Running Kimi CLI tasks are not interrupted or restarted, and a failed start rolls back automatically.",
+  "@adminUpdateConfirmBody": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminUpdateConfirmTitle": "Update background service",
+  "adminUpdateCurrentVersion": "Current {version}",
+  "@adminUpdateCurrentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminUpdateDetailLabel": "Detail: {detail}",
+  "@adminUpdateDetailLabel": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "adminUpdateFailed": "Update didn't complete; current version is still running",
+  "adminUpdateLoadFailed": "Could not load update status",
+  "adminUpdatePlatformUnsupported": "Automatic update package is unavailable for this platform",
+  "adminUpdatePollingReconnectHint": "Brief disconnection during restart is normal; reconnecting…",
+  "adminUpdateRolledBack": "New version failed to start; restored {version}",
+  "@adminUpdateRolledBack": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminUpdateSucceeded": "Updated to {version}",
+  "@adminUpdateSucceeded": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "adminUpdateSupervisedRequiredBody": "Change serve to supervise in the startup command on your computer and restart the service to enable one-tap updates here (works on Windows, macOS, and Linux).",
+  "adminUpdateSupervisedRequiredTitle": "Managed update mode not enabled",
+  "adminUpdateTimedOut": "Timed out confirming update status; refresh later to check",
+  "adminUpdateTitle": "Version update",
+  "adminUpdateUpToDate": "You're up to date",
   "adminUserLabel": "User {id}",
   "@adminUserLabel": {
     "placeholders": {
