@@ -2776,6 +2776,21 @@
       }
     }
   },
+  "scopeDefaultValue": "Using default settings",
+  "scopeFollowParent": "Follow parent",
+  "scopeHasCustom": "Customized at this level",
+  "scopeInheritedFrom": "Inherited from: {source}",
+  "@scopeInheritedFrom": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeLabelGlobal": "Global",
+  "scopeLabelHost": "Computer",
+  "scopeLabelProject": "Project",
+  "scopeLabelSession": "Chat",
   "sessAclAdd": "Add",
   "sessAclAddMember": "Add member",
   "sessAclCannotAddMember": "Cannot add this member",

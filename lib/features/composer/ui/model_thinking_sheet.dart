@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/scope_picker_bar.dart';
 import '../../../l10n/l10n.dart';
+import '../domain/composer_config_scope.dart';
 import '../domain/composer_models.dart';
 
 /// 弹出模型与思考等级选择 BottomSheet，返回选择结果（取消返回 null）。
@@ -10,6 +12,12 @@ Future<ModelThinkingSelection?> showModelThinkingSheet(
   required List<ComposerModelOption> models,
   String? currentModel,
   String? currentThinking,
+  bool enableScopePicker = false,
+  String initialScope = 'session',
+  Map<String, ModelThinkingSelection>? scopeValues,
+  Set<String>? scopeHasOverride,
+  Map<String, ComposerConfigScope?>? scopeInheritedFrom,
+  void Function(String scope)? onClearScope,
 }) {
   final height = MediaQuery.sizeOf(context).height;
   return showModalBottomSheet<ModelThinkingSelection>(
@@ -27,6 +35,12 @@ Future<ModelThinkingSelection?> showModelThinkingSheet(
           models: models,
           currentModel: currentModel,
           currentThinking: currentThinking,
+          enableScopePicker: enableScopePicker,
+          initialScope: initialScope,
+          scopeValues: scopeValues,
+          scopeHasOverride: scopeHasOverride,
+          scopeInheritedFrom: scopeInheritedFrom,
+          onClearScope: onClearScope,
         ),
       );
     },
@@ -39,11 +53,23 @@ class ModelThinkingSheet extends StatefulWidget {
     required this.models,
     this.currentModel,
     this.currentThinking,
+    this.enableScopePicker = false,
+    this.initialScope = 'session',
+    this.scopeValues,
+    this.scopeHasOverride,
+    this.scopeInheritedFrom,
+    this.onClearScope,
   });
 
   final List<ComposerModelOption> models;
   final String? currentModel;
   final String? currentThinking;
+  final bool enableScopePicker;
+  final String initialScope;
+  final Map<String, ModelThinkingSelection>? scopeValues;
+  final Set<String>? scopeHasOverride;
+  final Map<String, ComposerConfigScope?>? scopeInheritedFrom;
+  final void Function(String scope)? onClearScope;
 
   @override
   State<ModelThinkingSheet> createState() => _ModelThinkingSheetState();
@@ -57,10 +83,12 @@ class _ModelThinkingSheetState extends State<ModelThinkingSheet> {
   String? _providerFilter;
   bool _showThinkingOptions = false;
   bool _showProviderOptions = false;
+  late String _scope;
 
   @override
   void initState() {
     super.initState();
+    _scope = ComposerConfigScopeLabels.fromName(widget.initialScope).name;
     _searchController = TextEditingController();
     final models = _effectiveModels;
     final current = widget.currentModel;
@@ -72,6 +100,11 @@ class _ModelThinkingSheetState extends State<ModelThinkingSheet> {
       _modelId = models.first.modelId;
     }
     _thinking = widget.currentThinking ?? _defaultThinking(_modelId);
+    final scopeSaved = widget.scopeValues?[_scope];
+    if (scopeSaved != null && scopeSaved.modelId.isNotEmpty) {
+      _modelId = scopeSaved.modelId;
+      _thinking = scopeSaved.thinking;
+    }
     _recentModelId = _modelId;
   }
 
@@ -248,6 +281,34 @@ class _ModelThinkingSheetState extends State<ModelThinkingSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
+                    if (widget.enableScopePicker)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: ScopePickerBar(
+                          key: const Key('model-scope-picker'),
+                          selected: ComposerConfigScopeLabels.fromName(_scope),
+                          hasOverride:
+                              widget.scopeHasOverride?.contains(_scope) ??
+                              false,
+                          inheritedSource: widget.scopeInheritedFrom?[_scope],
+                          onChanged: (scope) {
+                            setState(() {
+                              _scope = scope.name;
+                              final saved = widget.scopeValues?[scope.name];
+                              if (saved != null && saved.modelId.isNotEmpty) {
+                                _modelId = saved.modelId;
+                                _thinking = saved.thinking;
+                              }
+                            });
+                          },
+                          onClear: widget.onClearScope == null
+                              ? null
+                              : () {
+                                  widget.onClearScope!(_scope);
+                                  Navigator.of(context).pop();
+                                },
+                        ),
+                      ),
                     if (!hasAnyModels)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -400,6 +461,7 @@ class _ModelThinkingSheetState extends State<ModelThinkingSheet> {
                       ModelThinkingSelection(
                         modelId: _modelId!,
                         thinking: _thinking,
+                        scope: _scope,
                       ),
                     ),
               child: Text(l10n.compConfirm),

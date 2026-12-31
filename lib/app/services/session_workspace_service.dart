@@ -16,6 +16,7 @@ import 'package:kimi_client/features/chat/domain/conversation_domain.dart';
 import 'package:kimi_client/features/chat/ui/chat_models.dart';
 import 'package:kimi_client/features/collab/collab_feature.dart';
 import 'package:kimi_client/features/composer/composer_feature.dart';
+import 'package:kimi_client/features/composer/domain/composer_config_scope.dart';
 import 'package:kimi_client/features/preview/preview_feature.dart';
 import 'package:kimi_client/features/swarm/swarm_feature.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
@@ -1445,6 +1446,247 @@ class SessionWorkspaceController extends ChangeNotifier {
     );
   }
 
+  ScopedComposerConfigStore? _scopedStore;
+  Map<ComposerConfigScope, String?> _scopedModel = _emptyScopedStringMap();
+  Map<ComposerConfigScope, String?> _scopedThinking = _emptyScopedStringMap();
+  Map<ComposerConfigScope, String?> _scopedPermission = _emptyScopedStringMap();
+  String? _scopedContextKey;
+  int _scopedLoadSeq = 0;
+  bool _scopedLoadedOnce = false;
+  final Map<String, int> _scopedFieldEpoch = <String, int>{
+    'model': 0,
+    'thinking': 0,
+    'permission': 0,
+  };
+
+  static Map<ComposerConfigScope, String?> _emptyScopedStringMap() => {
+    for (final s in ComposerConfigScope.values) s: null,
+  };
+
+  bool get scopedConfigLoaded => _scopedLoadedOnce;
+
+  String? get scopedDefaultModel =>
+      resolveScopedValueFor(ComposerConfigScope.session, _scopedModel).value;
+  String? get scopedDefaultThinking =>
+      resolveScopedValueFor(ComposerConfigScope.session, _scopedThinking).value;
+  String? get scopedDefaultPermission => resolveScopedValueFor(
+    ComposerConfigScope.session,
+    _scopedPermission,
+  ).value;
+
+  Map<ComposerConfigScope, String?> get scopedModelMap => _scopedModel;
+  Map<ComposerConfigScope, String?> get scopedThinkingMap => _scopedThinking;
+  Map<ComposerConfigScope, String?> get scopedPermissionMap =>
+      _scopedPermission;
+
+  Map<String, String?> get scopedModelValues => {
+    for (final e in _scopedModel.entries) e.key.name: e.value,
+  };
+  Map<String, ComposerConfigScope?> get modelScopeInheritedFrom => {
+    for (final s in ComposerConfigScope.values)
+      s.name: resolveScopedValueFor(s, _scopedModel).source,
+  };
+  Set<String> get modelScopeHasOverride => {
+    for (final e in _scopedModel.entries)
+      if (e.value != null && e.value!.trim().isNotEmpty) e.key.name,
+  };
+
+  void ensureScopedComposerConfigLoaded() {
+    if (_disposed) return;
+    final sid = _sessionId;
+    final draftKey = _draftController?.scope.draftUlid ?? _draftUlid ?? '';
+    final key =
+        '${sid ?? 'draft:$draftKey'}|$_workspaceId|${deps.ownerUserKey}';
+    if (key == _scopedContextKey) return;
+    _scopedContextKey = key;
+    _scopedLoadedOnce = false;
+    final store = _scopedStore ??= ScopedComposerConfigStore(
+      deps.db,
+      ownerUserKey: deps.ownerUserKey,
+    );
+    final seq = ++_scopedLoadSeq;
+    final epochs = <String, int>{..._scopedFieldEpoch};
+    final hostId = deps.hostId;
+    final ws = _workspaceId;
+    Future.wait(<Future<Map<ComposerConfigScope, String?>>>[
+          store.loadField(
+            field: 'model',
+            hostId: hostId,
+            workspaceId: ws,
+            sessionId: sid,
+          ),
+          store.loadField(
+            field: 'thinking',
+            hostId: hostId,
+            workspaceId: ws,
+            sessionId: sid,
+          ),
+          store.loadField(
+            field: 'permission',
+            hostId: hostId,
+            workspaceId: ws,
+            sessionId: sid,
+          ),
+        ])
+        .then((results) {
+          if (_disposed || seq != _scopedLoadSeq) return;
+          if (_scopedFieldEpoch['model'] == epochs['model']) {
+            _scopedModel = results[0];
+          }
+          if (_scopedFieldEpoch['thinking'] == epochs['thinking']) {
+            _scopedThinking = results[1];
+          }
+          if (_scopedFieldEpoch['permission'] == epochs['permission']) {
+            _scopedPermission = results[2];
+          }
+          _scopedLoadedOnce = true;
+          _notify();
+        })
+        .catchError((Object _) {});
+  }
+
+  Future<void> setScopedModelThinking({
+    required ComposerConfigScope scope,
+    required String modelId,
+    required String thinking,
+  }) async {
+    final store = _scopedStore ??= ScopedComposerConfigStore(
+      deps.db,
+      ownerUserKey: deps.ownerUserKey,
+    );
+    _scopedFieldEpoch['model'] = (_scopedFieldEpoch['model'] ?? 0) + 1;
+    _scopedFieldEpoch['thinking'] = (_scopedFieldEpoch['thinking'] ?? 0) + 1;
+    _scopedModel[scope] = modelId;
+    _scopedThinking[scope] = thinking;
+    _notify();
+    try {
+      await store.saveField(
+        field: 'model',
+        scope: scope,
+        value: modelId,
+        hostId: deps.hostId,
+        workspaceId: _workspaceId,
+        sessionId: _sessionId,
+      );
+      await store.saveField(
+        field: 'thinking',
+        scope: scope,
+        value: thinking,
+        hostId: deps.hostId,
+        workspaceId: _workspaceId,
+        sessionId: _sessionId,
+      );
+    } catch (_) {}
+    if (_disposed) return;
+    if (scope == ComposerConfigScope.session || scopedDefaultModel == modelId) {
+      await updateModelThinking(modelId: modelId, thinking: thinking);
+    } else {
+      _notify();
+    }
+  }
+
+  Future<void> clearScopedModelOverride(ComposerConfigScope scope) async {
+    _scopedFieldEpoch['model'] = (_scopedFieldEpoch['model'] ?? 0) + 1;
+    _scopedFieldEpoch['thinking'] = (_scopedFieldEpoch['thinking'] ?? 0) + 1;
+    final store = _scopedStore ??= ScopedComposerConfigStore(
+      deps.db,
+      ownerUserKey: deps.ownerUserKey,
+    );
+    _scopedModel[scope] = null;
+    _scopedThinking[scope] = null;
+    _notify();
+    try {
+      await store.saveField(
+        field: 'model',
+        scope: scope,
+        value: null,
+        hostId: deps.hostId,
+        workspaceId: _workspaceId,
+        sessionId: _sessionId,
+      );
+      await store.saveField(
+        field: 'thinking',
+        scope: scope,
+        value: null,
+        hostId: deps.hostId,
+        workspaceId: _workspaceId,
+        sessionId: _sessionId,
+      );
+    } catch (_) {}
+    if (_disposed) return;
+    final m = scopedDefaultModel;
+    final t = scopedDefaultThinking;
+    if (m != null && m.isNotEmpty) {
+      await updateModelThinking(
+        modelId: m,
+        thinking: (t != null && t.isNotEmpty)
+            ? t
+            : (state.thinking ?? 'medium'),
+      );
+    } else {
+      _notify();
+    }
+  }
+
+  Future<void> setScopedPermissionMode({
+    required ComposerConfigScope scope,
+    required String mode,
+  }) async {
+    final store = _scopedStore ??= ScopedComposerConfigStore(
+      deps.db,
+      ownerUserKey: deps.ownerUserKey,
+    );
+    _scopedFieldEpoch['permission'] =
+        (_scopedFieldEpoch['permission'] ?? 0) + 1;
+    _scopedPermission[scope] = mode;
+    _notify();
+    try {
+      await store.saveField(
+        field: 'permission',
+        scope: scope,
+        value: mode,
+        hostId: deps.hostId,
+        workspaceId: _workspaceId,
+        sessionId: _sessionId,
+      );
+    } catch (_) {}
+    if (_disposed) return;
+    if (scope == ComposerConfigScope.session ||
+        scopedDefaultPermission == mode) {
+      await updatePermissionMode(mode);
+    } else {
+      _notify();
+    }
+  }
+
+  Future<void> clearScopedPermissionOverride(ComposerConfigScope scope) async {
+    _scopedFieldEpoch['permission'] =
+        (_scopedFieldEpoch['permission'] ?? 0) + 1;
+    final store = _scopedStore ??= ScopedComposerConfigStore(
+      deps.db,
+      ownerUserKey: deps.ownerUserKey,
+    );
+    _scopedPermission[scope] = null;
+    _notify();
+    try {
+      await store.saveField(
+        field: 'permission',
+        scope: scope,
+        value: null,
+        hostId: deps.hostId,
+        workspaceId: _workspaceId,
+        sessionId: _sessionId,
+      );
+    } catch (_) {}
+    if (_disposed) return;
+    final eff = scopedDefaultPermission;
+    if (eff != null && eff.isNotEmpty) {
+      await updatePermissionMode(eff);
+    } else {
+      _notify();
+    }
+  }
+
   Stream<QueueSnapshot> get queueStream => _queueStreamController.stream;
 
   Future<QueueSnapshot> reloadQueue({String? agentId}) async {
@@ -1684,6 +1926,8 @@ class SessionWorkspaceController extends ChangeNotifier {
     }
     pendingModel ??= draft?.selectedModel;
     pendingThinking ??= draft?.selectedThinking;
+    pendingModel ??= scopedDefaultModel;
+    pendingThinking ??= scopedDefaultThinking;
     if (pendingModel != null && pendingModel.isNotEmpty && !_disposed) {
       try {
         await deps.commandPort.setAgentConfig(
@@ -1701,7 +1945,24 @@ class SessionWorkspaceController extends ChangeNotifier {
         }
       } catch (_) {}
     }
+    final permDefault = scopedDefaultPermission;
+    if (permDefault != null && permDefault.isNotEmpty && !_disposed) {
+      try {
+        await deps.commandPort.setAgentConfig(
+          sessionId: newSessionId,
+          patch: AgentConfigPatch(permissionMode: permDefault),
+        );
+        if (!_disposed) {
+          _patchState(
+            activeAgentId,
+            state.copyWith(permissionMode: permDefault),
+          );
+        }
+      } catch (_) {}
+    }
     _acquireLease(newSessionId, _activeAgentId);
+    _scopedContextKey = null;
+    ensureScopedComposerConfigLoaded();
     _resetSwarmForSession(newSessionId);
     _bindSessionAccessWatcher();
     unawaited(
@@ -1941,11 +2202,12 @@ class SessionWorkspaceController extends ChangeNotifier {
 
   Future<void> updatePermissionMode(String mode) async {
     final sid = _sessionId;
-    if (sid == null) return;
-    await deps.commandPort.setAgentConfig(
-      sessionId: sid,
-      patch: AgentConfigPatch(permissionMode: mode),
-    );
+    if (sid != null) {
+      await deps.commandPort.setAgentConfig(
+        sessionId: sid,
+        patch: AgentConfigPatch(permissionMode: mode),
+      );
+    }
     _patchState(activeAgentId, state.copyWith(permissionMode: mode));
   }
 

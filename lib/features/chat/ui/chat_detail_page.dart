@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
 import '../../../app/ui/minimum_visible.dart';
+import '../../../app/ui/scope_picker_bar.dart';
 import '../../../app/ui/muse_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../../notifications/application/focused_session_provider.dart';
@@ -17,6 +18,7 @@ import '../../sessions/domain/session_models.dart';
 import '../../sessions/presentation/kimi_lucide_icons.dart';
 import '../../sessions/presentation/session_options_sheet.dart';
 import '../../swarm/application/swarm_controller.dart';
+import '../../composer/domain/composer_config_scope.dart';
 import '../../swarm/domain/swarm_task_item.dart';
 import '../domain/conversation_domain.dart';
 import '../data/chat_scroll_position_store.dart';
@@ -29,6 +31,7 @@ import 'chat_model_picker_sheet.dart';
 import 'chat_models.dart';
 import 'chat_header_thinking.dart';
 import 'chat_status_widgets.dart';
+import 'chat_todo_floating.dart';
 import 'session_access_banner.dart';
 import 'chat_timeline.dart';
 import 'chat_view_controller.dart';
@@ -51,6 +54,10 @@ class ChatDetailPage extends StatefulWidget {
     this.projectName,
     this.workspaceId,
     this.permissionMode,
+    this.inheritedPermissionMode,
+    this.permissionScopeValues,
+    this.onScopedPermissionModeChanged,
+    this.onClearPermissionScope,
     this.modelLabel,
     this.isDraftNew = false,
     this.state = const ConversationState(),
@@ -162,6 +169,11 @@ class ChatDetailPage extends StatefulWidget {
 
   final VoidCallback? onBack;
   final ValueChanged<String>? onPermissionModeChanged;
+  final String? inheritedPermissionMode;
+  final Map<ComposerConfigScope, String?>? permissionScopeValues;
+  final Future<void> Function(String scope, String mode)?
+  onScopedPermissionModeChanged;
+  final Future<void> Function(String scope)? onClearPermissionScope;
   final VoidCallback? onOpenOptions;
 
   // Options 菜单各项回调。
@@ -1118,15 +1130,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         ),
       );
     }
-    if (state.todos.isNotEmpty) {
-      addItem(
-        'todos',
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: TodoCard(todos: state.todos),
-        ),
-      );
-    }
     final turnById = <String, ChatTurn>{
       for (final turn in state.turns) turn.turnId: turn,
     };
@@ -1644,7 +1647,9 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   Widget _buildFloatingLayers(BuildContext context, ConversationState state) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    final layers = <Widget>[];
+    final layers = <Widget>[
+      if (state.todos.isNotEmpty) ChatTodoFloatingWidget(todos: state.todos),
+    ];
     final queued = state.queue.queued;
     if (queued.isNotEmpty) {
       final preview = queued.first.textPreview.trim();
@@ -2073,6 +2078,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     return _localPermissionMode ??
         widget.permissionMode ??
         state.permissionMode ??
+        widget.inheritedPermissionMode ??
         'manual';
   }
 
@@ -2089,16 +2095,30 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   Future<void> _showPermissionSheet(String currentMode) async {
-    final selected = await showModalBottomSheet<String>(
+    final selected = await showModalBottomSheet<({String mode, String scope})>(
       context: context,
       useRootNavigator: true,
-      builder: (sheetContext) => _PermissionSheet(currentMode: currentMode),
+      builder: (sheetContext) => _PermissionSheet(
+        currentMode: currentMode,
+        scopeValues: widget.permissionScopeValues,
+        onClearScope: widget.onClearPermissionScope == null
+            ? null
+            : (scope) async {
+                Navigator.of(sheetContext).pop();
+                await widget.onClearPermissionScope!(scope);
+              },
+      ),
     );
     if (!mounted || selected == null) return;
-    setState(() => _localPermissionMode = selected);
+    setState(() => _localPermissionMode = selected.mode);
+    final scopedCallback = widget.onScopedPermissionModeChanged;
+    if (scopedCallback != null) {
+      await scopedCallback(selected.scope, selected.mode);
+      return;
+    }
     final callback = widget.onPermissionModeChanged;
     if (callback != null) {
-      callback(selected);
+      callback(selected.mode);
       return;
     }
     final port = widget.commandPort;
@@ -2106,7 +2126,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       try {
         await port.setAgentConfig(
           sessionId: widget.sessionId,
-          patch: AgentConfigPatch(permissionMode: selected),
+          patch: AgentConfigPatch(permissionMode: selected.mode),
         );
       } catch (error) {
         if (!mounted) return;
@@ -2643,10 +2663,23 @@ class _PresenceSheet extends StatelessWidget {
   }
 }
 
-class _PermissionSheet extends StatelessWidget {
-  const _PermissionSheet({required this.currentMode});
+class _PermissionSheet extends StatefulWidget {
+  const _PermissionSheet({
+    required this.currentMode,
+    this.scopeValues,
+    this.onClearScope,
+  });
 
   final String currentMode;
+  final Map<ComposerConfigScope, String?>? scopeValues;
+  final Future<void> Function(String scope)? onClearScope;
+
+  @override
+  State<_PermissionSheet> createState() => _PermissionSheetState();
+}
+
+class _PermissionSheetState extends State<_PermissionSheet> {
+  ComposerConfigScope _scope = ComposerConfigScope.session;
 
   List<({String mode, String title, String description, IconData icon})>
   _options(AppLocalizations l10n) => [
@@ -2676,9 +2709,14 @@ class _PermissionSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = L10n.of(context);
     final options = _options(l10n);
+    final values = widget.scopeValues ?? const <ComposerConfigScope, String?>{};
+    final rawValue = values[_scope]?.trim() ?? '';
+    final hasOverride = rawValue.isNotEmpty;
+    final resolved = resolveScopedValueFor(_scope, values);
+    final highlightMode = resolved.value ?? widget.currentMode;
     return SafeArea(
       top: false,
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
         child: Column(
           key: const Key('permission-sheet'),
@@ -2694,18 +2732,38 @@ class _PermissionSheet extends StatelessWidget {
                 ),
               ),
             ),
+            if (widget.scopeValues != null) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: ScopePickerBar(
+                  key: const Key('permission-scope-picker'),
+                  selected: _scope,
+                  hasOverride: hasOverride,
+                  inheritedSource: resolved.source == _scope
+                      ? null
+                      : resolved.source,
+                  onChanged: (scope) => setState(() => _scope = scope),
+                  onClear: widget.onClearScope == null
+                      ? null
+                      : () => widget.onClearScope!(_scope.name),
+                ),
+              ),
+              const SizedBox(height: 6),
+            ],
             for (final option in options)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: InkWell(
                   key: ValueKey('permission-option-${option.mode}'),
                   borderRadius: BorderRadius.circular(tokens.radiusLg),
-                  onTap: () => Navigator.of(context).pop(option.mode),
+                  onTap: () =>
+                      Navigator.of(context)
+                          .pop((mode: option.mode, scope: _scope.name)),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 64),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: option.mode == currentMode
+                      color: option.mode == highlightMode
                           ? tokens.brandSoft
                           : tokens.bgSurface,
                       borderRadius: BorderRadius.circular(tokens.radiusLg),
@@ -2742,7 +2800,7 @@ class _PermissionSheet extends StatelessWidget {
                             ],
                           ),
                         ),
-                        if (option.mode == currentMode)
+                        if (option.mode == highlightMode)
                           Icon(
                             Icons.check,
                             key: const Key('permission-selected-check'),

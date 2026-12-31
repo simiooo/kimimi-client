@@ -14,6 +14,9 @@ import 'package:kimi_client/features/chat/data/chat_scroll_position_store.dart';
 import 'package:kimi_client/features/chat/domain/conversation_domain.dart';
 import 'package:kimi_client/features/chat/ui/chat_ui.dart';
 import 'package:kimi_client/features/composer/composer_feature.dart';
+import 'package:kimi_client/features/composer/domain/composer_config_scope.dart';
+import 'package:kimi_client/features/composer/domain/composer_models.dart'
+    as composer_models;
 import 'package:kimi_client/features/hosts/hosts_feature.dart';
 import 'package:kimi_client/features/preview/preview_feature.dart';
 import 'package:kimi_client/features/queue/queue_feature.dart';
@@ -467,6 +470,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     SessionWorkspaceController controller,
   ) {
     _scheduleModelCatalogLoad();
+    controller.ensureScopedComposerConfigLoaded();
     final state = controller.state;
     final sid = controller.sessionId;
     final draft = controller.draftController;
@@ -543,6 +547,17 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
           }),
         );
       },
+      inheritedPermissionMode: controller.scopedDefaultPermission,
+      permissionScopeValues: controller.scopedPermissionMap,
+      onScopedPermissionModeChanged: (scope, mode) =>
+          controller.setScopedPermissionMode(
+            scope: ComposerConfigScopeLabels.fromName(scope),
+            mode: mode,
+          ),
+      onClearPermissionScope: (scope) =>
+          controller.clearScopedPermissionOverride(
+            ComposerConfigScopeLabels.fromName(scope),
+          ),
       onModelThinkingChanged: (selection) {
         unawaited(
           controller
@@ -682,6 +697,7 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     ComposerDraftController draft,
     ConversationState state,
   ) {
+    controller.ensureScopedComposerConfigLoaded();
     final sid = controller.sessionId;
     final model = state.model?.trim() ?? '';
     final usage = contextUsageFromState(state);
@@ -710,17 +726,41 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
         );
       },
       isSessionBusy: state.isAgentRunning || state.activeRunningTurn != null,
-      currentModel: state.model,
-      currentThinking: state.thinking,
+      currentModel: (state.model != null && state.model!.trim().isNotEmpty)
+          ? state.model
+          : controller.scopedDefaultModel,
+      currentThinking:
+          (state.thinking != null && state.thinking!.trim().isNotEmpty)
+          ? state.thinking
+          : controller.scopedDefaultThinking,
       models: _mergedModelOptions(model),
       onlineEditors: controller.onlineEditors,
       onCursorSelectionChanged: controller.updateLocalCursor,
       onRetryUploadAttachment: (attId) =>
           unawaited(controller.retryUpload(attId)),
+      modelScopePickerEnabled: true,
+      modelScopeValues: <String, composer_models.ModelThinkingSelection>{
+        for (final e in controller.scopedModelMap.entries)
+          if (e.value != null && e.value!.isNotEmpty)
+            e.key.name: composer_models.ModelThinkingSelection(
+              modelId: e.value!,
+              thinking: controller.scopedThinkingMap[e.key] ?? 'medium',
+            ),
+      },
+      modelScopeHasOverride: controller.modelScopeHasOverride,
+      modelScopeInheritedFrom: controller.modelScopeInheritedFrom,
+      onClearModelScope: (scope) {
+        unawaited(
+          controller.clearScopedModelOverride(
+            ComposerConfigScopeLabels.fromName(scope),
+          ),
+        );
+      },
       onModelThinkingChanged: (selection) {
         unawaited(
           controller
-              .updateModelThinking(
+              .setScopedModelThinking(
+                scope: ComposerConfigScopeLabels.fromName(selection.scope),
                 modelId: selection.modelId,
                 thinking: selection.thinking,
               )

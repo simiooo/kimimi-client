@@ -16,6 +16,7 @@ import '../data/attachment_pickers.dart';
 import '../data/image_compressor.dart';
 import '../data/mention_data_source.dart';
 import '../data/pro_image_editor_launcher.dart';
+import '../domain/composer_config_scope.dart';
 import '../domain/composer_models.dart';
 import '../domain/model_display_label.dart';
 import 'attachment_detail_sheet.dart';
@@ -39,6 +40,12 @@ class ComposerBar extends StatefulWidget {
     this.onStop,
     this.isSessionBusy = false,
     this.currentModel,
+    this.modelScopePickerEnabled = false,
+    this.modelInitialScope = 'session',
+    this.modelScopeValues,
+    this.modelScopeHasOverride,
+    this.modelScopeInheritedFrom,
+    this.onClearModelScope,
     this.statusLabel,
     this.statusAnimated = false,
     this.currentThinking,
@@ -64,6 +71,12 @@ class ComposerBar extends StatefulWidget {
   final VoidCallback? onStop;
   final bool isSessionBusy;
   final String? currentModel;
+  final bool modelScopePickerEnabled;
+  final String modelInitialScope;
+  final Map<String, ModelThinkingSelection>? modelScopeValues;
+  final Set<String>? modelScopeHasOverride;
+  final Map<String, ComposerConfigScope?>? modelScopeInheritedFrom;
+  final void Function(String scope)? onClearModelScope;
   final String? statusLabel;
   final bool statusAnimated;
   final String? currentThinking;
@@ -746,6 +759,12 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       models: widget.models,
       currentModel: _selectedModel ?? widget.currentModel,
       currentThinking: _selectedThinking ?? widget.currentThinking,
+      enableScopePicker: widget.modelScopePickerEnabled,
+      initialScope: widget.modelInitialScope,
+      scopeValues: widget.modelScopeValues,
+      scopeHasOverride: widget.modelScopeHasOverride,
+      scopeInheritedFrom: widget.modelScopeInheritedFrom,
+      onClearScope: widget.onClearModelScope,
     );
     if (!mounted || result == null) return;
     setState(() {

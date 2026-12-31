@@ -4259,6 +4259,32 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get scopeDefaultValue => '使用默认配置';
+
+  @override
+  String get scopeFollowParent => '跟随上级';
+
+  @override
+  String get scopeHasCustom => '本级已自定义';
+
+  @override
+  String scopeInheritedFrom(String source) {
+    return '继承自：$source';
+  }
+
+  @override
+  String get scopeLabelGlobal => '全局';
+
+  @override
+  String get scopeLabelHost => '电脑';
+
+  @override
+  String get scopeLabelProject => '项目';
+
+  @override
+  String get scopeLabelSession => '对话';
+
+  @override
   String get sessAclAdd => '添加';
 
   @override

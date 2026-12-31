@@ -2776,6 +2776,21 @@
       }
     }
   },
+  "scopeDefaultValue": "使用默认配置",
+  "scopeFollowParent": "跟随上级",
+  "scopeHasCustom": "本级已自定义",
+  "scopeInheritedFrom": "继承自：{source}",
+  "@scopeInheritedFrom": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeLabelGlobal": "全局",
+  "scopeLabelHost": "电脑",
+  "scopeLabelProject": "项目",
+  "scopeLabelSession": "对话",
   "sessAclAdd": "添加",
   "sessAclAddMember": "添加成员",
   "sessAclCannotAddMember": "无法添加该成员",

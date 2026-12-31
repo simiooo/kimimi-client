@@ -7745,6 +7745,54 @@ abstract class AppLocalizations {
   /// **'Failed to update model: {error}'**
   String routeUpdateModelFailed(String error);
 
+  /// No description provided for @scopeDefaultValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Using default settings'**
+  String get scopeDefaultValue;
+
+  /// No description provided for @scopeFollowParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow parent'**
+  String get scopeFollowParent;
+
+  /// No description provided for @scopeHasCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Customized at this level'**
+  String get scopeHasCustom;
+
+  /// No description provided for @scopeInheritedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Inherited from: {source}'**
+  String scopeInheritedFrom(String source);
+
+  /// No description provided for @scopeLabelGlobal.
+  ///
+  /// In en, this message translates to:
+  /// **'Global'**
+  String get scopeLabelGlobal;
+
+  /// No description provided for @scopeLabelHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer'**
+  String get scopeLabelHost;
+
+  /// No description provided for @scopeLabelProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get scopeLabelProject;
+
+  /// No description provided for @scopeLabelSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get scopeLabelSession;
+
   /// No description provided for @sessAclAdd.
   ///
   /// In en, this message translates to:

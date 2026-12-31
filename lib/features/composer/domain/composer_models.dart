@@ -714,10 +714,17 @@ class ComposerModelOption {
 }
 
 class ModelThinkingSelection {
-  const ModelThinkingSelection({required this.modelId, required this.thinking});
+  const ModelThinkingSelection({
+    required this.modelId,
+    required this.thinking,
+    this.scope = 'session',
+  });
 
   final String modelId;
   final String thinking;
+
+  /// 四级配置作用域键（session / project / host / global）。
+  final String scope;
 }
 
 /// 在线协作者光标/状态（由 Awareness 层注入）。

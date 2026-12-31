@@ -4427,6 +4427,32 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get scopeDefaultValue => 'Using default settings';
+
+  @override
+  String get scopeFollowParent => 'Follow parent';
+
+  @override
+  String get scopeHasCustom => 'Customized at this level';
+
+  @override
+  String scopeInheritedFrom(String source) {
+    return 'Inherited from: $source';
+  }
+
+  @override
+  String get scopeLabelGlobal => 'Global';
+
+  @override
+  String get scopeLabelHost => 'Computer';
+
+  @override
+  String get scopeLabelProject => 'Project';
+
+  @override
+  String get scopeLabelSession => 'Chat';
+
+  @override
   String get sessAclAdd => 'Add';
 
   @override
