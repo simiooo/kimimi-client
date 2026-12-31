@@ -223,6 +223,87 @@ class _OnboardingRoutePageState extends ConsumerState<OnboardingRoutePage> {
       onDone: () => unawaited(finish()),
       onInviteLink: (baseUrl, code) =>
           unawaited(handleInviteLink(baseUrl, code)),
+      onLogin: (draft, username, password) async {
+        try {
+          final baseUrl =
+              (tryNormalizeGatewayAddressInput(draft.baseUrl) ?? draft.baseUrl)
+                  .trim();
+          if (baseUrl.isEmpty) return L10n.current.onbConnectFailed;
+          final hostService = ref.read(hostServiceProvider);
+          if (draft.mode == 'direct') {
+            final nickname = draft.nickname?.trim() ?? '';
+            final resolvedName = await _resolveDefaultHostName(
+              ref,
+              baseUrl: baseUrl,
+              currentName: nickname.isEmpty
+                  ? L10n.current.routeDefaultHostName
+                  : nickname,
+            );
+            final saved = await hostService.saveHost(
+              name: resolvedName,
+              mode: HostMode.direct,
+              lanBaseUrl: baseUrl,
+              bearerToken: draft.accessKey ?? password,
+              validateAddresses: false,
+            );
+            await services.readAccessToken(saved.hostId);
+            services.configureHost(saved);
+            await ref.read(hostsNotifierProvider.notifier).load();
+            ref.invalidate(hostAuthSummaryProvider(saved.hostId));
+            await _markCompleted(prefsStore, completedNotifier);
+            if (!context.mounted) return null;
+            context.go('/projects');
+            return null;
+          }
+          final hostId = _resolveHostIdForBaseUrl(baseUrl);
+          final manager = services.authManagerFor(
+            hostId: hostId,
+            baseUrl: baseUrl,
+          );
+          final u = (username ?? '').trim();
+          final p = password ?? '';
+          final boot = draft.bootstrapToken?.trim() ?? '';
+          final code = draft.inviteCode?.trim() ?? '';
+          final session = boot.isNotEmpty
+              ? await manager.bootstrap(
+                  hostId: hostId,
+                  baseUrl: baseUrl,
+                  token: boot,
+                  username: u,
+                  password: p,
+                )
+              : (draft.isInvite && code.isNotEmpty)
+              ? await manager.registerWithInvite(
+                  hostId: hostId,
+                  baseUrl: baseUrl,
+                  inviteCode: code,
+                  username: u,
+                  password: p,
+                )
+              : await manager.login(
+                  hostId: hostId,
+                  baseUrl: baseUrl,
+                  username: u,
+                  password: p,
+                );
+          if (!context.mounted) return null;
+          await _completeAuthAndEnterProjects(
+            context,
+            ref,
+            services,
+            hostId: hostId,
+            baseUrl: baseUrl,
+            session: session,
+            markOnboarding: true,
+          );
+          return null;
+        } catch (error) {
+          return friendlyAuthError(
+            error,
+            fallbackMessage: L10n.current.onbConnectFailed,
+          );
+        }
+      },
     );
   }
 }

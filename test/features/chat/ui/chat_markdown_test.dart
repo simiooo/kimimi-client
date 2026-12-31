@@ -95,17 +95,14 @@ void main() {
     final inline = gptMarkdown.inlineCodeStyle!;
     expect(inline.fontFamily, 'monospace');
     expect(inline.fontFamilyPackage, isNull);
-    expect(inline.fontSizeFactor, 0.9);
-    expect(inline.fontWeight, FontWeight.w400);
+    expect(inline.fontSizeFactor, 0.92);
+    expect(inline.fontWeight, FontWeight.w500);
     expect(inline.color, tokens.textPrimary);
-    expect(inline.backgroundColor, const Color(0xFFE6EAF0));
+    expect(inline.backgroundColor, Colors.transparent);
     expect(inline.borderColor, Colors.transparent);
     expect(inline.borderWidth, 0.0);
-    expect(inline.borderRadius, const Radius.circular(8));
-    expect(
-      inline.padding,
-      const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-    );
+    expect(inline.borderRadius, Radius.zero);
+    expect(inline.padding, const EdgeInsets.symmetric(horizontal: 1));
 
     final codeSpans = <CodeTextSpan>[];
     for (final rich in tester.widgetList<RichText>(
@@ -117,7 +114,7 @@ void main() {
     for (final span in codeSpans) {
       expect(span.codeStyle.borderWidth, 0.0);
       expect(span.codeStyle.borderColor, Colors.transparent);
-      expect(span.codeStyle.backgroundColor, const Color(0xFFE6EAF0));
+      expect(span.codeStyle.backgroundColor, Colors.transparent);
       expect(span.codeStyle.fontFamily, 'monospace');
     }
 

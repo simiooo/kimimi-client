@@ -91,11 +91,19 @@ void main() {
         expect(_methodCard('paste'), findsOneWidget);
         expect(_methodCard('manual'), findsOneWidget);
         expect(find.byKey(const ValueKey('onboarding_back')), findsOneWidget);
-        expect(find.byKey(const ValueKey('onboarding_skip')), findsNothing);
+        expect(find.byKey(const ValueKey('onboarding_skip')), findsOneWidget);
         expect(find.byKey(const ValueKey('onboarding_next')), findsNothing);
         expect(_methodSegmented(), findsNothing);
-        // 默认选中手动输入，同屏直接展示地址输入框
-        expect(find.byIcon(Icons.check_circle), findsOneWidget);
+        // 默认选中手动输入：分段选中项为实蓝底（与灰底高对比），同屏直接展示地址输入框
+        final selectedMaterial = tester.widget<Material>(
+          find
+              .ancestor(
+                of: _methodCard('manual'),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        expect(selectedMaterial.color, KimiTokens.light().brand);
         expect(
           find.byKey(const ValueKey('onboarding_method_hint_manual')),
           findsOneWidget,
@@ -103,7 +111,15 @@ void main() {
         expect(find.byKey(_addressKey), findsOneWidget);
 
         await _selectMethod(tester, 'scan');
-        expect(find.byIcon(Icons.check_circle), findsOneWidget);
+        final scanMaterial = tester.widget<Material>(
+          find
+              .ancestor(
+                of: _methodCard('scan'),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        expect(scanMaterial.color, KimiTokens.light().brand);
         expect(
           find.byKey(const ValueKey('onboarding_method_hint_scan')),
           findsOneWidget,
@@ -118,12 +134,7 @@ void main() {
         await tester.enterText(find.byKey(_addressKey), '192.168.1.8:18800');
         await tester.pump(const Duration(milliseconds: 200));
         expect(
-          find.byKey(const ValueKey('onboarding_device_preview')),
-          findsOneWidget,
-        );
-        expect(find.text('我的电脑'), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey('onboarding_preview_address')),
+          find.byKey(const ValueKey('onboarding_address_preview')),
           findsOneWidget,
         );
         expect(drafts, isEmpty);
@@ -157,7 +168,7 @@ void main() {
           '192.168.1.8:18800',
         );
         expect(
-          find.byKey(const ValueKey('onboarding_device_preview')),
+          find.byKey(const ValueKey('onboarding_address_preview')),
           findsOneWidget,
         );
         expect(drafts, isEmpty);
@@ -259,7 +270,7 @@ void main() {
       await tester.enterText(find.byKey(_addressKey), '192.168.1.8:18800');
       await tester.pump(const Duration(milliseconds: 200));
       expect(
-        find.byKey(const ValueKey('onboarding_device_preview')),
+        find.byKey(const ValueKey('onboarding_address_preview')),
         findsOneWidget,
       );
       expect(connectCalls, 0);
@@ -420,11 +431,13 @@ void main() {
       await tester.enterText(find.byKey(_addressKey), '192.168.1.8:18800');
       await tester.pump(const Duration(milliseconds: 200));
       expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('onboarding_device_preview')),
-          matching: find.text('书房主机'),
-        ),
-        findsOneWidget,
+        tester
+            .widget<TextField>(
+              find.byKey(const ValueKey('onboarding_nickname_field')),
+            )
+            .controller!
+            .text,
+        '书房主机',
       );
 
       await tester.tap(find.text('直连'));
@@ -470,11 +483,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('onboarding_paste_box')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(
-        find.byKey(const ValueKey('onboarding_invite_preview')),
-        findsOneWidget,
-      );
-      expect(find.text('收到一份邀请'), findsOneWidget);
+      expect(find.text('接受邀请'), findsOneWidget);
+      expect(find.text('接受邀请'), findsOneWidget);
       expect(find.text('接受邀请'), findsOneWidget);
 
       await tester.tap(find.text('接受邀请'));
@@ -509,7 +519,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('onboarding_paste_box')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('收到一份邀请'), findsOneWidget);
+      expect(find.text('接受邀请'), findsOneWidget);
 
       await tester.tap(find.text('接受邀请'));
       await tester.pump();
@@ -549,7 +559,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(scanCalls, 1);
-      expect(find.text('收到一份邀请'), findsOneWidget);
+      expect(find.text('接受邀请'), findsOneWidget);
 
       await tester.tap(find.text('接受邀请'));
       await tester.pump();
@@ -715,7 +725,7 @@ void main() {
       await tester.enterText(find.byKey(_addressKey), '192.168.1.8:18800');
       await tester.pump(const Duration(milliseconds: 50));
       expect(
-        find.byKey(const ValueKey('onboarding_device_preview')),
+        find.byKey(const ValueKey('onboarding_address_preview')),
         findsOneWidget,
       );
       await tester.tap(find.byKey(const ValueKey('onboarding_primary_action')));
@@ -994,11 +1004,8 @@ void main() {
       await tester.tap(find.text('扫一扫'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(
-        find.byKey(const ValueKey('onboarding_invite_preview')),
-        findsOneWidget,
-      );
-      expect(find.text('收到一份邀请'), findsOneWidget);
+      expect(find.text('接受邀请'), findsOneWidget);
+      expect(find.text('接受邀请'), findsOneWidget);
 
       await tester.tap(find.text('接受邀请'));
       await tester.pump();

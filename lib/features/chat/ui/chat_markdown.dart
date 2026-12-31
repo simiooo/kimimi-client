@@ -41,7 +41,6 @@ class ChatMarkdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tokens = KimiTokens.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final linkColor = kimiLinkColor(context);
     final base = theme.textTheme.bodyMedium ?? const TextStyle();
     final style = base.copyWith(
@@ -59,16 +58,14 @@ class ChatMarkdown extends StatelessWidget {
     final inlineCodeStyle = InlineCodeStyle(
       fontFamily: 'monospace',
       fontFamilyFallback: kimiMonoFontFallback,
-      fontSizeFactor: 0.9,
-      fontWeight: FontWeight.w400,
+      fontSizeFactor: 0.92,
+      fontWeight: FontWeight.w500,
       color: tokens.textPrimary,
-      backgroundColor: isDark
-          ? const Color(0x1AFFFFFF)
-          : const Color(0xFFE6EAF0),
+      backgroundColor: Colors.transparent,
       borderColor: Colors.transparent,
       borderWidth: 0.0,
-      borderRadius: const Radius.circular(8),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      borderRadius: Radius.zero,
+      padding: const EdgeInsets.symmetric(horizontal: 1),
     );
     final styleSheet = GptMarkdownStyleSheet(
       blockQuote: BlockQuoteStyle(

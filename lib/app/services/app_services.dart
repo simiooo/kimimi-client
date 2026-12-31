@@ -208,12 +208,14 @@ class AppServices {
     HostSessionHub? hostHub,
     HostRuntimeManager? runtimeManager,
     bool enableNetworkIO = true,
+    AuthApi Function(String normalizedBaseUrl)? authApiBuilder,
   }) {
     final secure = secureCredentialStore ?? FlutterSecureCredentialStore();
     final auth = authCredentialStore ?? FlutterSecureAuthCredentialStore();
     final broker = AuthTokenBroker(
       hostCredentials: secure,
       authCredentials: auth,
+      authApiBuilder: authApiBuilder,
     );
     final hub = hostHub ?? HostSessionHub(db: db);
     final manager = runtimeManager ?? HostRuntimeManager(db: db, hub: hub);

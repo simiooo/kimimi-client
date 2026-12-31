@@ -23,6 +23,8 @@ export 'state/composer_draft_registry.dart'
     show ComposerControllerFactory, ComposerDraftRegistry;
 export 'state/composer_providers.dart'
     show composerDatabaseProvider, composerDraftRegistryProvider;
+export 'ui/attachment_detail_sheet.dart'
+    show showAttachmentDetailSheet, AttachmentDetailSheet;
 export 'ui/attachment_preview_dialog.dart' show showAttachmentPreviewDialog;
 export 'ui/attachment_strip.dart' show AttachmentStrip;
 export 'ui/command_panel.dart'

@@ -40,7 +40,7 @@ void main() {
     expect(find.text('Paste link'), findsOneWidget);
     expect(find.text('Enter manually'), findsOneWidget);
     expect(find.text('Next'), findsNothing);
-    expect(find.text('Skip'), findsNothing);
+    expect(find.text('Skip'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('onboarding_method_manual')),
       findsOneWidget,
@@ -57,9 +57,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(
       find.byKey(const ValueKey('onboarding_device_preview')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('onboarding_address_preview')),
       findsOneWidget,
     );
-    expect(find.text('My computer'), findsOneWidget);
     expect(find.text('Connect'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

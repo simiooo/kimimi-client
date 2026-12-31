@@ -3659,6 +3659,114 @@ abstract class AppLocalizations {
   /// **'Add attachment'**
   String get compAddAttachmentTooltip;
 
+  /// No description provided for @compAttDeleteAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete attachment'**
+  String get compAttDeleteAttachment;
+
+  /// No description provided for @compAttDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only removes it from this draft. Your original file on your computer is not deleted.'**
+  String get compAttDeleteBody;
+
+  /// No description provided for @compAttDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this attachment?'**
+  String get compAttDeleteTitle;
+
+  /// No description provided for @compAttDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment details'**
+  String get compAttDetailTitle;
+
+  /// No description provided for @compAttKindArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get compAttKindArchive;
+
+  /// No description provided for @compAttKindDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get compAttKindDocument;
+
+  /// No description provided for @compAttKindFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get compAttKindFile;
+
+  /// No description provided for @compAttKindImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get compAttKindImage;
+
+  /// No description provided for @compAttKindVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get compAttKindVideo;
+
+  /// No description provided for @compAttMetaDimensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Dimensions'**
+  String get compAttMetaDimensions;
+
+  /// No description provided for @compAttMetaSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get compAttMetaSize;
+
+  /// No description provided for @compAttMetaStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get compAttMetaStatus;
+
+  /// No description provided for @compAttMetaType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get compAttMetaType;
+
+  /// No description provided for @compAttStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed'**
+  String get compAttStatusFailed;
+
+  /// No description provided for @compAttStatusLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending upload'**
+  String get compAttStatusLocal;
+
+  /// No description provided for @compAttStatusMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Local file cleaned'**
+  String get compAttStatusMissing;
+
+  /// No description provided for @compAttStatusReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get compAttStatusReady;
+
+  /// No description provided for @compAttStatusUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading'**
+  String get compAttStatusUploading;
+
   /// No description provided for @compAttachCamera.
   ///
   /// In en, this message translates to:
@@ -3875,6 +3983,12 @@ abstract class AppLocalizations {
   /// **'Draft saved automatically'**
   String get compDraftAutosaved;
 
+  /// No description provided for @compEditImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit image'**
+  String get compEditImage;
+
   /// No description provided for @compEditingStatus.
   ///
   /// In en, this message translates to:
@@ -3994,6 +4108,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{names} online'**
   String compOnlineSummarySimple(String names);
+
+  /// No description provided for @compRestoreOriginalImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore original'**
+  String get compRestoreOriginalImage;
 
   /// No description provided for @compRetryUpload.
   ///
@@ -5339,6 +5459,12 @@ abstract class AppLocalizations {
   /// **'Computer address, e.g. 192.168.1.8:18800'**
   String get onbAddressHint;
 
+  /// No description provided for @onbBootPrefillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup code recognized. Enter account and password to sign in.'**
+  String get onbBootPrefillHint;
+
   /// No description provided for @onbConnect.
   ///
   /// In en, this message translates to:
@@ -5369,6 +5495,18 @@ abstract class AppLocalizations {
   /// **'My computer'**
   String get onbDefaultComputerName;
 
+  /// No description provided for @onbDirectKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key'**
+  String get onbDirectKeyHint;
+
+  /// No description provided for @onbInvitePrefillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code recognized. Set account and password to join.'**
+  String get onbInvitePrefillHint;
+
   /// No description provided for @onbInviteReceived.
   ///
   /// In en, this message translates to:
@@ -5380,6 +5518,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connection key (optional)'**
   String get onbKeyHint;
+
+  /// No description provided for @onbLoginConnectSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in and connect'**
+  String get onbLoginConnectSubmit;
 
   /// No description provided for @onbMethodHintManual.
   ///

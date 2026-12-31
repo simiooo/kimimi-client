@@ -452,7 +452,7 @@ void main() {
         errorMessage: 'network down',
       );
       await tester.pump();
-      expect(find.text('上传失败'), findsOneWidget);
+      expect(find.byKey(Key('attachment-retry-${att.attId}')), findsOneWidget);
       await tester.tap(find.byKey(Key('attachment-retry-${att.attId}')));
       await pumpFrames(tester);
       expect(retried, <String>[att.attId]);
@@ -487,10 +487,16 @@ void main() {
       expect(controller.attachments, hasLength(2));
       expect(find.text('note.txt'), findsOneWidget);
 
-      // 编辑图片：另存 edited_local_path，原母本字节不变。
+      // 点击图片缩略图打开内部大图查看器（InteractiveViewer），在查看器内完成编辑与恢复。
       final originalBytes = privateFile.readAsBytesSync();
+      await tester.tap(find.byKey(Key('attachment-card-${att.attId}')));
+      await pumpFrames(tester, frames: 12);
+      expect(find.byType(InteractiveViewer), findsWidgets);
+      expect(find.byKey(const Key('attachment-preview-viewer')), findsWidgets);
+      expect(find.byKey(const Key('attachment-preview-close')), findsOneWidget);
+
       await tester.tap(find.byKey(Key('attachment-edit-${att.attId}')));
-      await pumpFrames(tester);
+      await pumpFrames(tester, frames: 20);
       expect(editedSourcePath, privateFile.path);
       final editedAttachment = controller.attachments.firstWhere(
         (a) => a.attId == att.attId,
@@ -503,24 +509,19 @@ void main() {
         findsOneWidget,
       );
 
-      // 点击图片缩略图打开内部大图预览（InteractiveViewer）。
-      await tester.tap(find.byKey(Key('attachment-card-${att.attId}')));
-      await pumpFrames(tester);
-      expect(find.byType(InteractiveViewer), findsWidgets);
-      expect(find.byKey(const Key('attachment-preview-close')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('attachment-preview-close')));
-      await pumpFrames(tester);
-      expect(find.byType(InteractiveViewer), findsNothing);
-
-      // 还原原图。
+      // 查看器内还原原图后关闭查看器。
       await tester.tap(find.byKey(Key('attachment-restore-${att.attId}')));
-      await pumpFrames(tester);
+      await pumpFrames(tester, frames: 20);
       expect(
         controller.attachments
             .firstWhere((a) => a.attId == att.attId)
             .hasEditedImage,
         isFalse,
       );
+
+      await tester.tap(find.byKey(const Key('attachment-preview-close')));
+      await pumpFrames(tester, frames: 15);
+      expect(find.byType(InteractiveViewer), findsNothing);
     });
   });
 

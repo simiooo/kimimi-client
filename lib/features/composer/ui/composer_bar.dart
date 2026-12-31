@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:ulid/ulid.dart';
 
 import '../../../app/theme/kimi_theme.dart';
+import '../../../app/ui/kimi_mascot_loader.dart';
 import '../../../l10n/l10n.dart';
 import '../controller/composer_draft_controller.dart';
 import '../controller/mention_text_editing_controller.dart';
@@ -17,6 +18,7 @@ import '../data/mention_data_source.dart';
 import '../data/pro_image_editor_launcher.dart';
 import '../domain/composer_models.dart';
 import '../domain/model_display_label.dart';
+import 'attachment_detail_sheet.dart';
 import 'attachment_preview_dialog.dart';
 import 'attachment_strip.dart';
 import 'command_panel.dart';
@@ -37,6 +39,8 @@ class ComposerBar extends StatefulWidget {
     this.onStop,
     this.isSessionBusy = false,
     this.currentModel,
+    this.statusLabel,
+    this.statusAnimated = false,
     this.currentThinking,
     this.models = const <ComposerModelOption>[],
     this.onModelThinkingChanged,
@@ -60,6 +64,8 @@ class ComposerBar extends StatefulWidget {
   final VoidCallback? onStop;
   final bool isSessionBusy;
   final String? currentModel;
+  final String? statusLabel;
+  final bool statusAnimated;
   final String? currentThinking;
   final List<ComposerModelOption> models;
   final ValueChanged<ModelThinkingSelection>? onModelThinkingChanged;
@@ -834,12 +840,32 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
       widget.onPreviewAttachment!(attachment);
       return;
     }
-    final attachments = widget.draftController.attachments;
-    await showAttachmentPreviewDialog(
+    final draft = widget.draftController;
+    if (attachment.isImage) {
+      await showAttachmentPreviewDialog(
+        context,
+        attachments: draft.attachments,
+        fileStore: draft.fileStore,
+        initialIndex: index,
+        onDelete: (attId) => draft.removeAttachment(attId),
+        onEdit: (att) => _editAttachmentImage(att),
+        onRestoreOriginal: (attId) => draft.restoreOriginalImage(attId),
+        attachmentsResolver: () => draft.attachments,
+      );
+      return;
+    }
+    await showAttachmentDetailSheet(
       context,
-      attachments: attachments,
-      fileStore: widget.draftController.fileStore,
-      initialIndex: index,
+      attachment: attachment,
+      onDelete: (attId) => draft.removeAttachment(attId),
+      onRetry: (attId) {
+        final callback = widget.onRetryUploadAttachment;
+        if (callback != null) {
+          callback(attId);
+        } else {
+          unawaited(draft.retryAttachmentUpload(attId));
+        }
+      },
     );
   }
 
@@ -1093,6 +1119,58 @@ class ComposerBarState extends State<ComposerBar> with WidgetsBindingObserver {
                               onTap: _openAddSheet,
                             ),
                             const SizedBox(width: 4),
+                            if (widget.statusLabel != null &&
+                                widget.statusLabel!.trim().isNotEmpty) ...[
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 152,
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 5,
+                                  ),
+                                  decoration: ShapeDecoration(
+                                    color: tokens.bgMuted,
+                                    shape: RoundedSuperellipseBorder(
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      if (widget.statusAnimated) ...<Widget>[
+                                        KimiLogoMascot(
+                                          size: 16,
+                                          animate:
+                                              !MediaQuery.disableAnimationsOf(
+                                                context,
+                                              ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                      ],
+                                      Flexible(
+                                        child: Text(
+                                          widget.statusLabel!.trim(),
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          overflow: TextOverflow.ellipsis,
+                                          key: const Key(
+                                            'composer-inline-status',
+                                          ),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: tokens.textSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
                             Expanded(
                               child: Align(
                                 alignment: Alignment.centerLeft,

@@ -685,9 +685,16 @@ class _SessionWorkspacePageState extends ConsumerState<SessionWorkspacePage>
     final sid = controller.sessionId;
     final model = state.model?.trim() ?? '';
     final usage = contextUsageFromState(state);
+    final composerPhaseStatus = deriveConversationStatus(state);
+    final inlineStatusLabel =
+        kAnimatedConversationPhases.contains(composerPhaseStatus.phase)
+        ? conversationPhaseLabel(L10n.of(context), composerPhaseStatus, state)
+        : null;
     return ComposerBar(
       key: _composerKey,
       draftController: draft,
+      statusLabel: inlineStatusLabel,
+      statusAnimated: inlineStatusLabel != null,
       mentionDataSource: HostMentionDataSource(
         client: controller.apiClient,
         sessionIdProvider: () => controller.sessionId,

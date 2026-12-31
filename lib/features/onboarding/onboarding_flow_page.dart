@@ -23,6 +23,7 @@ class OnboardingFlowPage extends StatefulWidget {
     required this.onConnect,
     this.onSkip,
     this.onDone,
+    this.onLogin,
     this.onInviteLink,
     this.onBootstrapLink,
     this.readClipboard,
@@ -37,6 +38,9 @@ class OnboardingFlowPage extends StatefulWidget {
   final OnboardingConnectCallback onConnect;
   final VoidCallback? onSkip;
   final VoidCallback? onDone;
+
+  /// 生产一步登录回调（非空时手动/扫码/链接均在第 2 步内完成登录并直达目标页）。
+  final OnboardingLoginCallback? onLogin;
   final void Function(String baseUrl, String code)? onInviteLink;
 
   /// 扫码/粘贴识别到 `kimiapp://bootstrap` 链接时直接进入统一认证初始化面板。
@@ -64,6 +68,8 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   final TextEditingController _pasteTextController = TextEditingController();
   final TextEditingController _nicknameController = TextEditingController();
   final TextEditingController _keyController = TextEditingController();
+  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
   late final OnboardingPrefsStore _prefsStore;
 
   int _step = 0;
@@ -84,6 +90,9 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     _prefsStore = widget.prefsStore ?? InMemoryOnboardingPrefsStore();
     _addressController.addListener(_onFieldChanged);
     _nicknameController.addListener(_onFieldChanged);
+    _usernameController.addListener(_onFieldChanged);
+    _passwordController.addListener(_onFieldChanged);
+    _keyController.addListener(_onFieldChanged);
   }
 
   @override
@@ -94,6 +103,8 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     _pasteTextController.dispose();
     _nicknameController.dispose();
     _keyController.dispose();
+    _usernameController.dispose();
+    _passwordController.dispose();
     _pageController.dispose();
     super.dispose();
   }
@@ -229,6 +240,20 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
           if (payload.baseUrl.isNotEmpty) {
             _addressController.text = payload.baseUrl;
           }
+          if (widget.onLogin != null) {
+            setState(() {
+              _invite = null;
+              _pendingBootstrapToken = token;
+              _mode = 'gateway';
+              _errorMessage = null;
+              _method = OnboardingConnectMethod.manual;
+            });
+            if (payload.baseUrl.isNotEmpty) {
+              _addressController.text = payload.baseUrl;
+            }
+            _goToStep(1);
+            return;
+          }
           final callback = widget.onBootstrapLink;
           if (callback != null) {
             setState(() => _errorMessage = null);
@@ -269,6 +294,10 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
             );
             _pendingBootstrapToken = null;
             _errorMessage = null;
+            if (widget.onLogin != null) {
+              _method = OnboardingConnectMethod.manual;
+              _mode = 'gateway';
+            }
           });
           _goToStep(1);
           return;
@@ -377,6 +406,38 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     _finished = true;
     setState(() {});
     handler(invite.baseUrl ?? '', invite.code);
+  }
+
+  Future<void> _handleOneStepLogin() async {
+    final callback = widget.onLogin;
+    if (callback == null || _connecting || _finished) return;
+    final l10n = L10n.of(context);
+    final draft = _currentDraft(l10n);
+    if (draft == null || draft.baseUrl.isEmpty) return;
+    _connecting = true;
+    setState(() => _errorMessage = null);
+    String? error;
+    try {
+      error = await callback(
+        draft,
+        _usernameController.text.trim(),
+        _passwordController.text,
+      );
+    } catch (_) {
+      error = l10n.onbConnectFailed;
+    }
+    if (!mounted) return;
+    if (error != null && error.isNotEmpty) {
+      setState(() {
+        _connecting = false;
+        _errorMessage = error;
+      });
+      return;
+    }
+    await _markCompleted();
+    if (!mounted) return;
+    _finished = true;
+    setState(() => _connecting = false);
   }
 
   Future<void> _handleConnect() async {
@@ -509,37 +570,36 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
               onPressed: _connecting ? null : () => _goToStep(_step - 1),
             ),
           const Spacer(),
-          if (_step == 0)
-            PressableScale(
-              key: const ValueKey('onboarding_skip'),
-              onTap: _handleSkip,
-              borderRadius: BorderRadius.circular(kMuseHeaderButtonExtent / 2),
-              child: Material(
-                color: tokens.bgElevated,
-                shape: const StadiumBorder(),
-                elevation: 0,
-                clipBehavior: Clip.antiAlias,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: kMuseHeaderButtonExtent,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    child: Center(
-                      child: Text(
-                        l10n.onbSkip,
-                        style: TextStyle(
-                          fontSize: tokens.fontBase,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.textSecondary,
-                          fontFamilyFallback: kimiFontFallback,
-                        ),
+          PressableScale(
+            key: const ValueKey('onboarding_skip'),
+            onTap: _handleSkip,
+            borderRadius: BorderRadius.circular(kMuseHeaderButtonExtent / 2),
+            child: Material(
+              color: tokens.bgElevated,
+              shape: const StadiumBorder(),
+              elevation: 0,
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: kMuseHeaderButtonExtent,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: Center(
+                    child: Text(
+                      l10n.onbSkip,
+                      style: TextStyle(
+                        fontSize: tokens.fontBase,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.textSecondary,
+                        fontFamilyFallback: kimiFontFallback,
                       ),
                     ),
                   ),
                 ),
               ),
             ),
+          ),
         ],
       ),
     );
@@ -657,6 +717,31 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   Widget _buildConnectAction(BuildContext context) {
     final l10n = L10n.of(context);
     final tokens = KimiTokens.of(context);
+    if (widget.onLogin != null) {
+      final draft = _currentDraft(l10n);
+      final hasAddress = draft != null && draft.baseUrl.isNotEmpty;
+      final credsOk = _mode == 'direct'
+          ? (draft?.accessKey?.isNotEmpty ?? false)
+          : (_usernameController.text.trim().isNotEmpty &&
+                _passwordController.text.isNotEmpty);
+      final enabled = !_connecting && !_finished && hasAddress && credsOk;
+      return _primaryButton(
+        key: const ValueKey('onboarding_primary_action'),
+        label: _connecting ? l10n.onbConnecting : l10n.onbLoginConnectSubmit,
+        icon: Icons.login_rounded,
+        leading: _connecting
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            : null,
+        onPressed: enabled ? _handleOneStepLogin : null,
+      );
+    }
     final invite = _invite;
     final inviteAction = invite != null && widget.onInviteLink != null;
     final draft = _currentDraft(l10n);
@@ -807,26 +892,31 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
               ),
             ),
           ),
-          Row(
-            children: [
-              for (var i = 0; i < methods.length; i++) ...[
-                if (i > 0) const SizedBox(width: 10),
-                Expanded(
-                  child: StaggerIn(
-                    index: i,
-                    child: _MethodCard(
-                      key: ValueKey('onboarding_method_${methods[i].name}'),
+          Container(
+            height: 52,
+            padding: const EdgeInsets.all(4),
+            decoration: ShapeDecoration(
+              color: tokens.bgElevated,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(26),
+              ),
+            ),
+            child: Row(
+              children: [
+                for (var i = 0; i < methods.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 4),
+                  Expanded(
+                    child: _buildMethodTab(
+                      method: methods[i],
                       icon: icons[methods[i]]!,
                       title: titles[methods[i]]!,
-                      selected: _method == methods[i],
-                      onTap: () => _selectMethodFromStep(methods[i]),
                     ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
-          const SizedBox(height: kMuseGroupGap),
+          const SizedBox(height: 14),
           AnimatedSwitcher(
             duration: _reduceMotion
                 ? Duration.zero
@@ -853,13 +943,6 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
               child: _buildMethodBody(context),
             ),
           ),
-          if (_invite != null) ...[
-            const SizedBox(height: 16),
-            _buildInvitePreviewCard(context),
-          ] else if (_normalizedAddress != null) ...[
-            const SizedBox(height: 16),
-            _buildDevicePreviewCard(context),
-          ],
           if (_errorMessage != null) ...[
             const SizedBox(height: 12),
             Text(
@@ -878,6 +961,55 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     );
   }
 
+  Widget _buildMethodTab({
+    required OnboardingConnectMethod method,
+    required IconData icon,
+    required String title,
+  }) {
+    final tokens = KimiTokens.of(context);
+    final selected = _method == method;
+    return Material(
+      color: selected ? tokens.brand : Colors.transparent,
+      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(22)),
+      child: InkWell(
+        key: ValueKey('onboarding_method_${method.name}'),
+        customBorder: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(22),
+        ),
+        onTap: _connecting ? null : () => _selectMethodFromStep(method),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: selected ? Colors.white : tokens.textSecondary,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? Colors.white : tokens.textSecondary,
+                    fontFamilyFallback: kimiFontFallback,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildMethodBody(BuildContext context) {
     return switch (_method) {
       OnboardingConnectMethod.scan => _buildScanBody(context),
@@ -889,8 +1021,8 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   Widget _buildScanBody(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    return MuseGroupCard(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
       child: Column(
         children: [
           Icon(Icons.qr_code_2_rounded, size: 56, color: tokens.brand),
@@ -954,53 +1086,37 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
   Widget _buildPasteBody(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    return MuseGroupCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            key: const ValueKey('onboarding_paste_field'),
-            controller: _pasteTextController,
-            enabled: !_connecting,
-            minLines: 2,
-            maxLines: 4,
-            keyboardType: TextInputType.multiline,
-            onChanged: _onPasteFieldChanged,
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: tokens.bgCanvas,
-              hintText: l10n.onbPasteBoxLabel,
-              prefixIcon: const Icon(Icons.link_rounded, size: 20),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton.tonalIcon(
-              key: const ValueKey('onboarding_paste_box'),
-              onPressed: _connecting ? null : _pasteFromClipboard,
-              icon: const Icon(Icons.content_paste_go_rounded, size: 18),
-              label: Text(l10n.onbPasteInviteTooltip),
-              style: FilledButton.styleFrom(
-                backgroundColor: tokens.brandSoft,
-                foregroundColor: tokens.brand,
-                elevation: 0,
-                shape: RoundedSuperellipseBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-              ),
-            ),
-          ),
-        ],
+    return TextField(
+      key: const ValueKey('onboarding_paste_field'),
+      controller: _pasteTextController,
+      enabled: !_connecting,
+      minLines: 1,
+      maxLines: 2,
+      keyboardType: TextInputType.url,
+      onChanged: _onPasteFieldChanged,
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: tokens.bgElevated,
+        hintText: l10n.onbPasteBoxLabel,
+        prefixIcon: const Icon(Icons.link_rounded, size: 20),
+        suffixIcon: IconButton(
+          key: const ValueKey('onboarding_paste_box'),
+          tooltip: l10n.onbPasteInviteTooltip,
+          onPressed: _connecting ? null : _pasteFromClipboard,
+          icon: Icon(Icons.content_paste_go_rounded, color: tokens.brand),
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(24),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(24),
+          borderSide: BorderSide.none,
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
       ),
     );
   }
@@ -1039,14 +1155,71 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
     );
   }
 
+  InputDecoration _flatFieldDecoration(
+    KimiTokens tokens, {
+    required String hint,
+    required IconData icon,
+  }) {
+    return InputDecoration(
+      filled: true,
+      fillColor: tokens.bgCanvas,
+      prefixIcon: Icon(icon, size: 20),
+      hintText: hint,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(20),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(20),
+        borderSide: BorderSide.none,
+      ),
+    );
+  }
+
+  Widget _buildAccessKeyField(KimiTokens tokens, AppLocalizations l10n) {
+    return TextField(
+      key: const ValueKey('onboarding_key_field'),
+      controller: _keyController,
+      enabled: !_connecting,
+      obscureText: true,
+      decoration: _flatFieldDecoration(
+        tokens,
+        hint: widget.onLogin != null ? l10n.onbDirectKeyHint : l10n.onbKeyHint,
+        icon: Icons.lock_outline,
+      ),
+    );
+  }
+
   Widget _buildManualBody(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    return MuseGroupCard(
-      padding: const EdgeInsets.all(12),
+    final isProdLogin = widget.onLogin != null;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: ShapeDecoration(
+        color: tokens.bgElevated,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(28),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+        children: <Widget>[
+          if (isProdLogin && _pendingBootstrapToken != null) ...[
+            Text(
+              l10n.onbBootPrefillHint,
+              key: const ValueKey('onboarding_boot_hint'),
+              style: TextStyle(fontSize: tokens.fontSm, color: tokens.brand),
+            ),
+            const SizedBox(height: 12),
+          ] else if (isProdLogin && _invite != null) ...[
+            Text(
+              l10n.onbInvitePrefillHint,
+              key: const ValueKey('onboarding_invite_hint'),
+              style: TextStyle(fontSize: tokens.fontSm, color: tokens.brand),
+            ),
+            const SizedBox(height: 12),
+          ],
           GatewayAddressField(
             fieldKey: const ValueKey('onboarding_address_field'),
             controller: _addressController,
@@ -1059,13 +1232,52 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
             },
             previewKey: const ValueKey('onboarding_address_preview'),
             statusKey: const ValueKey('onboarding_address_probe_status'),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: tokens.bgCanvas,
-              prefixIcon: const Icon(Icons.computer_outlined, size: 20),
-              hintText: l10n.onbAddressHint,
-            ),
+            decoration:
+                _flatFieldDecoration(
+                  tokens,
+                  hint: l10n.onbAddressHint,
+                  icon: Icons.computer_outlined,
+                ).copyWith(
+                  prefixIcon: const Icon(Icons.computer_outlined, size: 20),
+                ),
           ),
+          if (_previewProbe != AddressProbeStatus.idle)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 4),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _buildPreviewProbeBadge(tokens, l10n),
+              ),
+            ),
+          if (isProdLogin) ...[
+            const SizedBox(height: 10),
+            if (_mode == 'gateway') ...[
+              TextField(
+                key: const ValueKey('onboarding_username_field'),
+                controller: _usernameController,
+                enabled: !_connecting,
+                autocorrect: false,
+                decoration: _flatFieldDecoration(
+                  tokens,
+                  hint: l10n.authUsernameHint,
+                  icon: Icons.person_outline,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                key: const ValueKey('onboarding_password_field'),
+                controller: _passwordController,
+                enabled: !_connecting,
+                obscureText: true,
+                decoration: _flatFieldDecoration(
+                  tokens,
+                  hint: l10n.authPasswordHint,
+                  icon: Icons.lock_outline,
+                ),
+              ),
+            ] else
+              _buildAccessKeyField(tokens, l10n),
+          ],
           const SizedBox(height: 4),
           Align(
             alignment: Alignment.centerLeft,
@@ -1082,26 +1294,16 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
                     key: const ValueKey('onboarding_nickname_field'),
                     controller: _nicknameController,
                     enabled: !_connecting,
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: tokens.bgCanvas,
-                      prefixIcon: const Icon(Icons.badge_outlined, size: 20),
-                      hintText: l10n.onbNicknameHint,
+                    decoration: _flatFieldDecoration(
+                      tokens,
+                      hint: l10n.onbNicknameHint,
+                      icon: Icons.badge_outlined,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    key: const ValueKey('onboarding_key_field'),
-                    controller: _keyController,
-                    enabled: !_connecting,
-                    obscureText: true,
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: tokens.bgCanvas,
-                      prefixIcon: const Icon(Icons.lock_outline, size: 20),
-                      hintText: l10n.onbKeyHint,
-                    ),
-                  ),
+                  if (!isProdLogin) ...[
+                    const SizedBox(height: 10),
+                    _buildAccessKeyField(tokens, l10n),
+                  ],
                   const SizedBox(height: 10),
                   SpringSegmented<String>(
                     selected: _mode,
@@ -1123,102 +1325,6 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _previewShell({required Widget child, Key? key}) {
-    final tokens = KimiTokens.of(context);
-    return Container(
-      key: key,
-      padding: const EdgeInsets.all(16),
-      decoration: ShapeDecoration(
-        color: tokens.bgElevated,
-        shape: museSquircle(kMuseCardRadius),
-      ),
-      child: child,
-    );
-  }
-
-  Widget _buildDevicePreviewCard(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    final l10n = L10n.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final baseUrl = _normalizedAddress;
-    if (baseUrl == null) return const SizedBox.shrink();
-    final displayAddress = baseUrl.replaceFirst(RegExp(r'^https?://'), '');
-    return Container(
-      key: const ValueKey('onboarding_device_preview'),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: ShapeDecoration(
-        color: tokens.bgElevated,
-        shape: museSquircle(kMuseCardRadius),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: ShapeDecoration(
-              color: tokens.brandSoft,
-              shape: museSquircle(tokens.radiusMd),
-            ),
-            child: Icon(
-              Icons.computer_outlined,
-              size: 22,
-              color: scheme.primary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        _displayNickname(l10n),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: tokens.fontLg,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.textPrimary,
-                          fontFamilyFallback: kimiFontFallback,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      l10n.onbPreviewBadge,
-                      key: const ValueKey('onboarding_preview_badge'),
-                      style: TextStyle(
-                        fontSize: tokens.fontXs,
-                        color: tokens.textTertiary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  displayAddress,
-                  key: const ValueKey('onboarding_preview_address'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: tokens.fontSm,
-                    color: tokens.textSecondary,
-                    fontFamilyFallback: kimiMonoFontFallback,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          _buildPreviewProbeBadge(tokens, l10n),
         ],
       ),
     );
@@ -1276,161 +1382,6 @@ class _OnboardingFlowPageState extends State<OnboardingFlowPage> {
           ],
         );
     }
-  }
-
-  Widget _buildInvitePreviewCard(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    final l10n = L10n.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final invite = _invite!;
-    final baseUrl = invite.baseUrl ?? '';
-    final displayAddress = baseUrl.isEmpty
-        ? null
-        : baseUrl.replaceFirst(RegExp(r'^https?://'), '');
-    return _previewShell(
-      key: const ValueKey('onboarding_invite_preview'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [scheme.primary, tokens.thinking],
-                  ),
-                ),
-                child: const Icon(
-                  Icons.computer_rounded,
-                  size: 24,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.onbInviteReceived,
-                      style: TextStyle(
-                        fontSize: tokens.fontLg,
-                        fontWeight: FontWeight.w600,
-                        color: tokens.textPrimary,
-                        fontFamilyFallback: kimiFontFallback,
-                      ),
-                    ),
-                    if (displayAddress != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        displayAddress,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: tokens.fontSm,
-                          color: tokens.textSecondary,
-                          fontFamilyFallback: kimiMonoFontFallback,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const StatusBreathDot(),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MethodCard extends StatelessWidget {
-  const _MethodCard({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(24);
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    return PressableScale(
-      onTap: onTap,
-      borderRadius: radius,
-      child: AnimatedContainer(
-        duration: reduceMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        height: 80,
-        decoration: ShapeDecoration(
-          color: selected ? tokens.brandSoft : tokens.bgElevated,
-          shape: museSquircle(24),
-        ),
-        child: Stack(
-          clipBehavior: Clip.hardEdge,
-          children: [
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      icon,
-                      size: 23,
-                      color: selected ? scheme.primary : tokens.textSecondary,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.2,
-                        fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                        color: selected ? scheme.primary : tokens.textPrimary,
-                        fontFamilyFallback: kimiFontFallback,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (selected)
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Icon(
-                  Icons.check_circle,
-                  size: 14,
-                  color: scheme.primary,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
   }
 }
 

@@ -103,6 +103,59 @@ class ConnectionBannerWidget extends StatelessWidget {
   }
 }
 
+const Set<ConversationPhase> kAnimatedConversationPhases = <ConversationPhase>{
+  ConversationPhase.thinking,
+  ConversationPhase.generating,
+  ConversationPhase.toolRunning,
+  ConversationPhase.compacting,
+  ConversationPhase.stopping,
+};
+
+String? conversationPhaseLabel(
+  AppLocalizations l10n,
+  ConversationStatus status,
+  ConversationState state,
+) {
+  final retry = state.retryInfo;
+  switch (status.phase) {
+    case ConversationPhase.idle:
+      return null;
+    case ConversationPhase.thinking:
+      return l10n.chatPhaseThinking;
+    case ConversationPhase.generating:
+      return l10n.chatPhaseGenerating;
+    case ConversationPhase.toolRunning:
+      final tool = status.activeToolName;
+      return tool != null && tool.isNotEmpty
+          ? l10n.chatPhaseToolRunningWithName(tool)
+          : l10n.chatPhaseToolRunning;
+    case ConversationPhase.awaitingApproval:
+      return status.pendingInteractionKind == 'question'
+          ? l10n.chatPhaseAwaitingQuestion
+          : l10n.chatPhaseAwaitingApproval;
+    case ConversationPhase.retrying:
+      final attempt = status.retryAttempt ?? retry?.attempt ?? 1;
+      return l10n.chatPhaseRetrying(attempt);
+    case ConversationPhase.compacting:
+      return l10n.chatPhaseCompacting;
+    case ConversationPhase.scheduledCompaction:
+      return l10n.chatPhaseScheduledCompaction;
+    case ConversationPhase.stopping:
+      return l10n.chatPhaseStopping;
+    case ConversationPhase.interrupted:
+      return l10n.chatPhaseInterrupted;
+    case ConversationPhase.failed:
+      return l10n.chatPhaseFailed;
+    case ConversationPhase.failedRecoverable:
+      return l10n.chatPhaseFailedRecoverable;
+    case ConversationPhase.backgroundRunning:
+      final count = status.backgroundTaskCount;
+      return count > 0
+          ? l10n.chatPhaseBackgroundRunningCount(count)
+          : l10n.chatPhaseBackgroundRunning;
+  }
+}
+
 /// 对话运行状态条 + 重试行 + 排队提示 + 停止按钮。
 class ConversationStatusBar extends StatelessWidget {
   const ConversationStatusBar({
@@ -122,54 +175,8 @@ class ConversationStatusBar extends StatelessWidget {
   final VoidCallback? onStop;
   final VoidCallback? onRetryNow;
 
-  static const Set<ConversationPhase> _animatedPhases = <ConversationPhase>{
-    ConversationPhase.thinking,
-    ConversationPhase.generating,
-    ConversationPhase.toolRunning,
-    ConversationPhase.compacting,
-    ConversationPhase.stopping,
-  };
-
-  String? _phaseLabel(AppLocalizations l10n) {
-    final retry = state.retryInfo;
-    switch (status.phase) {
-      case ConversationPhase.idle:
-        return null;
-      case ConversationPhase.thinking:
-        return l10n.chatPhaseThinking;
-      case ConversationPhase.generating:
-        return l10n.chatPhaseGenerating;
-      case ConversationPhase.toolRunning:
-        final tool = status.activeToolName;
-        return tool != null && tool.isNotEmpty
-            ? l10n.chatPhaseToolRunningWithName(tool)
-            : l10n.chatPhaseToolRunning;
-      case ConversationPhase.awaitingApproval:
-        return status.pendingInteractionKind == 'question'
-            ? l10n.chatPhaseAwaitingQuestion
-            : l10n.chatPhaseAwaitingApproval;
-      case ConversationPhase.retrying:
-        final attempt = status.retryAttempt ?? retry?.attempt ?? 1;
-        return l10n.chatPhaseRetrying(attempt);
-      case ConversationPhase.compacting:
-        return l10n.chatPhaseCompacting;
-      case ConversationPhase.scheduledCompaction:
-        return l10n.chatPhaseScheduledCompaction;
-      case ConversationPhase.stopping:
-        return l10n.chatPhaseStopping;
-      case ConversationPhase.interrupted:
-        return l10n.chatPhaseInterrupted;
-      case ConversationPhase.failed:
-        return l10n.chatPhaseFailed;
-      case ConversationPhase.failedRecoverable:
-        return l10n.chatPhaseFailedRecoverable;
-      case ConversationPhase.backgroundRunning:
-        final count = status.backgroundTaskCount;
-        return count > 0
-            ? l10n.chatPhaseBackgroundRunningCount(count)
-            : l10n.chatPhaseBackgroundRunning;
-    }
-  }
+  String? _phaseLabel(AppLocalizations l10n) =>
+      conversationPhaseLabel(l10n, status, state);
 
   @override
   Widget build(BuildContext context) {
@@ -183,7 +190,7 @@ class ConversationStatusBar extends StatelessWidget {
     final hasAnything = label != null || retryExtra || retry != null;
     if (!hasAnything) return const SizedBox.shrink();
 
-    final isAnimated = _animatedPhases.contains(status.phase);
+    final isAnimated = kAnimatedConversationPhases.contains(status.phase);
     final isAwaiting = status.phase == ConversationPhase.awaitingApproval;
     final isRetrying = status.phase == ConversationPhase.retrying;
     final isStaticError =

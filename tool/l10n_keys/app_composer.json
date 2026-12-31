@@ -5,7 +5,6 @@
   "shellProjectsCollabHint": {"zh": "协同模式可管理团队项目", "en": "Team projects are available in collab mode"},
   "shellProjectsSwitch": {"zh": "去切换", "en": "Switch"},
   "shellLoggedOutDraftsKept": {"zh": "已退出登录，本地草稿已保留", "en": "Signed out. Local drafts are kept"},
-
   "routeInvalidLink": {"zh": "链接无效或已损坏", "en": "This link is invalid or damaged"},
   "routeUnknownHostLink": {"zh": "该链接指向的电脑尚未添加", "en": "This link points to a device that hasn't been added yet"},
   "routeDefaultHostName": {"zh": "我的电脑", "en": "My computer"},
@@ -58,7 +57,6 @@
   "routeUnsupportedCommand": {"zh": "暂不支持该命令", "en": "Command not supported yet"},
   "routeRequestFailedWithCode": {"zh": "请求失败（{code}）", "en": "Request failed ({code})", "types": {"code": "int"}},
   "routeRequestFailedRetry": {"zh": "请求失败，请稍后重试", "en": "Request failed. Please try again later"},
-
   "compAttachCamera": {"zh": "拍照", "en": "Camera"},
   "compAttachGallery": {"zh": "相册图片", "en": "Photo library"},
   "compAttachFile": {"zh": "文件", "en": "File"},
@@ -117,7 +115,6 @@
   "compCmdUndoDesc": {"zh": "撤销最近一轮对话", "en": "Undo the last turn"},
   "compCmdForkDesc": {"zh": "分叉当前会话", "en": "Fork the current session"},
   "compCmdReloadDesc": {"zh": "重新加载会话", "en": "Reload the session"},
-
   "attUploadCancelled": {"zh": "上传已取消", "en": "Upload canceled"},
   "attUnauthorized": {"zh": "未授权", "en": "Not authorized"},
   "attNetworkRequestFailed": {"zh": "网络请求异常：{error}", "en": "Network request failed: {error}"},
@@ -150,7 +147,6 @@
   "attDirectUploadException": {"zh": "直连上传异常：{error}", "en": "Direct upload error: {error}"},
   "attUploadSchedulingFailed": {"zh": "上传调度异常：{error}", "en": "Upload scheduling error: {error}"},
   "attCanceledByUser": {"zh": "用户取消上传", "en": "Canceled by user"},
-
   "collabSyncIdle": {"zh": "协同未连接", "en": "Not connected"},
   "collabSyncSyncing": {"zh": "同步中…", "en": "Syncing…"},
   "collabSyncSynced": {"zh": "已同步", "en": "Synced"},
@@ -158,5 +154,25 @@
   "collabSyncReadOnly": {"zh": "只读房间", "en": "View only"},
   "collabSyncError": {"zh": "同步异常", "en": "Sync error"},
   "collabTypingSummary": {"zh": "{names} 正在输入…", "en": "{names} typing…"},
-  "collabOnlineCount": {"zh": "{count} 人在线", "en": "{count} online", "types": {"count": "int"}}
+  "collabOnlineCount": {"zh": "{count} 人在线", "en": "{count} online", "types": {"count": "int"}},
+  "compEditImage": {"zh": "编辑图片", "en": "Edit image"},
+  "compRestoreOriginalImage": {"zh": "恢复原图", "en": "Restore original"},
+  "compAttDetailTitle": {"zh": "附件详情", "en": "Attachment details"},
+  "compAttMetaType": {"zh": "类型", "en": "Type"},
+  "compAttMetaSize": {"zh": "大小", "en": "Size"},
+  "compAttMetaDimensions": {"zh": "尺寸", "en": "Dimensions"},
+  "compAttMetaStatus": {"zh": "状态", "en": "Status"},
+  "compAttKindImage": {"zh": "图片", "en": "Image"},
+  "compAttKindVideo": {"zh": "视频", "en": "Video"},
+  "compAttKindDocument": {"zh": "文档", "en": "Document"},
+  "compAttKindArchive": {"zh": "压缩包", "en": "Archive"},
+  "compAttKindFile": {"zh": "文件", "en": "File"},
+  "compAttStatusReady": {"zh": "已就绪", "en": "Ready"},
+  "compAttStatusUploading": {"zh": "上传中", "en": "Uploading"},
+  "compAttStatusFailed": {"zh": "上传失败", "en": "Upload failed"},
+  "compAttStatusMissing": {"zh": "本机文件已清理", "en": "Local file cleaned"},
+  "compAttStatusLocal": {"zh": "待上传", "en": "Pending upload"},
+  "compAttDeleteAttachment": {"zh": "删除附件", "en": "Delete attachment"},
+  "compAttDeleteTitle": {"zh": "删除这个附件？", "en": "Delete this attachment?"},
+  "compAttDeleteBody": {"zh": "只会从当前草稿移除，不会删除电脑上的原始文件。", "en": "Only removes it from this draft. Your original file on your computer is not deleted."}
 }

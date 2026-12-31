@@ -104,6 +104,9 @@ class ComposerDraftController extends ChangeNotifier {
   /// 新建草稿绑定到正式会话后的通知回调。
   void Function(DraftScope newScope)? onDraftBound;
 
+  /// 附件从草稿中移除时同步触发（供上层立即取消该附件的上传任务并清理调度键）。
+  void Function(String attId)? onAttachmentRemoved;
+
   DraftScope get scope => _scope;
   bool get isLoaded => _loaded;
   bool get isDisposed => _disposed;
@@ -1233,6 +1236,8 @@ class ComposerDraftController extends ChangeNotifier {
   Future<void> removeAttachment(String attId) async {
     await load();
     if (_disposed) return;
+    final removedRow = _localRows[attId];
+    final scopeBefore = _scope;
     final order = composerAttachmentOrder(_doc);
     final attachmentsMap = composerAttachments(_doc);
     _doc.transact((tr) {
@@ -1245,6 +1250,14 @@ class ComposerDraftController extends ChangeNotifier {
     _localRows.remove(attId);
     _attachmentProgress.remove(attId);
     _attachmentErrors.remove(attId);
+    // 同步刷新公开视图与通知，避免 DB 删除 await 窗口内出现已删附件脏读。
+    _refreshFromDocState();
+    notifyListeners();
+    try {
+      onAttachmentRemoved?.call(attId);
+    } catch (_) {
+      // 取消回调异常不阻塞草稿清理。
+    }
     final target = _scope;
     try {
       await _attachmentRepo.deleteAttachment(
@@ -1256,9 +1269,46 @@ class ComposerDraftController extends ChangeNotifier {
     } catch (_) {
       // 本地行已不存在时忽略。
     }
-    _refreshFromDocState();
-    notifyListeners();
     await flush();
+    await _cleanupAttachmentFiles(scopeBefore, attId, removedRow);
+  }
+
+  Future<void> _cleanupAttachmentFiles(
+    DraftScope scope,
+    String attId,
+    DraftAttachmentFileRow? row,
+  ) async {
+    final protectedPaths = <String>{};
+    for (final live in _localRows.values) {
+      for (final rel in <String?>[
+        live.originalLocalPath,
+        live.editedLocalPath,
+        live.thumbLocalPath,
+      ]) {
+        if (rel != null && rel.isNotEmpty) protectedPaths.add(rel);
+      }
+    }
+    final stillRemoved =
+        !_localRows.containsKey(attId) &&
+        !_attachments.any((a) => a.attId == attId);
+    if (!stillRemoved) return;
+    try {
+      await _fileStore.deleteAttachmentFiles(
+        hostId: scope.hostId,
+        ownerUserKey: scope.ownerUserKey,
+        scopeKey: scope.scopeKey,
+        attId: attId,
+        candidateRelativePaths: <String>[
+          if (row != null && row.originalLocalPath.isNotEmpty)
+            row.originalLocalPath,
+          if (row?.editedLocalPath != null) row!.editedLocalPath!,
+          if (row?.thumbLocalPath != null) row!.thumbLocalPath!,
+        ],
+        protectedRelativePaths: protectedPaths,
+      );
+    } catch (_) {
+      // 文件清理失败不影响已完成的逻辑删除。
+    }
   }
 
   /// 外部上传服务回调：更新上传状态/进度/上游 file_id/错误信息。
@@ -1271,6 +1321,11 @@ class ComposerDraftController extends ChangeNotifier {
   }) async {
     await load();
     if (_disposed) return;
+    if (!_localRows.containsKey(attId) &&
+        !composerAttachments(_doc).has(attId)) {
+      // 已删除附件的迟到上传回调直接丢弃，防止幽灵进度/错误或复活远端元数据。
+      return;
+    }
     final canonical = _canonicalUploadState(state);
     final now = _nowMs();
     final row = _localRows[attId];
@@ -1886,6 +1941,7 @@ class ComposerDraftController extends ChangeNotifier {
       ownerUserKey: target.ownerUserKey,
       scopeKey: target.scopeKey,
     );
+    final removedRows = _localRows.values.toList(growable: false);
     _localRows.clear();
     _attachmentProgress.clear();
     _attachmentErrors.clear();
@@ -1909,6 +1965,12 @@ class ComposerDraftController extends ChangeNotifier {
     _selectionExtent = 0;
     _refreshFromDocState();
     notifyListeners();
+    for (final row in removedRows) {
+      try {
+        onAttachmentRemoved?.call(row.attId);
+      } catch (_) {}
+      await _cleanupAttachmentFiles(target, row.attId, row);
+    }
   }
 
   // ---------------------------------------------------------------------------

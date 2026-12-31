@@ -9,7 +9,6 @@
   "authFlowTabLogin": {"zh": "登录", "en": "Sign in"},
   "authFlowTabBootstrap": {"zh": "初始化", "en": "Set up"},
   "authFlowTabInvite": {"zh": "邀请", "en": "Invite"},
-
   "authAddressLabel": {"zh": "连接地址", "en": "Address"},
   "authUsernameLabel": {"zh": "用户名", "en": "Username"},
   "authUsernameHint": {"zh": "输入用户名", "en": "Enter username"},
@@ -26,13 +25,11 @@
   "authPasswordMismatch": {"zh": "两次输入的密码不一致", "en": "Passwords don't match"},
   "authShowPassword": {"zh": "显示密码", "en": "Show password"},
   "authHidePassword": {"zh": "隐藏密码", "en": "Hide password"},
-
   "authLoginSubmit": {"zh": "登录", "en": "Sign in"},
   "authLoginSubmitting": {"zh": "登录中…", "en": "Signing in…"},
   "authLoginOpenBootstrap": {"zh": "首次使用初始化管理员", "en": "Set up admin account"},
   "authLoginOpenInvite": {"zh": "使用邀请码注册", "en": "Register with invite code"},
   "authRetryCountdown": {"zh": "请 {seconds} 秒后重试", "en": "Try again in {seconds}s", "types": {"seconds": "int"}},
-
   "authBootstrapCodeLabel": {"zh": "初始化码", "en": "Setup code"},
   "authBootstrapCodeHint": {"zh": "电脑屏幕上显示的 8 位码，如 K7M9-2Q4X", "en": "8-character code on your computer screen, e.g. K7M9-2Q4X"},
   "authBootstrapCodeHelp": {"zh": "也可直接扫码或粘贴，不区分大小写", "en": "You can also scan or paste it; case doesn't matter"},
@@ -53,7 +50,6 @@
   "authBootstrapLinkUnsupportedScheme": {"zh": "仅支持 kimiapp://bootstrap 初始化链接", "en": "Only kimiapp://bootstrap links are supported"},
   "authBootstrapLinkUnsupported": {"zh": "不支持的链接，请使用 kimiapp://bootstrap 链接", "en": "Unsupported link. Use a kimiapp://bootstrap link."},
   "authBootstrapLinkMissingCode": {"zh": "初始化链接缺少初始化码", "en": "Setup link is missing the setup code"},
-
   "authInviteSubtitle": {"zh": "向管理员索取邀请码，或直接粘贴邀请链接自动填入连接地址与邀请码。", "en": "Ask an admin for an invite code, or paste an invite link to fill in the address and code."},
   "authInviteCodeLabel": {"zh": "邀请码", "en": "Invite code"},
   "authInviteCodeHint": {"zh": "邀请码或粘贴邀请链接", "en": "Invite code or paste an invite link"},
@@ -74,7 +70,6 @@
   "authInviteLinkMissingCode": {"zh": "邀请链接缺少邀请码", "en": "Invite link is missing the invite code"},
   "authInviteCodeEmpty": {"zh": "邀请码不能为空", "en": "Invite code can't be empty"},
   "authInviteCodeOrLinkInvalid": {"zh": "请输入有效的邀请码或邀请链接", "en": "Enter a valid invite code or invite link"},
-
   "authErrorInvalidCredentials": {"zh": "用户名或密码错误", "en": "Wrong username or password"},
   "authErrorNetwork": {"zh": "无法连接服务器，请检查连接地址与网络", "en": "Can't reach the server. Check the address and network."},
   "authErrorFallback": {"zh": "操作失败，请稍后重试", "en": "Something went wrong. Please try again later."},
@@ -88,7 +83,6 @@
   "authApiLoginFormatError": {"zh": "登录响应格式异常", "en": "Unexpected sign-in response"},
   "authApiLoginMissingFields": {"zh": "登录响应缺少必要字段", "en": "Sign-in response is missing required fields"},
   "authApiUserMissingFields": {"zh": "用户信息缺少必要字段", "en": "User info is missing required fields"},
-
   "onbSkip": {"zh": "跳过", "en": "Skip"},
   "onbStart": {"zh": "开始", "en": "Start"},
   "onbPasteInviteTooltip": {"zh": "粘贴邀请链接", "en": "Paste invite link"},
@@ -121,7 +115,6 @@
   "onbDefaultComputerName": {"zh": "我的电脑", "en": "My computer"},
   "onbConnectFailed": {"zh": "暂时连不上，检查一下网络后再试", "en": "Can't connect right now. Check your network and try again."},
   "onbUnrecognizedInput": {"zh": "没认出这段内容", "en": "Couldn't recognize this input"},
-
   "hostModeGatewayLabel": {"zh": "协同", "en": "Shared"},
   "hostModeGatewayHint": {"zh": "多人 / 远程", "en": "Multi-user / Remote"},
   "hostModeDirectLabel": {"zh": "直连", "en": "Direct"},
@@ -135,7 +128,6 @@
   "hostErrorCannotConnect": {"zh": "无法连接这台电脑，请检查地址与网络", "en": "Can't connect to this computer. Check the address and network."},
   "hostErrorMissingAddress": {"zh": "请填写连接地址", "en": "Enter an address"},
   "hostErrorMissingKey": {"zh": "请输入连接密钥", "en": "Enter the connection key"},
-
   "hostMyComputers": {"zh": "我的电脑", "en": "My computers"},
   "hostRefreshTooltip": {"zh": "刷新设备状态", "en": "Refresh device status"},
   "hostAddComputer": {"zh": "添加电脑", "en": "Add computer"},
@@ -156,7 +148,6 @@
   "hostOffline": {"zh": "离线", "en": "Offline"},
   "hostConnected": {"zh": "已连接", "en": "Connected"},
   "hostConnect": {"zh": "连接", "en": "Connect"},
-
   "hostLoadFailed": {"zh": "加载设备信息失败，请稍后重试", "en": "Couldn't load device info. Try again later."},
   "hostImportInviteRedirect": {"zh": "已识别邀请链接，正在前往邀请码注册", "en": "Invite link detected. Opening invite sign-up…"},
   "hostImportInviteCode": {"zh": "已识别邀请链接（邀请码：{code}）", "en": "Invite link detected (code: {code})"},
@@ -191,18 +182,15 @@
   "hostQuickPasteImport": {"zh": "粘贴导入", "en": "Paste import"},
   "hostQuickTextImport": {"zh": "文本导入", "en": "Text import"},
   "hostMoreOptions": {"zh": "更多选项", "en": "More options"},
-
   "hostQrTitle": {"zh": "扫码添加电脑", "en": "Scan to add a computer"},
   "hostQrHint": {"zh": "对准电脑屏幕上的配对或邀请二维码", "en": "Point at the pairing or invite QR code on your computer screen"},
   "hostQrManualButton": {"zh": "改用手动粘贴或输入", "en": "Paste or enter manually"},
   "hostQrPermissionDenied": {"zh": "未获得相机权限，请改用「从粘贴链接导入」或手动输入地址", "en": "No camera permission. Use \"Paste link import\" or enter the address manually."},
   "hostQrUnsupported": {"zh": "当前设备不支持摄像头，请改用手动输入", "en": "This device has no camera. Enter details manually instead."},
   "hostQrStartFailed": {"zh": "无法启动相机，请改用「从粘贴链接导入」或手动输入地址", "en": "Can't start the camera. Use \"Paste link import\" or enter the address manually."},
-
   "hostAddressPreview": {"zh": "将连接到 {address}", "en": "Will connect to {address}"},
   "hostAddressProbeOk": {"zh": "连接正常", "en": "Connected"},
   "hostAddressProbeFailRetry": {"zh": "暂时连不上，点图标重试", "en": "Can't connect now. Tap the icon to retry."},
-
   "hostProbeTimeout": {"zh": "连接超时（{detail}）", "en": "Connection timed out ({detail})"},
   "hostProbeUnreachable": {"zh": "无法连接该地址，请检查网络与地址", "en": "Can't reach this address. Check the network and address."},
   "hostProbeUnauthorized": {"zh": "鉴权失败（401），请检查访问令牌", "en": "Authentication failed (401). Check the connection key."},
@@ -211,7 +199,6 @@
   "hostProbeUnavailable": {"zh": "服务器暂不可用（{status}）", "en": "Server temporarily unavailable ({status})"},
   "hostProbeCancelled": {"zh": "已取消", "en": "Cancelled"},
   "hostProbeFailed": {"zh": "连接失败", "en": "Connection failed"},
-
   "hostServiceNoAddress": {"zh": "请至少填写一个服务器地址", "en": "Please fill in at least one server address"},
   "hostServiceNoAddressFirst": {"zh": "请先填写至少一个服务器地址", "en": "Please fill in at least one server address first"},
   "hostServiceTestOk": {"zh": "连接成功 · 延迟 {latency}ms", "en": "Connected · {latency} ms latency", "types": {"latency": "int"}},
@@ -222,7 +209,6 @@
   "hostProbeFailedState": {"zh": "探测失败，请检查网络与地址", "en": "Check failed. Check the network and address."},
   "hostDualAddressMismatch": {"zh": "两个地址指向不同的网关实例，不能设为同一主机的双线路", "en": "Both addresses point to different server instances and can't be two routes for the same computer"},
   "hostAllAddressesUnreachable": {"zh": "所有地址均不可达", "en": "No address is reachable"},
-
   "hostAddressInvalidFormat": {"zh": "地址格式不正确，请检查后重试", "en": "Invalid address format. Check and try again."},
   "hostAddressMissingHost": {"zh": "地址缺少主机名或 IP", "en": "Address is missing a host name or IP"},
   "hostImportEmpty": {"zh": "请粘贴主机地址、邀请链接或配对内容", "en": "Paste a computer address, invite link or pairing text"},
@@ -236,5 +222,9 @@
   "hostImportQrInvalidJson": {"zh": "无法解析二维码内容，请检查 JSON 格式", "en": "Couldn't read the QR code. Check the content format."},
   "hostImportQrNotObject": {"zh": "二维码内容需为 JSON 对象", "en": "QR code content must be a JSON object"},
   "hostImportQrMissingUrl": {"zh": "二维码内容缺少 url 字段", "en": "QR code is missing the address field"},
-  "hostImportServerAddressRequired": {"zh": "请输入服务器地址", "en": "Enter the server address"}
+  "hostImportServerAddressRequired": {"zh": "请输入服务器地址", "en": "Enter the server address"},
+  "onbLoginConnectSubmit": {"zh": "登录并连接", "en": "Log in and connect"},
+  "onbBootPrefillHint": {"zh": "已识别初始化码，补全账号密码即可登录", "en": "Setup code recognized. Enter account and password to sign in."},
+  "onbInvitePrefillHint": {"zh": "已识别邀请码，设置账号密码即可加入", "en": "Invite code recognized. Set account and password to join."},
+  "onbDirectKeyHint": {"zh": "连接密钥", "en": "Access key"}
 }

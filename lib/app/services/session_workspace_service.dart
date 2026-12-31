@@ -412,6 +412,10 @@ class SessionWorkspaceController extends ChangeNotifier {
       );
     }
     controller.addListener(_onDraftChanged);
+    controller.onAttachmentRemoved = (attId) {
+      _uploadStartedKeys.removeWhere((key) => key.startsWith('$attId|'));
+      _attachmentCoordinator?.cancel(attId, hostId: deps.hostId);
+    };
     _attachUploads(controller);
     _attachCollab(controller);
     if (_sessionId != null && deps.isGateway && deps.enableRealtime) {
@@ -1452,6 +1456,7 @@ class SessionWorkspaceController extends ChangeNotifier {
     _lease = null;
     if (old != null) {
       old.removeListener(_onDraftChanged);
+      old.onAttachmentRemoved = null;
       try {
         await old.flush();
       } catch (_) {}
@@ -1991,6 +1996,7 @@ class SessionWorkspaceController extends ChangeNotifier {
     _draftController = null;
     if (draft != null) {
       draft.removeListener(_onDraftChanged);
+      draft.onAttachmentRemoved = null;
       if (!draft.isDisposed) draft.dispose();
     }
     super.dispose();

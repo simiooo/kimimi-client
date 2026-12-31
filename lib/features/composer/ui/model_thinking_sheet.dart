@@ -283,81 +283,117 @@ class _ModelThinkingSheetState extends State<ModelThinkingSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            Container(height: 1, color: tokens.borderSubtle),
-            _buildMenuRow(
-              context,
-              key: const Key('model-provider-row'),
-              icon: Icons.hub_outlined,
-              title: l10n.modelProviderRow,
-              trailing: _providerLabel(l10n),
-              onTap: () =>
-                  setState(() => _showProviderOptions = !_showProviderOptions),
-            ),
-            if (_showProviderOptions)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: <Widget>[
-                    _filterChip(
-                      context,
-                      key: const Key('model-provider-option-all'),
-                      label: l10n.modelProviderAll,
-                      selected: _providerFilter == null,
-                      onTap: () => setState(() {
-                        _providerFilter = null;
-                        _showProviderOptions = false;
-                      }),
+            const SizedBox(height: 12),
+            Container(
+              decoration: ShapeDecoration(
+                color: tokens.bgCanvas,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _buildMenuRow(
+                    context,
+                    key: const Key('model-provider-row'),
+                    icon: Icons.hub_outlined,
+                    title: l10n.modelProviderRow,
+                    trailing: _providerLabel(l10n),
+                    onTap: () => setState(
+                      () => _showProviderOptions = !_showProviderOptions,
                     ),
-                    for (var i = 0; i < _providers.length; i++)
-                      _filterChip(
-                        context,
-                        key: Key('model-provider-option-$i'),
-                        label: _providers[i],
-                        selected: _providerFilter == _providers[i],
-                        onTap: () => setState(() {
-                          _providerFilter = _providers[i];
-                          _showProviderOptions = false;
-                        }),
+                  ),
+                  if (_showProviderOptions)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          _filterChip(
+                            context,
+                            key: const Key('model-provider-option-all'),
+                            label: l10n.modelProviderAll,
+                            selected: _providerFilter == null,
+                            onTap: () => setState(() {
+                              _providerFilter = null;
+                              _showProviderOptions = false;
+                            }),
+                          ),
+                          for (var i = 0; i < _providers.length; i++)
+                            _filterChip(
+                              context,
+                              key: Key('model-provider-option-$i'),
+                              label: _providers[i],
+                              selected: _providerFilter == _providers[i],
+                              onTap: () => setState(() {
+                                _providerFilter = _providers[i];
+                                _showProviderOptions = false;
+                              }),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
-            _buildMenuRow(
-              context,
-              key: const Key('model-thinking-row'),
-              icon: Icons.psychology_outlined,
-              title: l10n.modelThinkingRow,
-              trailing: _effortLabel(_thinking),
-              onTap: () =>
-                  setState(() => _showThinkingOptions = !_showThinkingOptions),
             ),
-            if (_showThinkingOptions)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: <Widget>[
-                    for (final level in _thinkingLevels)
-                      _filterChip(
-                        context,
-                        key: Key('thinking-option-$level'),
-                        label: _effortLabel(level),
-                        selected: _thinking == level,
-                        onTap: () => setState(() {
-                          _thinking = level;
-                          _showThinkingOptions = false;
-                        }),
-                      ),
-                  ],
+            const SizedBox(height: 8),
+            Container(
+              decoration: ShapeDecoration(
+                color: tokens.bgCanvas,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(24),
                 ),
               ),
-            const SizedBox(height: 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _buildMenuRow(
+                    context,
+                    key: const Key('model-thinking-row'),
+                    icon: Icons.psychology_outlined,
+                    title: l10n.modelThinkingRow,
+                    trailing: _effortLabel(_thinking),
+                    onTap: () => setState(
+                      () => _showThinkingOptions = !_showThinkingOptions,
+                    ),
+                  ),
+                  if (_showThinkingOptions)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          for (final level in _thinkingLevels)
+                            _filterChip(
+                              context,
+                              key: Key('thinking-option-$level'),
+                              label: _effortLabel(level),
+                              selected: _thinking == level,
+                              onTap: () => setState(() {
+                                _thinking = level;
+                                _showThinkingOptions = false;
+                              }),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
             FilledButton(
               key: const Key('model-thinking-confirm'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
               onPressed: _modelId == null
                   ? null
                   : () => Navigator.of(context).pop(
@@ -466,7 +502,7 @@ class _ModelThinkingSheetState extends State<ModelThinkingSheet> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: <Widget>[
               Icon(icon, size: 20, color: tokens.textSecondary),
@@ -516,15 +552,18 @@ class _ModelThinkingSheetState extends State<ModelThinkingSheet> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? kimiSelectedFill(context) : tokens.bgCanvas,
+          color: selected ? tokens.brandSoft : tokens.bgElevated,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
           label,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 13.5,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? tokens.textPrimary : tokens.textSecondary,
+            color: selected ? tokens.brand : tokens.textSecondary,
           ),
         ),
       ),

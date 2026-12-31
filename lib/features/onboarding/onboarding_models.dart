@@ -67,3 +67,10 @@ class OnboardingConnectDraft {
 typedef OnboardingConnectCallback = Future<bool> Function(
   OnboardingConnectDraft draft,
 );
+
+/// 一步登录回调：完成连接与认证并自行跳转到目标页后返回 `null`；失败返回可展示的用户可读错误文案。
+typedef OnboardingLoginCallback = Future<String?> Function(
+  OnboardingConnectDraft draft,
+  String? username,
+  String? password,
+);

@@ -55,13 +55,12 @@ void main() {
       expect(find.textContaining('IP 地址没输完整'), findsNothing);
       expect(
         find.byKey(const ValueKey('onboarding_device_preview')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
-        find.byKey(const ValueKey('onboarding_preview_badge')),
+        find.byKey(const ValueKey('onboarding_preview_probe_status')),
         findsOneWidget,
       );
-      expect(find.text('预览'), findsOneWidget);
       expect(find.text('连接正常'), findsOneWidget);
     },
   );

@@ -1498,14 +1498,18 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                               onTapContext: () =>
                                   _openContextSheet(usage, state),
                             ),
-                          ConversationStatusBar(
-                            status: status,
-                            state: state,
-                            nowMs: nowMs,
-                            showStopButton: busy && widget.composer == null,
-                            onStop: _showStopScopeSheet,
-                            onRetryNow: widget.onRetryNow,
-                          ),
+                          if (widget.composer == null ||
+                              !kAnimatedConversationPhases.contains(
+                                status.phase,
+                              ))
+                            ConversationStatusBar(
+                              status: status,
+                              state: state,
+                              nowMs: nowMs,
+                              showStopButton: busy && widget.composer == null,
+                              onStop: _showStopScopeSheet,
+                              onRetryNow: widget.onRetryNow,
+                            ),
                           widget.composer ??
                               FallbackComposer(
                                 isRunning: busy || _controller.userHalting,

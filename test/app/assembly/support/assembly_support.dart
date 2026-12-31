@@ -308,6 +308,7 @@ Future<TestHarness> createTestHarness({
   bool onboardingCompleted = false,
   List<({String hostId, String name, String baseUrl, HostMode mode})>? hosts,
   String localeMode = 'zh',
+  AuthApi Function(String normalizedBaseUrl)? authApiBuilder,
 }) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final db = AppDatabase(NativeDatabase.memory());
@@ -321,6 +322,7 @@ Future<TestHarness> createTestHarness({
     onboardingPrefs: SettingsOnboardingPrefsStore(SettingsRepository(db)),
     hostProbeClient: probe,
     enableNetworkIO: false,
+    authApiBuilder: authApiBuilder,
   );
   if (onboardingCompleted) {
     await SettingsOnboardingPrefsStore(SettingsRepository(db)).setCompleted();

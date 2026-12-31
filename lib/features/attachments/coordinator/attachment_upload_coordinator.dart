@@ -335,6 +335,9 @@ class AttachmentUploadCoordinator {
   }
 
   /// Composer 附件便捷入口：自动解析本地相对路径为绝对路径并触发上传。
+  final Set<String> _preparingKeys = <String>{};
+  final Set<String> _preparingCancelled = <String>{};
+
   Future<AttachmentUploadResult> startUploadForComposerAttachment({
     required ComposerDraftController controller,
     required ComposerAttachment attachment,
@@ -345,13 +348,58 @@ class AttachmentUploadCoordinator {
     if (!identical(_attachedController, controller)) {
       attachComposerController(controller);
     }
-    final request = await buildUploadTaskRequestFromAttachment(
-      controller: controller,
-      attachment: attachment,
-      mode: mode,
-      filePathOverride: filePathOverride,
-      expiresInSec: expiresInSec,
-    );
+    final prepKey = '${controller.scope.hostId}\u0000${attachment.attId}';
+    _preparingKeys.add(prepKey);
+    UploadTaskRequest request;
+    try {
+      request = await buildUploadTaskRequestFromAttachment(
+        controller: controller,
+        attachment: attachment,
+        mode: mode,
+        filePathOverride: filePathOverride,
+        expiresInSec: expiresInSec,
+      );
+    } catch (error) {
+      _preparingCancelled.remove(prepKey);
+      return AttachmentUploadResult.failure(
+        attId: attachment.attId,
+        clientFileId: attachment.clientFileId,
+        errorMessage: L10n.current.attUploadException('$error'),
+      );
+    } finally {
+      _preparingKeys.remove(prepKey);
+    }
+    final cancelledPreparing = _preparingCancelled.remove(prepKey);
+    if (cancelledPreparing || controller.isDisposed) {
+      return AttachmentUploadResult.cancelled(
+        attId: attachment.attId,
+        clientFileId: attachment.clientFileId,
+      );
+    }
+    // 准备异步窗口内附件可能已被删除或编辑另存（路径变化）：禁止幽灵上传旧文件。
+    ComposerAttachment? current;
+    for (final item in controller.attachments) {
+      if (item.attId == attachment.attId) {
+        current = item;
+        break;
+      }
+    }
+    if (current == null ||
+        current.effectiveLocalRelPath.isEmpty ||
+        current.effectiveLocalRelPath != attachment.effectiveLocalRelPath) {
+      return AttachmentUploadResult.cancelled(
+        attId: attachment.attId,
+        clientFileId: attachment.clientFileId,
+      );
+    }
+    if (current.isReadyForSend) {
+      return AttachmentUploadResult.success(
+        attId: attachment.attId,
+        clientFileId: attachment.clientFileId,
+        upstreamFileId: current.upstreamFileId,
+        usedSourcePathOnHost: current.hasHostSourcePath,
+      );
+    }
     return startUpload(request);
   }
 
@@ -387,6 +435,16 @@ class AttachmentUploadCoordinator {
   /// 取消某附件的上传（进行中立即中断 / 排队中直接取消并返回 cancelled）。
   bool cancel(String attId, {String? hostId}) {
     var cancelledAny = false;
+    for (final key in _preparingKeys.toList(growable: false)) {
+      final sep = key.indexOf('\u0000');
+      if (sep < 0) continue;
+      final keyHost = key.substring(0, sep);
+      final keyAtt = key.substring(sep + 1);
+      if (keyAtt != attId) continue;
+      if (hostId != null && keyHost != hostId) continue;
+      _preparingCancelled.add(key);
+      cancelledAny = true;
+    }
     final tasks = _tasksByAtt.values.toList(growable: false);
     for (final task in tasks) {
       if (task.control.request.attId != attId) continue;

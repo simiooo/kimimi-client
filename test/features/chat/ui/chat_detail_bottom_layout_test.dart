@@ -274,7 +274,7 @@ void main() {
       expect(workRect.right, lessThan(jumpRect.left));
     });
 
-    testWidgets('运行状态条为实色画布底且紧贴输入框正上方（位于其他浮层胶囊之下）', (tester) async {
+    testWidgets('无自定义 composer 时回退状态条为实色画布底且紧贴输入框上方', (tester) async {
       await setTestSurface(tester, const Size(390, 844));
       await tester.pumpWidget(
         wrapTestApp(
@@ -294,14 +294,13 @@ void main() {
                 ),
               ],
             ),
-            composer: const SizedBox(key: Key('composer-probe'), height: 120),
           ),
         ),
       );
       await pumpFrames(tester, frames: 20);
 
       final statusFinder = find.byKey(const Key('conversation-status-bar'));
-      final composerFinder = find.byKey(const Key('composer-probe'));
+      final composerFinder = find.byType(FallbackComposer);
       final planFinder = find.byKey(const ValueKey('chat-plan-floating'));
       expect(statusFinder, findsOneWidget);
       expect(planFinder, findsOneWidget);

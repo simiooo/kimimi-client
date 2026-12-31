@@ -2013,6 +2013,60 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compAddAttachmentTooltip => '添加附件';
 
   @override
+  String get compAttDeleteAttachment => '删除附件';
+
+  @override
+  String get compAttDeleteBody => '只会从当前草稿移除，不会删除电脑上的原始文件。';
+
+  @override
+  String get compAttDeleteTitle => '删除这个附件？';
+
+  @override
+  String get compAttDetailTitle => '附件详情';
+
+  @override
+  String get compAttKindArchive => '压缩包';
+
+  @override
+  String get compAttKindDocument => '文档';
+
+  @override
+  String get compAttKindFile => '文件';
+
+  @override
+  String get compAttKindImage => '图片';
+
+  @override
+  String get compAttKindVideo => '视频';
+
+  @override
+  String get compAttMetaDimensions => '尺寸';
+
+  @override
+  String get compAttMetaSize => '大小';
+
+  @override
+  String get compAttMetaStatus => '状态';
+
+  @override
+  String get compAttMetaType => '类型';
+
+  @override
+  String get compAttStatusFailed => '上传失败';
+
+  @override
+  String get compAttStatusLocal => '待上传';
+
+  @override
+  String get compAttStatusMissing => '本机文件已清理';
+
+  @override
+  String get compAttStatusReady => '已就绪';
+
+  @override
+  String get compAttStatusUploading => '上传中';
+
+  @override
   String get compAttachCamera => '拍照';
 
   @override
@@ -2137,6 +2191,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get compDraftAutosaved => '草稿已自动保存';
 
   @override
+  String get compEditImage => '编辑图片';
+
+  @override
   String get compEditingStatus => '正在编辑…';
 
   @override
@@ -2207,6 +2264,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String compOnlineSummarySimple(String names) {
     return '$names 在线';
   }
+
+  @override
+  String get compRestoreOriginalImage => '恢复原图';
 
   @override
   String get compRetryUpload => '重传';
@@ -2926,6 +2986,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onbAddressHint => '电脑地址，例如 192.168.1.8:18800';
 
   @override
+  String get onbBootPrefillHint => '已识别初始化码，补全账号密码即可登录';
+
+  @override
   String get onbConnect => '连接';
 
   @override
@@ -2941,10 +3004,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onbDefaultComputerName => '我的电脑';
 
   @override
+  String get onbDirectKeyHint => '连接密钥';
+
+  @override
+  String get onbInvitePrefillHint => '已识别邀请码，设置账号密码即可加入';
+
+  @override
   String get onbInviteReceived => '收到一份邀请';
 
   @override
   String get onbKeyHint => '连接密钥（可选）';
+
+  @override
+  String get onbLoginConnectSubmit => '登录并连接';
 
   @override
   String get onbMethodHintManual => '输入地址，自动识别并补全';

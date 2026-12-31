@@ -2072,6 +2072,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compAddAttachmentTooltip => 'Add attachment';
 
   @override
+  String get compAttDeleteAttachment => 'Delete attachment';
+
+  @override
+  String get compAttDeleteBody =>
+      'Only removes it from this draft. Your original file on your computer is not deleted.';
+
+  @override
+  String get compAttDeleteTitle => 'Delete this attachment?';
+
+  @override
+  String get compAttDetailTitle => 'Attachment details';
+
+  @override
+  String get compAttKindArchive => 'Archive';
+
+  @override
+  String get compAttKindDocument => 'Document';
+
+  @override
+  String get compAttKindFile => 'File';
+
+  @override
+  String get compAttKindImage => 'Image';
+
+  @override
+  String get compAttKindVideo => 'Video';
+
+  @override
+  String get compAttMetaDimensions => 'Dimensions';
+
+  @override
+  String get compAttMetaSize => 'Size';
+
+  @override
+  String get compAttMetaStatus => 'Status';
+
+  @override
+  String get compAttMetaType => 'Type';
+
+  @override
+  String get compAttStatusFailed => 'Upload failed';
+
+  @override
+  String get compAttStatusLocal => 'Pending upload';
+
+  @override
+  String get compAttStatusMissing => 'Local file cleaned';
+
+  @override
+  String get compAttStatusReady => 'Ready';
+
+  @override
+  String get compAttStatusUploading => 'Uploading';
+
+  @override
   String get compAttachCamera => 'Camera';
 
   @override
@@ -2198,6 +2253,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get compDraftAutosaved => 'Draft saved automatically';
 
   @override
+  String get compEditImage => 'Edit image';
+
+  @override
   String get compEditingStatus => 'Editing…';
 
   @override
@@ -2269,6 +2327,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String compOnlineSummarySimple(String names) {
     return '$names online';
   }
+
+  @override
+  String get compRestoreOriginalImage => 'Restore original';
 
   @override
   String get compRetryUpload => 'Retry';
@@ -3045,6 +3106,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbAddressHint => 'Computer address, e.g. 192.168.1.8:18800';
 
   @override
+  String get onbBootPrefillHint =>
+      'Setup code recognized. Enter account and password to sign in.';
+
+  @override
   String get onbConnect => 'Connect';
 
   @override
@@ -3061,10 +3126,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbDefaultComputerName => 'My computer';
 
   @override
+  String get onbDirectKeyHint => 'Access key';
+
+  @override
+  String get onbInvitePrefillHint =>
+      'Invite code recognized. Set account and password to join.';
+
+  @override
   String get onbInviteReceived => 'You\'ve got an invite';
 
   @override
   String get onbKeyHint => 'Connection key (optional)';
+
+  @override
+  String get onbLoginConnectSubmit => 'Log in and connect';
 
   @override
   String get onbMethodHintManual =>
