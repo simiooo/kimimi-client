@@ -563,6 +563,92 @@ String _skillLabel(Map<String, dynamic> skill, AppLocalizations l10n) {
 }
 
 // -----------------------------------------------------------------------------
+// 折叠块通用展开过渡
+// -----------------------------------------------------------------------------
+
+/// 折叠块展开过渡：收起时立即从 Widget 树移除正文；展开时正文立即挂载并从顶部
+/// 以 200ms easeOutCubic 展开高度与淡入，动画期间保持固定包裹结构避免重挂载。
+/// 展开完成后 `heightFactor` 保持 1，正文内部后续流式增长不会重启入场动画。
+class _FoldTransition extends StatefulWidget {
+  const _FoldTransition({required this.expanded, required this.child});
+
+  final bool expanded;
+  final Widget child;
+
+  @override
+  State<_FoldTransition> createState() => _FoldTransitionState();
+}
+
+class _FoldTransitionState extends State<_FoldTransition>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _reduceMotion = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+      value: widget.expanded ? 1.0 : 0.0,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (_reduceMotion) {
+      _controller.stop();
+      _controller.value = 1.0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _FoldTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.expanded) {
+      _controller.stop();
+      _controller.value = 0.0;
+    } else if (!oldWidget.expanded) {
+      if (_reduceMotion) {
+        _controller.value = 1.0;
+      } else {
+        _controller.forward(from: 0.0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.expanded) return const SizedBox.shrink();
+    return ClipRect(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final progress = Curves.easeOutCubic
+              .transform(_controller.value)
+              .clamp(0.0, 1.0);
+          return Align(
+            alignment: Alignment.topLeft,
+            widthFactor: 1.0,
+            heightFactor: progress,
+            child: Opacity(opacity: progress, child: child),
+          );
+        },
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
 // 思考折叠块
 // -----------------------------------------------------------------------------
 
@@ -628,8 +714,9 @@ class ThinkingFoldWidget extends StatelessWidget {
             ),
           ),
         ),
-        if (expanded)
-          Container(
+        _FoldTransition(
+          expanded: expanded,
+          child: Container(
             key: ValueKey('thinking-body-${entry.itemId}'),
             width: double.infinity,
             margin: const EdgeInsets.only(bottom: 6),
@@ -651,6 +738,7 @@ class ThinkingFoldWidget extends StatelessWidget {
               ),
             ),
           ),
+        ),
       ],
     );
   }
@@ -750,8 +838,9 @@ class ToolFoldWidget extends StatelessWidget {
             ),
           ),
         ),
-        if (expanded)
-          Container(
+        _FoldTransition(
+          expanded: expanded,
+          child: Container(
             key: ValueKey('tool-body-${entry.itemId}'),
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.all(10),
@@ -843,6 +932,7 @@ class ToolFoldWidget extends StatelessWidget {
               ],
             ),
           ),
+        ),
       ],
     );
   }
@@ -1106,19 +1196,27 @@ class ActivityRunGroupWidget extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(
               children: [
-                if (entry.isRunning)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: SizedBox(
-                      key: ValueKey('activity-running-${entry.key}'),
-                      width: 12,
-                      height: 12,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 1.6,
-                        color: tokens.brand,
-                      ),
-                    ),
-                  ),
+                AnimatedSize(
+                  duration:
+                      MediaQuery.maybeOf(context)?.disableAnimations ?? false
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  child: entry.isRunning
+                      ? Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: SizedBox(
+                            key: ValueKey('activity-running-${entry.key}'),
+                            width: 12,
+                            height: 12,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 1.6,
+                              color: tokens.brand,
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
                 Expanded(
                   child: Text(
                     title,
@@ -1141,8 +1239,9 @@ class ActivityRunGroupWidget extends StatelessWidget {
             ),
           ),
         ),
-        if (expanded)
-          Container(
+        _FoldTransition(
+          expanded: expanded,
+          child: Container(
             key: ValueKey('activity-body-${entry.key}'),
             margin: const EdgeInsets.only(bottom: 6, left: 4),
             padding: const EdgeInsets.only(left: 10),
@@ -1152,6 +1251,7 @@ class ActivityRunGroupWidget extends StatelessWidget {
               children: [
                 for (final tool in entry.tools)
                   ToolFoldWidget(
+                    key: ValueKey('activity-tool-${tool.key}'),
                     entry: tool,
                     expanded: isToolExpanded(tool.key),
                     onToggle: () => onToggleTool(tool.key),
@@ -1159,6 +1259,7 @@ class ActivityRunGroupWidget extends StatelessWidget {
               ],
             ),
           ),
+        ),
       ],
     );
   }
@@ -1225,8 +1326,9 @@ class CompactionDividerWidget extends StatelessWidget {
             Expanded(child: Divider(color: tokens.borderSubtle)),
           ],
         ),
-        if (expanded)
-          Container(
+        _FoldTransition(
+          expanded: expanded,
+          child: Container(
             key: ValueKey('compaction-body-${entry.itemId}'),
             margin: const EdgeInsets.only(top: 6, bottom: 6),
             padding: const EdgeInsets.all(10),
@@ -1298,6 +1400,7 @@ class CompactionDividerWidget extends StatelessWidget {
               ],
             ),
           ),
+        ),
       ],
     );
   }
@@ -1362,8 +1465,9 @@ class SystemNoticeWidget extends StatelessWidget {
               ),
             ),
           ),
-          if (expanded)
-            Container(
+          _FoldTransition(
+            expanded: expanded,
+            child: Container(
               key: ValueKey('notice-body-${entry.key}'),
               margin: const EdgeInsets.only(bottom: 6),
               padding: const EdgeInsets.all(10),
@@ -1394,6 +1498,7 @@ class SystemNoticeWidget extends StatelessWidget {
                 ],
               ),
             ),
+          ),
         ],
       );
     }
@@ -1487,8 +1592,9 @@ class SystemNoticeWidget extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (expanded && entry.body.isNotEmpty)
-                Padding(
+              _FoldTransition(
+                expanded: expanded && entry.body.isNotEmpty,
+                child: Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     entry.body,
@@ -1499,6 +1605,7 @@ class SystemNoticeWidget extends StatelessWidget {
                     ),
                   ),
                 ),
+              ),
             ],
           ),
         ),

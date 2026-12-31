@@ -1,19 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
-/// FLIP 位移动画容器：当自身在父布局中的位置变化时，从旧位置平滑滑到新位置。
+/// FLIP 位移动画容器：当自身在列表中的位置因顺序变化而改变时，从旧位置平滑滑到新位置。
 ///
-/// 列表重排需为每个子项保持稳定的 [Key]，这样 State 得以保留、`_lastGlobalY`
-/// 记录上一次布局位置供下一次 build 计算位移差。首次挂载只记录基线不播动画。
-/// `animateMovement` 为 false 时只更新基线，不创建 [AnimationController]。
+/// 列表重排需为每个子项保持稳定的 [Key]，这样 State 得以保留。首次挂载只记录基线
+/// 不播动画；[orderToken] 非空时只在顺序标识变化时播放位移动画，普通 rebuild
+/// 不会把滚动引起的屏幕坐标变化误判为条目移动。
 class AnimatedReorderItem extends StatefulWidget {
   const AnimatedReorderItem({
     super.key,
     required this.child,
     this.animateMovement = true,
+    this.orderToken,
   });
 
   final Widget child;
   final bool animateMovement;
+  final Object? orderToken;
 
   @override
   State<AnimatedReorderItem> createState() => _AnimatedReorderItemState();
@@ -23,7 +25,16 @@ class _AnimatedReorderItemState extends State<AnimatedReorderItem>
     with SingleTickerProviderStateMixin {
   AnimationController? _controller;
   double _startOffsetY = 0;
-  double? _lastGlobalY;
+  double? _lastMeasuredY;
+  bool _orderChanged = false;
+
+  @override
+  void didUpdateWidget(covariant AnimatedReorderItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.orderToken != widget.orderToken) {
+      _orderChanged = true;
+    }
+  }
 
   @override
   void dispose() {
@@ -50,16 +61,27 @@ class _AnimatedReorderItemState extends State<AnimatedReorderItem>
         !renderObject.hasSize) {
       return;
     }
-    final globalY = renderObject.localToGlobal(Offset.zero).dy;
-    final lastGlobalY = _lastGlobalY;
-    if (lastGlobalY == null) {
-      _lastGlobalY = globalY;
+    RenderObject? ancestor;
+    final scrollable = Scrollable.maybeOf(context);
+    if (scrollable != null) {
+      final scrollableObject = scrollable.context.findRenderObject();
+      if (scrollableObject is RenderBox) ancestor = scrollableObject;
+    }
+    final measuredY = renderObject
+        .localToGlobal(Offset.zero, ancestor: ancestor)
+        .dy;
+    final lastMeasuredY = _lastMeasuredY;
+    _lastMeasuredY = measuredY;
+    if (lastMeasuredY == null) {
+      _orderChanged = false;
       return;
     }
-    final deltaY = lastGlobalY - globalY;
-    _lastGlobalY = globalY;
-    if (deltaY.abs() <= 1.0) return;
-    if (!widget.animateMovement) return;
+    final shouldAnimate = widget.orderToken == null || _orderChanged;
+    _orderChanged = false;
+    final deltaY = lastMeasuredY - measuredY;
+    if (deltaY.abs() <= 1.0 || !shouldAnimate || !widget.animateMovement) {
+      return;
+    }
     final disableAnimations =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     if (disableAnimations) return;

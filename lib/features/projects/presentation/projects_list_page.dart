@@ -1393,10 +1393,16 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
       project.hostId,
       wsId,
     );
+    final projectOrderToken = ref
+        .read(projectsListProvider)
+        .items
+        .map((p) => '${p.hostId}\u0001${p.workspaceId}')
+        .join('|');
     return KeyedSubtree(
       key: ValueKey('reorder-proj-${project.hostId}-$wsId'),
       child: AnimatedReorderItem(
         animateMovement: animateReorder,
+        orderToken: projectOrderToken,
         child: MuseGroupCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1598,10 +1604,13 @@ class _ProjectInlineSessions extends ConsumerStatefulWidget {
       _ProjectInlineSessionsState();
 }
 
-class _ProjectInlineSessionsState
-    extends ConsumerState<_ProjectInlineSessions> {
+class _ProjectInlineSessionsState extends ConsumerState<_ProjectInlineSessions>
+    with AutomaticKeepAliveClientMixin {
   bool _started = false;
   bool _unavailable = false;
+
+  @override
+  bool get wantKeepAlive => true;
 
   String get _hostId => widget.project.hostId.trim();
 
@@ -1857,6 +1866,7 @@ class _ProjectInlineSessionsState
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final state = _watchState();
     final l10n = L10n.of(context);
     final tokens = KimiTokens.of(context);
@@ -1865,6 +1875,7 @@ class _ProjectInlineSessionsState
     ).take(kProjectInlinePreviewLimit).toList(growable: false);
     final animateSessions =
         state.hasLoadedOnce && (ModalRoute.of(context)?.isCurrent ?? true);
+    final sessionOrderToken = visible.map((s) => s.id).join('|');
 
     final hasError = state.errorMessage != null || _unavailable;
     final Widget content;
@@ -1929,6 +1940,7 @@ class _ProjectInlineSessionsState
               key: ValueKey('reorder-session-${session.id}'),
               child: AnimatedReorderItem(
                 animateMovement: animateSessions,
+                orderToken: sessionOrderToken,
                 child: _buildSessionRow(context, session, tokens, l10n),
               ),
             ),
