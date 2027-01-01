@@ -20,6 +20,7 @@ class GatewayAddressField extends StatefulWidget {
     super.key,
     required this.fieldKey,
     required this.controller,
+    this.focusNode,
     this.asFormField = false,
     this.decoration = const InputDecoration(),
     this.validator,
@@ -37,6 +38,7 @@ class GatewayAddressField extends StatefulWidget {
 
   final Key fieldKey;
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final bool asFormField;
   final InputDecoration decoration;
   final FormFieldValidator<String>? validator;
@@ -57,6 +59,9 @@ class GatewayAddressField extends StatefulWidget {
 
 class _GatewayAddressFieldState extends State<GatewayAddressField> {
   Timer? _debounce;
+  FocusNode? _ownedFocusNode;
+  FocusNode get _effectiveFocusNode =>
+      widget.focusNode ?? (_ownedFocusNode ??= FocusNode());
   int _probeSeq = 0;
   String? _normalized;
   String? _lastProbed;
@@ -77,12 +82,6 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
       widget.controller.addListener(_onControllerChanged);
       _normalized = tryNormalizeGatewayAddressInput(widget.controller.text);
     }
-    if (oldWidget.addressProbe != widget.addressProbe) {
-      _debounce?.cancel();
-      _probeSeq++;
-      _probeState = _AddressProbeState.idle;
-      _lastProbed = null;
-    }
   }
 
   @override
@@ -90,6 +89,7 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
     _debounce?.cancel();
     _probeSeq++;
     widget.controller.removeListener(_onControllerChanged);
+    _ownedFocusNode?.dispose();
     super.dispose();
   }
 
@@ -180,7 +180,15 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
     unawaited(_runProbe(normalized));
   }
 
-  Widget? _buildSuffix(
+  Widget _suffixSlot(Widget? child) {
+    return SizedBox(
+      width: 40,
+      height: 40,
+      child: child == null ? null : Center(child: child),
+    );
+  }
+
+  Widget? _buildSuffixContent(
     KimiTokens tokens,
     AppLocalizations l10n,
     String? localError,
@@ -194,26 +202,19 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
       case _AddressProbeState.idle:
         return null;
       case _AddressProbeState.probing:
-        return Padding(
+        return SizedBox(
           key: widget.statusKey,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: const SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(strokeWidth: 2),
         );
       case _AddressProbeState.ok:
-        return Padding(
-          key: widget.statusKey,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Tooltip(
-            message: l10n.hostAddressProbeOk,
-            child: Icon(
-              Icons.check_circle_outline,
-              size: 20,
-              color: tokens.success,
-            ),
+        return Tooltip(
+          message: l10n.hostAddressProbeOk,
+          child: Icon(
+            Icons.check_circle_outline,
+            size: 20,
+            color: tokens.success,
           ),
         );
       case _AddressProbeState.fail:
@@ -221,41 +222,45 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
           key: widget.statusKey,
           tooltip: l10n.hostAddressProbeFailRetry,
           onPressed: _retryProbe,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 36, height: 36),
           icon: Icon(Icons.error_outline, size: 20, color: tokens.warning),
         );
     }
+  }
+
+  String? _localErrorText(String? value) {
+    final rawInput = (value ?? '').trim();
+    if (rawInput.isEmpty) return null;
+    if (tryNormalizeGatewayAddressInput(rawInput) != null) return null;
+    try {
+      normalizeGatewayAddressInput(rawInput);
+    } on FormatException catch (e) {
+      return e.message.isNotEmpty
+          ? e.message
+          : L10n.current.hostAddressInvalidFormat;
+    }
+    return L10n.current.hostAddressInvalidFormat;
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = KimiTokens.of(context);
     final l10n = L10n.of(context);
-    final rawInput = widget.controller.text.trim();
-    String? localError;
-    if (rawInput.isNotEmpty && _normalized == null) {
-      try {
-        normalizeGatewayAddressInput(rawInput);
-      } on FormatException catch (e) {
-        localError = e.message.isNotEmpty
-            ? e.message
-            : l10n.hostAddressInvalidFormat;
-      }
-      localError ??= l10n.hostAddressInvalidFormat;
-    }
-    final suffix = _buildSuffix(tokens, l10n, localError);
+    final localError = _localErrorText(widget.controller.text);
+    final suffixContent = _buildSuffixContent(tokens, l10n, localError);
     final decoration = widget.decoration.copyWith(
-      errorText: localError,
-      errorMaxLines: 2,
-      suffixIcon: suffix,
-      suffixIconConstraints: suffix == null
-          ? null
-          : const BoxConstraints(minWidth: 36, minHeight: 36),
+      errorText: null,
+      suffixIcon: _suffixSlot(suffixContent),
+      suffixIconConstraints: const BoxConstraints.tightFor(
+        width: 40,
+        height: 40,
+      ),
     );
     final field = widget.asFormField
         ? TextFormField(
             key: widget.fieldKey,
+            focusNode: _effectiveFocusNode,
             controller: widget.controller,
             enabled: widget.enabled,
             readOnly: widget.readOnly,
@@ -265,10 +270,15 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
             textInputAction: widget.textInputAction,
             onFieldSubmitted: widget.onFieldSubmitted,
             decoration: decoration,
-            validator: widget.validator,
+            validator: (value) {
+              final local = _localErrorText(value);
+              if (local != null) return local;
+              return widget.validator?.call(value);
+            },
           )
         : TextField(
             key: widget.fieldKey,
+            focusNode: _effectiveFocusNode,
             controller: widget.controller,
             enabled: widget.enabled,
             readOnly: widget.readOnly,
@@ -285,41 +295,71 @@ class _GatewayAddressFieldState extends State<GatewayAddressField> {
     final showPreview = normalized != null && normalized != raw;
     final showFailHint =
         _probeState == _AddressProbeState.fail && normalized != null;
-    if (!showPreview && !showFailHint) return field;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        field,
-        Padding(
-          padding: const EdgeInsets.only(top: 6, left: 2),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (showPreview)
-                Text(
-                  l10n.hostAddressPreview(normalized),
-                  key: widget.previewKey,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: tokens.fontXs,
-                    color: tokens.textTertiary,
-                    fontFamilyFallback: kimiMonoFontFallback,
-                  ),
-                ),
-              if (showFailHint)
-                Text(
-                  l10n.hostAddressProbeFailRetry,
-                  style: TextStyle(
-                    fontSize: tokens.fontXs,
-                    color: tokens.warning,
-                    fontFamilyFallback: kimiFontFallback,
-                  ),
-                ),
-            ],
+    final showLocalError = localError != null && !widget.asFormField;
+
+    final Widget belowContent;
+    if (showLocalError) {
+      belowContent = Padding(
+        key: const ValueKey('gateway-address-local-error'),
+        padding: const EdgeInsets.only(top: 6, left: 16, right: 8),
+        child: Text(
+          localError,
+          maxLines: 2,
+          softWrap: true,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: tokens.fontSm,
+            color: tokens.danger,
+            fontFamilyFallback: kimiFontFallback,
           ),
         ),
-      ],
+      );
+    } else if (showPreview || showFailHint) {
+      belowContent = Padding(
+        key: const ValueKey('gateway-address-preview-hint'),
+        padding: const EdgeInsets.only(top: 6, left: 2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showPreview)
+              Text(
+                l10n.hostAddressPreview(normalized),
+                key: widget.previewKey,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: tokens.fontXs,
+                  color: tokens.textTertiary,
+                  fontFamilyFallback: kimiMonoFontFallback,
+                ),
+              ),
+            if (showFailHint)
+              Text(
+                l10n.hostAddressProbeFailRetry,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: tokens.fontXs,
+                  color: tokens.warning,
+                  fontFamilyFallback: kimiFontFallback,
+                ),
+              ),
+          ],
+        ),
+      );
+    } else {
+      belowContent = const SizedBox.shrink(
+        key: ValueKey('address-below-empty'),
+      );
+    }
+
+    // 根结构与 field 位置永远固定，绝不因预览/错误出现而在 TextField 与 Column 间切换，
+    // 否则 TextField 内部 FocusNode 被销毁会导致输入「.」时焦点乱跳。
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [field, belowContent],
     );
   }
 }

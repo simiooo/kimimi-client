@@ -331,6 +331,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
           'token': payload.token ?? ''
         else
           'code': payload.inviteCode ?? '',
+        'returnTo': '/hosts',
       };
       router.push(Uri(path: '/login', queryParameters: params).toString());
       return true;

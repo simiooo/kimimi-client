@@ -1060,6 +1060,7 @@ class HostEditorRoutePage extends ConsumerWidget {
             queryParameters: <String, String>{
               'hostId': saved.hostId,
               'baseUrl': baseUrl,
+              'returnTo': '/hosts',
             },
           );
           context.push(uri.toString());
@@ -1078,6 +1079,7 @@ class HostEditorRoutePage extends ConsumerWidget {
             'tab': 'invite',
             if (baseUrl.trim().isNotEmpty) 'baseUrl': baseUrl.trim(),
             'code': code,
+            'returnTo': '/hosts',
           },
         );
         context.push(uri.toString());
