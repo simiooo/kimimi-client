@@ -114,17 +114,23 @@ class QueueSnapshot {
   factory QueueSnapshot.fromJson(Map<String, dynamic> json) {
     final raw = readMap(json) ?? const <String, dynamic>{};
     final mainKey = raw.containsKey('inputs') ? 'inputs' : 'queued';
+    final active = readMap(raw['active_prompt']) ?? readMap(raw['active']);
+    final activeId = readString(active?['prompt_id']);
     final queued = <QueuedPromptItem>[];
     final seen = <String>{};
     for (final entry in readList(raw[mainKey])) {
       final map = readMap(entry);
       if (map == null) continue;
+      // HTTP GET /prompts 的 queued 由上游 snapshot.queue 拼接（含 inFlight/pendingTurns），
+      // 会带上 status=running 的已启动 prompt；这类项不属于排队队列。
+      final status = readString(map['status']);
+      if (status == 'running' || status == 'steered') continue;
       final item = QueuedPromptItem.fromJson(map);
       if (item.promptId.isEmpty || seen.contains(item.promptId)) continue;
+      if (activeId != null && item.promptId == activeId) continue;
       seen.add(item.promptId);
       queued.add(item);
     }
-    final active = readMap(raw['active_prompt']) ?? readMap(raw['active']);
     return QueueSnapshot(
       activePrompt: active,
       queued: List<QueuedPromptItem>.unmodifiable(queued),

@@ -417,7 +417,24 @@ class ConversationReducer {
     ConversationState state,
     Map<String, dynamic> frame,
   ) {
-    final queue = QueueSnapshot.fromJson(frame);
+    final parsed = QueueSnapshot.fromJson(frame);
+    final claimed = <String>{
+      ...state.formalPromptIds,
+      ...state.settledPromptIds,
+    };
+    final visibleQueued = claimed.isEmpty
+        ? parsed.queued
+        : parsed.queued
+              .where((item) => !claimed.contains(item.promptId))
+              .toList(growable: false);
+    final queue = visibleQueued.length == parsed.queued.length
+        ? parsed
+        : QueueSnapshot(
+            activePrompt: parsed.activePrompt,
+            queued: List<QueuedPromptItem>.unmodifiable(visibleQueued),
+            canceledPromptIds: parsed.canceledPromptIds,
+            raw: parsed.raw,
+          );
     final optimistic = <OptimisticMessage>[];
     var changed = false;
     for (final message in state.optimistic) {

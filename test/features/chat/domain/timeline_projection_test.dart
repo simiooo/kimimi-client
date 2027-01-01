@@ -769,7 +769,8 @@ void main() {
       final inline = entries.whereType<QueueInlineEntry>().toList();
       expect(inline.map((e) => e.promptId), <String>['q-inline']);
       expect(inline.single.key, 'queue:q-inline');
-      expect(inline.single.queuePosition, 3);
+      // q-formal 已在正式 turn 中，不再计入排队队列，真实队位为 2。
+      expect(inline.single.queuePosition, 2);
       expect(inline.single.steer, 'checking');
       expect(inline.single.canSteer, isFalse);
       expect(entries.whereType<TurnMessageEntry>().length, 1);
