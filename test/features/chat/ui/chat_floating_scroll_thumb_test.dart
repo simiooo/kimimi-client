@@ -169,4 +169,64 @@ void main() {
     expect(_thumbIgnoresPointer(tester), isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('变高历史滚动时胶囊尺寸恒定且位置平滑无抖动回跳', (tester) async {
+    await setTestSurface(tester, const Size(390, 844));
+    final turns = <ChatTurn>[
+      for (var i = 0; i < 120; i++)
+        makeTurn(
+          turnId: 't-$i',
+          ordinal: i,
+          items: <ChatItem>[
+            userItem(
+              itemId: 'u-$i',
+              text: i % 4 == 0
+                  ? '短消息 $i'
+                  : '消息 $i：${'不同长度段落让 maxScrollExtent 估算产生波动。' * (2 + i % 15)}',
+            ),
+          ],
+        ),
+    ];
+    await tester.pumpWidget(
+      wrapTestApp(
+        ChatDetailPage(
+          sessionId: 's1',
+          title: 'T',
+          state: ConversationState(turns: turns),
+        ),
+      ),
+    );
+    await pumpFrames(tester, frames: 15);
+    final position = tester.widget<ListView>(_list).controller!.position;
+    position.jumpTo(position.maxScrollExtent * 0.7);
+    await pumpFrames(tester, frames: 5);
+
+    await _continuousScroll(tester, position, 24, delta: -40);
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(_thumbTargetOpacity(tester), 1.0);
+
+    final iconFinder = find.byKey(const Key('chat-scroll-thumb-icon'));
+    final containerFinder = find.ancestor(
+      of: iconFinder,
+      matching: find.byType(AnimatedContainer),
+    );
+    final deltas = <double>[-30, -12, -75, -18, -45, -22, -60, -15];
+    final tops = <double>[tester.getTopLeft(_thumbBox).dy];
+    for (var i = 0; i < 48; i++) {
+      position.jumpTo(position.pixels + deltas[i % deltas.length]);
+      await tester.pump(const Duration(milliseconds: 16));
+      tops.add(tester.getTopLeft(_thumbBox).dy);
+      final size = tester.getSize(containerFinder.first);
+      expect(size.width, closeTo(46, 0.01));
+      expect(size.height, closeTo(48, 0.01));
+    }
+    // 由于固定胶囊尺寸+范围平滑，相邻帧 top 不应出现明显反向跳动（阈值 < 2px）。
+    var maxRebound = 0.0;
+    for (var i = 1; i < tops.length; i++) {
+      final step = tops[i] - tops[i - 1];
+      if (step > maxRebound) maxRebound = step;
+    }
+    expect(maxRebound, lessThan(2.0));
+    expect(tester.takeException(), isNull);
+  });
 }
