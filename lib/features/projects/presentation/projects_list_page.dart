@@ -1438,7 +1438,7 @@ class _ProjectsListPageState extends ConsumerState<ProjectsListPage>
                         _ActivityBadge(
                           key: ValueKey('project-approval-$wsId'),
                           icon: KimiLucideIcons.shieldAlert,
-                          color: tokens.warning,
+                          color: kSessionAmber,
                           count: project.pendingInteractionCount,
                         ),
                       if (project.hasDraft)
