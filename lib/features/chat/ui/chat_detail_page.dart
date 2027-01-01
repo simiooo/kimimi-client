@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show listEquals, setEquals;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -344,7 +344,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   Object? _projQueue;
   Object? _projSettledPromptIds;
   Object? _projLastNotice;
-  Set<String>? _projExpandedIds;
   bool? _projShowModelContextOnly;
   String? _projLocale;
   bool? _projActivityRunFolding;
@@ -653,16 +652,15 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     required String locale,
     required bool activityRunFolding,
   }) {
+    // 展开态由条目构建时实时读取 controller.isExpanded，不进投影缓存键，
+    // 避免每次展开/收起都全量重算时间线投影。
     final cached = _timelineCache;
-    final expandedIds = state.ui.expandedIds;
     if (cached != null &&
         identical(_projTurns, state.turns) &&
         identical(_projOptimistic, state.optimistic) &&
         identical(_projQueue, state.queue) &&
         identical(_projSettledPromptIds, state.settledPromptIds) &&
         identical(_projLastNotice, state.lastNotice) &&
-        _projExpandedIds != null &&
-        setEquals(_projExpandedIds, expandedIds) &&
         _projShowModelContextOnly == state.ui.showModelContextOnly &&
         _projLocale == locale &&
         _projActivityRunFolding == activityRunFolding) {
@@ -678,7 +676,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     _projQueue = state.queue;
     _projSettledPromptIds = state.settledPromptIds;
     _projLastNotice = state.lastNotice;
-    _projExpandedIds = expandedIds;
     _projShowModelContextOnly = state.ui.showModelContextOnly;
     _projLocale = locale;
     _projActivityRunFolding = activityRunFolding;
