@@ -229,6 +229,8 @@ class _HostFetchResult {
 class ProjectsListNotifier extends Notifier<ProjectsListState> {
   Timer? _searchDebounce;
   List<ProjectItem> _allItems = const <ProjectItem>[];
+  List<ProjectItem> _haystackSource = const <ProjectItem>[];
+  List<String> _haystackCache = const <String>[];
   Map<String, int> _activityByProject = const <String, int>{};
   bool _started = false;
   int _loadSeq = 0;
@@ -642,17 +644,31 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
 
   List<ProjectItem> _applyFilter(List<ProjectItem> source, String rawQuery) {
     final query = rawQuery.trim().toLowerCase();
-    final filtered = query.isEmpty
-        ? source
-        : source
-              .where((project) {
-                final haystack =
-                    '${project.name}\n${project.customName}\n${project.root}\n${project.additionalDirs.join('\n')}'
-                        .toLowerCase();
-                return haystack.contains(query);
-              })
-              .toList(growable: false);
+    if (query.isEmpty) {
+      return sortProjectsByActivity(source, _activityByProject);
+    }
+    final haystacks = _haystacksFor(source);
+    final filtered = <ProjectItem>[
+      for (var i = 0; i < source.length; i++)
+        if (haystacks[i].contains(query)) source[i],
+    ];
     return sortProjectsByActivity(filtered, _activityByProject);
+  }
+
+  /// 按输入列表身份缓存小写搜索串，重复查询不重复拼接/小写化。
+  List<String> _haystacksFor(List<ProjectItem> source) {
+    final cached = _haystackCache;
+    if (identical(source, _haystackSource) && cached.length == source.length) {
+      return cached;
+    }
+    final haystacks = <String>[
+      for (final project in source)
+        '${project.name}\n${project.customName}\n${project.root}\n${project.additionalDirs.join('\n')}'
+            .toLowerCase(),
+    ];
+    _haystackSource = source;
+    _haystackCache = haystacks;
+    return haystacks;
   }
 
   /// 搜索输入 150ms 防抖（Timer 在 dispose 时取消）。

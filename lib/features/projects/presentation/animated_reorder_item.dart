@@ -27,6 +27,22 @@ class _AnimatedReorderItemState extends State<AnimatedReorderItem>
   double _startOffsetY = 0;
   double? _lastMeasuredY;
   bool _orderChanged = false;
+  bool _measureScheduled = false;
+  bool _disableAnimations = false;
+  ScrollableState? _scrollable;
+  RenderObject? _scrollAncestor;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _disableAnimations =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final scrollable = Scrollable.maybeOf(context);
+    if (!identical(scrollable, _scrollable)) {
+      _scrollable = scrollable;
+      _scrollAncestor = _resolveScrollAncestor(scrollable);
+    }
+  }
 
   @override
   void didUpdateWidget(covariant AnimatedReorderItem oldWidget) {
@@ -42,6 +58,12 @@ class _AnimatedReorderItemState extends State<AnimatedReorderItem>
     super.dispose();
   }
 
+  RenderObject? _resolveScrollAncestor(ScrollableState? scrollable) {
+    if (scrollable == null) return null;
+    final renderObject = scrollable.context.findRenderObject();
+    return renderObject is RenderBox ? renderObject : null;
+  }
+
   AnimationController _ensureController() {
     final existing = _controller;
     if (existing != null) return existing;
@@ -50,7 +72,20 @@ class _AnimatedReorderItemState extends State<AnimatedReorderItem>
       duration: const Duration(milliseconds: 280),
     );
     _controller = controller;
+    if (mounted) {
+      // 首次创建控制器后重建一次，把 AnimatedBuilder 挂载进树。
+      setState(() {});
+    }
     return controller;
+  }
+
+  void _scheduleMeasurement() {
+    if (_measureScheduled) return;
+    _measureScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measureScheduled = false;
+      _measureAndAnimate();
+    });
   }
 
   void _measureAndAnimate() {
@@ -61,11 +96,9 @@ class _AnimatedReorderItemState extends State<AnimatedReorderItem>
         !renderObject.hasSize) {
       return;
     }
-    RenderObject? ancestor;
-    final scrollable = Scrollable.maybeOf(context);
-    if (scrollable != null) {
-      final scrollableObject = scrollable.context.findRenderObject();
-      if (scrollableObject is RenderBox) ancestor = scrollableObject;
+    var ancestor = _scrollAncestor;
+    if (ancestor != null && !ancestor.attached) {
+      ancestor = _scrollAncestor = _resolveScrollAncestor(_scrollable);
     }
     final measuredY = renderObject
         .localToGlobal(Offset.zero, ancestor: ancestor)
@@ -82,18 +115,16 @@ class _AnimatedReorderItemState extends State<AnimatedReorderItem>
     if (deltaY.abs() <= 1.0 || !shouldAnimate || !widget.animateMovement) {
       return;
     }
-    final disableAnimations =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (disableAnimations) return;
+    if (_disableAnimations) return;
     final controller = _ensureController();
     controller.stop();
-    setState(() => _startOffsetY = deltaY);
+    _startOffsetY = deltaY;
     controller.forward(from: 0);
   }
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measureAndAnimate());
+    _scheduleMeasurement();
     final controller = _controller;
     if (controller == null) return widget.child;
     return AnimatedBuilder(
