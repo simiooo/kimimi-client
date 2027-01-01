@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter/rendering.dart' show RenderViewport, ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
@@ -306,6 +306,9 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     with WidgetsBindingObserver {
   late final ChatAnchorScrollController _scrollController;
   late Listenable _pageListenable;
+  late ChatViewController _listenedController;
+  int _lastObservedTurnCount = 0;
+  String? _lastObservedFirstTurnId;
   ChatViewController? _ownedController;
   bool _autoFollow = true;
   bool _showJumpToBottom = false;
@@ -377,8 +380,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   static const int _maxAnchorRestoreAttempts = 12;
-  static const int _maxPrependSettleFrames = 40;
-  static const int _maxPrependAnchorAdjustAttempts = 30;
 
   final ChatNoticePresenter _noticePresenter = ChatNoticePresenter();
 
@@ -410,6 +411,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           mounted && !_restoring && !_userInteractingWithList,
       shouldFollowContent: () =>
           mounted && _autoFollow && !_restoring && !_userInteractingWithList,
+      shouldKeepPrependHold: () => mounted && !_restoring,
+      estimatePrependHoldTargetPixels: _estimatePrependHoldTargetPixels,
     );
     _scrollController.addListener(_handleScroll);
     _initialRestoreDone = _scopeKey == null;
@@ -421,6 +424,11 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     }
     _pageListenable = _createPageListenable();
     _autoFollow = _controller.uiPrefs.stickyScrollBottom;
+    _listenedController = _controller;
+    _listenedController.addListener(_observePrependForAnchor);
+    final turns = _controller.state.turns;
+    _lastObservedTurnCount = turns.length;
+    _lastObservedFirstTurnId = turns.isEmpty ? null : turns.first.turnId;
   }
 
   Listenable _createPageListenable() {
@@ -532,6 +540,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   void didUpdateWidget(covariant ChatDetailPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.controller != oldWidget.controller) {
+      _listenedController.removeListener(_observePrependForAnchor);
       if (widget.controller == null && _ownedController == null) {
         _ownedController = ChatViewController(
           initialState: widget.state,
@@ -543,6 +552,14 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         _ownedController = null;
       }
       _autoFollow = _controller.uiPrefs.stickyScrollBottom;
+      _prependHoldSafetyTimer?.cancel();
+      _prependHoldAwaitingData = false;
+      _scrollController.clearPrependHold();
+      _listenedController = _controller;
+      _listenedController.addListener(_observePrependForAnchor);
+      final turns = _controller.state.turns;
+      _lastObservedTurnCount = turns.length;
+      _lastObservedFirstTurnId = turns.isEmpty ? null : turns.first.turnId;
     } else if (widget.controller == null && _ownedController != null) {
       if (widget.stateStream != oldWidget.stateStream) {
         _ownedController!.attachStream(widget.stateStream);
@@ -577,6 +594,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     String? previousScope,
     String? nextScope,
   ) {
+    _prependHoldAwaitingData = false;
+    _scrollController.clearPrependHold();
     final wasRestoring = _restoring;
     _saveDebounce?.cancel();
     _saveDebounce = null;
@@ -604,6 +623,9 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     }
     _restoreToken++;
     _restoredScopeKey = null;
+    final turns = _controller.state.turns;
+    _lastObservedTurnCount = turns.length;
+    _lastObservedFirstTurnId = turns.isEmpty ? null : turns.first.turnId;
     _todoExpanded = false;
     _userInterruptedRestore = false;
     _lastCaptured = null;
@@ -635,6 +657,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _listenedController.removeListener(_observePrependForAnchor);
+    _prependHoldSafetyTimer?.cancel();
     _clearFocusedSessionOnDispose();
     _saveDebounce?.cancel();
     _saveDebounce = null;
@@ -802,23 +826,25 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         .toDouble();
   }
 
+  Timer? _prependHoldSafetyTimer;
+  bool _prependHoldAwaitingData = false;
+
   Future<void> _triggerLoadOlder() async {
     final callback = widget.onLoadOlderHistory;
     if (callback == null || _loadingOlderInFlight || _restoring) return;
     final state = _controller.state;
     if (!state.hasMoreHistory || state.isLoadingOlder) return;
     _commitPendingItemKeysIfNeeded();
-    final anchor = _findTopVisibleAnchor(skipSystemItems: true);
-    final wasNearTop =
-        _scrollController.hasClients &&
-        _scrollController.position.pixels <=
-            _scrollController.position.minScrollExtent + 320;
-    final pixelsBefore = _scrollController.hasClients
-        ? _scrollController.position.pixels
-        : 0.0;
-    final maxExtentBefore = _scrollController.hasClients
-        ? _scrollController.position.maxScrollExtent
-        : 0.0;
+    if (_scrollController.hasClients && !_scrollController.hasPrependHold) {
+      final anchor = _findTopVisibleAnchor(skipSystemItems: true);
+      if (anchor != null) {
+        final offsetInViewport = _itemViewportOffsetFromLayout(anchor.key);
+        if (offsetInViewport != null) {
+          _startPrependHold(anchor.key, offsetInViewport);
+        }
+      }
+    }
+    final turnCountBefore = state.turns.length;
     _loadingOlderInFlight = true;
     try {
       await callback();
@@ -826,93 +852,183 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     } finally {
       _loadingOlderInFlight = false;
     }
-    if (!mounted || anchor == null || !wasNearTop) return;
-    _schedulePrependAnchorSettle(
-      anchor,
-      0,
-      pixelsBefore: pixelsBefore,
-      maxExtentBefore: maxExtentBefore,
+    if (!mounted) return;
+    final turnsNow = _controller.state.turns;
+    final prepended =
+        turnsNow.length > turnCountBefore || _controller.state.isLoadingOlder;
+    if (prepended) {
+      _markPrependDataArrived();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _restoring) {
+        _scrollController.clearPrependHold();
+        return;
+      }
+      final latest = _controller.state.turns;
+      if (latest.length <= turnCountBefore) {
+        _scrollController.clearPrependHold();
+      } else {
+        _markPrependDataArrived();
+      }
+    });
+  }
+
+  void _startPrependHold(String anchorKey, double topOffset) {
+    _prependHoldSafetyTimer?.cancel();
+    _prependHoldAwaitingData = true;
+    _scrollController.beginPrependHold(
+      anchorKey: anchorKey,
+      topOffset: topOffset,
+    );
+    _prependHoldSafetyTimer = Timer(const Duration(seconds: 4), () {
+      _prependHoldAwaitingData = false;
+      _scrollController.clearPrependHold();
+    });
+  }
+
+  /// 外部直接前插（未经 `_triggerLoadOlder`）时，在 turns 头部新增但尚未
+  /// build/layout 新列表的同步时刻捕获锚点；已有 hold 则只标记数据到达。
+  void _observePrependForAnchor() {
+    if (!mounted) return;
+    final turns = _controller.state.turns;
+    final firstId = turns.isEmpty ? null : turns.first.turnId;
+    final prevCount = _lastObservedTurnCount;
+    final prevFirstId = _lastObservedFirstTurnId;
+    _lastObservedTurnCount = turns.length;
+    _lastObservedFirstTurnId = firstId;
+    if (prevFirstId == null ||
+        firstId == null ||
+        firstId == prevFirstId ||
+        turns.length <= prevCount ||
+        _restoring) {
+      return;
+    }
+    if (_scrollController.hasPrependHold) {
+      _markPrependDataArrived();
+      return;
+    }
+    _commitPendingItemKeysIfNeeded();
+    final anchor = _findTopVisibleAnchor(skipSystemItems: true);
+    if (anchor == null) return;
+    final offsetInViewport = _itemViewportOffsetFromLayout(anchor.key);
+    if (offsetInViewport == null) return;
+    _startPrependHold(anchor.key, offsetInViewport);
+    _markPrependDataArrived();
+  }
+
+  void _markPrependDataArrived() {
+    _prependHoldAwaitingData = false;
+    _scrollController.markPrependHoldDataArrived();
+  }
+
+  /// 相对 `RenderViewport` 顶部的条目偏移；只沿条目到 `RenderViewport` 的祖先链计算，
+  /// 不经过外层 `StretchingOverscrollIndicator` 的 `RenderTransform`/`RenderFractionalTranslation`，
+  /// 因此布局期测量既不触发子节点 `size` 访问断言，也不受回弹拉伸位移干扰。
+  double? _itemViewportOffsetFromLayout(String itemKey) {
+    final ctx = _itemGlobalKeys[itemKey]?.currentContext;
+    if (ctx == null) return null;
+    RenderObject? ro;
+    try {
+      ro = ctx.findRenderObject();
+    } on FlutterError {
+      return null;
+    }
+    if (ro is! RenderBox || !ro.attached) return null;
+    RenderObject? viewport = ro.parent;
+    while (viewport != null && viewport is! RenderViewport) {
+      viewport = viewport.parent;
+    }
+    if (viewport == null || !viewport.attached) return null;
+    return ro.localToGlobal(Offset.zero, ancestor: viewport).dy;
+  }
+
+  bool _prependAnchorRefreshScheduled = false;
+
+  void _schedulePrependHoldAnchorRefresh() {
+    if (_prependAnchorRefreshScheduled) return;
+    _prependAnchorRefreshScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _prependAnchorRefreshScheduled = false;
+      if (!mounted || !_prependHoldAwaitingData) return;
+      if (_scrollController.hasPrependHold) {
+        _refreshPrependHoldAnchor();
+      } else {
+        _prependHoldAwaitingData = false;
+      }
+    });
+  }
+
+  void _refreshPrependHoldAnchor() {
+    final anchor = _findTopVisibleAnchor(skipSystemItems: true);
+    if (anchor == null) return;
+    final offsetInViewport = _itemViewportOffsetFromLayout(anchor.key);
+    if (offsetInViewport == null) return;
+    _scrollController.updatePrependHoldTarget(
+      anchorKey: anchor.key,
+      topOffset: offsetInViewport,
     );
   }
 
-  void _schedulePrependAnchorSettle(
-    ({String key, double topOffset}) anchor,
-    int attempt, {
-    required double pixelsBefore,
-    required double maxExtentBefore,
-  }) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted ||
-          _userTouchActive ||
-          _restoring ||
-          attempt > _maxPrependSettleFrames) {
-        return;
-      }
-      _commitPendingItemKeysIfNeeded();
-      if (!_scrollController.hasClients) return;
-      if (!_currentItemKeys.contains(anchor.key)) return;
-      final position = _scrollController.position;
-      final delta = _measureAnchorDelta(anchor.key, anchor.topOffset);
-      if (delta != null) {
-        if (delta.abs() > 0.5) {
-          final target = _clampToExtent(position.pixels + delta, position);
-          if ((target - position.pixels).abs() > 0.1) {
-            _scrollController.jumpTo(target);
-          }
-        }
-        if (delta.abs() > 1.0 && attempt < _maxPrependAnchorAdjustAttempts) {
-          _schedulePrependAnchorSettle(
-            anchor,
-            attempt + 1,
-            pixelsBefore: pixelsBefore,
-            maxExtentBefore: maxExtentBefore,
-          );
-        }
-        return;
-      }
-      var target = position.pixels;
-      if (attempt == 0) {
-        final extentDelta = position.maxScrollExtent - maxExtentBefore;
-        if (extentDelta > 0) {
-          target = _clampToExtent(pixelsBefore + extentDelta, position);
-        }
-      } else {
-        var minMounted = _currentItemKeys.length;
-        var maxMounted = -1;
-        for (var i = 0; i < _currentItemKeys.length; i++) {
-          final ctx = _itemGlobalKeys[_currentItemKeys[i]]?.currentContext;
-          if (ctx != null && ctx.findRenderObject() != null) {
-            if (i < minMounted) minMounted = i;
-            if (i > maxMounted) maxMounted = i;
-          }
-        }
-        final anchorIdx = _currentItemKeys.indexOf(anchor.key);
-        final page = position.viewportDimension * 0.9;
-        if (maxMounted >= 0 && anchorIdx < minMounted) {
-          target = position.pixels - page;
-        } else if (maxMounted >= 0 && anchorIdx > maxMounted) {
-          target = position.pixels + page;
-        } else {
-          target = position.pixels <= position.maxScrollExtent / 2
-              ? position.pixels + page
-              : position.pixels - page;
-        }
-        target = _clampToExtent(target, position);
-      }
-      if ((target - position.pixels).abs() > 0.1) {
-        _scrollController.jumpTo(target);
-      }
-      _schedulePrependAnchorSettle(
-        anchor,
-        attempt + 1,
-        pixelsBefore: pixelsBefore,
-        maxExtentBefore: maxExtentBefore,
+  double? _estimatePrependHoldTargetPixels(
+    String anchorKey,
+    double targetTopOffset,
+  ) {
+    if (!_scrollController.hasClients) return null;
+    final position = _scrollController.position;
+
+    final anchorOffset = _itemViewportOffsetFromLayout(anchorKey);
+    if (anchorOffset != null) {
+      return _clampToExtent(
+        position.pixels + (anchorOffset - targetTopOffset),
+        position,
       );
-    });
+    }
+
+    final anchorIdx = _itemIndexByKey[anchorKey];
+    if (anchorIdx == null) return null;
+    var minIdx = 1 << 30;
+    var maxIdx = -1;
+    var minTop = 0.0;
+    var maxTop = 0.0;
+    for (final entry in _itemGlobalKeys.entries) {
+      final key = entry.key;
+      if (key == 'history-error' ||
+          key == 'loading-older' ||
+          key == 'load-older-action') {
+        continue;
+      }
+      final idx = _itemIndexByKey[key];
+      if (idx == null) continue;
+      final top = _itemViewportOffsetFromLayout(key);
+      if (top == null) continue;
+      if (idx < minIdx) {
+        minIdx = idx;
+        minTop = top;
+      }
+      if (idx > maxIdx) {
+        maxIdx = idx;
+        maxTop = top;
+      }
+    }
+    if (maxIdx <= minIdx) return null;
+
+    final slope = (maxTop - minTop) / (maxIdx - minIdx);
+    if (slope <= 0) return null;
+    final estTop = anchorIdx < minIdx
+        ? minTop - (minIdx - anchorIdx) * slope
+        : maxTop + (anchorIdx - maxIdx) * slope;
+    return _clampToExtent(
+      position.pixels + (estTop - targetTopOffset),
+      position,
+    );
   }
 
   void _handleScroll() {
     if (!_scrollController.hasClients) return;
+    if (_prependHoldAwaitingData) {
+      _schedulePrependHoldAnchorRefresh();
+    }
     if (_restoring) return;
     if (_jumpAnimating) {
       if (_showJumpToBottom && mounted) {
