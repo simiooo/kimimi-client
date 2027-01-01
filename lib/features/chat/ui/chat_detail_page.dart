@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,14 +8,11 @@ import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/kimi_theme.dart';
-import '../../../app/ui/gentle_sheet.dart';
 import '../../../app/ui/minimum_visible.dart';
-import '../../../app/ui/scope_picker_bar.dart';
 import '../../../app/ui/muse_ui.dart';
 import '../../../l10n/l10n.dart';
 import '../../notifications/application/focused_session_provider.dart';
 import '../../notifications/application/notifications_controller.dart';
-import '../../sessions/domain/session_ids.dart';
 import '../../sessions/domain/session_models.dart';
 import '../../sessions/presentation/kimi_lucide_icons.dart';
 import '../../sessions/presentation/session_options_sheet.dart';
@@ -42,6 +39,11 @@ import 'chat_markdown_image.dart' show ChatImageBytesLoader;
 import 'chat_timeline.dart';
 import 'chat_view_controller.dart';
 import 'chat_work_activity.dart';
+import 'detail/chat_command_actions.dart';
+import 'detail/chat_detail_sheets.dart';
+import 'detail/chat_history_assembler.dart';
+import 'detail/chat_history_states.dart';
+import 'detail/chat_notice_presenter.dart';
 import 'turn_file_changes_card.dart';
 
 /// 停止会话回调：返回 `StopResult`（可为 null）以驱动 outbox 未投递提示。
@@ -303,21 +305,29 @@ class ChatDetailPage extends StatefulWidget {
 class _ChatDetailPageState extends State<ChatDetailPage>
     with WidgetsBindingObserver {
   late final ChatAnchorScrollController _scrollController;
+  late Listenable _pageListenable;
   ChatViewController? _ownedController;
   bool _autoFollow = true;
   bool _showJumpToBottom = false;
   bool _todoExpanded = false;
   String? _localPermissionMode;
-  String? _compactPromptId;
-  String? _compactIdempotencyKey;
+  final ChatCompactIdempotency _compactAction = ChatCompactIdempotency();
 
   final GlobalKey _listViewportKey = GlobalKey();
   final Map<String, GlobalKey> _itemGlobalKeys = <String, GlobalKey>{};
   List<String> _currentItemKeys = const <String>[];
+  List<String> _pendingItemKeys = const <String>[];
+  bool _pendingItemKeysDirty = false;
+  bool _pendingItemKeysChanged = false;
+  bool _itemKeysCommitScheduled = false;
+  Object? _itemKeysSource;
+  List<String> _itemKeysCache = const <String>[];
+  Map<String, int> _itemIndexByKey = const <String, int>{};
   Timer? _saveDebounce;
   bool _restoring = false;
   bool _initialRestoreDone = false;
   bool _userInterruptedRestore = false;
+  bool _positionPersistedOnTeardown = false;
   String? _restoredScopeKey;
   int _restoreToken = 0;
   int _scrollSettleToken = 0;
@@ -338,6 +348,25 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   bool? _projShowModelContextOnly;
   String? _projLocale;
   bool? _projActivityRunFolding;
+  ChatHistoryAssembly? _assemblyCache;
+  Object? _assemblyStateRef;
+  Object? _assemblyEntriesRef;
+  String? _assemblyHostId;
+  bool? _assemblyHistoryLoading;
+  String? _assemblyHistoryLoadError;
+  bool? _assemblyCanLoadOlder;
+
+  ConversationStatus? _statusCache;
+  ConversationState? _statusStateRef;
+  bool? _statusUserHalting;
+  int? _statusActiveBackground;
+  int? _statusNowMs;
+
+  List<BackgroundBashTaskInfo>? _backgroundTasksCache;
+  ConversationState? _backgroundTasksStateRef;
+  SwarmController? _backgroundTasksControllerRef;
+  List<SwarmTaskItem> _backgroundTasksSwarmSnapshot = const <SwarmTaskItem>[];
+
   final GlobalKey _bottomOverlayKey = GlobalKey();
   bool _userTouchActive = false;
 
@@ -349,9 +378,10 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   static const int _maxAnchorRestoreAttempts = 12;
+  static const int _maxPrependSettleFrames = 40;
+  static const int _maxPrependAnchorAdjustAttempts = 30;
 
-  final Set<String> _shownNoticeSignatures = <String>{};
-  final Set<String> _pendingNoticeSignatures = <String>{};
+  final ChatNoticePresenter _noticePresenter = ChatNoticePresenter();
 
   ProviderContainer? _focusedSessionContainer;
   AppLifecycleState _lifecycleState = AppLifecycleState.resumed;
@@ -390,7 +420,20 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         stateStream: widget.stateStream,
       );
     }
+    _pageListenable = _createPageListenable();
     _autoFollow = _controller.uiPrefs.stickyScrollBottom;
+  }
+
+  Listenable _createPageListenable() {
+    final swarm = widget.swarmController;
+    if (swarm == null) return _controller;
+    return Listenable.merge(<Listenable>[_controller, swarm]);
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _positionPersistedOnTeardown = false;
   }
 
   @override
@@ -511,6 +554,10 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           !identical(widget.state, oldWidget.state)) {
         _ownedController!.updateState(widget.state);
       }
+    }
+    if (widget.controller != oldWidget.controller ||
+        widget.swarmController != oldWidget.swarmController) {
+      _pageListenable = _createPageListenable();
     }
     final previousScope = _scopeKeyFor(oldWidget);
     final nextScope = _scopeKey;
@@ -681,31 +728,81 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     unawaited(_triggerLoadOlder());
   }
 
-  ({String key, double topOffset})? _captureTopVisibleAnchor() {
-    if (!_scrollController.hasClients) return null;
-    final position = _scrollController.position;
-    if (!position.hasContentDimensions) return null;
+  /// 滚动收起键盘的唯一入口：仅响应纵向主列表的拖拽更新或非 idle 方向通知。
+  ///
+  /// 横向表格等内层滚动（`depth != 0` 或非纵向）直接忽略，不抢焦点；
+  /// 只有当前焦点作用域内确实存在焦点时才失焦，避免重复通知反复 unfocus。
+  bool _maybeDismissKeyboardForScroll(ScrollNotification notification) {
+    if (notification.depth != 0 || notification.metrics.axis != Axis.vertical) {
+      return false;
+    }
+    final dismissForDrag =
+        notification is ScrollUpdateNotification &&
+        notification.dragDetails != null;
+    final dismissForUserScroll =
+        notification is UserScrollNotification &&
+        notification.direction != ScrollDirection.idle;
+    if (!dismissForDrag && !dismissForUserScroll) return false;
+    final primaryFocus = FocusManager.instance.primaryFocus;
+    if (primaryFocus == null ||
+        primaryFocus is FocusScopeNode ||
+        !primaryFocus.hasFocus) {
+      return false;
+    }
+    primaryFocus.unfocus();
+    return true;
+  }
+
+  double? _viewportTop() {
     final viewportBox = _listViewportKey.currentContext?.findRenderObject();
     if (viewportBox is! RenderBox ||
         !viewportBox.attached ||
         !viewportBox.hasSize) {
       return null;
     }
-    final viewportTop = viewportBox.localToGlobal(Offset.zero).dy;
+    return viewportBox.localToGlobal(Offset.zero).dy;
+  }
+
+  double? _itemOffsetWithinViewport(String itemKey, double viewportTop) {
+    final box = _itemGlobalKeys[itemKey]?.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero).dy - viewportTop;
+  }
+
+  /// 定位当前视口顶部第一个可见条目（条目 key + 相对视口顶部偏移）。
+  ///
+  /// [skipSystemItems] 为 true 时跳过历史错误/加载更早历史等系统行，用于分页前插
+  /// 锚点；持久化滚动位置时保留完整条目语义。
+  ({String key, double topOffset})? _findTopVisibleAnchor({
+    bool skipSystemItems = false,
+  }) {
+    if (!_scrollController.hasClients) return null;
+    final position = _scrollController.position;
+    if (!position.hasContentDimensions) return null;
+    final viewportTop = _viewportTop();
+    if (viewportTop == null) return null;
     for (final key in _currentItemKeys) {
-      if (key == 'history-error' ||
-          key == 'loading-older' ||
-          key == 'load-older-action') {
+      if (skipSystemItems &&
+          (key == 'history-error' ||
+              key == 'loading-older' ||
+              key == 'load-older-action')) {
         continue;
       }
       final box = _itemGlobalKeys[key]?.currentContext?.findRenderObject();
       if (box is! RenderBox || !box.attached || !box.hasSize) continue;
-      final top = box.localToGlobal(Offset.zero).dy;
-      if (top + box.size.height > viewportTop + 2) {
-        return (key: key, topOffset: top - viewportTop);
+      final top = box.localToGlobal(Offset.zero).dy - viewportTop;
+      if (top + box.size.height > 2) {
+        return (key: key, topOffset: top);
       }
     }
     return null;
+  }
+
+  double _clampToExtent(double pixels, ScrollPosition position) {
+    if (!pixels.isFinite) return position.minScrollExtent;
+    return pixels
+        .clamp(position.minScrollExtent, position.maxScrollExtent)
+        .toDouble();
   }
 
   Future<void> _triggerLoadOlder() async {
@@ -713,7 +810,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     if (callback == null || _loadingOlderInFlight || _restoring) return;
     final state = _controller.state;
     if (!state.hasMoreHistory || state.isLoadingOlder) return;
-    final anchor = _captureTopVisibleAnchor();
+    _commitPendingItemKeysIfNeeded();
+    final anchor = _findTopVisibleAnchor(skipSystemItems: true);
     final wasNearTop =
         _scrollController.hasClients &&
         _scrollController.position.pixels <=
@@ -747,21 +845,25 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     required double maxExtentBefore,
   }) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _userTouchActive || _restoring || attempt > 40) return;
+      if (!mounted ||
+          _userTouchActive ||
+          _restoring ||
+          attempt > _maxPrependSettleFrames) {
+        return;
+      }
+      _commitPendingItemKeysIfNeeded();
       if (!_scrollController.hasClients) return;
       if (!_currentItemKeys.contains(anchor.key)) return;
       final position = _scrollController.position;
       final delta = _measureAnchorDelta(anchor.key, anchor.topOffset);
       if (delta != null) {
         if (delta.abs() > 0.5) {
-          final target = (position.pixels + delta)
-              .clamp(position.minScrollExtent, position.maxScrollExtent)
-              .toDouble();
+          final target = _clampToExtent(position.pixels + delta, position);
           if ((target - position.pixels).abs() > 0.1) {
             _scrollController.jumpTo(target);
           }
         }
-        if (delta.abs() > 1.0 && attempt < 30) {
+        if (delta.abs() > 1.0 && attempt < _maxPrependAnchorAdjustAttempts) {
           _schedulePrependAnchorSettle(
             anchor,
             attempt + 1,
@@ -775,9 +877,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       if (attempt == 0) {
         final extentDelta = position.maxScrollExtent - maxExtentBefore;
         if (extentDelta > 0) {
-          target = (pixelsBefore + extentDelta)
-              .clamp(position.minScrollExtent, position.maxScrollExtent)
-              .toDouble();
+          target = _clampToExtent(pixelsBefore + extentDelta, position);
         }
       } else {
         var minMounted = _currentItemKeys.length;
@@ -800,9 +900,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
               ? position.pixels + page
               : position.pixels - page;
         }
-        target = target
-            .clamp(position.minScrollExtent, position.maxScrollExtent)
-            .toDouble();
+        target = _clampToExtent(target, position);
       }
       if ((target - position.pixels).abs() > 0.1) {
         _scrollController.jumpTo(target);
@@ -849,10 +947,10 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   void _jumpToBottom() {
+    if (_restoring) _userInterruptedRestore = true;
     _restoreToken++;
     _restoring = false;
     _initialRestoreDone = true;
-    _userInterruptedRestore = true;
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     _jumpAnimating = !reduceMotion;
@@ -929,6 +1027,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   void _persistOnDispose() {
+    if (_positionPersistedOnTeardown) return;
     try {
       if (_restoring) return;
       final store = widget.scrollPositionStore;
@@ -937,12 +1036,14 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       final captured = _capturePosition(followBottom: _autoFollow);
       if (captured != null) {
         unawaited(store.write(scope, captured));
+        _positionPersistedOnTeardown = true;
       }
     } catch (_) {}
   }
 
   ChatScrollPosition? _capturePosition({required bool followBottom}) {
     if (!_scrollController.hasClients) return null;
+    _commitPendingItemKeysIfNeeded();
     try {
       final position = _scrollController.position;
       final pixels = position.pixels.isFinite ? position.pixels : 0.0;
@@ -951,30 +1052,11 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           : pixels;
       final nearBottom = maxExtent - pixels <= 80;
       final followsBottom = followBottom || nearBottom;
-      String? anchorKey;
-      double offsetWithinItem = 0;
-      final viewportBox = _listViewportKey.currentContext?.findRenderObject();
-      if (viewportBox is RenderBox &&
-          viewportBox.attached &&
-          viewportBox.hasSize) {
-        final viewportTop = viewportBox.localToGlobal(Offset.zero).dy;
-        for (final key in _currentItemKeys) {
-          final itemContext = _itemGlobalKeys[key]?.currentContext;
-          final box = itemContext?.findRenderObject();
-          if (box is! RenderBox || !box.attached || !box.hasSize) continue;
-          final top = box.localToGlobal(Offset.zero).dy;
-          final bottom = top + box.size.height;
-          if (bottom > viewportTop + 2) {
-            anchorKey = key;
-            offsetWithinItem = top - viewportTop;
-            break;
-          }
-        }
-      }
+      final anchor = _findTopVisibleAnchor();
       final pos = ChatScrollPosition(
         followBottom: followsBottom,
-        anchorKey: anchorKey,
-        offsetWithinItem: offsetWithinItem,
+        anchorKey: anchor?.key,
+        offsetWithinItem: anchor?.topOffset ?? 0,
         pixels: pixels,
         updatedAtMs: DateTime.now().millisecondsSinceEpoch,
       );
@@ -1083,6 +1165,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
   void _runAnchorRestore(ChatScrollPosition saved, int token, int attempt) {
     if (!mounted || token != _restoreToken) return;
+    _commitPendingItemKeysIfNeeded();
     if (_userInterruptedRestore) {
       _finishRestore(token, followBottom: false);
       return;
@@ -1122,10 +1205,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       return;
     }
     if (delta.abs() > 1.0) {
-      final next = (position.pixels + delta).clamp(
-        0.0,
-        position.maxScrollExtent,
-      );
+      final next = _clampToExtent(position.pixels + delta, position);
       if ((next - position.pixels).abs() > 0.1) {
         _scrollController.jumpTo(next);
       }
@@ -1144,29 +1224,18 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   void _jumpToClamped(double pixels, ScrollPosition position) {
-    final target = pixels.isFinite
-        ? pixels.clamp(0.0, position.maxScrollExtent).toDouble()
-        : 0.0;
+    final target = _clampToExtent(pixels, position);
     if ((target - position.pixels).abs() > 0.1) {
       _scrollController.jumpTo(target);
     }
   }
 
   double? _measureAnchorDelta(String anchorKey, double savedOffset) {
-    final viewportBox = _listViewportKey.currentContext?.findRenderObject();
-    if (viewportBox is! RenderBox ||
-        !viewportBox.attached ||
-        !viewportBox.hasSize) {
-      return null;
-    }
-    final itemBox = _itemGlobalKeys[anchorKey]?.currentContext
-        ?.findRenderObject();
-    if (itemBox is! RenderBox || !itemBox.attached || !itemBox.hasSize) {
-      return null;
-    }
-    final viewportTop = viewportBox.localToGlobal(Offset.zero).dy;
-    final itemTop = itemBox.localToGlobal(Offset.zero).dy;
-    return (itemTop - viewportTop) - savedOffset;
+    final viewportTop = _viewportTop();
+    if (viewportTop == null) return null;
+    final offset = _itemOffsetWithinViewport(anchorKey, viewportTop);
+    if (offset == null) return null;
+    return offset - savedOffset;
   }
 
   void _finishRestore(int token, {required bool followBottom}) {
@@ -1198,11 +1267,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       ..showSnackBar(SnackBar(content: Text(message), action: action));
   }
 
-  void _presentNotice(String signature, Map<String, dynamic> notice) {
-    _pendingNoticeSignatures.remove(signature);
-    if (!mounted) return;
-    if (_shownNoticeSignatures.contains(signature)) return;
-    _shownNoticeSignatures.add(signature);
+  void _presentNotice(Map<String, dynamic> notice) {
     final l10n = L10n.of(context);
     final title =
         readString(notice['title']) ??
@@ -1229,40 +1294,17 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     widget.onNoticeConsumed?.call();
   }
 
-  String _noticeSignature(Map<String, dynamic> notice) {
-    final id =
-        readString(notice['notice_id']) ??
-        readString(notice['id']) ??
-        readString(notice['code']) ??
-        '';
-    final ts =
-        readString(notice['event_created_at']) ??
-        readString(notice['created_at']) ??
-        '';
-    final title = readString(notice['title']) ?? '';
-    final body =
-        readString(notice['detail']) ??
-        readString(notice['msg']) ??
-        readString(notice['message']) ??
-        '';
-    return '$id|$ts|$title|$body';
-  }
-
   void _scheduleNoticePresentation(ConversationState state) {
     final notice = state.lastNotice;
-    if (notice == null) return;
-    final signature = _noticeSignature(notice);
-    if (_shownNoticeSignatures.contains(signature) ||
-        _pendingNoticeSignatures.contains(signature)) {
-      return;
-    }
-    _pendingNoticeSignatures.add(signature);
+    final signature = _noticePresenter.beginSchedule(notice);
+    if (signature == null || notice == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
-        _pendingNoticeSignatures.remove(signature);
+        _noticePresenter.cancelPending(signature);
         return;
       }
-      _presentNotice(signature, notice);
+      if (!_noticePresenter.markPresented(signature)) return;
+      _presentNotice(notice);
     });
   }
 
@@ -1288,12 +1330,207 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       _scheduleFocusedSessionSync();
     }
     return ListenableBuilder(
-      listenable: Listenable.merge(<Listenable?>[
-        _controller,
-        widget.swarmController,
-      ]),
+      listenable: _pageListenable,
       builder: (context, _) => _buildPage(context),
     );
+  }
+
+  ConversationStatus _deriveStatus(ConversationState state, int nowMs) {
+    final userHalting = _controller.userHalting;
+    final activeBackground = _controller.activeBackgroundTasks;
+    final cached = _statusCache;
+    if (cached != null &&
+        identical(_statusStateRef, state) &&
+        _statusUserHalting == userHalting &&
+        _statusActiveBackground == activeBackground &&
+        (cached.retryAtMs == null || _statusNowMs == nowMs)) {
+      return cached;
+    }
+    final status = deriveConversationStatus(
+      state,
+      userHalting: userHalting,
+      activeBackgroundTasks: activeBackground,
+      nowMs: nowMs,
+    );
+    _statusCache = status;
+    _statusStateRef = state;
+    _statusUserHalting = userHalting;
+    _statusActiveBackground = activeBackground;
+    _statusNowMs = nowMs;
+    return status;
+  }
+
+  ChatHistoryAssembly _historyAssembly(
+    ConversationState state,
+    List<UiTimelineEntry> entries,
+  ) {
+    final hostId = widget.hostId;
+    final loading = widget.isHistoryLoading;
+    final historyError = widget.historyLoadError;
+    final canLoadOlder = widget.onLoadOlderHistory != null;
+    final cached = _assemblyCache;
+    if (cached != null &&
+        identical(_assemblyStateRef, state) &&
+        identical(_assemblyEntriesRef, entries) &&
+        _assemblyHostId == hostId &&
+        _assemblyHistoryLoading == loading &&
+        _assemblyHistoryLoadError == historyError &&
+        _assemblyCanLoadOlder == canLoadOlder) {
+      return cached;
+    }
+    final next = assembleChatHistory(
+      state: state,
+      entries: entries,
+      hostId: hostId ?? '',
+      isHistoryLoading: loading,
+      historyLoadError: historyError,
+      canLoadOlderHistory: canLoadOlder,
+    );
+    _assemblyCache = next;
+    _assemblyStateRef = state;
+    _assemblyEntriesRef = entries;
+    _assemblyHostId = hostId;
+    _assemblyHistoryLoading = loading;
+    _assemblyHistoryLoadError = historyError;
+    _assemblyCanLoadOlder = canLoadOlder;
+    return next;
+  }
+
+  void _syncItemKeys(List<ChatHistoryItemSpec> items) {
+    if (identical(_itemKeysSource, items)) return;
+    _itemKeysSource = items;
+    final keys = <String>[];
+    final indexByKey = <String, int>{};
+    for (var i = 0; i < items.length; i++) {
+      final key = items[i].key;
+      keys.add(key);
+      indexByKey.putIfAbsent(key, () => i);
+    }
+    _itemKeysCache = List<String>.unmodifiable(keys);
+    _itemIndexByKey = Map<String, int>.unmodifiable(indexByKey);
+    _pendingItemKeys = _itemKeysCache;
+    _pendingItemKeysChanged = !listEquals(_currentItemKeys, _itemKeysCache);
+    _pendingItemKeysDirty = true;
+    if (!_itemKeysCommitScheduled) {
+      _itemKeysCommitScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _itemKeysCommitScheduled = false;
+        if (!mounted) return;
+        _commitPendingItemKeysIfNeeded();
+      });
+    }
+  }
+
+  void _commitPendingItemKeysIfNeeded() {
+    if (!_pendingItemKeysDirty) return;
+    _pendingItemKeysDirty = false;
+    _currentItemKeys = _pendingItemKeys;
+    final changed = _pendingItemKeysChanged;
+    _pendingItemKeysChanged = false;
+    if (!changed) return;
+    final validKeys = _pendingItemKeys.toSet();
+    _itemGlobalKeys.removeWhere((key, _) => !validKeys.contains(key));
+  }
+
+  bool _sameSwarmTaskSnapshot(List<SwarmTaskItem> next) {
+    final prev = _backgroundTasksSwarmSnapshot;
+    if (identical(prev, next)) return true;
+    if (prev.length != next.length) return false;
+    for (var i = 0; i < prev.length; i++) {
+      if (!identical(prev[i], next[i])) return false;
+    }
+    return true;
+  }
+
+  List<BackgroundBashTaskInfo> _resolveBackgroundTasks(
+    ConversationState state,
+  ) {
+    final explicit = widget.backgroundBashTasks;
+    if (explicit.isNotEmpty) return explicit;
+    final controller = widget.swarmController;
+    final swarmTasks = controller?.allTasks ?? const <SwarmTaskItem>[];
+    final cached = _backgroundTasksCache;
+    if (cached != null &&
+        identical(_backgroundTasksStateRef, state) &&
+        identical(_backgroundTasksControllerRef, controller) &&
+        _sameSwarmTaskSnapshot(swarmTasks)) {
+      return cached;
+    }
+    final resolved = resolveChatBackgroundTasks(
+      state: state,
+      explicitTasks: explicit,
+      swarmTasks: swarmTasks,
+    );
+    _backgroundTasksCache = resolved;
+    _backgroundTasksStateRef = state;
+    _backgroundTasksControllerRef = controller;
+    _backgroundTasksSwarmSnapshot = swarmTasks;
+    return resolved;
+  }
+
+  VoidCallback? _historyErrorRetryAction() {
+    if (widget.onLoadOlderHistory != null) {
+      return () => unawaited(_triggerLoadOlder());
+    }
+    return widget.onRefreshHistory;
+  }
+
+  Widget _buildHistoryItemWidget(
+    BuildContext context,
+    ChatHistoryItemSpec spec,
+    ConversationState state,
+    String effectiveLocale,
+    ChatTimelineActions timelineActions,
+  ) {
+    switch (spec) {
+      case ChatHistoryErrorItemSpec():
+        return buildChatHistoryErrorCard(
+          context,
+          error: '${state.historyError}',
+          onRetry: _historyErrorRetryAction(),
+        );
+      case ChatHistoryLoadingOlderItemSpec():
+        return buildChatLoadingOlderRow(context);
+      case ChatHistoryLoadOlderActionItemSpec():
+        return buildChatLoadOlderAction(
+          context,
+          onTap: () => unawaited(_triggerLoadOlder()),
+        );
+      case ChatHistoryEntryItemSpec(:final entry):
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: KeyedSubtree(
+            key: ValueKey(entry.key),
+            child: buildTimelineEntryWidget(
+              context,
+              entry,
+              controller: _controller,
+              actions: timelineActions,
+              locale: effectiveLocale,
+            ),
+          ),
+        );
+      case ChatHistoryFileChangesItemSpec(:final turnId, :final turnNumber):
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: TurnFileChangesCard(
+            hostId: widget.hostId?.trim() ?? '',
+            sessionId: widget.sessionId,
+            turnNumber: turnNumber,
+            turnKey: turnId,
+          ),
+        );
+      case ChatHistoryInteractionItemSpec(
+        :final interactionId,
+        :final interaction,
+      ):
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _buildInteractionCard(interactionId, interaction),
+        );
+      case ChatHistoryEmptyItemSpec():
+        return buildChatEmptyState(context, isDraftNew: widget.isDraftNew);
+    }
   }
 
   Widget _buildPage(BuildContext context) {
@@ -1302,12 +1539,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     final state = _controller.state;
     final now = widget.clock?.call() ?? DateTime.now();
     final nowMs = now.millisecondsSinceEpoch;
-    final status = deriveConversationStatus(
-      state,
-      userHalting: _controller.userHalting,
-      activeBackgroundTasks: _controller.activeBackgroundTasks,
-      nowMs: nowMs,
-    );
+    final status = _deriveStatus(state, nowMs);
     final busy = _isBusy(state, status);
     final usage = contextUsageFromState(state);
     _scheduleNoticePresentation(state);
@@ -1318,156 +1550,26 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       locale: effectiveLocale,
       activityRunFolding: widget.activityRunFolding,
     );
-    final pendingInteractions = <MapEntry<String, Map<String, dynamic>>>[
-      for (final entry in state.interactions.entries)
-        if (readString(entry.value['status']) != 'ended') entry,
-    ];
-
-    final items = <Widget>[];
-    final itemKeys = <String>[];
-    void addItem(String key, Widget item) {
-      items.add(item);
-      itemKeys.add(key);
-    }
-
-    if (state.historyError != null) {
-      addItem('history-error', _buildHistoryErrorCard(context, state));
-    }
-    if (state.isLoadingOlder) {
-      itemKeys.add('loading-older');
-      items.add(
-        Padding(
-          key: const Key('chat-loading-older'),
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Center(
-            child: Text(
-              l10n.chatLoadingOlderHistory,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: tokens.textTertiary),
-            ),
-          ),
-        ),
-      );
-    } else if (state.hasMoreHistory && widget.onLoadOlderHistory != null) {
-      addItem(
-        'load-older-action',
-        Align(
-          alignment: Alignment.center,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: InkWell(
-              key: const Key('chat-load-older-button'),
-              borderRadius: BorderRadius.circular(999),
-              onTap: () => unawaited(_triggerLoadOlder()),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                child: Text(
-                  l10n.chatLoadEarlierHistory,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: tokens.textTertiary,
-                    fontSize: tokens.fontSm,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-    final turnById = <String, ChatTurn>{
-      for (final turn in state.turns) turn.turnId: turn,
-    };
-    final lastEntryIndexByTurnId = <String, int>{};
-    for (var i = 0; i < entries.length; i++) {
-      final turnId = _timelineEntryTurnId(entries[i]);
-      if (turnId != null && turnId.isNotEmpty) {
-        lastEntryIndexByTurnId[turnId] = i;
-      }
-    }
-    final fileHistoryHostId = widget.hostId?.trim() ?? '';
-    final canShowFileChanges = fileHistoryHostId.isNotEmpty;
-    for (var i = 0; i < entries.length; i++) {
-      final entry = entries[i];
-      if (entry is QueueInlineEntry) continue;
-      addItem(
-        'entry:${entry.key}',
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: KeyedSubtree(
-            key: ValueKey(entry.key),
-            child: buildTimelineEntryWidget(
-              context,
-              entry,
-              controller: _controller,
-              actions: ChatTimelineActions(
-                onForkFromTurn: widget.onForkFromTurn,
-                onUndoFromTurn: widget.onUndoFromTurn,
-                onRetryPrompt: widget.onRetryPrompt,
-                onWithdrawPrompt: widget.onWithdrawPrompt,
-                onSteerPrompt: widget.onSteerPrompt,
-                onOpenQueue: widget.onOpenQueue,
-                onRetryNotice: widget.onRetryNotice,
-                onRefreshHistory: widget.onRefreshHistory,
-                hostId: widget.hostId,
-                sessionId: widget.sessionId,
-                workspaceId: widget.workspaceId,
-                imageBytesLoader: widget.imageBytesLoader,
-                bubbleAttachmentMetaLoader: widget.attachmentMetaLoader,
-              ),
-              locale: effectiveLocale,
-            ),
-          ),
-        ),
-      );
-      if (canShowFileChanges) {
-        final turnId = _timelineEntryTurnId(entry);
-        if (turnId != null &&
-            turnId.isNotEmpty &&
-            lastEntryIndexByTurnId[turnId] == i) {
-          final turn = turnById[turnId];
-          if (turn != null && turn.isEnded) {
-            final turnNumber = turn.turnNumber ?? turn.ordinal;
-            addItem(
-              'file-changes-${turn.turnId}',
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: TurnFileChangesCard(
-                  hostId: fileHistoryHostId,
-                  sessionId: widget.sessionId,
-                  turnNumber: turnNumber,
-                  turnKey: turn.turnId,
-                ),
-              ),
-            );
-          }
-        }
-      }
-    }
-    for (final entry in pendingInteractions) {
-      addItem(
-        'interaction:${entry.key}',
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: _buildInteractionCard(entry.key, entry.value),
-        ),
-      );
-    }
-    final historyErrorText = widget.historyLoadError?.trim() ?? '';
-    final hasVisibleContent =
-        items.isNotEmpty ||
-        state.turns.isNotEmpty ||
-        state.optimistic.isNotEmpty;
-    final showSkeleton = widget.isHistoryLoading && !hasVisibleContent;
-    final showHistoryError =
-        !widget.isHistoryLoading &&
-        historyErrorText.isNotEmpty &&
-        !hasVisibleContent;
-    if (items.isEmpty && !showSkeleton && !showHistoryError) {
-      addItem('empty', _buildEmptyState(context));
-    }
+    final assembly = _historyAssembly(state, entries);
+    final items = assembly.items;
+    final showSkeleton = assembly.showSkeleton;
+    final showHistoryError = assembly.showHistoryError;
+    _syncItemKeys(items);
+    final timelineActions = ChatTimelineActions(
+      onForkFromTurn: widget.onForkFromTurn,
+      onUndoFromTurn: widget.onUndoFromTurn,
+      onRetryPrompt: widget.onRetryPrompt,
+      onWithdrawPrompt: widget.onWithdrawPrompt,
+      onSteerPrompt: widget.onSteerPrompt,
+      onOpenQueue: widget.onOpenQueue,
+      onRetryNotice: widget.onRetryNotice,
+      onRefreshHistory: widget.onRefreshHistory,
+      hostId: widget.hostId,
+      sessionId: widget.sessionId,
+      workspaceId: widget.workspaceId,
+      imageBytesLoader: widget.imageBytesLoader,
+      bubbleAttachmentMetaLoader: widget.attachmentMetaLoader,
+    );
     final banner = widget.connectionBanner;
     final showConnectionBanner =
         !showSkeleton &&
@@ -1479,12 +1581,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     final listTopPadding =
         safeTop + kMuseHeaderTopOffset + kMuseHeaderButtonExtent + 8;
     final swarmController = widget.swarmController;
-    final resolvedBackgroundTasks = widget.backgroundBashTasks.isNotEmpty
-        ? widget.backgroundBashTasks
-        : deriveBackgroundBashTasks(
-            state: state,
-            taskStates: swarmController?.allTasks ?? const <SwarmTaskItem>[],
-          );
+    final resolvedBackgroundTasks = _resolveBackgroundTasks(state);
     final activeBackgroundCount = _controller.activeBackgroundTasks;
     final backgroundTaskCount =
         activeBackgroundCount > resolvedBackgroundTasks.length
@@ -1494,11 +1591,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         ? widget.swarmActiveCount
         : (swarmController?.activeSwarmCount ?? 0);
     final bottomOverlayHeight = _bottomOverlayHeight;
-    _currentItemKeys = List<String>.unmodifiable(itemKeys);
-    final validItemKeys = itemKeys.toSet();
-    if (_itemGlobalKeys.length > validItemKeys.length) {
-      _itemGlobalKeys.removeWhere((key, _) => !validItemKeys.contains(key));
-    }
     if (!showSkeleton && !showHistoryError && items.isNotEmpty) {
       _maybeStartRestore();
     }
@@ -1523,17 +1615,19 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 200),
                       child: showSkeleton
-                          ? MinimumVisible(
-                              key: const ValueKey('chat-history-skeleton-slot'),
-                              visible: showSkeleton,
-                              minVisible: const Duration(milliseconds: 250),
-                              child: _ChatHistorySkeleton(
-                                key: const ValueKey('chat-history-skeleton'),
-                                topPadding: listTopPadding,
-                              ),
+                          ? ChatHistorySkeleton(
+                              key: const ValueKey('chat-history-skeleton'),
+                              topPadding: listTopPadding,
                             )
                           : showHistoryError
-                          ? _buildHistoryErrorView(context)
+                          ? buildChatHistoryErrorView(
+                              context,
+                              message: widget.historyLoadError?.trim() ?? '',
+                              onRetry:
+                                  widget.onRetryHistoryLoad ??
+                                  widget.onRefreshHistory,
+                              onOpenLogin: widget.onOpenLogin,
+                            )
                           : AnimatedOpacity(
                               opacity: (_restoring && !_initialRestoreDone)
                                   ? 0.0
@@ -1567,25 +1661,9 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                         notification.dragDetails != null) {
                                       _scrollSettleToken++;
                                     }
-                                    if (notification
-                                            is UserScrollNotification &&
-                                        notification.direction !=
-                                            ScrollDirection.idle) {
-                                      FocusManager.instance.primaryFocus
-                                          ?.unfocus();
-                                    }
-                                    if (notification
-                                            is ScrollUpdateNotification &&
-                                        notification.dragDetails != null) {
-                                      final currentScope = FocusScope.of(
-                                        context,
-                                      );
-                                      if (!currentScope.hasPrimaryFocus &&
-                                          currentScope.hasFocus) {
-                                        FocusManager.instance.primaryFocus
-                                            ?.unfocus();
-                                      }
-                                    }
+                                    _maybeDismissKeyboardForScroll(
+                                      notification,
+                                    );
                                     if (_restoring) {
                                       if (notification
                                               is ScrollStartNotification &&
@@ -1608,64 +1686,58 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                     return false;
                                   },
                                   child: SelectionArea(
-                                    child: ScrollConfiguration(
-                                      behavior: ScrollConfiguration.of(context)
-                                          .copyWith(
-                                            keyboardDismissBehavior:
-                                                ScrollViewKeyboardDismissBehavior
-                                                    .manual,
-                                          ),
-                                      child: ListView.builder(
-                                        key: const ValueKey(
-                                          'chat-history-list',
-                                        ),
-                                        controller: _scrollController,
-                                        keyboardDismissBehavior:
-                                            ScrollViewKeyboardDismissBehavior
-                                                .manual,
-                                        padding: EdgeInsets.fromLTRB(
-                                          16,
-                                          listTopPadding,
-                                          16,
-                                          bottomOverlayHeight + 8,
-                                        ),
-                                        itemCount: items.length,
-                                        findChildIndexCallback: (key) {
-                                          if (key is ValueKey<String> &&
-                                              key.value.startsWith(
-                                                'chat-scroll-item-',
-                                              )) {
-                                            final itemKey = key.value.substring(
-                                              'chat-scroll-item-'.length,
-                                            );
-                                            final index = itemKeys.indexOf(
-                                              itemKey,
-                                            );
-                                            return index >= 0 ? index : null;
-                                          }
-                                          return null;
-                                        },
-                                        itemBuilder: (context, index) {
-                                          final itemKey = itemKeys[index];
-                                          final globalKey = _itemGlobalKeys
-                                              .putIfAbsent(
-                                                itemKey,
-                                                () => GlobalKey(
-                                                  debugLabel:
-                                                      'chat-scroll-item-$itemKey',
-                                                ),
-                                              );
-                                          return KeyedSubtree(
-                                            key: ValueKey<String>(
-                                              'chat-scroll-item-$itemKey',
-                                            ),
-                                            child: KeyedSubtree(
-                                              key: globalKey,
-                                              child: items[index],
-                                            ),
-                                          );
-                                        },
+                                    child: ListView.builder(
+                                      key: const ValueKey('chat-history-list'),
+                                      controller: _scrollController,
+                                      keyboardDismissBehavior:
+                                          ScrollViewKeyboardDismissBehavior
+                                              .manual,
+                                      padding: EdgeInsets.fromLTRB(
+                                        16,
+                                        listTopPadding,
+                                        16,
+                                        bottomOverlayHeight + 8,
                                       ),
+                                      itemCount: items.length,
+                                      findChildIndexCallback: (key) {
+                                        if (key is ValueKey<String> &&
+                                            key.value.startsWith(
+                                              'chat-scroll-item-',
+                                            )) {
+                                          final itemKey = key.value.substring(
+                                            'chat-scroll-item-'.length,
+                                          );
+                                          return _itemIndexByKey[itemKey];
+                                        }
+                                        return null;
+                                      },
+                                      itemBuilder: (context, index) {
+                                        final spec = items[index];
+                                        final itemKey = spec.key;
+                                        final globalKey = _itemGlobalKeys
+                                            .putIfAbsent(
+                                              itemKey,
+                                              () => GlobalKey(
+                                                debugLabel:
+                                                    'chat-scroll-item-$itemKey',
+                                              ),
+                                            );
+                                        return KeyedSubtree(
+                                          key: ValueKey<String>(
+                                            'chat-scroll-item-$itemKey',
+                                          ),
+                                          child: KeyedSubtree(
+                                            key: globalKey,
+                                            child: _buildHistoryItemWidget(
+                                              context,
+                                              spec,
+                                              state,
+                                              effectiveLocale,
+                                              timelineActions,
+                                            ),
+                                          ),
+                                        );
+                                      },
                                     ),
                                   ),
                                 ),
@@ -1785,6 +1857,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                     _buildFloatingLayers(
                                       context,
                                       state,
+                                      swarmActiveCount: swarmActiveCount,
                                       includeCompactTodo:
                                           hasCompactTodoBar &&
                                           !putTodoInStatusBar,
@@ -1868,7 +1941,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                                 padding: const EdgeInsets.only(
                                                   left: 8,
                                                 ),
-                                                child: _JumpToBottomPill(
+                                                child: ChatJumpToBottomPill(
                                                   onTap: _jumpToBottom,
                                                 ),
                                               ),
@@ -1922,122 +1995,32 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     );
   }
 
-  String? _timelineEntryTurnId(UiTimelineEntry entry) {
-    return switch (entry) {
-      TurnMessageEntry e => e.turnId,
-      ThinkingFoldEntry e => e.turnId,
-      ToolFoldEntry e => e.turnId,
-      ActivityRunGroupEntry e => e.turnId,
-      CompactionDividerEntry e => e.turnId,
-      SystemNoticeEntry e => e.turnId,
-      OptimisticBubbleEntry _ => null,
-      QueueInlineEntry _ => null,
-    };
-  }
-
-  Widget _buildHistoryErrorView(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    final l10n = L10n.of(context);
-    final message = widget.historyLoadError?.trim() ?? '';
-    final retry = widget.onRetryHistoryLoad ?? widget.onRefreshHistory;
-    return Center(
-      key: const ValueKey('chat-history-error-view'),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(32, 96, 32, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.cloud_off_outlined,
-              size: 36,
-              color: tokens.textSecondary,
-            ),
-            const SizedBox(height: 12),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 320),
-              child: Text(
-                message,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 15,
-                  height: 1.45,
-                  color: tokens.textSecondary,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 10,
-              runSpacing: 4,
-              children: [
-                FilledButton(
-                  key: const ValueKey('chat-history-retry-button'),
-                  style: FilledButton.styleFrom(
-                    shape: RoundedSuperellipseBorder(
-                      borderRadius: BorderRadius.circular(23),
-                    ),
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 10,
-                    ),
-                  ),
-                  onPressed: retry,
-                  child: Text(l10n.commonRetry),
-                ),
-                if (widget.onOpenLogin != null)
-                  TextButton(
-                    key: const ValueKey('chat-error-login-button'),
-                    onPressed: widget.onOpenLogin,
-                    child: Text(l10n.sessionLoadLoginAction),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
+  Future<void> _setSwarmMode(bool enabled) async {
+    await applySwarmModeCommand(
+      enabled: enabled,
+      onSwarmModeChanged: widget.onSwarmModeChanged,
+      commandPort: widget.commandPort,
+      sessionId: widget.sessionId,
+      readState: () => _controller.state,
+      applyState: _controller.updateState,
     );
   }
 
-  Future<void> _setSwarmMode(bool enabled) async {
-    final cb = widget.onSwarmModeChanged;
-    if (cb != null) {
-      cb(enabled);
-      return;
-    }
-    final port = widget.commandPort;
-    final sid = widget.sessionId;
-    if (port != null && sid != 'new') {
-      await port.setAgentConfig(
-        sessionId: sid,
-        patch: AgentConfigPatch(swarmMode: enabled),
-      );
-    }
-    _controller.updateState(_controller.state.copyWith(swarmMode: enabled));
-  }
-
   Future<void> _setTowerMode(bool enabled) async {
-    final cb = widget.onTowerModeChanged;
-    if (cb != null) {
-      cb(enabled);
-      return;
-    }
-    final port = widget.commandPort;
-    final sid = widget.sessionId;
-    if (port != null && sid != 'new') {
-      await port.setAgentConfig(
-        sessionId: sid,
-        patch: AgentConfigPatch(towerMode: enabled),
-      );
-    }
-    _controller.updateState(_controller.state.copyWith(towerMode: enabled));
+    await applyTowerModeCommand(
+      enabled: enabled,
+      onTowerModeChanged: widget.onTowerModeChanged,
+      commandPort: widget.commandPort,
+      sessionId: widget.sessionId,
+      readState: () => _controller.state,
+      applyState: _controller.updateState,
+    );
   }
 
   Widget _buildFloatingLayers(
     BuildContext context,
     ConversationState state, {
+    required int swarmActiveCount,
     bool includeCompactTodo = false,
   }) {
     final tokens = KimiTokens.of(context);
@@ -2049,14 +2032,9 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           icon: Icons.hub_outlined,
           label: l10n.swarmModeLabel,
           statusLabel: l10n.modeStatusOn,
-          extraInfo: (() {
-            final activeCount = widget.swarmActiveCount > 0
-                ? widget.swarmActiveCount
-                : (widget.swarmController?.activeSwarmCount ?? 0);
-            return activeCount > 0
-                ? '${l10n.routeToolSubtasks} $activeCount'
-                : null;
-          })(),
+          extraInfo: swarmActiveCount > 0
+              ? '${l10n.routeToolSubtasks} $swarmActiveCount'
+              : null,
           secondaryLabel: widget.onOpenSwarm != null
               ? l10n.routeToolSubtasks
               : null,
@@ -2326,45 +2304,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     );
   }
 
-  Widget _buildHistoryErrorCard(BuildContext context, ConversationState state) {
-    final tokens = KimiTokens.of(context);
-    final theme = Theme.of(context);
-    final l10n = L10n.of(context);
-    return Container(
-      key: const Key('history-error-card'),
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: tokens.danger.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(tokens.radiusMd),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.error_outline, size: 16, color: tokens.danger),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              l10n.chatHistoryLoadFailed('${state.historyError}'),
-              style: theme.textTheme.bodySmall?.copyWith(color: tokens.danger),
-            ),
-          ),
-          if (widget.onLoadOlderHistory != null)
-            TextButton(
-              key: const Key('history-retry-button'),
-              onPressed: () => unawaited(_triggerLoadOlder()),
-              child: Text(l10n.commonRetry),
-            )
-          else if (widget.onRefreshHistory != null)
-            TextButton(
-              key: const Key('history-retry-button'),
-              onPressed: widget.onRefreshHistory,
-              child: Text(l10n.commonRetry),
-            ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildInteractionCard(
     String interactionId,
     Map<String, dynamic> interaction,
@@ -2402,38 +2341,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    final theme = Theme.of(context);
-    final l10n = L10n.of(context);
-    return Padding(
-      key: const Key('chat-empty-state'),
-      padding: const EdgeInsets.symmetric(vertical: 48),
-      child: Column(
-        children: [
-          Icon(Icons.chat_bubble_outline, size: 32, color: tokens.textTertiary),
-          const SizedBox(height: 10),
-          Text(
-            widget.isDraftNew ? l10n.chatStartNewChat : l10n.chatNoMessages,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: tokens.textSecondary,
-            ),
-          ),
-          if (widget.isDraftNew)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                l10n.chatFirstMessageHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: tokens.textTertiary,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   // ---------------------------------------------------------------------------
   // 顶栏权限 / Options / 在线成员
   // ---------------------------------------------------------------------------
@@ -2462,7 +2369,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     final selected = await showModalBottomSheet<({String mode, String scope})>(
       context: context,
       useRootNavigator: true,
-      builder: (sheetContext) => _PermissionSheet(
+      builder: (sheetContext) => PermissionSheet(
         currentMode: currentMode,
         scopeValues: widget.permissionScopeValues,
         onClearScope: widget.onClearPermissionScope == null
@@ -2488,9 +2395,10 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     final port = widget.commandPort;
     if (port != null) {
       try {
-        await port.setAgentConfig(
+        await applyPermissionModeCommand(
+          commandPort: port,
           sessionId: widget.sessionId,
-          patch: AgentConfigPatch(permissionMode: selected.mode),
+          mode: selected.mode,
         );
       } catch (error) {
         if (!mounted) return;
@@ -2544,28 +2452,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   Future<void> _showPresenceSheet(List<PresenceMember> members) async {
-    final l10n = L10n.of(context);
-    final tokens = KimiTokens.of(context);
-    await showGentleSheet<void>(
-      context,
-      titleRow: Row(
-        children: [
-          Flexible(
-            child: Text(
-              l10n.chatPresenceSheetTitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            l10n.chatOnlineCount(members.length),
-            style: TextStyle(fontSize: 12, color: tokens.textSecondary),
-          ),
-        ],
-      ),
-      child: _PresenceSheet(members: members),
-    );
+    await showChatPresenceSheet(context, members);
   }
 
   // ---------------------------------------------------------------------------
@@ -2600,20 +2487,12 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     );
   }
 
-  Future<CompactAck> _defaultCompact(String? instruction) async {
-    final port = widget.commandPort!;
-    final promptId = _compactPromptId ??= generateCommandIdempotencyKey();
-    final idempotencyKey = _compactIdempotencyKey ??=
-        generateCommandIdempotencyKey();
-    final ack = await port.compact(
+  Future<CompactAck> _defaultCompact(String? instruction) {
+    return _compactAction.compact(
+      commandPort: widget.commandPort!,
       sessionId: widget.sessionId,
       instruction: instruction,
-      promptId: promptId,
-      idempotencyKey: idempotencyKey,
     );
-    _compactPromptId = null;
-    _compactIdempotencyKey = null;
-    return ack;
   }
 
   Future<void> _handleModelPillTap() async {
@@ -2646,12 +2525,11 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     final port = widget.commandPort;
     if (port != null) {
       try {
-        await port.setAgentConfig(
+        await applyModelThinkingCommand(
+          commandPort: port,
           sessionId: widget.sessionId,
-          patch: AgentConfigPatch(
-            model: result.modelId,
-            thinking: result.thinking,
-          ),
+          modelId: result.modelId,
+          thinking: result.thinking,
         );
       } catch (error) {
         if (!mounted) return;
@@ -2668,7 +2546,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     final scope = await showModalBottomSheet<StopScope>(
       context: context,
       useRootNavigator: true,
-      builder: (sheetContext) => _StopScopeSheet(),
+      builder: (sheetContext) => const StopScopeSheet(),
     );
     if (!mounted || scope == null) return;
     await _performStop(scope, includeBackground: false);
@@ -2681,21 +2559,13 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     _controller.setUserHalting(true);
     StopResult? result;
     try {
-      final callback = widget.onStop;
-      if (callback != null) {
-        result = await callback(scope, includeBackground);
-      } else if (widget.commandPort != null) {
-        result = await widget.commandPort!.stopSession(
-          StopInput(
-            sessionId: widget.sessionId,
-            scope: scope,
-            includeBackground: includeBackground,
-            includeGatewayOutbox: scope == StopScope.allPending,
-          ),
-        );
-      } else {
-        result = const StopResult(cancelled: true);
-      }
+      result = await executeStopCommand(
+        onStop: widget.onStop,
+        commandPort: widget.commandPort,
+        sessionId: widget.sessionId,
+        scope: scope,
+        includeBackground: includeBackground,
+      );
     } catch (error) {
       if (!mounted) return;
       _controller.setUserHalting(false);
@@ -2717,498 +2587,15 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   Future<void> _withdrawAllOutbox() async {
-    final callback = widget.onWithdrawAllOutbox;
-    if (callback != null) {
-      callback();
-      return;
-    }
-    final port = widget.commandPort;
-    if (port == null) return;
     try {
-      await port.stopSession(
-        StopInput(
-          sessionId: widget.sessionId,
-          scope: StopScope.allPending,
-          includeGatewayOutbox: true,
-        ),
+      await executeWithdrawAllOutboxCommand(
+        onWithdrawAllOutbox: widget.onWithdrawAllOutbox,
+        commandPort: widget.commandPort,
+        sessionId: widget.sessionId,
       );
     } catch (error) {
       if (!mounted) return;
       _showSnack(L10n.of(context).chatWithdrawFailed('$error'));
     }
-  }
-}
-
-// -----------------------------------------------------------------------------
-// 辅助 Widget
-// -----------------------------------------------------------------------------
-
-class _JumpToBottomPill extends StatelessWidget {
-  const _JumpToBottomPill({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    final theme = Theme.of(context);
-    final l10n = L10n.of(context);
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: tokens.bgElevated,
-        shape: const StadiumBorder(),
-        shadows: kFloatingSoftShadow,
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        elevation: 0,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: const Key('chat-jump-to-bottom'),
-          borderRadius: BorderRadius.circular(999),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.arrow_downward,
-                  size: 14,
-                  color: tokens.textSecondary,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  l10n.chatBackToBottom,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: tokens.textSecondary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PresenceSheet extends StatelessWidget {
-  const _PresenceSheet({required this.members});
-
-  final List<PresenceMember> members;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    final l10n = L10n.of(context);
-    return Container(
-      key: const Key('presence-sheet'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: ShapeDecoration(
-        color: tokens.bgCanvas,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 360),
-        child: ListView.separated(
-          shrinkWrap: true,
-          padding: EdgeInsets.zero,
-          itemCount: members.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 2),
-          itemBuilder: (context, index) {
-            final member = members[index];
-            final trimmed = member.name.trim();
-            final initial = trimmed.isEmpty
-                ? '?'
-                : trimmed.substring(0, 1).toUpperCase();
-            return Padding(
-              key: ValueKey('presence-member-${member.userId}'),
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: tokens.bgElevated,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          initial,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: tokens.textPrimary,
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        right: -1,
-                        bottom: -1,
-                        child: Container(
-                          key: ValueKey('presence-online-dot-${member.userId}'),
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: tokens.success,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: tokens.bgElevated,
-                              width: 2,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          member.name,
-                          key: ValueKey('presence-name-${member.userId}'),
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: tokens.textPrimary,
-                          ),
-                        ),
-                        if (member.isTyping)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              l10n.chatMemberTyping(member.name),
-                              key: ValueKey('presence-typing-${member.userId}'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: tokens.textSecondary,
-                              ),
-                            ),
-                          ),
-                        if (member.cursorLabel != null &&
-                            member.cursorLabel!.trim().isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              l10n.chatMemberCursor(member.cursorLabel!.trim()),
-                              key: ValueKey('presence-cursor-${member.userId}'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: tokens.textTertiary,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _PermissionSheet extends StatefulWidget {
-  const _PermissionSheet({
-    required this.currentMode,
-    this.scopeValues,
-    this.onClearScope,
-  });
-
-  final String currentMode;
-  final Map<ComposerConfigScope, String?>? scopeValues;
-  final Future<void> Function(String scope)? onClearScope;
-
-  @override
-  State<_PermissionSheet> createState() => _PermissionSheetState();
-}
-
-class _PermissionSheetState extends State<_PermissionSheet> {
-  ComposerConfigScope _scope = ComposerConfigScope.session;
-
-  List<({String mode, String title, String description, IconData icon})>
-  _options(AppLocalizations l10n) => [
-    (
-      mode: 'manual',
-      title: l10n.chatPermissionManualTitle,
-      description: l10n.chatPermissionManualDesc,
-      icon: Icons.back_hand_outlined,
-    ),
-    (
-      mode: 'yolo',
-      title: l10n.chatPermissionYoloTitle,
-      description: l10n.chatPermissionYoloDesc,
-      icon: Icons.shield_outlined,
-    ),
-    (
-      mode: 'auto',
-      title: l10n.chatPermissionAutoTitle,
-      description: l10n.chatPermissionAutoDesc,
-      icon: Icons.error_outline,
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    final theme = Theme.of(context);
-    final l10n = L10n.of(context);
-    final options = _options(l10n);
-    final values = widget.scopeValues ?? const <ComposerConfigScope, String?>{};
-    final rawValue = values[_scope]?.trim() ?? '';
-    final hasOverride = rawValue.isNotEmpty;
-    final resolved = resolveScopedValueFor(_scope, values);
-    final highlightMode = resolved.value ?? widget.currentMode;
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
-        child: Column(
-          key: const Key('permission-sheet'),
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: Text(
-                l10n.chatPermissionSheetTitle,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            if (widget.scopeValues != null) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: ScopePickerBar(
-                  key: const Key('permission-scope-picker'),
-                  selected: _scope,
-                  hasOverride: hasOverride,
-                  inheritedSource: resolved.source == _scope
-                      ? null
-                      : resolved.source,
-                  onChanged: (scope) => setState(() => _scope = scope),
-                  onClear: widget.onClearScope == null
-                      ? null
-                      : () => widget.onClearScope!(_scope.name),
-                ),
-              ),
-              const SizedBox(height: 6),
-            ],
-            for (final option in options)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: InkWell(
-                  key: ValueKey('permission-option-${option.mode}'),
-                  borderRadius: BorderRadius.circular(tokens.radiusLg),
-                  onTap: () =>
-                      Navigator.of(context)
-                          .pop((mode: option.mode, scope: _scope.name)),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 64),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: option.mode == highlightMode
-                          ? tokens.brandSoft
-                          : tokens.bgSurface,
-                      borderRadius: BorderRadius.circular(tokens.radiusLg),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          option.icon,
-                          size: 20,
-                          color: option.mode == 'auto'
-                              ? tokens.danger
-                              : option.mode == 'yolo'
-                              ? tokens.warning
-                              : tokens.textSecondary,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                option.title,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                option.description,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: tokens.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (option.mode == highlightMode)
-                          Icon(
-                            Icons.check,
-                            key: const Key('permission-selected-check'),
-                            size: 18,
-                            color: tokens.brand,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StopScopeSheet extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    final theme = Theme.of(context);
-    final l10n = L10n.of(context);
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
-        child: Column(
-          key: const Key('stop-scope-sheet'),
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-              child: Text(
-                l10n.chatStopSheetTitle,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            ListTile(
-              key: const Key('stop-option-active'),
-              leading: Icon(Icons.stop_circle_outlined, color: tokens.danger),
-              title: Text(l10n.chatStopActiveTitle),
-              subtitle: Text(l10n.chatStopActiveSubtitle),
-              onTap: () => Navigator.of(context).pop(StopScope.active),
-            ),
-            ListTile(
-              key: const Key('stop-option-all-pending'),
-              leading: Icon(Icons.delete_sweep_outlined, color: tokens.danger),
-              title: Text(l10n.chatStopAllPendingTitle),
-              subtitle: Text(l10n.chatStopAllPendingSubtitle),
-              onTap: () => Navigator.of(context).pop(StopScope.allPending),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ChatHistorySkeleton extends StatelessWidget {
-  const _ChatHistorySkeleton({super.key, this.topPadding = 12});
-
-  final double topPadding;
-
-  static const List<(bool right, double widthFactor, double height)> _specs =
-      <(bool, double, double)>[
-        (false, 0.62, 64),
-        (true, 0.48, 60),
-        (false, 0.78, 84),
-        (true, 0.56, 64),
-        (false, 0.70, 72),
-        (true, 0.44, 60),
-      ];
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KimiTokens.of(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final available = constraints.maxWidth > 860
-            ? 860.0
-            : constraints.maxWidth;
-        final bubbleMax = available - 32;
-        return SingleChildScrollView(
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(16, topPadding, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final spec in _specs)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Align(
-                    alignment: spec.$1
-                        ? Alignment.centerRight
-                        : Alignment.centerLeft,
-                    child: Container(
-                      width: bubbleMax * spec.$2,
-                      height: spec.$3,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: tokens.bgElevated,
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            height: 10,
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: tokens.borderSubtle,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          FractionallySizedBox(
-                            widthFactor: 0.62,
-                            child: Container(
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: tokens.borderSubtle,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
-    );
   }
 }
