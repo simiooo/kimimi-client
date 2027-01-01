@@ -13,6 +13,7 @@ import '../../swarm/ui/sub_agent_detail_page.dart';
 import '../../swarm/ui/swarm_panel.dart';
 import '../domain/conversation_domain.dart';
 import '../domain/json_read.dart';
+import 'chat_models.dart';
 
 /// 运行中的后台 Bash 任务摘要（只承载真实可推导字段，不编造任务名）。
 class BackgroundBashTaskInfo {
@@ -50,30 +51,14 @@ int _compareByStartedAt(BackgroundBashTaskInfo a, BackgroundBashTaskInfo b) {
   return aMs.compareTo(bMs);
 }
 
-const Set<String> _bashToolNames = <String>{
-  'bash',
-  'shell',
-  'exec',
-  'terminal',
-  'runcommand',
-};
+final RegExp _commandJsonPattern = RegExp(
+  r'"command"\s*:\s*"((?:\\.|[^"\\])*)"',
+  dotAll: true,
+);
 
-String _normalizeToolName(String name) =>
-    name.toLowerCase().replaceAll(RegExp(r'[_\-\s]'), '');
+final RegExp _taskIdPattern = RegExp(r'task_id\s*[:=]\s*([A-Za-z0-9_\-]+)');
 
-String _firstLine(String text) {
-  final trimmed = text.trim();
-  if (trimmed.isEmpty) return '';
-  final index = trimmed.indexOf('\n');
-  final line = index < 0 ? trimmed : trimmed.substring(0, index);
-  return line.trim();
-}
-
-int? _parseTimestampMs(String? value) {
-  final trimmed = value?.trim() ?? '';
-  if (trimmed.isEmpty) return null;
-  return DateTime.tryParse(trimmed)?.millisecondsSinceEpoch;
-}
+String _firstLine(String text) => firstLineOf(text, skipBlankLines: false);
 
 /// 从上游 `task.list` / `task` 帧维护的 [SwarmTaskItem] 列表派生运行中的
 /// 后台 Bash 任务（`kind == 'shell'` 且未进入终态）。
@@ -127,7 +112,7 @@ List<BackgroundBashTaskInfo> backgroundBashTasksFromTimeline(
         continue;
       }
       if (item is! ToolCallItem) continue;
-      if (!_bashToolNames.contains(_normalizeToolName(item.name))) continue;
+      if (!bashToolNames.contains(normalizeToolName(item.name))) continue;
       if (item.stage == 'awaiting_approval') continue;
       if (item.isError) continue;
       if (item.outcome == 'failed' || item.outcome == 'interrupted') continue;
@@ -158,7 +143,7 @@ List<BackgroundBashTaskInfo> backgroundBashTasksFromTimeline(
             ? description
             : null,
         status: 'running',
-        startedAtMs: _parseTimestampMs(item.startedAt),
+        startedAtMs: parseIsoTimestamp(item.startedAt)?.millisecondsSinceEpoch,
       );
       final existing = indexById[id];
       if (existing != null) {
@@ -215,10 +200,7 @@ Map<String, dynamic>? _toolInputMap(ToolCallItem item) {
     final map = _asStringKeyMap(decoded);
     if (map != null) return map;
   } catch (_) {}
-  final match = RegExp(
-    r'"command"\s*:\s*"((?:\\.|[^"\\])*)"',
-    dotAll: true,
-  ).firstMatch(text);
+  final match = _commandJsonPattern.firstMatch(text);
   if (match != null) {
     try {
       final command = jsonDecode('"${match.group(1)}"');
@@ -265,8 +247,7 @@ bool? _readBoolFlag(Object? value) {
 String? _toolTaskId(ToolCallItem item) {
   final explicit = item.effectiveTaskId?.trim() ?? '';
   if (explicit.isNotEmpty) return explicit;
-  final match = RegExp(r'task_id\s*[:=]\s*([A-Za-z0-9_\-]+)')
-      .firstMatch(item.output);
+  final match = _taskIdPattern.firstMatch(item.output);
   final id = match?.group(1)?.trim() ?? '';
   return id.isEmpty ? null : id;
 }

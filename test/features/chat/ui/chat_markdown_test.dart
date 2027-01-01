@@ -145,4 +145,74 @@ void main() {
       }
     }
   });
+  testWidgets('主题输入不变时复用同一 GptMarkdownThemeData 实例', (tester) async {
+    await setTestSurface(tester, const Size(390, 844));
+    var tick = 0;
+    late StateSetter setHostState;
+    await tester.pumpWidget(
+      wrapTestApp(
+        StatefulBuilder(
+          builder: (context, setState) {
+            setHostState = setState;
+            return Scaffold(
+              body: Column(
+                children: [Text('tick $tick'), ChatMarkdown('正文 $tick')],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    await pumpFrames(tester);
+    final before = tester
+        .widget<GptMarkdownTheme>(find.byType(GptMarkdownTheme))
+        .gptThemeData;
+    setHostState(() => tick++);
+    await tester.pump();
+    final after = tester
+        .widget<GptMarkdownTheme>(find.byType(GptMarkdownTheme))
+        .gptThemeData;
+    expect(identical(before, after), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ChatCodeBlock 复制/展开 key 稳定且展开态跨代码更新保留', (tester) async {
+    await setTestSurface(tester, const Size(390, 844));
+    final longCode = List<String>.generate(16, (i) => 'line $i').join('\n');
+    var code = longCode;
+    late StateSetter setHostState;
+    await tester.pumpWidget(
+      wrapTestApp(
+        Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              setHostState = setState;
+              return SingleChildScrollView(
+                child: ChatCodeBlock(language: 'dart', code: code),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await pumpFrames(tester);
+    expect(find.byKey(const ValueKey('code-copy')), findsOneWidget);
+    expect(find.byKey(const ValueKey('code-expand')), findsOneWidget);
+    expect(
+      find.byKey(ValueKey('code-copy-${longCode.hashCode}')),
+      findsNothing,
+    );
+    expect(find.textContaining('line 15'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('code-expand')));
+    await tester.pump();
+    expect(find.textContaining('line 15'), findsOneWidget);
+
+    setHostState(() => code = '$longCode\nline 16');
+    await tester.pump();
+    expect(find.byKey(const ValueKey('code-copy')), findsOneWidget);
+    expect(find.byKey(const ValueKey('code-expand')), findsOneWidget);
+    expect(find.textContaining('line 16'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
