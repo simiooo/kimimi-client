@@ -308,6 +308,26 @@ void main() {
       final group = projectTimeline(state).single as ActivityRunGroupEntry;
       expect(group.tools.single.summary, 'Bash · preparing parameters…');
     });
+
+    test('str_replace 工具按 edit 分支输出路径与增删统计', () {
+      final state = stateWithTurns(<Map<String, dynamic>>[
+        turnWithItems(<Map<String, dynamic>>[
+          completedTool(
+            itemId: 'str-1',
+            name: 'Str_Replace',
+            input: const <String, dynamic>{'file_path': 'lib/x.dart'},
+            fields: const <String, dynamic>{
+              'lines_added': 2,
+              'lines_removed': 1,
+            },
+          ),
+        ]),
+      ]);
+      final group = projectTimeline(state).single as ActivityRunGroupEntry;
+      final tool = group.tools.single;
+      expect(tool.normalizedToolName, 'strreplace');
+      expect(tool.summary, 'lib/x.dart +2 -1');
+    });
   });
 
   group('ActivityRunGroupEntry 聚合', () {

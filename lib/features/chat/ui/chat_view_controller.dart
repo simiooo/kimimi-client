@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -38,7 +39,7 @@ class ChatViewController extends ChangeNotifier {
 
   ConversationUiPrefs get uiPrefs => _state.ui;
 
-  Set<String> get expandedIds => Set<String>.unmodifiable(_expandedIds);
+  Set<String> get expandedIds => UnmodifiableSetView<String>(_expandedIds);
 
   bool get showModelContextOnly => _showModelContextOnly;
 
@@ -62,6 +63,13 @@ class ChatViewController extends ChangeNotifier {
 
   void updateState(ConversationState next) {
     if (_disposed) return;
+    if (identical(next, _rawState)) {
+      if (_userHalting && !_isBusy(next)) {
+        _userHalting = false;
+        notifyListeners();
+      }
+      return;
+    }
     _rawState = next;
     if (_userHalting && !_isBusy(next)) {
       _userHalting = false;
