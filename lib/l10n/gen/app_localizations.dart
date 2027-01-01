@@ -5063,6 +5063,12 @@ abstract class AppLocalizations {
   /// **'Both addresses point to different server instances and can\'t be two routes for the same computer'**
   String get hostDualAddressMismatch;
 
+  /// No description provided for @hostDuplicateAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer is already in your list ({name})'**
+  String hostDuplicateAlreadyAdded(String name);
+
   /// No description provided for @hostEditComputer.
   ///
   /// In en, this message translates to:
@@ -5602,6 +5608,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connection check failed. Check the network and address.'**
   String get hostTestConnectionFailed;
+
+  /// No description provided for @hostViewExistingComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'View existing computer'**
+  String get hostViewExistingComputer;
 
   /// No description provided for @kimiAccountLoggedOutSub.
   ///

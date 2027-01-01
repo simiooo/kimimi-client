@@ -3,11 +3,55 @@ import 'package:ulid/ulid.dart';
 
 import '../../../core/db/database.dart';
 import '../../../l10n/l10n.dart';
+import '../domain/address_autofill.dart';
 import '../domain/host_address_selector.dart';
 import '../domain/host_import_parser.dart';
 import '../domain/host_models.dart';
 import 'host_probe_client.dart';
 import 'secure_credential_store.dart';
+
+/// 默认设备名优先级：真实系统主机名 > 域名首段标签 > Gateway 自报实例名。
+/// 供保存主机与登录/首启自动建档共用。
+String? suggestedDeviceNameFromProbe(HostProbeResult probe, {String? baseUrl}) {
+  final host = _cleanProbeText(probe.hostname);
+  if (host != null) return host;
+  final domainLabel = _domainLabelFromBaseUrl(baseUrl);
+  if (domainLabel != null) return domainLabel;
+  return _cleanProbeText(probe.instanceName);
+}
+
+String? _cleanProbeText(String? raw) {
+  final t = raw?.trim();
+  return (t == null || t.isEmpty) ? null : t;
+}
+
+String? _domainLabelFromBaseUrl(String? baseUrl) {
+  final trimmed = baseUrl?.trim() ?? '';
+  if (trimmed.isEmpty) return null;
+  final normalized = tryNormalizeGatewayAddressInput(trimmed);
+  final uri = Uri.tryParse(normalized ?? trimmed);
+  final host = (uri?.host ?? '').toLowerCase();
+  if (host.isEmpty ||
+      host.contains(':') ||
+      RegExp(r'^\d+(\.\d+){3}$').hasMatch(host)) {
+    return null;
+  }
+  final first = host.split('.').first.trim();
+  if (first.isEmpty || first == 'localhost' || first == 'www') return null;
+  return first;
+}
+
+enum DuplicateHostBehavior { reject, reuse }
+
+class DuplicateHostException implements Exception {
+  const DuplicateHostException(this.message, this.existingHost);
+
+  final String message;
+  final AppHostProfile existingHost;
+
+  @override
+  String toString() => message;
+}
 
 /// 表单「测试连接」的汇总结果。
 @immutable
@@ -139,6 +183,7 @@ class HostService {
     bool? enabled,
     bool validateAddresses = true,
     Duration probeTimeout = const Duration(seconds: 3),
+    DuplicateHostBehavior onDuplicate = DuplicateHostBehavior.reject,
   }) async {
     final existing = hostId == null ? null : await getHost(hostId);
     final id = hostId ?? idGenerator();
@@ -147,6 +192,22 @@ class HostService {
     final pub = _normalizeOptional(publicBaseUrl);
     if (lan == null && pub == null) {
       throw FormatException(L10n.current.hostServiceNoAddress);
+    }
+
+    // 预探测先按地址拦截明显重复，避免明显重复也要等 3 秒网络探测。
+    final preAddressKeys = _addressKeys(<String?>[lan, pub]);
+    final addressDuplicate = await _findDuplicate(
+      selfId: id,
+      addressKeys: preAddressKeys,
+    );
+    if (addressDuplicate != null) {
+      return _handleDuplicate(
+        addressDuplicate,
+        onDuplicate: onDuplicate,
+        mode: mode,
+        bearerToken: bearerToken,
+        gatewayRefreshToken: gatewayRefreshToken,
+      );
     }
 
     var resolvedGatewayId = _emptyToNull(gatewayInstanceId);
@@ -218,7 +279,28 @@ class HostService {
         }
       }
     }
-    final suggestedInstanceName = _suggestedInstanceName(lanProbe, publicProbe);
+    final idDuplicate = await _findDuplicate(
+      selfId: id,
+      addressKeys: const <String>{},
+      gatewayInstanceId: resolvedGatewayId,
+      serverId: resolvedServerId,
+    );
+    if (idDuplicate != null) {
+      return _handleDuplicate(
+        idDuplicate,
+        onDuplicate: onDuplicate,
+        mode: mode,
+        bearerToken: bearerToken,
+        gatewayRefreshToken: gatewayRefreshToken,
+      );
+    }
+
+    final suggestedInstanceName = _suggestedDeviceName(
+      lanProbe,
+      publicProbe,
+      lanUrl: lan,
+      publicUrl: pub,
+    );
     final trimmedName = name.trim();
     final String effectiveName;
     if (existing == null) {
@@ -447,6 +529,84 @@ class HostService {
     );
   }
 
+  Future<AppHostProfile?> _findDuplicate({
+    required String selfId,
+    required Set<String> addressKeys,
+    String? gatewayInstanceId,
+    String? serverId,
+  }) async {
+    final all = await listHosts();
+    for (final other in all) {
+      if (other.hostId == selfId) continue;
+      if (gatewayInstanceId != null &&
+          other.gatewayInstanceId != null &&
+          other.gatewayInstanceId == gatewayInstanceId) {
+        return other;
+      }
+      if (gatewayInstanceId == null &&
+          serverId != null &&
+          other.serverId == serverId &&
+          other.gatewayInstanceId == null) {
+        return other;
+      }
+      if (addressKeys.isNotEmpty) {
+        final otherKeys = _addressKeys(<String?>[
+          other.lanBaseUrl,
+          other.publicBaseUrl,
+          other.activeBaseUrl,
+        ]);
+        if (otherKeys.intersection(addressKeys).isNotEmpty) {
+          return other;
+        }
+      }
+    }
+    return null;
+  }
+
+  Future<AppHostProfile> _handleDuplicate(
+    AppHostProfile duplicate, {
+    required DuplicateHostBehavior onDuplicate,
+    required HostMode mode,
+    String? bearerToken,
+    String? gatewayRefreshToken,
+  }) async {
+    if (onDuplicate == DuplicateHostBehavior.reuse) {
+      final token = _emptyToNull(bearerToken);
+      if (mode == HostMode.direct && token != null) {
+        await credentialStore.write(
+          HostCredentialKeys.hostToken(duplicate.hostId),
+          token,
+        );
+      }
+      final refresh = _emptyToNull(gatewayRefreshToken);
+      if (refresh != null) {
+        await credentialStore.write(
+          HostCredentialKeys.gatewayRefresh(duplicate.hostId),
+          refresh,
+        );
+      }
+      return await getHost(duplicate.hostId) ?? duplicate;
+    }
+    throw DuplicateHostException(
+      L10n.current.hostDuplicateAlreadyAdded(duplicate.name),
+      duplicate,
+    );
+  }
+
+  static Set<String> _addressKeys(Iterable<String?> urls) {
+    final keys = <String>{};
+    for (final url in urls) {
+      final trimmed = url?.trim();
+      if (trimmed == null || trimmed.isEmpty) continue;
+      try {
+        keys.add(normalizeBaseUrl(trimmed).toLowerCase());
+      } catch (_) {}
+      final gw = tryNormalizeGatewayAddressInput(trimmed);
+      if (gw != null && gw.isNotEmpty) keys.add(gw.toLowerCase());
+    }
+    return keys;
+  }
+
   static String? _normalizeOptional(String? value) {
     final trimmed = value?.trim();
     if (trimmed == null || trimmed.isEmpty) return null;
@@ -466,14 +626,20 @@ class HostService {
     return null;
   }
 
-  /// 从可达探测结果里取电脑端自报实例名：先局域网，再公网。
-  static String? _suggestedInstanceName(
+  /// 从可达探测结果里取默认设备名：真实主机名优先，再域名标签与实例花名。
+  static String? _suggestedDeviceName(
     HostProbeResult? lanProbe,
-    HostProbeResult? publicProbe,
-  ) {
-    for (final probe in <HostProbeResult?>[lanProbe, publicProbe]) {
+    HostProbeResult? publicProbe, {
+    String? lanUrl,
+    String? publicUrl,
+  }) {
+    final pairs = <(HostProbeResult?, String?)>[
+      (lanProbe, lanUrl),
+      (publicProbe, publicUrl),
+    ];
+    for (final (probe, url) in pairs) {
       if (probe == null || !probe.reachable) continue;
-      final name = _emptyToNull(probe.instanceName);
+      final name = suggestedDeviceNameFromProbe(probe, baseUrl: url);
       if (name != null) return name;
     }
     return null;

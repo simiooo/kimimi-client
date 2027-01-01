@@ -1897,6 +1897,14 @@
     }
   },
   "hostDualAddressMismatch": "两个地址指向不同的网关实例，不能设为同一主机的双线路",
+  "hostDuplicateAlreadyAdded": "这台电脑已在列表中（{name}），无需重复添加",
+  "@hostDuplicateAlreadyAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "hostEditComputer": "编辑电脑",
   "hostEmptyTitle": "还没有电脑",
   "hostErrorAddressUnreachable": "地址无法访问，请检查是否填写正确",
@@ -2036,6 +2044,7 @@
   "hostStatusDisconnected": "未连接",
   "hostTagActive": "当前",
   "hostTestConnectionFailed": "检查连接失败，请检查网络与地址",
+  "hostViewExistingComputer": "查看已有电脑",
   "kimiAccountLoggedOutSub": "登录后可使用 Kimi 订阅模型并同步套餐额度",
   "kimiAccountLoggedOutTitle": "未登录 Kimi 官方账户",
   "kimiAccountLoginAction": "登录 Kimi",

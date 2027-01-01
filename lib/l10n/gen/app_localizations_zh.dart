@@ -2794,6 +2794,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hostDualAddressMismatch => '两个地址指向不同的网关实例，不能设为同一主机的双线路';
 
   @override
+  String hostDuplicateAlreadyAdded(String name) {
+    return '这台电脑已在列表中（$name），无需重复添加';
+  }
+
+  @override
   String get hostEditComputer => '编辑电脑';
 
   @override
@@ -3078,6 +3083,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hostTestConnectionFailed => '检查连接失败，请检查网络与地址';
+
+  @override
+  String get hostViewExistingComputer => '查看已有电脑';
 
   @override
   String get kimiAccountLoggedOutSub => '登录后可使用 Kimi 订阅模型并同步套餐额度';

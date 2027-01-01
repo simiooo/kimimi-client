@@ -692,4 +692,45 @@ void main() {
     await tester.pump(const Duration(milliseconds: 20));
     expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
   });
+
+  testWidgets('重复添加同一地址显示已存在提示与直达按钮，修改地址后按钮消失', (tester) async {
+    await service.saveHost(
+      name: '原来的电脑',
+      mode: HostMode.gateway,
+      lanBaseUrl: 'http://192.168.31.47:18800',
+      validateAddresses: false,
+    );
+    await tester.pumpWidget(
+      wrap(AddOrEditHostPage(service: service, addressProbe: null)),
+    );
+    await tester.pump();
+    await tester.enterText(
+      find.byKey(const ValueKey('host-lan-url-field')),
+      '192.168.31.47',
+    );
+    await tester.pump();
+    await tapVisible(tester, find.byKey(const ValueKey('save-host-button')));
+    await settle(tester);
+
+    expect((await service.listHosts()).length, 1);
+    final errorText = tester.widget<Text>(
+      find.byKey(const ValueKey('host-form-error-text')),
+    );
+    expect(errorText.data, contains('已在列表中'));
+    expect(errorText.data, contains('原来的电脑'));
+    expect(
+      find.byKey(const ValueKey('host-open-existing-duplicate-button')),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey('host-lan-url-field')),
+      '192.168.31.48',
+    );
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('host-open-existing-duplicate-button')),
+      findsNothing,
+    );
+  });
 }

@@ -205,6 +205,7 @@ class _OnboardingRoutePageState extends ConsumerState<OnboardingRoutePage> {
             lanBaseUrl: normalizedUrl,
             bearerToken: draft.mode == 'direct' ? draft.accessKey : null,
             validateAddresses: false,
+            onDuplicate: DuplicateHostBehavior.reuse,
           );
           _savedHostId = saved.hostId;
           await services.readAccessToken(saved.hostId);
@@ -243,6 +244,7 @@ class _OnboardingRoutePageState extends ConsumerState<OnboardingRoutePage> {
               lanBaseUrl: baseUrl,
               bearerToken: draft.accessKey ?? password,
               validateAddresses: false,
+              onDuplicate: DuplicateHostBehavior.reuse,
             );
             await services.readAccessToken(saved.hostId);
             services.configureHost(saved);
@@ -350,6 +352,7 @@ Future<void> _completeAuthAndEnterProjects(
       mode: HostMode.gateway,
       lanBaseUrl: effectiveBase,
       validateAddresses: false,
+      onDuplicate: DuplicateHostBehavior.reuse,
     );
   }
   await services.readAccessToken(hostId);
@@ -671,8 +674,13 @@ Future<String> _resolveDefaultHostName(
     final result = await ref
         .read(hostProbeClientProvider)
         .probe(baseUrl.trim(), timeout: const Duration(seconds: 2));
-    final suggested = result.instanceName?.trim() ?? '';
-    if (result.reachable && suggested.isNotEmpty) return suggested;
+    if (result.reachable) {
+      final suggested = suggestedDeviceNameFromProbe(
+        result,
+        baseUrl: baseUrl.trim(),
+      );
+      if (suggested != null && suggested.isNotEmpty) return suggested;
+    }
   } catch (_) {}
   return trimmed.isEmpty ? L10n.current.routeDefaultHostName : trimmed;
 }

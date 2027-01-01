@@ -199,6 +199,8 @@
   "hostProbeUnavailable": {"zh": "服务器暂不可用（{status}）", "en": "Server temporarily unavailable ({status})"},
   "hostProbeCancelled": {"zh": "已取消", "en": "Cancelled"},
   "hostProbeFailed": {"zh": "连接失败", "en": "Connection failed"},
+  "hostDuplicateAlreadyAdded": {"zh": "这台电脑已在列表中（{name}），无需重复添加", "en": "This computer is already in your list ({name})", "types": {"name": "String"}},
+  "hostViewExistingComputer": {"zh": "查看已有电脑", "en": "View existing computer"},
   "hostServiceNoAddress": {"zh": "请至少填写一个服务器地址", "en": "Please fill in at least one server address"},
   "hostServiceNoAddressFirst": {"zh": "请先填写至少一个服务器地址", "en": "Please fill in at least one server address first"},
   "hostServiceTestOk": {"zh": "连接成功 · 延迟 {latency}ms", "en": "Connected · {latency} ms latency", "types": {"latency": "int"}},

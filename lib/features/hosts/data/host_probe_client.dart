@@ -59,6 +59,7 @@ class HttpHostProbeClient implements HostProbeClient {
             isGateway: true,
             gatewayInstanceId: gatewayInstanceId,
             instanceName: _nonEmpty(info['instance_name']),
+            hostname: _nonEmpty(info['hostname']),
             version: _nonEmpty(info['gateway_version']),
             latencyMs: stopwatch.elapsedMilliseconds,
           );
@@ -80,6 +81,8 @@ class HttpHostProbeClient implements HostProbeClient {
           instanceName:
               _nonEmpty(meta['instance_name']) ??
               _nonEmpty(meta['gateway_instance_name']),
+          hostname:
+              _nonEmpty(meta['hostname']) ?? _nonEmpty(meta['machine_name']),
           serverId: _nonEmpty(meta['server_id']),
           version:
               _nonEmpty(meta['server_version']) ??

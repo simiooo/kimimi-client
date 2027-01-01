@@ -1897,6 +1897,14 @@
     }
   },
   "hostDualAddressMismatch": "Both addresses point to different server instances and can't be two routes for the same computer",
+  "hostDuplicateAlreadyAdded": "This computer is already in your list ({name})",
+  "@hostDuplicateAlreadyAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "hostEditComputer": "Edit computer",
   "hostEmptyTitle": "No computers yet",
   "hostErrorAddressUnreachable": "Address can't be reached. Check that it's correct.",
@@ -2036,6 +2044,7 @@
   "hostStatusDisconnected": "Disconnected",
   "hostTagActive": "Active",
   "hostTestConnectionFailed": "Connection check failed. Check the network and address.",
+  "hostViewExistingComputer": "View existing computer",
   "kimiAccountLoggedOutSub": "Sign in to use Kimi subscription models with synced quota",
   "kimiAccountLoggedOutTitle": "Kimi account not signed in",
   "kimiAccountLoginAction": "Sign in to Kimi",

@@ -243,6 +243,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
   String _quickSelected = 'scan';
   AppHostProfile? _existing;
   String? _errorMessage;
+  AppHostProfile? _duplicateHost;
   String? _importNotice;
   HostConnectionTestResult? _probeResult;
 
@@ -558,6 +559,7 @@ class _HostFormState extends ConsumerState<_HostForm> {
       setState(() {
         _saving = true;
         _errorMessage = null;
+        _duplicateHost = null;
         _importNotice = null;
       });
     }
@@ -607,6 +609,13 @@ class _HostFormState extends ConsumerState<_HostForm> {
       } else if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop(saved);
       }
+    } on DuplicateHostException catch (error) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = error.message;
+          _duplicateHost = error.existingHost;
+        });
+      }
     } on FormatException catch (error) {
       if (mounted) {
         setState(() => _errorMessage = error.message);
@@ -626,6 +635,15 @@ class _HostFormState extends ConsumerState<_HostForm> {
           _saving = false;
         });
       }
+    }
+  }
+
+  void _openDuplicateHost(AppHostProfile host) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/hosts/detail/${host.hostId}');
+    } else {
+      Navigator.of(context).pop(host);
     }
   }
 
@@ -716,6 +734,11 @@ class _HostFormState extends ConsumerState<_HostForm> {
                         GatewayAddressField(
                           fieldKey: const ValueKey('host-lan-url-field'),
                           controller: _lanController,
+                          onChanged: (_) {
+                            if (_duplicateHost != null && mounted) {
+                              setState(() => _duplicateHost = null);
+                            }
+                          },
                           addressProbe: widget.addressProbe,
                           previewKey: const ValueKey('host-lan-url-preview'),
                           statusKey: const ValueKey(
@@ -909,6 +932,24 @@ class _HostFormState extends ConsumerState<_HostForm> {
                               fontSize: tokens.fontSm,
                             ),
                           ),
+                          if (_duplicateHost != null) ...[
+                            SizedBox(height: tokens.space2),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton.icon(
+                                key: const ValueKey(
+                                  'host-open-existing-duplicate-button',
+                                ),
+                                onPressed: () =>
+                                    _openDuplicateHost(_duplicateHost!),
+                                icon: const Icon(
+                                  Icons.computer_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(l10n.hostViewExistingComputer),
+                              ),
+                            ),
+                          ],
                           SizedBox(height: tokens.space3),
                         ],
                         Row(

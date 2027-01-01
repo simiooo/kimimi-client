@@ -160,6 +160,7 @@ class HostProbeResult {
     this.isGateway = false,
     this.gatewayInstanceId,
     this.instanceName,
+    this.hostname,
     this.serverId,
     this.version,
     this.latencyMs = 0,
@@ -181,6 +182,9 @@ class HostProbeResult {
 
   /// 电脑端自报的可读实例名（如「松风书房·A3F9」），旧版电脑端可能不返回。
   final String? instanceName;
+
+  /// 电脑自身的系统主机名（新版 Gateway 在 /gateway/info 或 /meta 返回）。
+  final String? hostname;
   final String? serverId;
   final String? version;
   final int latencyMs;

@@ -2892,6 +2892,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Both addresses point to different server instances and can\'t be two routes for the same computer';
 
   @override
+  String hostDuplicateAlreadyAdded(String name) {
+    return 'This computer is already in your list ($name)';
+  }
+
+  @override
   String get hostEditComputer => 'Edit computer';
 
   @override
@@ -3206,6 +3211,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get hostTestConnectionFailed =>
       'Connection check failed. Check the network and address.';
+
+  @override
+  String get hostViewExistingComputer => 'View existing computer';
 
   @override
   String get kimiAccountLoggedOutSub =>

@@ -495,4 +495,214 @@ void main() {
       },
     );
   });
+
+  group('重复电脑查重（地址与实例标识）', () {
+    setUp(() {
+      var seq = 0;
+      service = HostService(
+        repository: repo,
+        credentialStore: credentials,
+        probeClient: probe,
+        nowMs: () => 123456,
+        idGenerator: () => 'HOST_DUP_${++seq}',
+      );
+    });
+
+    test('相同地址不同写法（裸 IP、尾斜杠、/api/v1）视为重复，拒绝并保留原主机', () async {
+      final first = await service.saveHost(
+        name: '办公室电脑',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'http://192.168.31.47',
+        validateAddresses: false,
+      );
+      for (final input in <String>[
+        'http://192.168.31.47',
+        'http://192.168.31.47:18800/',
+        'http://192.168.31.47:18800/api/v1',
+      ]) {
+        await expectLater(
+          service.saveHost(
+            name: '重复电脑',
+            mode: HostMode.gateway,
+            lanBaseUrl: input,
+            validateAddresses: false,
+          ),
+          throwsA(
+            isA<DuplicateHostException>().having(
+              (e) => e.existingHost.hostId,
+              'existingHost.hostId',
+              first.hostId,
+            ),
+          ),
+        );
+      }
+      expect((await service.listHosts()).length, 1);
+    });
+
+    test('不同地址但 gatewayInstanceId 相同视为同一台电脑并拦截', () async {
+      probe.onProbe = (url, token, timeout) async => const HostProbeResult(
+        reachable: true,
+        isGateway: true,
+        gatewayInstanceId: 'gw-machine-A',
+      );
+      final first = await service.saveHost(
+        name: '家里电脑',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'http://192.168.1.10:18800',
+      );
+      probe.onProbe = null;
+      await expectLater(
+        service.saveHost(
+          name: '另一入口地址',
+          mode: HostMode.gateway,
+          lanBaseUrl: 'http://100.64.1.20:18800',
+          validateAddresses: false,
+          serverId: null,
+          gatewayInstanceId: 'gw-machine-A',
+        ),
+        throwsA(
+          isA<DuplicateHostException>().having(
+            (e) => e.existingHost.hostId,
+            'existing',
+            first.hostId,
+          ),
+        ),
+      );
+      expect((await service.listHosts()).length, 1);
+    });
+
+    test('编辑自身不报重复；把编辑目标改成另一台电脑地址则拦截', () async {
+      final a = await service.saveHost(
+        name: '电脑A',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'http://192.168.1.11:18800',
+        validateAddresses: false,
+      );
+      final b = await service.saveHost(
+        name: '电脑B',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'http://192.168.1.12:18800',
+        validateAddresses: false,
+      );
+      final editedSelf = await service.saveHost(
+        hostId: a.hostId,
+        name: '电脑A改名',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'http://192.168.1.11:18800',
+        validateAddresses: false,
+      );
+      expect(editedSelf.name, '电脑A改名');
+
+      await expectLater(
+        service.saveHost(
+          hostId: a.hostId,
+          name: '电脑A撞车B',
+          mode: HostMode.gateway,
+          lanBaseUrl: b.lanBaseUrl,
+          validateAddresses: false,
+        ),
+        throwsA(
+          isA<DuplicateHostException>().having(
+            (e) => e.existingHost.hostId,
+            'existing',
+            b.hostId,
+          ),
+        ),
+      );
+      expect((await service.listHosts()).length, 2);
+    });
+
+    test('reuse 模式复用已有 hostId 并把新直连凭据写到已有主机名下', () async {
+      final first = await service.saveHost(
+        name: '直连电脑',
+        mode: HostMode.direct,
+        lanBaseUrl: 'http://192.168.1.50:58627',
+        bearerToken: 'old-token',
+        validateAddresses: false,
+      );
+      final reused = await service.saveHost(
+        mode: HostMode.direct,
+        name: '重复直连',
+        lanBaseUrl: 'http://192.168.1.50:58627/',
+        bearerToken: 'new-token',
+        validateAddresses: false,
+        onDuplicate: DuplicateHostBehavior.reuse,
+      );
+      expect(reused.hostId, first.hostId);
+      expect((await service.listHosts()).length, 1);
+      expect(await service.readDirectToken(first.hostId), 'new-token');
+    });
+  });
+
+  group('默认设备名使用真实主机名（向后兼容旧 Gateway）', () {
+    setUp(() {
+      var seq = 0;
+      service = HostService(
+        repository: repo,
+        credentialStore: credentials,
+        probeClient: probe,
+        nowMs: () => 123456,
+        idGenerator: () => 'HOST_NAME_${++seq}',
+      );
+    });
+
+    test('Gateway 返回 hostname 时优先用真实主机名', () async {
+      probe.onProbe = (url, token, timeout) async => const HostProbeResult(
+        reachable: true,
+        isGateway: true,
+        gatewayInstanceId: 'gw-hn-1',
+        instanceName: '松风书房·A3F9',
+        hostname: 'fedora-desktop-01',
+      );
+      final saved = await service.saveHost(
+        name: '',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'http://192.168.1.80:18800',
+      );
+      expect(saved.name, 'fedora-desktop-01');
+    });
+
+    test('用户手填自定义名称不被 hostname 覆盖，通用默认名会被替换', () async {
+      probe.onProbe = (url, token, timeout) async => HostProbeResult(
+        reachable: true,
+        isGateway: true,
+        gatewayInstanceId: 'gw-hn-${Uri.parse(url).host}',
+        hostname: 'nas-host',
+      );
+      final custom = await service.saveHost(
+        name: '我的工作电脑',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'http://192.168.1.81:18800',
+      );
+      expect(custom.name, '我的工作电脑');
+
+      final generic = await service.saveHost(
+        name: '我的电脑',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'http://192.168.1.82:18800',
+      );
+      expect(generic.name, 'nas-host');
+    });
+
+    test('旧版无 hostname：IP 地址回退实例花名，域名地址优先域名标签', () async {
+      probe.onProbe = (url, token, timeout) async => const HostProbeResult(
+        reachable: true,
+        isGateway: true,
+        instanceName: '夕照工作台·363F',
+      );
+      final byIp = await service.saveHost(
+        name: '',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'http://192.168.1.90:18800',
+      );
+      expect(byIp.name, '夕照工作台·363F');
+
+      final byDomain = await service.saveHost(
+        name: '',
+        mode: HostMode.gateway,
+        lanBaseUrl: 'my-desk.example.com:18800'.replaceFirst('my', 'http://my'),
+      );
+      expect(byDomain.name, 'my-desk');
+    });
+  });
 }
