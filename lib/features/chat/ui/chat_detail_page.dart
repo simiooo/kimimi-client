@@ -41,6 +41,7 @@ import 'chat_view_controller.dart';
 import 'chat_work_activity.dart';
 import 'detail/chat_command_actions.dart';
 import 'detail/chat_detail_sheets.dart';
+import 'detail/chat_floating_scroll_thumb.dart';
 import 'detail/chat_history_assembler.dart';
 import 'detail/chat_history_states.dart';
 import 'detail/chat_notice_presenter.dart';
@@ -1856,6 +1857,22 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                 ),
                               ),
                             ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: listTopPadding,
+                bottom: bottomOverlayHeight + 8,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 860),
+                    child: ChatFloatingScrollThumb(
+                      controller: _scrollController,
+                      enabled:
+                          !showSkeleton && !showHistoryError && !_restoring,
                     ),
                   ),
                 ),
