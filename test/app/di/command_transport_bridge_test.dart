@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kimi_protocol/kimi_protocol.dart';
 import 'package:kimi_client/app/di/command_transport_bridge.dart';
 import 'package:kimi_client/core/api/exceptions.dart';
 import 'package:kimi_client/core/api/host_api_client.dart';
+import 'package:kimi_client/features/sessions/data/sessions_data_source.dart';
 
 import '../../core/api/fake_http_client_adapter.dart';
 
@@ -139,5 +143,60 @@ void main() {
         expect(GatewayApiException, isNotNull);
       },
     );
+
+    test('GET 请求传入 timeout 时超过上限立即抛出 TimeoutException', () async {
+      final hangingAdapter = FakeHttpClientAdapter()
+        ..fallback = (request) => Completer<ResponseBody>().future;
+      final hangingClient = HostApiClient(
+        baseUrl: 'http://127.0.0.1:18800',
+        accessTokenProvider: () => 'test-access-token',
+        httpClientAdapter: hangingAdapter,
+      );
+      final hangingBridge = CommandTransportBridge(
+        client: hangingClient,
+        baseUrl: 'http://127.0.0.1:18800',
+      );
+      addTearDown(() {
+        hangingClient.close(force: true);
+        hangingAdapter.close();
+      });
+
+      final sw = Stopwatch()..start();
+      await expectLater(
+        hangingBridge.call(
+          'GET',
+          '/api/v1/sessions',
+          timeout: const Duration(milliseconds: 80),
+        ),
+        throwsA(isA<TimeoutException>()),
+      );
+      expect(sw.elapsedMilliseconds, lessThan(1000));
+    });
+
+    test('HttpSessionsListDataSource 会话列表请求传入硬超时参数', () async {
+      Duration? seenTimeout;
+      Future<TransportResponse> sender(
+        String method,
+        String path, {
+        Object? body,
+        Map<String, String>? headers,
+        Map<String, String>? queryParameters,
+        Duration? timeout,
+      }) async {
+        seenTimeout = timeout;
+        return TransportResponse(
+          statusCode: 200,
+          body: const <String, dynamic>{
+            'code': 0,
+            'msg': 'ok',
+            'data': <String, dynamic>{'items': <dynamic>[], 'has_more': false},
+          },
+        );
+      }
+
+      final ds = HttpSessionsListDataSource(sender);
+      await ds.fetchSessions(workspaceId: 'ws-1');
+      expect(seenTimeout, HttpSessionsListDataSource.listFetchTimeout);
+    });
   });
 }

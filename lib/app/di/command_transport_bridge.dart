@@ -73,11 +73,16 @@ class CommandTransportBridge {
       final upper = method.toUpperCase();
       switch (upper) {
         case 'GET':
-          resp = await client.get(
-            path,
-            queryParameters: queryParameters,
-            extra: extra,
-          );
+          {
+            final getFuture = client.get(
+              path,
+              queryParameters: queryParameters,
+              extra: extra,
+            );
+            resp = timeout != null
+                ? await getFuture.timeout(timeout)
+                : await getFuture;
+          }
         case 'POST':
           resp = await client.post(
             path,

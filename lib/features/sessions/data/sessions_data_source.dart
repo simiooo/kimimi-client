@@ -36,6 +36,9 @@ abstract class SessionsListDataSource {
 class HttpSessionsListDataSource implements SessionsListDataSource {
   HttpSessionsListDataSource(this._transport, {this.apiPrefix = '/api/v1'});
 
+  /// 会话列表 GET 的硬超时上限，避免离线设备会话面板无限转圈。
+  static const Duration listFetchTimeout = Duration(seconds: 10);
+
   final TransportSender _transport;
   final String apiPrefix;
 
@@ -62,6 +65,7 @@ class HttpSessionsListDataSource implements SessionsListDataSource {
       'GET',
       '$apiPrefix/sessions',
       queryParameters: params,
+      timeout: listFetchTimeout,
     );
     final data = unwrapEnvelope(response, operation: 'listSessions');
     return _parseResult(data, fallbackWorkspaceId: workspaceId);

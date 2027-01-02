@@ -187,6 +187,36 @@ final projectsListProvider =
       ProjectsListNotifier.new,
     );
 
+/// 单台电脑项目列表拉取的硬超时（含底层重试），限制离线设备拖累聚合收尾的时长。
+const Duration kProjectsHostFetchTimeout = Duration(seconds: 6);
+
+class ProjectsListSnapshot {
+  const ProjectsListSnapshot({
+    required this.items,
+    required this.activityByKey,
+    required this.hostIds,
+    required this.hostNames,
+    required this.hostBaseUrls,
+  });
+
+  final List<ProjectItem> items;
+  final Map<String, int> activityByKey;
+  final List<String> hostIds;
+  final Map<String, String> hostNames;
+  final Map<String, String> hostBaseUrls;
+}
+
+class ProjectsListSnapshotStore {
+  ProjectsListSnapshot? last;
+}
+
+/// 跨 autoDispose 页面生命周期保留最近一次项目列表快照（内存级，不跨会话持久化）。
+final projectsListSnapshotStoreProvider = Provider<ProjectsListSnapshotStore>((
+  ref,
+) {
+  return ProjectsListSnapshotStore();
+});
+
 /// 项目复合活动 key：`hostId\u0001workspaceId`（与页面展开 key 一致）。
 String projectActivityKey(ProjectItem project) =>
     '${project.hostId}\u0001${project.workspaceId}';
@@ -227,6 +257,9 @@ class _HostFetchResult {
 }
 
 class ProjectsListNotifier extends Notifier<ProjectsListState> {
+  /// 单台设备列表拉取硬超时，测试可缩短；默认 [kProjectsHostFetchTimeout]。
+  static Duration hostFetchTimeout = kProjectsHostFetchTimeout;
+
   Timer? _searchDebounce;
   List<ProjectItem> _allItems = const <ProjectItem>[];
   List<ProjectItem> _haystackSource = const <ProjectItem>[];
@@ -245,7 +278,76 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
       _searchDebounce?.cancel();
       _searchDebounce = null;
     });
+    final snapshot = ref.read(projectsListSnapshotStoreProvider).last;
+    if (snapshot != null && snapshot.items.isNotEmpty) {
+      final items = _filterSnapshotToEnabledHosts(snapshot.items);
+      if (items.isNotEmpty) {
+        _allItems = items;
+        _activityByProject = snapshot.activityByKey;
+        final enabledIds = _enabledHostIdsOrNull();
+        final hostIds = snapshot.hostIds.isEmpty || enabledIds == null
+            ? snapshot.hostIds
+            : <String>[
+                for (final id in snapshot.hostIds)
+                  if (enabledIds.contains(id)) id,
+              ];
+        return ProjectsListState(
+          items: _applyFilter(items, ''),
+          hasLoadedOnce: true,
+          hostIds: hostIds,
+          hostNames: snapshot.hostNames,
+          hostBaseUrls: snapshot.hostBaseUrls,
+        );
+      }
+    }
     return const ProjectsListState();
+  }
+
+  Set<String>? _enabledHostIdsOrNull() {
+    try {
+      final hosts = ref.read(hostsNotifierProvider).hosts;
+      if (hosts.isEmpty) return null;
+      return <String>{
+        for (final h in hosts)
+          if (h.enabled) h.hostId,
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  List<ProjectItem> _filterSnapshotToEnabledHosts(List<ProjectItem> items) {
+    try {
+      final hosts = ref.read(hostsNotifierProvider).hosts;
+      if (hosts.isEmpty) return items;
+      final enabled = <String>{
+        for (final h in hosts)
+          if (h.enabled) h.hostId,
+      };
+      return <ProjectItem>[
+        for (final item in items)
+          if (item.hostId.isEmpty || enabled.contains(item.hostId)) item,
+      ];
+    } catch (_) {
+      return items;
+    }
+  }
+
+  void _saveSnapshot(
+    List<ProjectItem> merged,
+    Map<String, int> activity,
+    List<String> hostIds,
+    Map<String, String> hostNames,
+    Map<String, String> hostBaseUrls,
+  ) {
+    if (merged.isEmpty || state.showArchived) return;
+    ref.read(projectsListSnapshotStoreProvider).last = ProjectsListSnapshot(
+      items: List<ProjectItem>.unmodifiable(merged),
+      activityByKey: Map<String, int>.unmodifiable(activity),
+      hostIds: List<String>.unmodifiable(hostIds),
+      hostNames: Map<String, String>.unmodifiable(hostNames),
+      hostBaseUrls: Map<String, String>.unmodifiable(hostBaseUrls),
+    );
   }
 
   /// 页面首次进入调用；只加载一次。
@@ -261,6 +363,7 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
   }
 
   Future<void>? _inFlightLoad;
+  bool _inFlightBackground = true;
 
   Future<List<AppHostProfile>> _readGatewayHosts() async {
     HostsState hostState;
@@ -286,8 +389,12 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
 
   Future<void> load({bool background = false}) {
     final inFlight = _inFlightLoad;
-    if (inFlight != null) return inFlight;
+    if (inFlight != null && (background || !_inFlightBackground)) {
+      return inFlight;
+    }
+    // 前台主动加载不合并到仍在慢速重试的后台加载上；新 seq 会使旧后台结果自动失效。
     _started = true;
+    _inFlightBackground = background;
     late Future<void> tracked;
     tracked = _runLoad(background: background).whenComplete(() {
       if (identical(_inFlightLoad, tracked)) _inFlightLoad = null;
@@ -367,6 +474,13 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
       if (_abortedByLocalMutation(seq)) return;
       _activityByProject = activity;
       _allItems = merged;
+      _saveSnapshot(
+        merged,
+        activity,
+        const <String>[],
+        const <String, String>{},
+        const <String, String>{},
+      );
       state = state.copyWith(
         items: _applyFilter(merged, state.query),
         isLoading: false,
@@ -413,13 +527,34 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
     required bool background,
   }) async {
     final includeArchived = state.showArchived;
+    final hostIds = <String>[for (final host in hosts) host.hostId];
+    final hostNames = <String, String>{
+      for (final host in hosts) host.hostId: host.name,
+    };
+    final hostBaseUrls = <String, String>{
+      for (final host in hosts) host.hostId: host.preferredBaseUrl ?? '',
+    };
+    final previous = _allItems;
+    final completed = <String, _HostFetchResult>{};
     final results = await Future.wait<_HostFetchResult>([
       for (final host in hosts)
-        _fetchHost(host, includeArchived: includeArchived),
+        _fetchHostWithTimeout(host, includeArchived: includeArchived).then((r) {
+          completed[host.hostId] = r;
+          _publishPartialMultiHost(
+            seq: seq,
+            hosts: hosts,
+            previous: previous,
+            completed: completed,
+            background: background,
+            hostIds: hostIds,
+            hostNames: hostNames,
+            hostBaseUrls: hostBaseUrls,
+          );
+          return r;
+        }),
     ]);
     if (!_isMounted || seq != _loadSeq) return;
 
-    final previous = _allItems;
     final merged = <ProjectItem>[];
     final errors = <String, Object>{};
     var silentBackgroundFailure = false;
@@ -449,6 +584,7 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
       if (_abortedByLocalMutation(seq)) return;
       _activityByProject = activity;
       _allItems = merged;
+      _saveSnapshot(merged, activity, hostIds, hostNames, hostBaseUrls);
       state = state.copyWith(
         items: _applyFilter(merged, state.query),
         isLoading: false,
@@ -484,19 +620,13 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
         return;
       }
     }
-    final hostIds = <String>[for (final host in hosts) host.hostId];
-    final hostNames = <String, String>{
-      for (final host in hosts) host.hostId: host.name,
-    };
-    final hostBaseUrls = <String, String>{
-      for (final host in hosts) host.hostId: host.preferredBaseUrl ?? '',
-    };
     final globalError = allFailed ? errors.values.first : null;
     final activity = await _loadProjectActivityMs(merged);
     if (!_isMounted || seq != _loadSeq) return;
     if (_abortedByLocalMutation(seq)) return;
     _activityByProject = activity;
     _allItems = merged;
+    _saveSnapshot(merged, activity, hostIds, hostNames, hostBaseUrls);
     state = state.copyWith(
       items: _applyFilter(merged, state.query),
       isLoading: false,
@@ -510,6 +640,84 @@ class ProjectsListNotifier extends Notifier<ProjectsListState> {
       hostErrors: errors,
       hostNames: hostNames,
       hostBaseUrls: hostBaseUrls,
+    );
+  }
+
+  Future<_HostFetchResult> _fetchHostWithTimeout(
+    AppHostProfile host, {
+    required bool includeArchived,
+  }) {
+    return _fetchHost(host, includeArchived: includeArchived).timeout(
+      hostFetchTimeout,
+      onTimeout: () => _HostFetchResult(
+        hostId: host.hostId,
+        error: TimeoutException(
+          'Host projects fetch timed out',
+          hostFetchTimeout,
+        ),
+      ),
+    );
+  }
+
+  /// 单台设备结果一回来就立刻合并到可见列表（未完成设备沿用旧缓存占位），
+  /// 不再等所有设备 `Future.wait` 完成才结束首屏骨架。终态仍由 `_loadMultiHost` 收尾。
+  void _publishPartialMultiHost({
+    required int seq,
+    required List<AppHostProfile> hosts,
+    required List<ProjectItem> previous,
+    required Map<String, _HostFetchResult> completed,
+    required bool background,
+    required List<String> hostIds,
+    required Map<String, String> hostNames,
+    required Map<String, String> hostBaseUrls,
+  }) {
+    if (!_isMounted || seq != _loadSeq || completed.length >= hosts.length) {
+      return;
+    }
+    final merged = <ProjectItem>[];
+    final partialErrors = <String, Object>{};
+    for (final host in hosts) {
+      final r = completed[host.hostId];
+      if (r == null) {
+        for (final cached in previous) {
+          if (cached.hostId == host.hostId) merged.add(cached);
+        }
+        continue;
+      }
+      final failedError = r.error;
+      if (failedError == null) {
+        merged.addAll(r.items ?? const <ProjectItem>[]);
+        continue;
+      }
+      if (_isAuthRequiredErrorObject(failedError)) continue;
+      final hostPrevious = <ProjectItem>[
+        for (final cached in previous)
+          if (cached.hostId == host.hostId) cached,
+      ];
+      final hasPrevious = hostPrevious.isNotEmpty;
+      if (!(background && hasPrevious)) {
+        partialErrors[host.hostId] = failedError;
+      }
+      merged.addAll(hostPrevious);
+    }
+    // 尚无可见数据时继续等（避免出现空态闪一下再出数据）；全量完成后走统一收尾。
+    if (merged.isEmpty) return;
+
+    _allItems = merged;
+    _saveSnapshot(merged, _activityByProject, hostIds, hostNames, hostBaseUrls);
+    state = state.copyWith(
+      items: _applyFilter(merged, state.query),
+      isLoading: false,
+      isRefreshing: background ? state.isRefreshing : true,
+      hasLoadedOnce: true,
+      hostIds: hostIds,
+      hostErrors: partialErrors,
+      hostNames: hostNames,
+      hostBaseUrls: hostBaseUrls,
+      errorMessage: null,
+      errorObject: null,
+      errorCode: null,
+      isOfflineLikeStale: false,
     );
   }
 
